@@ -9,8 +9,11 @@ The living design for this product: behaviour, structure and decisions. **Kept c
 | Behaviour brief and wiring (below) | Written 2026-12-21; wiring checked against the manual's signal-flow figure |
 | Patch bay in omega-core | Built and unit-tested 2026-12-21: `omega-core/Modulation/PatchBay.h`, `EdgeDetector.h` (design in [../design-plugin-family.md](../design-plugin-family.md)). Not yet used by an engine or checked by the `dsp-steward` |
 | Quantiser and clocks in omega-core | Built and unit-tested 2026-12-21: `omega-core/Sequencer/Quantizer.h` (16 scales), `Clock.h` (internal clock, host-synced clock, divider). Oscillators, noise, envelope and VCA: not started |
-| Engine, sequencers, plugin shell, editor | Not started |
-| Product name, folder, plugin code | Open: backlog #1 |
+| Sound blocks in omega-core | Built and unit-tested 2026-12-21 (`omega-core/Audio`): oscillator, noise, decay envelope, state-variable filter, wavefolder, soft clip, VCA, smoother |
+| Engine and plugin shell | First playable build 2026-12-21: `omega-labyrinth/Source/Audio/LabyrinthEngine`, wired through the patch bay, 2x oversampled, VST3 + CLAP. Triggered by MIDI notes or a temporary automatic clock; 19 cable parameters; knob and order parameters |
+| Sequencers | Not started (their jacks read 0 V) |
+| Editor | Temporary generic parameter list; the real panel and cable view are not designed |
+| Product name, folder, plugin code | Working values in use (`omega-labyrinth`, `Olab`); real name open: backlog #1 |
 
 ## Decisions
 

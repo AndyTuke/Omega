@@ -8,7 +8,7 @@ Owner: the `architecture-steward` (Ted). Read before naming a class, file, folde
 |---|---|---|---|---|---|
 | Percussion synth (DFAM reference) | *owner to choose* | | | | |
 | Semi-modular mono synth (Mother-32 reference) | *owner to choose* | | | | |
-| Generative sequencer synth (Labyrinth reference) | *owner to choose* | | | | |
+| Generative sequencer synth (Labyrinth reference) | Omega Labyrinth (working name) | `omega-labyrinth` | `omega::labyrinth` | `Olab` | `com.transwarp.omega-labyrinth` |
 
 Rules: product names are original and never contain a manufacturer's trademark. Folders are lower-case with hyphens (`omega-<name>`); the namespace is `omega::<name>` with hyphens as underscores; plugin codes are four characters, unique in the family, starting with an upper-case letter; CLAP ids are `com.transwarp.<folder>`. The manufacturer code `TDP1` and company name are set once in the root CMakeLists.txt.
 

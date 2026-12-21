@@ -65,3 +65,4 @@ enable_testing()
 add_subdirectory(omega-core)
 
 # Plugins: one add_subdirectory per product, added as each one starts.
+add_subdirectory(omega-labyrinth)
