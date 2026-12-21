@@ -19,6 +19,7 @@ juce::String valueText (Display display, float v)
         case Display::cents:          return (v > 0.0f ? "+" : "") + juce::String (juce::roundToInt (v)) + " ct";
         case Display::plain:          return juce::String (v, 1);
         case Display::integer:        return juce::String (juce::roundToInt (v));
+        case Display::divisionReversed: return "/" + juce::String (17 - juce::roundToInt (v));
     }
     return {};
 }
@@ -32,6 +33,7 @@ float valueFromText (Display display, const juce::String& text)
     {
         case Display::percent:
         case Display::bipolarPercent: return number / 100.0f;
+        case Display::divisionReversed: return 17.0f - number;
         case Display::hertz:          return lower.contains ("khz") ? number * 1000.0f : number;
         case Display::seconds:        return lower.contains ("ms") ? number / 1000.0f : number;
         default:                      return number;
@@ -49,7 +51,7 @@ void SynthProcessor::addKnobParameters (juce::AudioProcessorValueTreeState::Para
     for (int i = 0; i < count; ++i)
     {
         const auto& spec = specs[i];
-        juce::NormalisableRange<float> range (spec.min, spec.max);
+        juce::NormalisableRange<float> range (spec.min, spec.max, spec.step);
         if (spec.logarithmic)
             range.setSkewForCentre (std::sqrt (spec.min * spec.max));
 

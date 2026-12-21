@@ -38,7 +38,8 @@ public:
     const juce::StringArray& overlaps() const noexcept { return overlapReport; }
 
 protected:
-    struct JackPlace { const char* id; bool output; double x, y; };
+    // A jack's centre: in manual-picture pixels, or (referencePixels) straight in the panel's own pixels.
+    struct JackPlace { const char* id; bool output; double x, y; bool referencePixels = false; };
 
     // --- Coordinates ---
     // A point in the manual picture to the panel's reference pixels: ref = offset + picture * scale.

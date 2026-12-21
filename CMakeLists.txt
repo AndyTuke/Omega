@@ -77,3 +77,4 @@ add_subdirectory(omega-core)
 # Plugins: one add_subdirectory per product, added as each one starts.
 add_subdirectory(omega-labyrinth)
 add_subdirectory(omega-dfam)
+add_subdirectory(omega-subharmonicon)

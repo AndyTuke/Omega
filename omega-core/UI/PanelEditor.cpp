@@ -392,7 +392,8 @@ void PanelEditor::patchBay (const PatchBay& layout, std::initializer_list<JackPl
     }
     for (const auto& j : jacks)
     {
-        const juce::Point<int> centre { X (j.x), Y (j.y) };
+        const juce::Point<int> centre = j.referencePixels ? juce::Point<int> ((int) std::lround (j.x), (int) std::lround (j.y))
+                                                           : juce::Point<int> (X (j.x), Y (j.y));
         const int index = j.output ? layout.findOutput (j.id) : layout.findInput (j.id);
         jassert (index >= 0);
         if (index < 0)

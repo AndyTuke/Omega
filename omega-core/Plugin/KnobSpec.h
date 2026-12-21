@@ -13,7 +13,8 @@ enum class Display
     bpm,             // beats per minute
     cents,           // +/- cents
     plain,           // a number with one decimal (octaves, volts)
-    integer          // a whole number (a divider 1..16)
+    integer,         // a whole number (a divider 1..16)
+    divisionReversed // a knob that divides by 17 minus its value: clockwise is 1 (the Subharmonicon's rhythm knobs)
 };
 
 // One panel knob: the single table both the engine and the host's parameter list are built from.
@@ -24,5 +25,6 @@ struct KnobSpec
     float min, max, defaultValue;
     bool logarithmic;
     Display display;
+    float step = 0.0f;   // above 0: the knob only takes whole multiples of this (a stepped divider)
 };
 } // namespace omega
