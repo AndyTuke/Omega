@@ -319,6 +319,64 @@ void aMidiNoteTransposesTheQuantisedCv()
     }
     CHECK (std::fabs (cv + 1.0f / 12.0f) < 1.0e-4f);
 }
+
+// Patching has to reach the signal flow: for every input jack, a cable from a live source must change
+// what the part of the instrument that jack feeds produces, compared with the input tied to 0 V.
+void everyInputJackIsReadByTheSignalFlow()
+{
+    using namespace omega::labyrinth;
+    using E = LabyrinthEngine;
+
+    struct Case { int input; int observed; bool gateLike; };
+    const Case cases[] =
+    {
+        { E::inVco1VOct, E::outMixer, false },   { E::inModVcoSync, E::outModVco, true },
+        { E::inModVco1VOct, E::outModVco, false },{ E::inBlend, E::outVca, false },
+        { E::inVcwIn, E::outVca, false },        { E::inFold, E::outVca, false },
+        { E::inVcwVcaCv, E::outVca, false },     { E::inVcfIn, E::outVca, false },
+        { E::inCutoff, E::outVca, false },       { E::inVcfVcaCv, E::outVca, false },
+        { E::inUMix1, E::outUMix12, false },     { E::inUMix2, E::outUMix12, false },
+        { E::inEg2Trig, E::outEg2, true },       { E::inClock1, E::outSeq1Trig, true },
+        { E::inBitFlip1, E::outSeq1Trig, true }, { E::inClock2, E::outSeq2Trig, true },
+        { E::inBitFlip2, E::outSeq2Trig, true }, { E::inTrigger, E::outEg1, true },
+        { E::inReset, E::outSeq1Trig, true },
+    };
+    static_assert (std::size (cases) == E::numInputs);
+
+    const auto trace = [] (int input, int observed, int choice)
+    {
+        Settings s;
+        s.knobs[vcwEg1Amt] = 1.0f;
+        s.knobs[vcfEg1Amt] = 1.0f;
+        s.knobs[vcoLvl] = 0.9f;
+        s.knobs[modVcoLvl] = 0.5f;
+        s.knobs[modVcoFreq] = 7.0f;
+        auto engine = makeEngine (s);
+        engine.setCable (input, choice);
+        engine.endCableChanges();
+        std::vector<float> samples;
+        for (int i = 0; i < (int) rate * 2; ++i)
+        {
+            engine.tick();
+            samples.push_back (engine.patchBay().readOutput (observed));
+        }
+        return samples;
+    };
+
+    for (const auto& c : cases)
+    {
+        const int source = c.gateLike ? E::outClock : E::outNoise;
+        const auto tiedOff = trace (c.input, c.observed, 1); // 0 V rail
+        const auto patched = trace (c.input, c.observed, 3 + source);
+
+        double difference = 0.0;
+        for (size_t i = 0; i < tiedOff.size(); ++i)
+            difference += std::fabs (tiedOff[i] - patched[i]);
+        if (! (difference > 0.01))
+            std::printf ("input %d (%s) has no effect when patched\n", c.input, E::makePatchBay().input (c.input).label.c_str());
+        CHECK (difference > 0.01);
+    }
+}
 } // namespace
 
 int main()
@@ -341,6 +399,7 @@ int main()
     egTrigMixChoosesWhichSequencerFiresTheEnvelopes();
     hostSyncFollowsTheHostTransport();
     aMidiNoteTransposesTheQuantisedCv();
+    everyInputJackIsReadByTheSignalFlow();
 
     std::printf (failures == 0 ? "All Labyrinth engine tests passed\n" : "%d check(s) failed\n", failures);
     return failures == 0 ? 0 : 1;

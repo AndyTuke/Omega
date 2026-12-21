@@ -12,7 +12,7 @@ The living design for this product: behaviour, structure and decisions. **Kept c
 | Sound blocks in omega-core | Built and unit-tested 2026-12-21 (`omega-core/Audio`): oscillator, noise, decay envelope, state-variable filter, wavefolder, soft clip, VCA, smoother |
 | Engine and plugin shell | First playable build 2026-12-21: `omega-labyrinth/Source/Audio/LabyrinthEngine`, wired through the patch bay, 2x oversampled, VST3 + CLAP. Driven by the sequencers; 19 cable parameters; knob, order and button parameters |
 | Sequencers | Built and unit-tested 2026-12-21: `Source/Sequencer/GenerativeSequencer` (bit store, write and play heads, CORRUPT, chain, buffer, saved state) wired into the engine with internal or host clock. Not yet heard, nor checked by the `dsp-steward` |
-| Editor | Temporary generic parameter list; the real panel and cable view are not designed |
+| Editor | Built 2026-12-21: panel in the original's sections, LED buttons, sequencer lights, drag-to-patch cables that hang and swing (`Source/UI/LabyrinthEditor`, shared controls in `omega-core/UI`). Not yet used in a host by the owner |
 | Product name, folder, plugin code | Working values in use (`omega-labyrinth`, `Olab`); real name open: backlog #1 |
 
 ## Decisions
@@ -30,6 +30,9 @@ The living design for this product: behaviour, structure and decisions. **Kept c
 | 2026-12-21 | A silent step holds the previous CV rather than dropping to 0 V | A pitch that jumps to 0 V between notes would glide the filter and pitch wrongly; the hardware holds its sample |
 | 2026-12-21 | Momentary panel buttons (advance, clear, buffer and so on) are bool parameters acted on at the rising edge | Keeps them automatable and out of any extra messaging path; the generic editor needs an off-then-on toggle per press until the real panel exists |
 | 2026-12-21 | The temporary automatic trigger and the keyboard pitch of the VCO are removed | The sequencers now drive the sound; a MIDI note sets the quantiser root and, only when stopped, fires one trigger |
+| 2026-12-21 | Patching is drag from any jack to a jack of the other kind; the cable hangs between them as a rope that swings and settles; dragging a plug off an input lifts the cable, right-click unplugs, clicking an input lists its sources (including the 0 V and +5 V rails) | Owner: "drag from one patch point to another and a cable should hang between them, swing and move like a real cable" |
+| 2026-12-21 | The panel is drawn at one reference size (1500 x 680) and scaled as a whole; modes are LED buttons (scale, host steps cycle on click or scroll) | Family UI rules; owner's LED-button preference |
+| 2026-12-21 | The editor never touches the engine: it changes parameters (knobs, buttons, one cable parameter per input) and reads the sequencer lights from atomic words the audio thread publishes each block | Keeps the audio and message threads apart |
 | 2026-12-21 | A MIDI note sets the quantiser root, which moves the scale rather than transposing the CV | The quantiser snaps to the nearest note of the scale built on the root; a CV already in the scale stays where it is |
 
 ## Behaviour
@@ -142,6 +145,10 @@ Read from the figure, which is the authority where the prose is vague. Summing i
 - **Determinism**: the hardware's randomness is not reproducible. In the plugin every stored voltage and bit lives in the saved state, and the random generator's state is saved too, so a project reloads exactly as it was left. Hold-to-save BUFFER stays a snapshot, not a preset system.
 - **Sound model**: virtual analogue, oversampled. No component tolerance or warm-up drift modelling.
 - **Parameters**: every panel control is an APVTS parameter; the 19 patchable inputs each have a cable parameter ([../design-plugin-family.md](../design-plugin-family.md), "Patch bay").
+
+### Panel
+
+Sections follow the original: oscillators and mixer, wavefolder and filter (with the ORDER buttons), output, sequencer controls, the two rows of bit lights, range / trigger mix / decay, and the 4 x 8 patch bay. Bit lights: amber is a step that is on, a green ring is the play head, a red dot is the write head, steps past the sequence's length are dimmed, and a light at the row's end flashes when that sequencer's step sounds. BUFFER is tap to recall, hold for about half a second to save. The host-sync, steps-per-beat and unipolar-CV settings sit along the top. The MIDI jack is shown as host MIDI, not a cable target. A cable's colour follows the source jack (audio amber, CV blue, gate red, clock green).
 
 ### Build order
 

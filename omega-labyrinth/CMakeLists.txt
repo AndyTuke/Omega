@@ -20,3 +20,10 @@ target_include_directories(omega-labyrinth-sequencer-tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/Source"
     "${CMAKE_SOURCE_DIR}/omega-core")
 add_test(NAME omega-labyrinth-sequencer-tests COMMAND omega-labyrinth-sequencer-tests)
+
+# A small program that draws the editor to a PNG, so a layout change can be looked at without a host.
+juce_add_console_app(omega-labyrinth-preview PRODUCT_NAME "omega-labyrinth-preview")
+target_sources(omega-labyrinth-preview PRIVATE Source/Tests/PanelPreview.cpp)
+target_include_directories(omega-labyrinth-preview PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source" "${CMAKE_SOURCE_DIR}/omega-core")
+target_link_libraries(omega-labyrinth-preview PRIVATE omega-labyrinth juce::juce_audio_utils juce::juce_dsp
+    juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)

@@ -116,6 +116,7 @@ LabyrinthProcessor::LabyrinthProcessor()
         cableParameters.push_back (parameterPointer (cableId (engine.patchBay().input (i))));
 
     publishedState = engine.sequencerState();
+    publishPanelView(); // so the lights show the starting pattern before the first block
 }
 
 bool LabyrinthProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -222,6 +223,14 @@ void LabyrinthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
     juce::ScopedNoDenormals noDenormals;
     const int numSamples = buffer.getNumSamples();
 
+    // Buffers are sized once in prepareToPlay; a host that hands over a bigger one gets silence, not a crash.
+    if (numSamples > silence.getNumSamples())
+    {
+        buffer.clear();
+        midi.clear();
+        return;
+    }
+
     exchangeSequencerState();
 
     engine.setSettings (readSettings());
@@ -270,6 +279,39 @@ void LabyrinthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
         buffer.copyFrom (channel, 0, mono, 0, 0, numSamples);
 
     exchangeSequencerState();
+    publishPanelView();
+}
+
+void LabyrinthProcessor::publishPanelView() noexcept
+{
+    const auto& seq = engine.getSequencers();
+    std::array<std::uint32_t, 2> words {};
+
+    for (int bank = 0; bank < 2; ++bank)
+    {
+        const int length = seq.bankLength (bank);
+        std::uint32_t bits = 0;
+        for (int step = 0; step < length; ++step)
+            if (seq.bankBit (bank, step))
+                bits |= 1u << step;
+        words[(size_t) bank] = bits | ((std::uint32_t) length << 24);
+    }
+
+    // A head is shown on the bank and step it falls on (chained, a head can sit in the other bank).
+    for (int k = 0; k < 2; ++k)
+    {
+        int bank = 0, step = 0;
+        seq.locate (k, seq.lastPlayed (k), bank, step);
+        words[(size_t) bank] |= 1u << (8 + step);
+        seq.locate (k, seq.writeHeadPosition (k), bank, step);
+        words[(size_t) bank] |= 1u << (16 + step);
+    }
+
+    for (size_t i = 0; i < 2; ++i)
+    {
+        bankViews[i].store (words[i], std::memory_order_relaxed);
+        triggerCounts[i].store (engine.triggersSounded ((int) i), std::memory_order_relaxed);
+    }
 }
 } // namespace omega::labyrinth
 

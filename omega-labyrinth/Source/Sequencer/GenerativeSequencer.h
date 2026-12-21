@@ -103,10 +103,14 @@ public:
     int lastPlayed (int k) const noexcept { return data.lastPlayed[(size_t) k]; }
     bool isChained() const noexcept { return data.live.chained != 0; }
 
-private:
     // A ring position maps to a bank and a step: the sequencer's own bank, or, chained, the
     // first sequencer's steps followed by the second's.
     void locate (int k, int ringIndex, int& bank, int& step) const noexcept;
+    int writeHeadPosition (int k) const noexcept { return (data.play[(size_t) k] + data.live.writeOffset[(size_t) k]) % ringSize (k); }
+    int bankLength (int bank) const noexcept { return data.live.length[(size_t) bank]; }
+    bool bankBit (int bank, int step) const noexcept { return data.live.bits[(size_t) bank][(size_t) step] != 0; }
+
+private:
     const std::uint8_t* bitCell (int k, int ringIndex) const noexcept;
     const float* voltCell (int k, int ringIndex) const noexcept;
     std::uint8_t* bitCell (int k, int ringIndex) noexcept;

@@ -24,6 +24,14 @@ public:
     bool isBusesLayoutSupported (const BusesLayout&) const override;
     juce::AudioProcessorEditor* createEditor() override;
 
+    // What the panel's LEDs show, published by the audio thread and read by the editor. One word per
+    // bank (a row of eight LEDs): bits 0-7 step on, 8-15 a play head is here, 16-23 a write head is
+    // here, 24-27 the bank's length. Plain atomics: neither thread ever waits for the other.
+    std::uint32_t bankView (int bank) const noexcept { return bankViews[(size_t) bank].load (std::memory_order_relaxed); }
+
+    // Counts up each time sequencer k sounds an on step, so the editor can flash its trigger LED.
+    std::uint32_t triggerCount (int k) const noexcept { return triggerCounts[(size_t) k].load (std::memory_order_relaxed); }
+
 protected:
     void writeExtraState (juce::ValueTree&) const override;
     void readExtraState (const juce::ValueTree&) override;
@@ -47,6 +55,9 @@ private:
     static constexpr int numButtons = 9;
     std::array<std::atomic<float>*, numButtons> buttonParameters {};
     std::array<bool, numButtons> buttonWasOn {};
+
+    void publishPanelView() noexcept;
+    std::array<std::atomic<std::uint32_t>, 2> bankViews {}, triggerCounts {};
 
     std::unique_ptr<juce::dsp::Oversampling<float>> oversampling;
     juce::AudioBuffer<float> silence, mono;
