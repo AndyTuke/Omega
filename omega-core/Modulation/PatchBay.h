@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <cassert>
 #include <string>
 #include <utility>
 #include <vector>
@@ -15,6 +16,7 @@ struct JackDef
     std::string id;     // stable identifier, saved with the project
     std::string label;  // panel text
     JackKind kind = JackKind::cv;
+    bool hidden = false; // an internal source with no panel jack (a normalling source); outputs only, listed last
 };
 
 // A product's patch bay: a fixed list of output and input jacks, one cable choice per input.
@@ -35,6 +37,14 @@ public:
     PatchBay (std::vector<JackDef> outputJacks, std::vector<JackDef> inputJacks)
         : outputs (std::move (outputJacks)), inputs (std::move (inputJacks))
     {
+        // Cable choices count outputs in order, so the ones with no jack must come last.
+        [[maybe_unused]] bool seenHidden = false;
+        for (const auto& o : outputs)
+        {
+            assert (! seenHidden || o.hidden);
+            seenHidden = seenHidden || o.hidden;
+        }
+
         const auto numIn = inputs.size();
         values.assign (firstOutputSource + outputs.size(), 0.0f);
         values[fiveVoltSource] = fiveVolts;
@@ -73,12 +83,13 @@ public:
         resolve();
     }
 
-    // The list of choices every cable parameter offers, in choice order.
+    // The list of choices every cable parameter offers, in choice order (hidden sources are not offered).
     std::vector<std::string> cableChoiceNames() const
     {
         std::vector<std::string> names { "Normalled", "0 V", "+5 V" };
         for (const auto& o : outputs)
-            names.push_back (o.label);
+            if (! o.hidden)
+                names.push_back (o.label);
         return names;
     }
 

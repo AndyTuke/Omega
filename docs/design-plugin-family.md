@@ -60,6 +60,19 @@ Each reference instrument is a fixed sound engine plus a sequencer, with a patch
 
 **Shared building blocks that follow from this** (all in omega-core, generic): the patch bay and jack model, edge detector, clock (internal, host-synced, MIDI-synced, with dividers), oscillators, noise, decay-only envelope, VCA, quantizer and scales. Anything used by only one instrument (the wavefolder, the state-variable filter, a sequencer's step store) stays in that product until a second product needs it.
 
+## Audio building blocks (omega-core/Audio)
+
+Owner direction 2026-12-21: oscillators, filters, envelopes and the rest are written once as small reusable blocks, and an instrument's engine only wires them together (through the patch bay). Every block follows one contract so they fit together and can be swapped:
+
+- Plain header-only C++ with no JUCE dependency, so each block has a unit test that measures what it produces.
+- `prepare (sampleRate)` once, off the audio thread; `reset()` clears state; no block allocates after that.
+- Setters (`setFrequency`, `setCutoff`, `setDecaySeconds`, ...) are cheap and safe to call every sample; they take effect immediately, and the caller smooths them if a jump would click (`Smoother`).
+- Audio and CV run per sample: generators have `next()`, processors have `process (in)`.
+- Signals are normalised: audio from -1 to +1 stands for the reference instrument's +/-5 V; a block that outputs a control level (envelope) gives 0 to 1 and the instrument scales it to volts. Pitch control is 1 V per octave.
+- A new block is written for the second instrument that needs it, or straight away when it is clearly generic (an owner call, as with the wavefolder).
+
+Current blocks: `Oscillator` (sine, triangle, band-limited saw and pulse, phase modulation, hard sync), `ToneNoise`/`WhiteNoise`, `DecayEnvelope`, `StateVariableFilter`, `Wavefolder`, `softClip`, `vca`, `Smoother`, pitch helpers. Still to write when needed: ladder filter (DFAM, Mother-32), attack/decay and ADSR envelopes, LFO.
+
 ## Build and packaging
 
 - Windows x64 only, built with MSVC from CMake. `JUCE_PATH` points at the JUCE tag in `juce-version.txt`.

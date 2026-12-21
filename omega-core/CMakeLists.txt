@@ -25,3 +25,9 @@ add_executable(omega-sequencer-tests Tests/SequencerCoreTests.cpp)
 target_compile_features(omega-sequencer-tests PRIVATE cxx_std_20)
 target_include_directories(omega-sequencer-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 add_test(NAME omega-sequencer-tests COMMAND omega-sequencer-tests)
+
+# Unit tests for the shared audio building blocks (oscillator, noise, envelope, filter, folder, ...).
+add_executable(omega-audio-tests Tests/AudioBlocksTests.cpp)
+target_compile_features(omega-audio-tests PRIVATE cxx_std_20)
+target_include_directories(omega-audio-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+add_test(NAME omega-audio-tests COMMAND omega-audio-tests)

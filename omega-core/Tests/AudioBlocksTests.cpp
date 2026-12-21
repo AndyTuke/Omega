@@ -1,0 +1,431 @@
+// Unit tests for the shared audio building blocks. Each block is checked by measuring what it
+// actually produces. Plain executable, run by CTest.
+
+#include <Audio/Envelope.h>
+#include <Audio/Noise.h>
+#include <Audio/Oscillator.h>
+#include <Audio/Pitch.h>
+#include <Audio/Saturation.h>
+#include <Audio/Smoother.h>
+#include <Audio/StateVariableFilter.h>
+#include <Audio/Vca.h>
+#include <Audio/Wavefolder.h>
+
+#include "TestSupport.h"
+
+#include <cmath>
+#include <vector>
+
+namespace
+{
+int failures = 0;
+constexpr double sr = 48000.0;
+
+bool near (double a, double b, double tolerance) { return std::fabs (a - b) <= tolerance; }
+
+// Gain of a filter output for a sine at the given frequency, measured after it settles.
+template <typename Process>
+double gainAt (double hz, Process&& process)
+{
+    double sumIn = 0.0, sumOut = 0.0;
+    const int total = 48000;
+    for (int i = 0; i < total; ++i)
+    {
+        const float in = (float) std::sin (6.283185307179586 * hz * i / sr);
+        const float out = process (in);
+        if (i >= total / 2)
+        {
+            sumIn += (double) in * in;
+            sumOut += (double) out * out;
+        }
+    }
+    return std::sqrt (sumOut / sumIn);
+}
+
+double toDb (double ratio) { return 20.0 * std::log10 (ratio); }
+
+// --- Pitch ---
+
+void pitchHelpers()
+{
+    CHECK (near (omega::frequencyFromOctaves (100.0, 1.0), 200.0, 1.0e-9));
+    CHECK (near (omega::frequencyFromOctaves (100.0, -1.0), 50.0, 1.0e-9));
+    CHECK (near (omega::octavesFromMidiNote (69.0), 0.0, 1.0e-12));
+    CHECK (near (omega::octavesFromMidiNote (81.0), 1.0, 1.0e-12));
+}
+
+// --- Oscillator ---
+
+int risingZeroCrossings (omega::Oscillator& osc, omega::Waveform wave, int samples)
+{
+    int crossings = 0;
+    float previous = osc.next (wave);
+    for (int i = 1; i < samples; ++i)
+    {
+        const float v = osc.next (wave);
+        if (previous < 0.0f && v >= 0.0f)
+            ++crossings;
+        previous = v;
+    }
+    return crossings;
+}
+
+void oscillatorRunsAtItsFrequency()
+{
+    for (auto wave : { omega::Waveform::sine, omega::Waveform::triangle, omega::Waveform::saw, omega::Waveform::pulse })
+    {
+        omega::Oscillator osc;
+        osc.prepare (sr);
+        osc.setFrequency (1000.0);
+        const int crossings = risingZeroCrossings (osc, wave, 48000);
+        CHECK (crossings >= 999 && crossings <= 1001);
+    }
+}
+
+void oscillatorShapesStayInRange()
+{
+    for (auto wave : { omega::Waveform::sine, omega::Waveform::triangle, omega::Waveform::saw, omega::Waveform::pulse })
+    {
+        omega::Oscillator osc;
+        osc.prepare (sr);
+        osc.setFrequency (3137.0);
+        float peak = 0.0f;
+        for (int i = 0; i < 48000; ++i)
+            peak = std::max (peak, std::fabs (osc.next (wave)));
+        CHECK (peak > 0.8f);  // a band-limited saw rounds its corner a little
+        CHECK (peak < 1.2f);  // and may overshoot a little at the steps
+    }
+}
+
+void pulseWidthSetsTheDutyCycle()
+{
+    omega::Oscillator osc;
+    osc.prepare (sr);
+    osc.setFrequency (100.0);
+    osc.setPulseWidth (0.25f);
+    int high = 0;
+    for (int i = 0; i < 48000; ++i)
+        if (osc.next (omega::Waveform::pulse) > 0.0f)
+            ++high;
+    CHECK (near ((double) high / 48000.0, 0.25, 0.01));
+}
+
+void phaseModulationShiftsThePhaseButNotThePitch()
+{
+    omega::Oscillator osc;
+    osc.prepare (sr);
+    osc.setFrequency (1000.0);
+    CHECK (near (osc.next (omega::Waveform::sine, 0.25f), 1.0, 1.0e-6)); // quarter cycle ahead
+
+    // A steady modulation offset leaves the pitch alone.
+    omega::Oscillator shifted;
+    shifted.prepare (sr);
+    shifted.setFrequency (1000.0);
+    int crossings = 0;
+    float previous = shifted.next (omega::Waveform::sine, 0.3f);
+    for (int i = 1; i < 48000; ++i)
+    {
+        const float v = shifted.next (omega::Waveform::sine, 0.3f);
+        if (previous < 0.0f && v >= 0.0f)
+            ++crossings;
+        previous = v;
+    }
+    CHECK (crossings >= 999 && crossings <= 1001);
+}
+
+void hardSyncRestartsTheCycle()
+{
+    omega::Oscillator osc;
+    osc.prepare (sr);
+    osc.setFrequency (1000.0);
+    for (int i = 0; i < 17; ++i)
+        osc.next (omega::Waveform::sine);
+    CHECK (osc.getPhase() > 0.0);
+    osc.syncReset();
+    CHECK (osc.getPhase() == 0.0);
+}
+
+// --- Noise ---
+
+void whiteNoiseIsZeroMeanBoundedAndRepeatable()
+{
+    omega::WhiteNoise a (123), b (123);
+    double sum = 0.0;
+    float peak = 0.0f;
+    bool same = true;
+    for (int i = 0; i < 100000; ++i)
+    {
+        const float x = a.next();
+        sum += x;
+        peak = std::max (peak, std::fabs (x));
+        same = same && (x == b.next());
+    }
+    CHECK (near (sum / 100000.0, 0.0, 0.02));
+    CHECK (peak <= 1.0f);
+    CHECK (peak > 0.99f);
+    CHECK (same);
+}
+
+// The share of a noise signal's energy that lies below about 300 Hz.
+double lowShareOf (float tone)
+{
+    omega::ToneNoise noise;
+    noise.prepare (sr);
+    noise.setTone (tone);
+    const float smoothing = (float) (1.0 - std::exp (-6.283185307179586 * 300.0 / sr));
+    float low = 0.0f;
+    double lowEnergy = 0.0, energy = 0.0;
+    for (int i = 0; i < 200000; ++i)
+    {
+        const float x = noise.next();
+        low += smoothing * (x - low);
+        lowEnergy += (double) low * low;
+        energy += (double) x * x;
+    }
+    return lowEnergy / energy;
+}
+
+void noiseToneMovesFromDarkToBright()
+{
+    const double dark = lowShareOf (0.0f), white = lowShareOf (0.5f), bright = lowShareOf (1.0f);
+    CHECK (dark > white * 2.0);
+    CHECK (bright < white * 0.5);
+}
+
+// --- Envelope ---
+
+void envelopeDecaysFortyDecibelsInItsDecayTime()
+{
+    omega::DecayEnvelope env;
+    env.prepare (sr);
+    env.setDecaySeconds (0.1);
+    env.trigger (1.0f);
+
+    float v = 0.0f;
+    int guard = 0;
+    while (v < 0.9999f && guard++ < 1000) // run up to the peak
+        v = env.next();
+    CHECK (guard < 100);
+
+    for (int i = 0; i < 4800; ++i) // 0.1 s after the peak
+        v = env.next();
+    CHECK (near (v, 0.01, 0.002));
+
+    for (int i = 0; i < 480000; ++i)
+        v = env.next();
+    CHECK (v == 0.0f);
+}
+
+void envelopeVelocityScalesThePeak()
+{
+    omega::DecayEnvelope env;
+    env.prepare (sr);
+    env.setDecaySeconds (1.0);
+    env.trigger (0.5f);
+    float peak = 0.0f;
+    for (int i = 0; i < 1000; ++i)
+        peak = std::max (peak, env.next());
+    CHECK (near (peak, 0.5, 0.001));
+}
+
+void envelopeRetriggerNeverJumps()
+{
+    omega::DecayEnvelope env;
+    env.prepare (sr);
+    env.setDecaySeconds (0.5);
+    env.trigger (1.0f);
+    for (int i = 0; i < 2000; ++i)
+        env.next();
+
+    float previous = env.getLevel(), largestStep = 0.0f;
+    env.trigger (1.0f);
+    for (int i = 0; i < 200; ++i)
+    {
+        const float v = env.next();
+        largestStep = std::max (largestStep, std::fabs (v - previous));
+        previous = v;
+    }
+    CHECK (largestStep < 0.1f);
+}
+
+// --- State-variable filter ---
+
+void filterLowPassAndHighPassSplitTheSpectrum()
+{
+    omega::StateVariableFilter lp, hp;
+    lp.prepare (sr);
+    hp.prepare (sr);
+    lp.setCutoff (1000.0);
+    hp.setCutoff (1000.0);
+    lp.setResonance (0.0f);
+    hp.setResonance (0.0f);
+
+    const double lpLow = toDb (gainAt (100.0, [&] (float x) { return lp.process (x).low; }));
+    lp.reset();
+    const double lpHigh = toDb (gainAt (8000.0, [&] (float x) { return lp.process (x).low; }));
+    const double hpLow = toDb (gainAt (100.0, [&] (float x) { return hp.process (x).high; }));
+    hp.reset();
+    const double hpHigh = toDb (gainAt (8000.0, [&] (float x) { return hp.process (x).high; }));
+
+    CHECK (near (lpLow, 0.0, 1.0));
+    CHECK (lpHigh < -30.0);
+    CHECK (hpLow < -30.0);
+    CHECK (near (hpHigh, 0.0, 1.0));
+}
+
+void filterBandPassPeaksAtTheCutoff()
+{
+    omega::StateVariableFilter f;
+    f.prepare (sr);
+    f.setCutoff (1000.0);
+    f.setResonance (0.5f);
+    const double atCutoff = gainAt (1000.0, [&] (float x) { return f.process (x).band; });
+    f.reset();
+    const double below = gainAt (100.0, [&] (float x) { return f.process (x).band; });
+    f.reset();
+    const double above = gainAt (10000.0, [&] (float x) { return f.process (x).band; });
+    CHECK (near (atCutoff, 1.0, 0.05));
+    CHECK (below < atCutoff * 0.3);
+    CHECK (above < atCutoff * 0.3);
+}
+
+void filterResonancePeaksWithoutThinningTheBass()
+{
+    omega::StateVariableFilter f;
+    f.prepare (sr);
+    f.setCutoff (2000.0);
+
+    f.setResonance (0.0f);
+    const double peakFlat = gainAt (2000.0, [&] (float x) { return f.process (x).low; });
+    f.reset();
+    const double bassFlat = gainAt (50.0, [&] (float x) { return f.process (x).low; });
+
+    f.reset();
+    f.setResonance (0.9f);
+    const double peakRes = gainAt (2000.0, [&] (float x) { return f.process (x).low; });
+    f.reset();
+    const double bassRes = gainAt (50.0, [&] (float x) { return f.process (x).low; });
+
+    CHECK (peakRes > peakFlat * 3.0);
+    CHECK (near (toDb (bassRes / bassFlat), 0.0, 1.0));
+}
+
+void filterStaysStableUnderFastCutoffSweeps()
+{
+    omega::StateVariableFilter f;
+    f.prepare (sr);
+    f.setResonance (1.0f);
+    omega::WhiteNoise noise (7);
+    float peak = 0.0f;
+    for (int i = 0; i < 96000; ++i)
+    {
+        f.setCutoff (20.0 + 15000.0 * (0.5 + 0.5 * std::sin (i * 0.01)));
+        const auto out = f.process (noise.next());
+        peak = std::max ({ peak, std::fabs (out.low), std::fabs (out.band), std::fabs (out.high) });
+    }
+    CHECK (std::isfinite (peak));
+    CHECK (peak < 200.0f);
+}
+
+// --- Wavefolder ---
+
+void wavefolderIsCleanAtUnityGain()
+{
+    omega::Wavefolder fold;
+    fold.setGain (1.0f);
+    for (float x = -1.0f; x <= 1.0f; x += 0.05f)
+        CHECK (near (fold.process (x), x, 1.0e-5));
+}
+
+void wavefolderFoldsBackInsteadOfClipping()
+{
+    omega::Wavefolder fold;
+    fold.setGain (2.0f);
+    CHECK (near (fold.process (0.75f), 0.5, 1.0e-5));   // 1.5 folds back to 0.5
+    CHECK (near (fold.process (1.0f), 0.0, 1.0e-5));    // 2.0 folds back to 0
+    CHECK (near (fold.process (-0.75f), -0.5, 1.0e-5));
+
+    fold.setGain (7.3f);
+    for (float x = -1.0f; x <= 1.0f; x += 0.01f)
+        CHECK (std::fabs (fold.process (x)) <= 1.0001f);
+}
+
+void wavefolderBiasMakesItAsymmetric()
+{
+    omega::Wavefolder fold;
+    fold.setGain (3.0f);
+    CHECK (near (fold.process (0.4f), -fold.process (-0.4f), 1.0e-5)); // symmetric without bias
+    fold.setBias (0.3f);
+    CHECK (std::fabs (fold.process (0.4f) + fold.process (-0.4f)) > 0.05f);
+}
+
+// --- Saturation, VCA, smoother ---
+
+void softClipIsLinearThenBounded()
+{
+    CHECK (omega::softClip (0.5f) == 0.5f);
+    CHECK (omega::softClip (-0.7f) == -0.7f);
+    CHECK (omega::softClip (0.9f) < 0.9f);
+    CHECK (omega::softClip (10.0f) <= 1.0f);
+    CHECK (omega::softClip (-10.0f) >= -1.0f);
+    CHECK (near (omega::softClip (-0.9f), -omega::softClip (0.9f), 1.0e-6));
+
+    float previous = -2.0f;
+    for (float x = -3.0f; x <= 3.0f; x += 0.01f)
+    {
+        const float y = omega::softClip (x);
+        CHECK (y >= previous);
+        previous = y;
+    }
+}
+
+void vcaScalesByControlVoltage()
+{
+    CHECK (omega::vca (1.0f, 0.0f) == 0.0f);
+    CHECK (omega::vca (1.0f, 8.0f) == 1.0f);
+    CHECK (near (omega::vca (1.0f, 4.0f), 0.5, 1.0e-6));
+    CHECK (omega::vca (1.0f, -3.0f) == 0.0f);
+    CHECK (omega::vca (1.0f, 12.0f) == 1.0f);
+}
+
+void smootherConvergesToItsTarget()
+{
+    omega::Smoother s;
+    s.prepare (sr, 0.005);
+    s.snapTo (0.0f);
+    s.setTarget (1.0f);
+    float v = 0.0f;
+    for (int i = 0; i < (int) (sr * 0.05); ++i)
+        v = s.next();
+    CHECK (v > 0.999f);
+    CHECK (v < 1.0001f);
+}
+} // namespace
+
+int main()
+{
+    pitchHelpers();
+    oscillatorRunsAtItsFrequency();
+    oscillatorShapesStayInRange();
+    pulseWidthSetsTheDutyCycle();
+    phaseModulationShiftsThePhaseButNotThePitch();
+    hardSyncRestartsTheCycle();
+    whiteNoiseIsZeroMeanBoundedAndRepeatable();
+    noiseToneMovesFromDarkToBright();
+    envelopeDecaysFortyDecibelsInItsDecayTime();
+    envelopeVelocityScalesThePeak();
+    envelopeRetriggerNeverJumps();
+    filterLowPassAndHighPassSplitTheSpectrum();
+    filterBandPassPeaksAtTheCutoff();
+    filterResonancePeaksWithoutThinningTheBass();
+    filterStaysStableUnderFastCutoffSweeps();
+    wavefolderIsCleanAtUnityGain();
+    wavefolderFoldsBackInsteadOfClipping();
+    wavefolderBiasMakesItAsymmetric();
+    softClipIsLinearThenBounded();
+    vcaScalesByControlVoltage();
+    smootherConvergesToItsTarget();
+
+    std::printf (failures == 0 ? "All audio block tests passed\n" : "%d check(s) failed\n", failures);
+    return failures == 0 ? 0 : 1;
+}

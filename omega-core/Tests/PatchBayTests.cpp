@@ -145,6 +145,17 @@ void choiceListMatchesTheCableNumbering()
     CHECK (bay.findInput ("nope") == -1);
 }
 
+void hiddenSourcesAreNormalsButNotCableChoices()
+{
+    using omega::JackKind;
+    omega::PatchBay bay ({ { "a", "A", JackKind::cv }, { "ring", "RING", JackKind::audio, true } },
+                         { { "in", "IN", JackKind::audio } });
+    CHECK (bay.cableChoiceNames().size() == 3 + 1); // normalled, the two rails, A
+    bay.setNormalSource (0, omega::PatchBay::sourceOfOutput (1));
+    bay.write (1, 3.5f);
+    CHECK (bay.read (0) == 3.5f);
+}
+
 void clearSilencesOutputsButNotTheRails()
 {
     auto bay = makeBay();
@@ -182,6 +193,7 @@ int main()
     feedbackReadsTheLastSample();
     outOfRangeChoiceReadsZeroVolts();
     choiceListMatchesTheCableNumbering();
+    hiddenSourcesAreNormalsButNotCableChoices();
     clearSilencesOutputsButNotTheRails();
     edgeDetectorFiresOnceAndHasHysteresis();
 
