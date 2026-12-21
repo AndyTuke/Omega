@@ -123,7 +123,12 @@ void PresetBar::showMenu()
     menu.addItem (3, "Delete \"" + current + "\"", presets.fileFor (current).existsAsFile());
     menu.addItem (4, "Show preset folder");
 
-    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this), [this, files] (int result)
+    // Placed by screen area, not attached to this component: attached, the menu takes its scale from
+    // the panel's zoom transform, and in a host (Bitwig) it shrank and vanished as it opened. The
+    // patch bay's menus, which are not attached, never did.
+    const auto area = getScreenBounds();
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetScreenArea (area).withMinimumWidth (area.getWidth()),
+                        [this, files] (int result)
     {
         if (result == 1)
             presets.loadInit();
@@ -144,9 +149,11 @@ void PresetBar::showMenu()
     });
 }
 
+// The dialogs belong to the plugin window, not this bar, for the same reason as the menu: they
+// take their scale from the component they belong to, and this one sits inside the zoom transform.
 void PresetBar::askNameAndSave (const juce::String& suggestion)
 {
-    auto* window = new juce::AlertWindow ("Save preset", "Name for this preset:", juce::MessageBoxIconType::NoIcon, this);
+    auto* window = new juce::AlertWindow ("Save preset", "Name for this preset:", juce::MessageBoxIconType::NoIcon, getTopLevelComponent());
     window->addTextEditor ("name", suggestion);
     window->addButton ("Save", 1, juce::KeyPress (juce::KeyPress::returnKey));
     window->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
@@ -183,7 +190,7 @@ void PresetBar::saveChecked (const juce::String& name)
                                           .withTitle ("Replace preset?")
                                           .withMessage ("A preset called \"" + name.trim() + "\" already exists. Replace it?")
                                           .withButton ("Replace", 1).withButton ("Cancel", 0)
-                                          .withAssociatedComponent (this),
+                                          .withAssociatedComponent (getTopLevelComponent()),
                                       [self, save] (int result) { if (result == 1 && self != nullptr) save(); });
         return;
     }
@@ -198,7 +205,7 @@ void PresetBar::confirmDelete()
                                       .withTitle ("Delete preset?")
                                       .withMessage ("Delete \"" + presets.currentName() + "\"? This cannot be undone.")
                                       .withButton ("Delete", 1).withButton ("Cancel", 0)
-                                      .withAssociatedComponent (this),
+                                      .withAssociatedComponent (getTopLevelComponent()),
                                   [self, file] (int result)
                                   {
                                       if (result == 1 && self != nullptr)
