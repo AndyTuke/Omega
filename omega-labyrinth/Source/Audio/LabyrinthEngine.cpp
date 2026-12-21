@@ -168,7 +168,6 @@ void LabyrinthEngine::stepSequencer (int k) noexcept
     {
         heldVolts[index] = step.volts; // a silent step leaves the CV where it was
         triggerSamplesLeft[index] = pulseLength;
-        ++soundedCount[index];
     }
 }
 

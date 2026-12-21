@@ -19,47 +19,54 @@ private:
     juce::String message;
 };
 
-// A knob wired to one parameter, with its name underneath. Drag to turn, double-click for the default.
+// A knob wired to one parameter. Its printed name is drawn by the panel, not by the knob, so the
+// panel can put it wherever the original has it. Drag to turn, double-click for the default.
 class PanelKnob : public juce::Component
 {
 public:
-    PanelKnob (juce::AudioProcessorValueTreeState&, const juce::String& parameterId, const juce::String& label,
-               int diameter, StatusBar&);
+    PanelKnob (juce::AudioProcessorValueTreeState&, const juce::String& parameterId, StatusBar&);
 
-    void resized() override;
-    void paint (juce::Graphics&) override;
+    void resized() override { slider.setBounds (getLocalBounds()); }
     void mouseEnter (const juce::MouseEvent&) override { announce(); }
     void mouseDrag (const juce::MouseEvent&) override { announce(); }
     void mouseExit (const juce::MouseEvent&) override;
 
-    // Size of the whole component for a knob of this diameter.
-    static juce::Rectangle<int> boundsFor (juce::Point<int> knobCentre, int diameter, const juce::String& label);
+    static juce::Rectangle<int> boundsFor (juce::Point<int> knobCentre, int diameter);
 
 private:
     void announce();
 
     juce::RangedAudioParameter* parameter = nullptr;
     StatusBar& status;
-    juce::String label;
-    int diameter;
     juce::Slider slider;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> attachment;
 };
 
-// A round LED you click. What a click means is up to the owner: toggle, hold, press or cycle.
+// A round button with its label above and an optional read-out below. What a click means is up to
+// the owner: toggle, hold, press or cycle.
 class LedButton : public juce::Component
 {
 public:
-    LedButton (const juce::String& label, juce::Colour litColour, int ledDiameter = 24);
+    enum class Look
+    {
+        coloured,   // a lit coloured disc (LENGTH, BIT SHIFT, BIT FLIP): bright while pressed
+        black,      // a black button with a small light that shows it is on (BUFFER, RESET, CHAIN SEQ)
+        pad         // a big round pad (TRIGGER, RUN / STOP)
+    };
+
+    LedButton (const juce::String& label, juce::Colour colour, Look look, int diameter);
 
     std::function<void (bool secondary)> onDown; // secondary: right-click or shift-click
     std::function<void()> onUp;
     std::function<void (int direction)> onWheel;
 
     void setLit (bool);
-    bool isLit() const noexcept { return lit; }
-    void setReadout (const juce::String&);   // small text under the label (a scale name, a count)
+    void setReadout (const juce::String&);   // small text under the button (a scale name, a count)
     void setHint (const juce::String& text, StatusBar* bar) { hint = text; status = bar; }
+    void setLabelHidden() { label = {}; }
+
+    static constexpr int labelSpace = 14;
+    static constexpr int readoutSpace = 12;
 
     void paint (juce::Graphics&) override;
     void mouseDown (const juce::MouseEvent&) override;
@@ -71,9 +78,31 @@ public:
 private:
     juce::String label, readout, hint;
     juce::Colour colour;
-    int led;
+    Look look;
+    int diameter;
     bool lit = false, down = false;
     StatusBar* status = nullptr;
+};
+
+// A three-position toggle switch (the ORDER switch). Click the top, middle or bottom of it.
+class ThreeWaySwitch : public juce::Component
+{
+public:
+    explicit ThreeWaySwitch (StatusBar&);
+
+    std::function<void (int position)> onChange; // 0 top, 1 middle, 2 bottom
+    void setPosition (int);
+    void setHint (const juce::String& text) { hint = text; }
+
+    void paint (juce::Graphics&) override;
+    void mouseDown (const juce::MouseEvent&) override;
+    void mouseEnter (const juce::MouseEvent&) override { status.show (hint); }
+    void mouseExit (const juce::MouseEvent&) override { status.show ({}); }
+
+private:
+    StatusBar& status;
+    juce::String hint;
+    int position = 1;
 };
 
 // A parameter that acts when it goes from off to on (a panel button). Raising it holds it on long
@@ -95,15 +124,17 @@ private:
 class StepRow : public juce::Component, private juce::Timer
 {
 public:
-    StepRow (std::function<std::uint32_t()> bankWord, std::function<std::uint32_t()> triggerCount);
+    explicit StepRow (std::function<std::uint32_t()> bankWord);
+
+    static constexpr float pitch = 28.4f;   // between light centres
+    static constexpr int ledRadius = 9;
 
     void paint (juce::Graphics&) override;
 
 private:
     void timerCallback() override;
 
-    std::function<std::uint32_t()> word, triggers;
-    std::uint32_t shownWord = 0, shownTriggers = 0;
-    juce::uint32 flashUntil = 0;
+    std::function<std::uint32_t()> word;
+    std::uint32_t shownWord = 0;
 };
 } // namespace omega::ui

@@ -33,20 +33,69 @@ constexpr ButtonSpec buttonSpecs[] =
     { "clearSeq",     "Clear Sequences (press)", Button::clear },
 };
 static_assert (std::size (buttonSpecs) == 9);
+
+// How a knob's value reads in the host: frequencies in Hz or kHz, times in ms or s, the tempo in
+// steps per second, and every plain amount as a percentage. One decimal place at most.
+enum class Display { percent, bipolarPercent, hertz, seconds, perSecond };
+
+Display displayOf (int knob, const KnobSpec& spec)
+{
+    switch (knob)
+    {
+        case vcoFreq: case modVcoFreq: case vcfCutoff: return Display::hertz;
+        case eg1Decay: case eg2Decay:                  return Display::seconds;
+        case tempo:                                    return Display::perSecond;
+        default:                                       return spec.min < 0.0f ? Display::bipolarPercent : Display::percent;
+    }
+}
+
+juce::String valueText (Display display, float v)
+{
+    switch (display)
+    {
+        case Display::percent:        return juce::String (juce::roundToInt (v * 100.0f)) + "%";
+        case Display::bipolarPercent: return (v > 0.0f ? "+" : "") + juce::String (juce::roundToInt (v * 100.0f)) + "%";
+        case Display::hertz:          return v >= 1000.0f ? juce::String (v / 1000.0f, 1) + " kHz" : juce::String (v, v < 100.0f ? 1 : 0) + " Hz";
+        case Display::seconds:        return v < 1.0f ? juce::String (juce::roundToInt (v * 1000.0f)) + " ms" : juce::String (v, 1) + " s";
+        case Display::perSecond:      return juce::String (v, 1) + " /s";
+    }
+    return {};
+}
+
+// Typing a value back in: a number, with the unit the display shows (or none).
+float valueFromText (Display display, const juce::String& text)
+{
+    const auto number = text.retainCharacters ("0123456789.-+").getFloatValue();
+    const auto lower = text.toLowerCase();
+    switch (display)
+    {
+        case Display::percent:
+        case Display::bipolarPercent: return number / 100.0f;
+        case Display::hertz:          return lower.contains ("khz") ? number * 1000.0f : number;
+        case Display::seconds:        return lower.contains ("ms") ? number / 1000.0f : number;
+        case Display::perSecond:      return number;
+    }
+    return number;
+}
 } // namespace
 
 juce::AudioProcessorValueTreeState::ParameterLayout LabyrinthProcessor::createLayout()
 {
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
 
-    for (const auto& spec : knobSpecs)
+    for (int knob = 0; knob < numKnobs; ++knob)
     {
+        const auto& spec = knobSpecs[(size_t) knob];
         juce::NormalisableRange<float> range (spec.min, spec.max);
         if (spec.taper == Taper::logarithmic)
             range.setSkewForCentre (std::sqrt (spec.min * spec.max));
 
+        const auto display = displayOf (knob, spec);
+        const auto attributes = juce::AudioParameterFloatAttributes()
+                                    .withStringFromValueFunction ([display] (float v, int) { return valueText (display, v); })
+                                    .withValueFromStringFunction ([display] (const juce::String& t) { return valueFromText (display, t); });
         layout.add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { spec.id, 1 }, spec.name,
-                                                                 range, spec.defaultValue));
+                                                                 range, spec.defaultValue, attributes));
     }
 
     juce::StringArray orders;
@@ -308,10 +357,7 @@ void LabyrinthProcessor::publishPanelView() noexcept
     }
 
     for (size_t i = 0; i < 2; ++i)
-    {
         bankViews[i].store (words[i], std::memory_order_relaxed);
-        triggerCounts[i].store (engine.triggersSounded ((int) i), std::memory_order_relaxed);
-    }
 }
 } // namespace omega::labyrinth
 

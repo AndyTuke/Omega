@@ -29,9 +29,6 @@ public:
     // here, 24-27 the bank's length. Plain atomics: neither thread ever waits for the other.
     std::uint32_t bankView (int bank) const noexcept { return bankViews[(size_t) bank].load (std::memory_order_relaxed); }
 
-    // Counts up each time sequencer k sounds an on step, so the editor can flash its trigger LED.
-    std::uint32_t triggerCount (int k) const noexcept { return triggerCounts[(size_t) k].load (std::memory_order_relaxed); }
-
 protected:
     void writeExtraState (juce::ValueTree&) const override;
     void readExtraState (const juce::ValueTree&) override;
@@ -57,7 +54,7 @@ private:
     std::array<bool, numButtons> buttonWasOn {};
 
     void publishPanelView() noexcept;
-    std::array<std::atomic<std::uint32_t>, 2> bankViews {}, triggerCounts {};
+    std::array<std::atomic<std::uint32_t>, 2> bankViews {};
 
     std::unique_ptr<juce::dsp::Oversampling<float>> oversampling;
     juce::AudioBuffer<float> silence, mono;

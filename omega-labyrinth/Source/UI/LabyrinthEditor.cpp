@@ -36,63 +36,193 @@ private:
     bool saved = false;
 };
 
-struct Plate { juce::Rectangle<int> area; const char* title; };
+struct PrintedLabel { juce::String text; int x, y; float size; };
 } // namespace
 
-// The painted backdrop: section plates and the printed labels that are not controls.
+// The painted backdrop: the black panel between its walnut cheeks, and everything printed on it.
 class LabyrinthEditor::Content : public juce::Component
 {
 public:
+    std::vector<PrintedLabel> labels;
+
     void paint (juce::Graphics& g) override
     {
         g.fillAll (colour::window);
+        paintPanel (g);
+        paintWood (g);
+        paintScrews (g);
+        paintLines (g);
+        paintLegends (g);
+        paintPatchBayPrinting (g);
 
-        const Plate plates[] =
+        g.setColour (colour::text);
+        for (const auto& l : labels)
         {
-            { { 16, 56, 500, 366 },  "OSCILLATORS AND MIXER" },
-            { { 16, 430, 500, 214 }, "SEQUENCER CONTROLS" },
-            { { 526, 56, 376, 366 }, "WAVEFOLDER AND FILTER" },
-            { { 526, 430, 376, 214 }, "BITS" },
-            { { 912, 56, 322, 366 }, "OUTPUT" },
-            { { 912, 430, 322, 214 }, "RANGE, TRIGGER MIX AND DECAY" },
-            { { 1244, 56, 244, 588 }, "PATCH BAY" },
-        };
-        for (const auto& plate : plates)
+            g.setFont (panelFont (l.size));
+            g.drawText (l.text, l.x - 90, l.y - 8, 180, 16, juce::Justification::centred, false);
+        }
+        paintTitle (g);
+    }
+
+private:
+    static constexpr int cheek = 22;
+
+    void text (juce::Graphics& g, const juce::String& t, int x, int y, float size, bool bold = true) const
+    {
+        g.setFont (panelFont (size, bold));
+        g.drawText (t, x - 70, y - 8, 140, 16, juce::Justification::centred, false);
+    }
+
+    void paintPanel (juce::Graphics& g) const
+    {
+        const juce::Rectangle<float> body ((float) cheek, 0.0f, (float) (referenceWidth - 2 * cheek), 640.0f);
+        g.setGradientFill (juce::ColourGradient (colour::panelTop, 0.0f, 0.0f, colour::panelBottom, 0.0f, 640.0f, false));
+        g.fillRect (body);
+        g.setColour (juce::Colours::white.withAlpha (0.06f));
+        g.drawRect (body, 1.0f);
+    }
+
+    void paintWood (juce::Graphics& g) const
+    {
+        juce::Random grain (7);
+        for (const int x : { 0, referenceWidth - cheek })
         {
-            g.setColour (colour::plate);
-            g.fillRoundedRectangle (plate.area.toFloat(), 8.0f);
-            g.setColour (colour::plateEdge);
-            g.drawRoundedRectangle (plate.area.toFloat().reduced (0.5f), 8.0f, 1.0f);
-            g.setColour (colour::textDim);
-            g.setFont (juce::Font (juce::FontOptions (size::titleFont - 2.0f)));
-            g.drawText (plate.title, plate.area.getX() + 12, plate.area.getY() + 4, plate.area.getWidth() - 24, 14,
-                        juce::Justification::centredLeft);
+            const juce::Rectangle<float> r ((float) x, 0.0f, (float) cheek, 640.0f);
+            g.setGradientFill (juce::ColourGradient (colour::woodLight, r.getX(), 0.0f, colour::woodDark, r.getRight(), 0.0f, false));
+            g.fillRect (r);
+            for (int i = 0; i < 16; ++i)
+            {
+                g.setColour (juce::Colours::black.withAlpha (0.10f + grain.nextFloat() * 0.12f));
+                const float gx = r.getX() + 1.0f + grain.nextFloat() * (r.getWidth() - 2.0f);
+                g.drawLine (gx, 0.0f, gx + (grain.nextFloat() - 0.5f) * 4.0f, 640.0f, 0.6f + grain.nextFloat());
+            }
+        }
+    }
+
+    void paintScrews (juce::Graphics& g) const
+    {
+        for (const auto p : { juce::Point<int> (99, 34), { 523, 36 }, { 972, 36 }, { 1398, 34 },
+                              { 99, 607 }, { 527, 607 }, { 972, 606 }, { 1398, 606 } })
+        {
+            g.setColour (juce::Colour (0xff050506));
+            g.fillEllipse ((float) p.x - 10.0f, (float) p.y - 10.0f, 20.0f, 20.0f);
+            g.setColour (juce::Colour (0xff3a3b3f));
+            g.drawEllipse ((float) p.x - 10.0f, (float) p.y - 10.0f, 20.0f, 20.0f, 1.2f);
+            g.setColour (juce::Colour (0xff1c1c1e));
+            g.drawLine ((float) p.x - 5.0f, (float) p.y, (float) p.x + 5.0f, (float) p.y, 2.2f);
+            g.drawLine ((float) p.x, (float) p.y - 5.0f, (float) p.x, (float) p.y + 5.0f, 2.2f);
+        }
+    }
+
+    // The thin line from each EG amount knob out to its sequencer amount knob, ending in an arrow.
+    void paintLines (juce::Graphics& g) const
+    {
+        g.setColour (colour::text);
+        const struct { int y, from, to; } runs[] = { { 132, 196, 320 }, { 310, 196, 320 }, { 132, 650, 765 }, { 310, 650, 765 } };
+        for (const auto& r : runs)
+        {
+            g.drawLine ((float) r.from, (float) r.y, (float) r.to, (float) r.y, 1.2f);
+            g.drawLine ((float) r.from, (float) r.y, (float) r.from + 6.0f, (float) r.y - 3.5f, 1.2f);
+            g.drawLine ((float) r.from, (float) r.y, (float) r.from + 6.0f, (float) r.y + 3.5f, 1.2f);
         }
 
-        g.setColour (colour::text);
-        g.setFont (juce::Font (juce::FontOptions (22.0f)));
-        g.drawText ("OMEGA  LABYRINTH", 20, 8, 400, 36, juce::Justification::centredLeft);
-        g.setColour (colour::textDim);
-        g.setFont (juce::Font (juce::FontOptions (11.0f)));
-        g.drawText ("parallel generative synthesizer", 250, 8, 300, 36, juce::Justification::centredLeft);
+        // ORDER bracket.
+        g.drawLine (756.0f, 197.0f, 764.0f, 197.0f, 1.2f);
+        g.drawLine (764.0f, 197.0f, 764.0f, 243.0f, 1.2f);
+        g.drawLine (764.0f, 243.0f, 756.0f, 243.0f, 1.2f);
+        g.drawLine (764.0f, 220.0f, 771.0f, 220.0f, 1.2f);
 
-        // Step numbers between the two rows of lights, and which row is which sequencer.
-        g.setFont (juce::Font (juce::FontOptions (10.0f)));
-        const float pitch = (240.0f - 34.0f) / 8.0f;
+        // The little waveform marks beside the oscillator names and under the folder knob.
+        juce::Path sine, triangle, foldTriangle, foldSpikes;
+        sine.startNewSubPath (190.0f, 61.0f);
+        for (int i = 0; i <= 16; ++i)
+            sine.lineTo (190.0f + (float) i, 61.0f - 5.0f * std::sin ((float) i / 16.0f * juce::MathConstants<float>::twoPi));
+        triangle.startNewSubPath (226.0f, 244.0f);
+        triangle.lineTo (232.0f, 233.0f);
+        triangle.lineTo (238.0f, 244.0f);
+        foldTriangle.startNewSubPath (535.0f, 197.0f);
+        foldTriangle.lineTo (541.0f, 187.0f);
+        foldTriangle.lineTo (547.0f, 197.0f);
+        foldSpikes.startNewSubPath (606.0f, 197.0f);
+        for (int i = 1; i <= 4; ++i)
+            foldSpikes.lineTo (606.0f + 4.0f * (float) i, i % 2 ? 187.0f : 197.0f);
+        for (const auto* path : { &sine, &triangle, &foldTriangle, &foldSpikes })
+            g.strokePath (*path, juce::PathStrokeType (1.5f));
+    }
+
+    void paintLegends (juce::Graphics& g) const
+    {
+        g.setColour (colour::text);
+        const struct { const char* t; int x, y; } legends[] =
+        {
+            { "20Hz", 70, 195 }, { "5kHz", 180, 195 }, { "LO", 75, 373 }, { "1.3kHz", 182, 373 },
+            { "(-)", 213, 155 }, { "(+)", 264, 155 }, { "QTZ", 343, 153 },
+            { "(-)", 213, 333 }, { "(+)", 264, 333 }, { "QTZ", 343, 331 },
+            { "(-)", 663, 155 }, { "(+)", 713, 155 }, { "(-)", 663, 333 }, { "(+)", 713, 333 },
+            { "20Hz", 536, 373 }, { "20kHz", 626, 373 },
+            { "(-)", 845, 194 }, { "(+)", 915, 194 }, { "VCW", 967, 194 }, { "VCF", 1045, 194 },
+            { "LP", 967, 372 }, { "BP", 1045, 372 }, { "SEQ1", 968, 552 }, { "SEQ2", 1045, 552 },
+            { "(HOLD TO SAVE)", 318, 398 }, { "<-  (QTZ SCALE)  ->", 432, 398 },
+        };
+        for (const auto& l : legends)
+            text (g, l.t, l.x, l.y, 9.5f, false);
+
+        text (g, "ORDER", 730, 172, 11.0f);
+        text (g, "VCW > VCF", 730, 187, 9.5f);
+        text (g, "VCF > VCW", 730, 256, 9.5f);
+        text (g, "PARALLEL", 800, 220, 9.5f);
+        text (g, "BITS", 716, 404, 12.5f);
+        text (g, "SEQ1", 592, 440, 10.0f);
+        text (g, "SEQ2", 592, 538, 10.0f);
+
+        const float firstStep = 618.0f;
         for (int i = 0; i < 8; ++i)
-            g.drawText (juce::String (i + 1), (int) (650.0f + pitch * ((float) i + 0.5f)) - 10, 541, 20, 14, juce::Justification::centred);
+            text (g, juce::String (i + 1), (int) (firstStep + StepRowPitch * (float) i), 489, 10.0f, false);
+    }
+
+    static constexpr float StepRowPitch = 28.4f;
+
+    void paintPatchBayPrinting (juce::Graphics& g) const
+    {
         g.setColour (colour::text);
-        g.setFont (juce::Font (juce::FontOptions (size::labelFont)));
-        g.drawText ("SEQ1", 650, 471, 60, 14, juce::Justification::centredLeft);
-        g.drawText ("SEQ2", 650, 561, 60, 14, juce::Justification::centredLeft);
+        text (g, "IN /", 1304, 46, 12.0f);
+        g.fillRect (1331, 38, 38, 16);
+        g.setColour (juce::Colours::black);
+        text (g, "OUT", 1350, 46, 12.0f);
 
+        // The MIDI input: the host's MIDI, so it is drawn as a jack but is not a cable target.
+        g.setColour (colour::text);
+        text (g, "MIDI", 1225, 508, 10.0f);
+        const juce::Point<float> c (1225.0f, 539.0f);
+        juce::Path hex;
+        hex.addPolygon (c, 6, 15.0f, juce::MathConstants<float>::pi / 6.0f);
+        g.setGradientFill (juce::ColourGradient (colour::jackNut, c.x - 15.0f, c.y - 15.0f, colour::jackNutDark, c.x + 15.0f, c.y + 15.0f, false));
+        g.fillPath (hex);
+        g.setColour (colour::jackHole);
+        g.fillEllipse (c.x - 7.5f, c.y - 7.5f, 15.0f, 15.0f);
         g.setColour (colour::textDim);
-        g.setFont (juce::Font (juce::FontOptions (10.0f)));
-        g.drawText ("ORDER", 670, 188, 200, 14, juce::Justification::centred);
+        g.fillEllipse (1186.0f, 505.0f, 12.0f, 12.0f);
+        g.setColour (colour::textDim.withAlpha (0.8f));
+        text (g, "host", 1225, 563, 8.5f, false);
 
-        // The MIDI input is the host's MIDI, not a cable target: shown where the hardware has its jack.
-        g.drawText ("MIDI IN", 1247, 556, 56, 14, juce::Justification::centred);
-        g.drawText ("(host)", 1247, 568, 56, 14, juce::Justification::centred);
+        // The RUN / STOP light beside its pad.
+        g.setColour (colour::ledOff.brighter (0.3f));
+        g.fillEllipse (78.0f, 497.0f, 12.0f, 12.0f);
+    }
+
+    void paintTitle (juce::Graphics& g) const
+    {
+        g.setColour (colour::text);
+        g.setFont (panelFont (24.0f));
+        g.drawText ("OMEGA LABYRINTH", 165, 584, 260, 28, juce::Justification::centredLeft, false);
+        g.drawLine (430.0f, 586.0f, 430.0f, 610.0f, 1.4f);
+        g.setFont (panelFont (11.0f));
+        g.drawText ("PARALLEL GENERATIVE", 442, 584, 200, 14, juce::Justification::centredLeft, false);
+        g.drawText ("ANALOG SYNTHESIZER", 442, 598, 200, 14, juce::Justification::centredLeft, false);
+
+        // The maker's mark: plain lowercase, not the original maker's logo.
+        g.setFont (juce::Font (juce::FontOptions ("Segoe UI", 40.0f, juce::Font::plain)));
+        g.drawText ("omega", 650, 576, 200, 46, juce::Justification::centred, false);
     }
 };
 
@@ -105,67 +235,74 @@ LabyrinthEditor::LabyrinthEditor (LabyrinthProcessor& p)
     addAndMakeVisible (*content);
 
     // Oscillators and mixer.
-    addKnob (vcoFreq, "VCO FREQUENCY", 96, 140, 112);
-    addKnob (vcoEg1Amt, "EG1 AMT", 226, 112, 56);
-    addKnob (vcoSeq1Amt, "SEQ1 AMT", 316, 112, 56);
-    addKnob (modVcoFmAmt, "MOD > VCO FM AMT", 271, 215, 56);
-    addKnob (modVcoFreq, "MOD VCO FREQ", 96, 335, 112);
-    addKnob (modVcoEg1Amt, "EG1 AMT", 226, 310, 56);
-    addKnob (modVcoSeq2Amt, "SEQ2 AMT", 316, 310, 56);
-    addKnob (vcoLvl, "VCO LVL", 430, 96, 52);
-    addKnob (ringModLvl, "RING MOD LVL", 430, 168, 52);
-    addKnob (modVcoLvl, "MOD VCO LVL", 430, 240, 52);
-    addKnob (noiseLvl, "NOISE LVL", 430, 312, 52);
-    addKnob (noiseTone, "NOISE TONE", 430, 384, 52);
+    addKnob (vcoFreq, "VCO FREQUENCY", 118, 130, 110, 120, 61);
+    addKnob (vcoEg1Amt, "EG1 AMT", 238, 132, 40, 238, 96);
+    addKnob (vcoSeq1Amt, "SEQ1 AMT", 320, 132, 40, 320, 96);
+    addKnob (modVcoFmAmt, "MOD > VCO FM AMT", 277, 220, 40, 278, 186);
+    addKnob (vcoLvl, "VCO LVL", 404, 108, 40, 404, 75);
+    addKnob (noiseLvl, "NOISE LVL", 466, 165, 40, 466, 131);
+    addKnob (ringModLvl, "RING MOD LVL", 403, 220, 40, 403, 186);
+    addKnob (noiseTone, "NOISE TONE", 466, 277, 40, 466, 244);
+    addKnob (modVcoLvl, "MOD VCO LVL", 404, 333, 40, 404, 301);
+    addKnob (modVcoFreq, "MOD VCO FREQUENCY", 118, 310, 110, 138, 239);
+    addKnob (modVcoEg1Amt, "EG1 AMT", 238, 310, 40, 238, 275);
+    addKnob (modVcoSeq2Amt, "SEQ2 AMT", 320, 310, 40, 320, 275);
 
     // Wavefolder and filter.
-    addKnob (vcwFold, "VCW FOLD", 610, 140, 112);
-    addKnob (vcwEg1Amt, "EG1 / CV AMT", 735, 112, 56);
-    addKnob (vcwSeq1Amt, "SEQ1 AMT", 840, 112, 56);
-    addKnob (vcfCutoff, "VCF CUTOFF", 610, 335, 112);
-    addKnob (vcfEg1Amt, "EG1 / CV AMT", 735, 310, 56);
-    addKnob (vcfSeq2Amt, "SEQ2 AMT", 840, 310, 56);
+    addKnob (vcwFold, "VCW FOLD", 576, 131, 110, 577, 61);
+    addKnob (vcwEg1Amt, "EG1 / CV AMT", 689, 132, 40, 689, 96);
+    addKnob (vcwSeq1Amt, "SEQ1 AMT", 765, 132, 40, 765, 96);
+    addKnob (vcfCutoff, "VCF CUTOFF", 576, 310, 110, 577, 239);
+    addKnob (vcfEg1Amt, "EG1 / CV AMT", 689, 310, 40, 689, 275);
+    addKnob (vcfSeq2Amt, "SEQ2 AMT", 765, 311, 40, 765, 275);
 
     // Output.
-    addKnob (vcwBias, "VCW BIAS", 970, 140, 84);
-    addKnob (blend, "BLEND", 1072, 140, 84);
-    addKnob (volume, "VOLUME", 1175, 140, 84);
-    addKnob (resonance, "RESONANCE", 970, 335, 84);
-    addKnob (filterMode, "FILTER MODE", 1072, 335, 84);
-    addKnob (uMix1Lvl, "U MIX 1 LVL", 1175, 335, 84);
+    addKnob (vcwBias, "VCW BIAS", 881, 130, 104, 881, 61);
+    addKnob (blend, "BLEND", 1013, 130, 104, 1013, 61);
+    addKnob (volume, "VOLUME", 1142, 130, 104, 1142, 61);
+    addKnob (resonance, "RESONANCE", 881, 310, 104, 881, 239);
+    addKnob (filterMode, "FILTER MODE", 1013, 310, 104, 1013, 239);
+    addKnob (uMix1Lvl, "U MIX 1 LVL", 1142, 310, 104, 1142, 239);
 
     // Range, trigger mix and decays.
-    addKnob (seq1CvRange, "SEQ1 CV RANGE", 970, 490, 48);
-    addKnob (seq2CvRange, "SEQ2 CV RANGE", 970, 585, 48);
-    addKnob (egTrigMix, "EG TRIG MIX", 1072, 535, 84);
-    addKnob (eg1Decay, "EG1 DECAY", 1175, 490, 48);
-    addKnob (eg2Decay, "EG2 (VCA) DECAY", 1175, 585, 48);
+    addKnob (seq1CvRange, "SEQ1 CV RANGE", 879, 440, 40, 879, 404);
+    addKnob (seq2CvRange, "SEQ2 CV RANGE", 879, 538, 40, 879, 500);
+    addKnob (egTrigMix, "EG TRIG MIX", 1011, 492, 104, 1011, 415);
+    addKnob (eg1Decay, "EG1 DECAY", 1133, 440, 40, 1133, 404);
+    addKnob (eg2Decay, "EG2 (VCA) DECAY", 1133, 537, 40, 1133, 500);
 
     // Sequencer controls.
-    addKnob (tempo, "TEMPO", 170, 525, 88);
-    addKnob (corrupt1, "CORRUPT", 590, 500, 52);
-    addKnob (corrupt2, "CORRUPT", 590, 590, 52);
-    addHold ("trigger", "TRIGGER", 60, 470, 40);
-    addToggle ("run", "RUN / STOP", 60, 555);
+    addKnob (tempo, "TEMPO", 217, 491, 100, 225, 417);
+    addKnob (corrupt1, "CORRUPT", 553, 440, 40, 553, 404);
+    addKnob (corrupt2, "CORRUPT", 553, 538, 40, 553, 500);
+    addHold ("trigger", "TRIGGER", 126, 440, LedButton::Look::pad, colour::padGrey, 44);
+    {
+        auto& run = addLed ("RUN / STOP", 126, 537, LedButton::Look::pad, colour::padRed, 44, 70);
+        run.setHint ("RUN / STOP: start or stop both sequencers", &status);
+        run.onDown = [this] (bool) { setChoice ("run", choiceOf ("run") == 0 ? 1 : 0); };
+        watch ("run", [&run] (float v) { run.setLit (v > 0.5f); });
+    }
 
-    addBufferButton (278, 446);
-    addPress ("length1", "LENGTH", 336, 446);
-    addPress ("bitShift1", "BIT SHIFT", 394, 446);
-    addHold ("bitFlip1", "BIT FLIP", 470, 446);
-    addPress ("reset", "RESET", 278, 510);
-    addToggle ("chain", "CHAIN SEQ", 336, 510, 56);
-    addPress ("clearSeq", "CLEAR", 394, 510);
-    addPress ("advance", "ADVANCE", 278, 574);
-    addPress ("length2", "LENGTH", 336, 574);
-    addPress ("bitShift2", "BIT SHIFT", 394, 574);
-    addHold ("bitFlip2", "BIT FLIP", 470, 574);
+    const int col[] = { 318, 374, 430, 485 };
+    const int row[] = { 440, 488, 538 };
+    addBufferButton (col[0], row[0]);
+    addPress ("length1", "LENGTH", col[1], row[0], LedButton::Look::coloured, colour::buttonCyan);
+    addPress ("bitShift1", "BIT SHIFT", col[2], row[0], LedButton::Look::coloured, colour::buttonOrange);
+    addHold ("bitFlip1", "BIT FLIP", col[3], row[0], LedButton::Look::coloured, colour::buttonTeal, 20);
+    addPress ("reset", "RESET", col[0], row[1], LedButton::Look::black, colour::accent);
+    addToggle ("chain", "CHAIN SEQ", col[1], row[1]);
+    addPress ("clearSeq", "CLEAR", col[3], row[1], LedButton::Look::black, colour::accent);
+    addPress ("advance", "ADVANCE", col[0], row[2], LedButton::Look::black, colour::accent);
+    addPress ("length2", "LENGTH", col[1], row[2], LedButton::Look::coloured, colour::buttonCyan);
+    addPress ("bitShift2", "BIT SHIFT", col[2], row[2], LedButton::Look::coloured, colour::buttonOrange);
+    addHold ("bitFlip2", "BIT FLIP", col[3], row[2], LedButton::Look::coloured, colour::buttonTeal, 20);
 
     addScaleAndHostButtons();
-    addOrderButtons();
+    addOrderSwitch();
     addSequencerRows();
     addPatchBay();
 
-    status.setBounds (12, referenceHeight - size::statusHeight - 2, referenceWidth - 24, size::statusHeight);
+    status.setBounds (12, 642, referenceWidth - 24, size::statusHeight);
     content->addAndMakeVisible (status);
 
     setResizable (true, false);
@@ -215,18 +352,21 @@ void LabyrinthEditor::watch (const juce::String& id, std::function<void (float)>
     watchers.back()->sendInitialUpdate();
 }
 
-void LabyrinthEditor::addKnob (int knob, const juce::String& label, int x, int y, int diameter)
+void LabyrinthEditor::addKnob (int knob, const juce::String& label, int x, int y, int diameter, int labelX, int labelY)
 {
-    auto k = std::make_unique<PanelKnob> (processor.getState(), knobSpecs[(size_t) knob].id, label, diameter, status);
-    k->setBounds (PanelKnob::boundsFor ({ x, y }, diameter, label));
+    auto k = std::make_unique<PanelKnob> (processor.getState(), knobSpecs[(size_t) knob].id, status);
+    k->setBounds (PanelKnob::boundsFor ({ x, y }, diameter));
     content->addAndMakeVisible (*k);
     knobs.push_back (std::move (k));
+    content->labels.push_back ({ label, labelX, labelY, diameter >= 100 ? 14.0f : 11.5f });
 }
 
-LedButton& LabyrinthEditor::addLed (const juce::String& label, int x, int y, juce::Colour colour, int width, int led)
+LedButton& LabyrinthEditor::addLed (const juce::String& label, int x, int y, LedButton::Look look, juce::Colour colour,
+                                    int diameter, int width)
 {
-    auto b = std::make_unique<LedButton> (label, colour, led);
-    b->setBounds (x - width / 2, y, width, led + 2 * size::labelHeight);
+    auto b = std::make_unique<LedButton> (label, colour, look, diameter);
+    b->setBounds (x - width / 2, y - LedButton::labelSpace - diameter / 2 - 1, width,
+                  LedButton::labelSpace + diameter + 2 + LedButton::readoutSpace);
     b->setHint (label, &status);
     content->addAndMakeVisible (*b);
     leds.push_back (std::move (b));
@@ -235,15 +375,16 @@ LedButton& LabyrinthEditor::addLed (const juce::String& label, int x, int y, juc
 
 void LabyrinthEditor::addToggle (const juce::String& id, const juce::String& label, int x, int y, int width)
 {
-    auto& b = addLed (label, x, y, colour::accent, width);
+    auto& b = addLed (label, x, y, LedButton::Look::black, colour::accent, 20, width);
     b.setHint (parameter (id)->getName (60) + ": click to switch", &status);
     b.onDown = [this, id] (bool) { setChoice (id, choiceOf (id) == 0 ? 1 : 0); };
     watch (id, [&b] (float v) { b.setLit (v > 0.5f); });
 }
 
-void LabyrinthEditor::addHold (const juce::String& id, const juce::String& label, int x, int y, int led)
+void LabyrinthEditor::addHold (const juce::String& id, const juce::String& label, int x, int y, LedButton::Look look,
+                               juce::Colour colour, int diameter)
 {
-    auto& b = addLed (label, x, y, colour::accent, 60, led);
+    auto& b = addLed (label, x, y, look, colour, diameter, look == LedButton::Look::pad ? 70 : 54);
     b.setHint (label + ": held while pressed", &status);
     auto* p = parameter (id);
     b.onDown = [p] (bool) { p->beginChangeGesture(); p->setValueNotifyingHost (1.0f); };
@@ -251,11 +392,12 @@ void LabyrinthEditor::addHold (const juce::String& id, const juce::String& label
     watch (id, [&b] (float v) { b.setLit (v > 0.5f); });
 }
 
-void LabyrinthEditor::addPress (const juce::String& id, const juce::String& label, int x, int y)
+void LabyrinthEditor::addPress (const juce::String& id, const juce::String& label, int x, int y, LedButton::Look look,
+                                juce::Colour colour)
 {
     pulses.push_back (std::make_unique<ButtonPulse> (processor.getState(), id));
     auto* pulse = pulses.back().get();
-    auto& b = addLed (label, x, y, colour::accent, 56);
+    auto& b = addLed (label, x, y, look, colour);
     b.setHint (label + ": press", &status);
     b.onDown = [pulse] (bool) { pulse->fire(); };
 }
@@ -268,66 +410,61 @@ void LabyrinthEditor::addBufferButton (int x, int y)
     auto* recall = pulses.back().get();
     auto hold = std::make_shared<BufferHold> (*save, *recall);
 
-    auto& b = addLed ("BUFFER", x, y, colour::accent, 56);
+    auto& b = addLed ("BUFFER", x, y, LedButton::Look::black, colour::accent);
     b.setHint ("BUFFER: tap to recall the saved pattern, hold to save the current one", &status);
     b.onDown = [hold] (bool) { hold->pressed(); };
     b.onUp = [hold] { hold->released(); };
     keepAlive.push_back (hold);
 }
 
-void LabyrinthEditor::addOrderButtons()
+void LabyrinthEditor::addOrderSwitch()
 {
-    // Left to right as printed on the original: VCW then VCF, parallel, VCF then VCW.
-    struct Entry { const char* label; int choice; int x; };
-    const Entry entries[] = { { "VCW > VCF", 1, 710 }, { "PARALLEL", 0, 782 }, { "VCF > VCW", 2, 854 } };
+    // Top to bottom as printed: VCW then VCF, parallel, VCF then VCW. Positions map to the Order choices.
+    static constexpr int choiceAt[] = { 1, 0, 2 };
 
-    auto group = std::make_shared<std::vector<LedButton*>>();
-    for (const auto& e : entries)
+    auto sw = std::make_unique<ThreeWaySwitch> (status);
+    sw->setBounds (710, 195, 40, 50);
+    sw->setHint ("ORDER: VCW into VCF (top), both in parallel (middle), VCF into VCW (bottom)");
+    sw->onChange = [this] (int position) { setChoice ("order", choiceAt[position]); };
+    auto* raw = sw.get();
+    watch ("order", [raw] (float v)
     {
-        auto& b = addLed (e.label, e.x, 206, colour::playHead, 72);
-        b.setHint (juce::String ("ORDER: ") + e.label, &status);
-        const int choice = e.choice;
-        b.onDown = [this, choice] (bool) { setChoice ("order", choice); };
-        group->push_back (&b);
-    }
-    watch ("order", [group] (float v)
-    {
-        // The three buttons are in the same order as the entries above.
-        static constexpr int choices[] = { 1, 0, 2 };
-        for (size_t i = 0; i < group->size(); ++i)
-            (*group)[i]->setLit ((int) std::lround (v) == choices[i]);
+        for (int position = 0; position < 3; ++position)
+            if (choiceAt[position] == (int) std::lround (v))
+                raw->setPosition (position);
     });
+    content->addAndMakeVisible (*sw);
+    switches.push_back (std::move (sw));
 }
 
 void LabyrinthEditor::addScaleAndHostButtons()
 {
-    // Quantiser scale: one light that steps through the sixteen scales, the name printed under it.
+    // Quantiser scale: one grey light that steps through the sixteen scales, the name printed under it.
     {
-        auto& b = addLed ("SCALE", 470, 510, colour::playHead, 88);
+        auto& b = addLed ("", 430, 488, LedButton::Look::coloured, juce::Colour (0xff9a9a9a));
         b.setHint ("SCALE: click or scroll for the next scale, right-click or shift-click for the previous", &status);
         const int count = (int) parameter ("scale")->getNumSteps();
         const auto step = [this, count] (int direction) { setChoice ("scale", (choiceOf ("scale") + direction + count) % count); };
         b.onDown = [step] (bool secondary) { step (secondary ? -1 : 1); };
         b.onWheel = step;
-        watch ("scale", [this, &b] (float) { b.setLit (true); b.setReadout (parameter ("scale")->getCurrentValueAsText()); });
+        watch ("scale", [this, &b] (float) { b.setReadout (parameter ("scale")->getCurrentValueAsText()); });
     }
 
-    // Setup switches along the top.
+    // Setup switches, along the foot of the panel.
     {
-        auto& sync = addLed ("HOST SYNC", 1010, 4, colour::accent, 76);
+        auto& sync = addLed ("HOST SYNC", 1060, 604, LedButton::Look::black, colour::accent, 20, 80);
         sync.setHint ("HOST SYNC: step the sequencers from the host's tempo and position instead of TEMPO", &status);
         sync.onDown = [this] (bool) { setChoice ("hostSync", choiceOf ("hostSync") == 0 ? 1 : 0); };
         watch ("hostSync", [&sync] (float v) { sync.setLit (v > 0.5f); });
 
-        auto& steps = addLed ("STEPS / BEAT", 1100, 4, colour::accent, 76);
+        auto& steps = addLed ("STEPS / BEAT", 1150, 604, LedButton::Look::black, colour::accent, 20, 80);
         steps.setHint ("STEPS / BEAT: how many sequencer steps fit in a beat when synced to the host", &status);
-        steps.setLit (true);
         const auto cycle = [this] (int direction) { setChoice ("hostSteps", (choiceOf ("hostSteps") + direction + hostStepCount) % hostStepCount); };
         steps.onDown = [cycle] (bool secondary) { cycle (secondary ? -1 : 1); };
         steps.onWheel = cycle;
-        watch ("hostSteps", [this, &steps] (float) { steps.setReadout (parameter ("hostSteps")->getCurrentValueAsText()); });
+        watch ("hostSteps", [this, &steps] (float) { steps.setReadout (parameter ("hostSteps")->getCurrentValueAsText()); steps.setLit (true); });
 
-        auto& uni = addLed ("CV 0 TO +5", 1190, 4, colour::accent, 76);
+        auto& uni = addLed ("CV 0 TO +5", 1240, 604, LedButton::Look::black, colour::accent, 20, 80);
         uni.setHint ("CV 0 TO +5: sequencer CV outputs 0 to +5 V instead of -5 to +5 V", &status);
         uni.onDown = [this] (bool) { setChoice ("unipolar", choiceOf ("unipolar") == 0 ? 1 : 0); };
         watch ("unipolar", [&uni] (float v) { uni.setLit (v > 0.5f); });
@@ -338,9 +475,9 @@ void LabyrinthEditor::addSequencerRows()
 {
     for (int bank = 0; bank < 2; ++bank)
     {
-        rows.push_back (std::make_unique<StepRow> ([this, bank] { return processor.bankView (bank); },
-                                                   [this, bank] { return processor.triggerCount (bank); }));
-        rows.back()->setBounds (650, bank == 0 ? 487 : 577, 240, 30);
+        rows.push_back (std::make_unique<StepRow> ([this, bank] { return processor.bankView (bank); }));
+        const int r = StepRow::ledRadius + 2;
+        rows.back()->setBounds (618 - r, (bank == 0 ? 440 : 538) - r, 2 * r + (int) (7.0f * StepRow::pitch) + 1, 2 * r + 12);
         content->addAndMakeVisible (*rows.back());
     }
 }
@@ -351,7 +488,7 @@ void LabyrinthEditor::addPatchBay()
     patchPanel->setBounds (0, 0, referenceWidth, referenceHeight);
 
     const auto layout = LabyrinthEngine::makePatchBay();
-    const int columnX[] = { 1275, 1333, 1391, 1449 };
+    const int columnX[] = { 1225, 1288, 1351, 1414 };
 
     // Four columns by eight rows, as the manual lists them; "" is a blank (the MIDI input has no cable).
     struct Slot { bool output; const char* id; };
@@ -373,7 +510,7 @@ void LabyrinthEditor::addPatchBay()
             const auto& slot = grid[row][col];
             if (slot.id[0] == '\0')
                 continue;
-            const juce::Point<int> centre { columnX[col], 96 + 68 * row };
+            const juce::Point<int> centre { columnX[col], 104 + (int) std::lround (62.1 * row) };
             if (slot.output)
                 patchPanel->placeOutput (layout.findOutput (slot.id), centre);
             else
@@ -391,6 +528,7 @@ void LabyrinthEditor::checkNothingOverlaps() const
     for (const auto& k : knobs) boxes.push_back (k->getBounds());
     for (const auto& l : leds) boxes.push_back (l->getBounds());
     for (const auto& r : rows) boxes.push_back (r->getBounds());
+    for (const auto& w : switches) boxes.push_back (w->getBounds());
     for (size_t i = 0; i < boxes.size(); ++i)
         for (size_t j = i + 1; j < boxes.size(); ++j)
             jassert (! boxes[i].intersects (boxes[j]));

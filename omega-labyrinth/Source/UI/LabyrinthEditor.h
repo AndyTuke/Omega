@@ -25,17 +25,19 @@ public:
     void resized() override;
 
     static constexpr int referenceWidth = 1500;
-    static constexpr int referenceHeight = 680;
+    static constexpr int referenceHeight = 668;
 
 private:
     class Content;
 
-    void addKnob (int knob, const juce::String& label, int x, int y, int diameter);
-    omega::ui::LedButton& addLed (const juce::String& label, int x, int y, juce::Colour colour, int width = 60, int led = 26);
-    void addToggle (const juce::String& id, const juce::String& label, int x, int y, int width = 60);
-    void addHold (const juce::String& id, const juce::String& label, int x, int y, int led = 26);
-    void addPress (const juce::String& id, const juce::String& label, int x, int y);
-    void addOrderButtons();
+    // A knob centred at (x, y), its printed name centred at (labelX, labelY).
+    void addKnob (int knob, const juce::String& label, int x, int y, int diameter, int labelX, int labelY);
+    // A button whose face is centred at (x, y); its label is printed above it.
+    omega::ui::LedButton& addLed (const juce::String& label, int x, int y, omega::ui::LedButton::Look, juce::Colour, int diameter = 20, int width = 54);
+    void addToggle (const juce::String& id, const juce::String& label, int x, int y, int width = 54);
+    void addHold (const juce::String& id, const juce::String& label, int x, int y, omega::ui::LedButton::Look, juce::Colour, int diameter);
+    void addPress (const juce::String& id, const juce::String& label, int x, int y, omega::ui::LedButton::Look, juce::Colour);
+    void addOrderSwitch();
     void addScaleAndHostButtons();
     void addBufferButton (int x, int y);
     void addSequencerRows();
@@ -58,6 +60,7 @@ private:
     std::vector<std::unique_ptr<omega::ui::ButtonPulse>> pulses;
     std::vector<std::unique_ptr<juce::ParameterAttachment>> watchers;
     std::vector<std::unique_ptr<omega::ui::StepRow>> rows;
+    std::vector<std::unique_ptr<omega::ui::ThreeWaySwitch>> switches;
     std::unique_ptr<omega::ui::PatchPanel> patchPanel;
     std::vector<std::shared_ptr<void>> keepAlive; // the BUFFER button's tap-or-hold timer
 };

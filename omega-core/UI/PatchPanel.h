@@ -33,9 +33,10 @@ private:
 // The patch area of a panel: a jack for every input and output of a PatchBay, and the cables between.
 // Drag from any jack to a jack of the other kind and a cable hangs between them; drag a cabled
 // input's plug away to move or drop it; click an input for a list of sources; right-click to unplug.
-// Every cable is the input's cable parameter, so patching saves, restores and automates, and the
+// Each cable has its own colour (red to start with), chosen from the menu on right-click and saved
+// with the project. Every cable is the input's cable parameter, so patching saves, restores and automates, and the
 // audio thread reads it exactly as it reads any other parameter.
-class PatchPanel : public juce::Component, private juce::Timer
+class PatchPanel : public juce::Component, private juce::Timer, private juce::ValueTree::Listener
 {
 public:
     PatchPanel (juce::AudioProcessorValueTreeState&, const PatchBay& jackLayout, const juce::String& cableIdPrefix,
@@ -68,7 +69,10 @@ private:
     void jackReleased (JackView&, const juce::MouseEvent&);
     void timerCallback() override;
     void wake();
-    juce::Colour colourOf (int output) const;
+    juce::Colour cableColour (int input) const;
+    void setCableColour (int input, juce::Colour);
+    void showCableMenu (int input);
+    void valueTreePropertyChanged (juce::ValueTree&, const juce::Identifier&) override { repaint(); }
 
     juce::AudioProcessorValueTreeState& state;
     const PatchBay layout;

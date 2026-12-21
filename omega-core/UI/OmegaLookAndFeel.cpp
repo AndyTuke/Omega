@@ -6,10 +6,84 @@ namespace omega::ui
 OmegaLookAndFeel::OmegaLookAndFeel()
 {
     setColour (juce::ResizableWindow::backgroundColourId, colour::window);
-    setColour (juce::PopupMenu::backgroundColourId, colour::plate);
+    setColour (juce::PopupMenu::backgroundColourId, juce::Colour (0xff1c1c1f));
     setColour (juce::PopupMenu::textColourId, colour::text);
-    setColour (juce::PopupMenu::highlightedBackgroundColourId, colour::plateEdge);
+    setColour (juce::PopupMenu::highlightedBackgroundColourId, juce::Colour (0xff3a3b41));
 }
+
+namespace
+{
+juce::Point<float> onCircle (juce::Point<float> centre, float angle, float radius)
+{
+    return { centre.x + std::sin (angle) * radius, centre.y - std::cos (angle) * radius };
+}
+
+// The big knobs: printed tick ring, a fluted black skirt and a brushed metal cap.
+void drawCappedKnob (juce::Graphics& g, juce::Point<float> centre, float outer, float angle, float startAngle,
+                     float endAngle, bool bipolar)
+{
+    for (int i = 0; i <= 10; ++i)
+    {
+        const float a = startAngle + (float) i / 10.0f * (endAngle - startAngle);
+        const bool major = bipolar && i == 5;
+        g.setColour (colour::text);
+        g.drawLine ({ onCircle (centre, a, outer * (major ? 0.80f : 0.86f)), onCircle (centre, a, outer) }, major ? 2.2f : 1.4f);
+    }
+
+    const float skirt = outer * 0.72f;
+    g.setColour (juce::Colours::black);
+    g.fillEllipse (centre.x - skirt, centre.y - skirt, skirt * 2.0f, skirt * 2.0f);
+
+    // Flutes: fine radial grooves round the skirt.
+    g.setColour (juce::Colour (0xff2a2a2d));
+    for (int i = 0; i < 48; ++i)
+    {
+        const float a = (float) i / 48.0f * juce::MathConstants<float>::twoPi;
+        g.drawLine ({ onCircle (centre, a, skirt * 0.80f), onCircle (centre, a, skirt * 0.98f) }, 1.0f);
+    }
+    g.setColour (colour::knobRim);
+    g.drawEllipse (centre.x - skirt, centre.y - skirt, skirt * 2.0f, skirt * 2.0f, 1.2f);
+
+    const float cap = skirt * 0.66f;
+    g.setColour (juce::Colour (0xff000000).withAlpha (0.6f));
+    g.fillEllipse (centre.x - cap - 1.5f, centre.y - cap + 1.5f, cap * 2.0f + 3.0f, cap * 2.0f + 3.0f);
+
+    // Brushed metal: alternating light and dark wedges, softened by a centre highlight.
+    for (int i = 0; i < 12; ++i)
+    {
+        juce::Path wedge;
+        const float a0 = (float) i / 12.0f * juce::MathConstants<float>::twoPi;
+        wedge.addPieSegment (centre.x - cap, centre.y - cap, cap * 2.0f, cap * 2.0f, a0,
+                             a0 + juce::MathConstants<float>::twoPi / 12.0f, 0.0f);
+        const bool light = (i % 3) != 1;
+        g.setColour ((light ? colour::capLight : colour::capDark).withAlpha (i % 2 ? 0.92f : 1.0f));
+        g.fillPath (wedge);
+    }
+    g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.35f), centre.x - cap * 0.3f, centre.y - cap * 0.4f,
+                                             juce::Colours::black.withAlpha (0.35f), centre.x + cap, centre.y + cap, true));
+    g.fillEllipse (centre.x - cap, centre.y - cap, cap * 2.0f, cap * 2.0f);
+    g.setColour (juce::Colour (0xff1c1c1e));
+    g.drawEllipse (centre.x - cap, centre.y - cap, cap * 2.0f, cap * 2.0f, 1.2f);
+
+    // The setting: a white dot on the skirt, with a short mark outside it.
+    g.setColour (colour::pointer);
+    const auto dot = onCircle (centre, angle, skirt * 0.89f);
+    g.fillEllipse (dot.x - 2.4f, dot.y - 2.4f, 4.8f, 4.8f);
+}
+
+// The small knobs: a plain black knob with a white pointer line.
+void drawSmallKnob (juce::Graphics& g, juce::Point<float> centre, float outer, float angle)
+{
+    const float r = outer * 0.92f;
+    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff35363a), centre.x - r * 0.5f, centre.y - r * 0.7f,
+                                             juce::Colour (0xff070708), centre.x + r * 0.6f, centre.y + r * 0.8f, false));
+    g.fillEllipse (centre.x - r, centre.y - r, r * 2.0f, r * 2.0f);
+    g.setColour (colour::knobRim);
+    g.drawEllipse (centre.x - r, centre.y - r, r * 2.0f, r * 2.0f, 1.0f);
+    g.setColour (colour::pointer);
+    g.drawLine ({ onCircle (centre, angle, r * 0.22f), onCircle (centre, angle, r * 0.92f) }, 2.2f);
+}
+} // namespace
 
 void OmegaLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int width, int height, float position,
                                          float startAngle, float endAngle, juce::Slider& slider)
@@ -17,30 +91,11 @@ void OmegaLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
     const auto bounds = juce::Rectangle<float> ((float) x, (float) y, (float) width, (float) height);
     const auto centre = bounds.getCentre();
     const float outer = std::min (bounds.getWidth(), bounds.getHeight()) * 0.5f;
-    const float body = outer * 0.74f;
     const float angle = startAngle + position * (endAngle - startAngle);
 
-    // Tick ring: eleven marks over the sweep; a knob that is centred at zero gets its middle mark lit.
-    const bool bipolar = slider.getMinimum() < 0.0 && slider.getMaximum() > 0.0;
-    for (int i = 0; i <= 10; ++i)
-    {
-        const float a = startAngle + (float) i / 10.0f * (endAngle - startAngle);
-        const float inner = outer * (bipolar && i == 5 ? 0.80f : 0.86f);
-        const juce::Point<float> from (centre.x + std::sin (a) * inner, centre.y - std::cos (a) * inner);
-        const juce::Point<float> to (centre.x + std::sin (a) * outer, centre.y - std::cos (a) * outer);
-        g.setColour (bipolar && i == 5 ? colour::accent : colour::textDim);
-        g.drawLine ({ from, to }, outer > 30.0f ? 1.6f : 1.3f);
-    }
-
-    g.setGradientFill (juce::ColourGradient (colour::knobRim, centre.x - body * 0.4f, centre.y - body * 0.6f,
-                                             colour::knobBody, centre.x + body * 0.5f, centre.y + body * 0.7f, false));
-    g.fillEllipse (centre.x - body, centre.y - body, body * 2.0f, body * 2.0f);
-    g.setColour (colour::knobBody);
-    g.fillEllipse (centre.x - body * 0.84f, centre.y - body * 0.84f, body * 1.68f, body * 1.68f);
-
-    const juce::Point<float> tip (centre.x + std::sin (angle) * body * 0.80f, centre.y - std::cos (angle) * body * 0.80f);
-    const juce::Point<float> base (centre.x + std::sin (angle) * body * 0.30f, centre.y - std::cos (angle) * body * 0.30f);
-    g.setColour (colour::pointer);
-    g.drawLine ({ base, tip }, std::max (2.0f, outer * 0.07f));
+    if (width >= 80)
+        drawCappedKnob (g, centre, outer, angle, startAngle, endAngle, slider.getMinimum() < 0.0 && slider.getMaximum() > 0.0);
+    else
+        drawSmallKnob (g, centre, outer, angle);
 }
 } // namespace omega::ui

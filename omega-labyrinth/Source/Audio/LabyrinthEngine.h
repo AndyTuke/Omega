@@ -75,9 +75,6 @@ public:
 
     PatchBay& patchBay() noexcept { return bay; }
 
-    // How many on steps sequencer k has sounded since start; the panel flashes a light on each.
-    std::uint32_t triggersSounded (int k) const noexcept { return soundedCount[(size_t) k]; }
-
     // The jack lists on their own, for the editor to lay out and label (it never touches the live bay).
     static PatchBay makePatchBay();
 
@@ -112,7 +109,6 @@ private:
     std::array<EdgeDetector, numSequencers> clockEdge, flipEdge;
     std::array<bool, numSequencers> flipPending {};
     std::array<int, numSequencers> triggerSamplesLeft {};
-    std::array<std::uint32_t, numSequencers> soundedCount {};
     std::array<float, numSequencers> heldVolts {};
     double hostPpq = 0.0, hostPpqPerSample = 0.0;
     bool hostPlaying = false;

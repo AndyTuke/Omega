@@ -3,11 +3,6 @@
 
 namespace omega::ui
 {
-namespace
-{
-juce::Font labelFont (float size = size::labelFont) { return juce::Font (juce::FontOptions (size)); }
-} // namespace
-
 // ---------------------------------------------------------------- StatusBar
 
 void StatusBar::show (const juce::String& text)
@@ -22,44 +17,28 @@ void StatusBar::show (const juce::String& text)
 void StatusBar::paint (juce::Graphics& g)
 {
     g.setColour (colour::textDim);
-    g.setFont (labelFont (12.0f));
+    g.setFont (panelFont (13.0f, false));
     g.drawText (message, getLocalBounds().reduced (8, 0), juce::Justification::centredLeft);
 }
 
 // ---------------------------------------------------------------- PanelKnob
 
-PanelKnob::PanelKnob (juce::AudioProcessorValueTreeState& state, const juce::String& id, const juce::String& text,
-                      int knobDiameter, StatusBar& bar)
-    : parameter (state.getParameter (id)), status (bar), label (text), diameter (knobDiameter)
+PanelKnob::PanelKnob (juce::AudioProcessorValueTreeState& state, const juce::String& id, StatusBar& bar)
+    : parameter (state.getParameter (id)), status (bar)
 {
     jassert (parameter != nullptr);
     slider.setSliderStyle (juce::Slider::RotaryVerticalDrag);
     slider.setTextBoxStyle (juce::Slider::NoTextBox, true, 0, 0);
     slider.setRotaryParameters (juce::MathConstants<float>::pi * 1.2f, juce::MathConstants<float>::pi * 2.8f, true);
     slider.setMouseDragSensitivity (220);
-    slider.setPopupDisplayEnabled (false, false, nullptr);
     slider.addMouseListener (this, false);
     addAndMakeVisible (slider);
     attachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (state, id, slider);
 }
 
-juce::Rectangle<int> PanelKnob::boundsFor (juce::Point<int> centre, int d, const juce::String& text)
+juce::Rectangle<int> PanelKnob::boundsFor (juce::Point<int> centre, int d)
 {
-    // Wide enough for the label, which is drawn inside the component and would otherwise be clipped.
-    const int width = std::max ({ d, 64, (int) (6.4f * (float) text.length()) + 8 });
-    return { centre.x - width / 2, centre.y - d / 2, width, d + size::labelHeight };
-}
-
-void PanelKnob::resized()
-{
-    slider.setBounds (getWidth() / 2 - diameter / 2, 0, diameter, diameter);
-}
-
-void PanelKnob::paint (juce::Graphics& g)
-{
-    g.setColour (colour::text);
-    g.setFont (labelFont());
-    g.drawText (label, 0, diameter, getWidth(), size::labelHeight, juce::Justification::centred);
+    return { centre.x - d / 2, centre.y - d / 2, d, d };
 }
 
 void PanelKnob::announce()
@@ -74,8 +53,8 @@ void PanelKnob::mouseExit (const juce::MouseEvent&)
 
 // ---------------------------------------------------------------- LedButton
 
-LedButton::LedButton (const juce::String& text, juce::Colour litColour, int ledDiameter)
-    : label (text), colour (litColour), led (ledDiameter)
+LedButton::LedButton (const juce::String& text, juce::Colour c, Look l, int d)
+    : label (text), colour (c), look (l), diameter (d)
 {
     setRepaintsOnMouseActivity (true);
 }
@@ -100,36 +79,63 @@ void LedButton::setReadout (const juce::String& text)
 
 void LedButton::paint (juce::Graphics& g)
 {
-    const auto centre = juce::Point<float> ((float) getWidth() * 0.5f, (float) led * 0.5f + 1.0f);
-    const float r = (float) led * 0.5f;
-
-    g.setColour (colour::knobBody);
-    g.fillEllipse (centre.x - r, centre.y - r, r * 2.0f, r * 2.0f);
-    g.setColour (colour::knobRim);
-    g.drawEllipse (centre.x - r, centre.y - r, r * 2.0f, r * 2.0f, 1.5f);
-
-    const float inner = r * 0.62f;
-    if (lit)
-    {
-        g.setColour (colour.withAlpha (0.28f));
-        g.fillEllipse (centre.x - r * 0.95f, centre.y - r * 0.95f, r * 1.9f, r * 1.9f);
-    }
-    g.setColour (lit ? colour : colour::ledOff);
-    g.fillEllipse (centre.x - inner, centre.y - inner, inner * 2.0f, inner * 2.0f);
-    if (down)
-    {
-        g.setColour (juce::Colours::white.withAlpha (0.25f));
-        g.fillEllipse (centre.x - inner, centre.y - inner, inner * 2.0f, inner * 2.0f);
-    }
-
     g.setColour (colour::text);
-    g.setFont (labelFont());
-    g.drawText (label, 0, led + 2, getWidth(), size::labelHeight - 2, juce::Justification::centred);
+    g.setFont (panelFont (size::labelFont));
+    g.drawFittedText (label, 0, 0, getWidth(), labelSpace, juce::Justification::centred, 1, 0.8f);
+
+    const auto c = juce::Point<float> ((float) getWidth() * 0.5f, (float) labelSpace + (float) diameter * 0.5f + 1.0f);
+    const float r = (float) diameter * 0.5f;
+
+    switch (look)
+    {
+        case Look::coloured:
+        {
+            const bool bright = down || lit;
+            if (bright)
+            {
+                g.setColour (colour.withAlpha (0.30f));
+                g.fillEllipse (c.x - r * 1.35f, c.y - r * 1.35f, r * 2.7f, r * 2.7f);
+            }
+            g.setColour (juce::Colours::black);
+            g.fillEllipse (c.x - r - 1.5f, c.y - r - 1.5f, (r + 1.5f) * 2.0f, (r + 1.5f) * 2.0f);
+            g.setGradientFill (juce::ColourGradient (colour.brighter (bright ? 0.5f : 0.1f), c.x - r * 0.4f, c.y - r * 0.5f,
+                                                     colour.darker (bright ? 0.1f : 0.5f), c.x + r, c.y + r, true));
+            g.fillEllipse (c.x - r, c.y - r, r * 2.0f, r * 2.0f);
+            break;
+        }
+        case Look::black:
+        {
+            g.setGradientFill (juce::ColourGradient (juce::Colour (0xff303034), c.x - r * 0.5f, c.y - r * 0.6f,
+                                                     juce::Colour (0xff050506), c.x + r, c.y + r, true));
+            g.fillEllipse (c.x - r, c.y - r, r * 2.0f, r * 2.0f);
+            g.setColour (colour::knobRim);
+            g.drawEllipse (c.x - r, c.y - r, r * 2.0f, r * 2.0f, 1.2f);
+            if (lit || down)
+            {
+                g.setColour (colour.withAlpha (0.35f));
+                g.fillEllipse (c.x - r * 0.7f, c.y - r * 0.7f, r * 1.4f, r * 1.4f);
+                g.setColour (colour);
+                g.fillEllipse (c.x - r * 0.28f, c.y - r * 0.28f, r * 0.56f, r * 0.56f);
+            }
+            break;
+        }
+        case Look::pad:
+        {
+            const bool bright = lit || down;
+            g.setColour (juce::Colours::black);
+            g.fillEllipse (c.x - r - 3.0f, c.y - r - 3.0f, (r + 3.0f) * 2.0f, (r + 3.0f) * 2.0f);
+            g.setGradientFill (juce::ColourGradient (colour.brighter (bright ? 0.4f : 0.0f), c.x - r * 0.4f, c.y - r * 0.5f,
+                                                     colour.darker (bright ? 0.2f : 0.55f), c.x + r, c.y + r, true));
+            g.fillEllipse (c.x - r, c.y - r, r * 2.0f, r * 2.0f);
+            break;
+        }
+    }
+
     if (readout.isNotEmpty())
     {
         g.setColour (colour::accent);
-        g.setFont (labelFont (10.0f));
-        g.drawText (readout, 0, led + size::labelHeight, getWidth(), size::labelHeight - 3, juce::Justification::centred);
+        g.setFont (panelFont (10.0f));
+        g.drawText (readout, 0, labelSpace + diameter + 2, getWidth(), readoutSpace, juce::Justification::centred);
     }
 }
 
@@ -167,6 +173,50 @@ void LedButton::mouseExit (const juce::MouseEvent&)
         status->show ({});
 }
 
+// ---------------------------------------------------------------- ThreeWaySwitch
+
+ThreeWaySwitch::ThreeWaySwitch (StatusBar& bar) : status (bar) {}
+
+void ThreeWaySwitch::setPosition (int p)
+{
+    p = juce::jlimit (0, 2, p);
+    if (p != position)
+    {
+        position = p;
+        repaint();
+    }
+}
+
+void ThreeWaySwitch::paint (juce::Graphics& g)
+{
+    const auto c = getLocalBounds().toFloat().getCentre();
+
+    // The hex mounting nut, then a lever tilting up, level or down.
+    juce::Path nut;
+    nut.addPolygon (c, 6, 15.0f, juce::MathConstants<float>::pi / 6.0f);
+    g.setGradientFill (juce::ColourGradient (colour::jackNut, c.x - 12.0f, c.y - 12.0f, colour::jackNutDark, c.x + 12.0f, c.y + 12.0f, false));
+    g.fillPath (nut);
+    g.setColour (colour::jackHole);
+    g.fillEllipse (c.x - 8.0f, c.y - 8.0f, 16.0f, 16.0f);
+
+    const float tilt = position == 0 ? -1.0f : position == 2 ? 1.0f : 0.0f;
+    const juce::Point<float> tip (c.x + 1.0f, c.y + tilt * 22.0f);
+    g.setColour (juce::Colour (0xff9a9da3));
+    g.drawLine ({ c, tip }, 7.0f);
+    g.setColour (colour::capLight);
+    g.fillEllipse (tip.x - 6.0f, tip.y - 6.0f, 12.0f, 12.0f);
+    g.setColour (colour::capDark);
+    g.drawEllipse (tip.x - 6.0f, tip.y - 6.0f, 12.0f, 12.0f, 1.0f);
+}
+
+void ThreeWaySwitch::mouseDown (const juce::MouseEvent& e)
+{
+    const int clicked = e.y < getHeight() / 3 ? 0 : e.y > getHeight() * 2 / 3 ? 2 : 1;
+    setPosition (clicked);
+    if (onChange)
+        onChange (clicked);
+}
+
 // ---------------------------------------------------------------- ButtonPulse
 
 ButtonPulse::ButtonPulse (juce::AudioProcessorValueTreeState& state, const juce::String& id)
@@ -198,70 +248,61 @@ void ButtonPulse::timerCallback()
 
 // ---------------------------------------------------------------- StepRow
 
-StepRow::StepRow (std::function<std::uint32_t()> bankWord, std::function<std::uint32_t()> triggerCount)
-    : word (std::move (bankWord)), triggers (std::move (triggerCount))
+StepRow::StepRow (std::function<std::uint32_t()> bankWord) : word (std::move (bankWord))
 {
     shownWord = word();
-    shownTriggers = triggers();
     startTimerHz (30);
 }
 
 void StepRow::timerCallback()
 {
     const auto w = word();
-    const auto t = triggers();
-    bool changed = w != shownWord;
-    if (t != shownTriggers)
+    if (w != shownWord)
     {
-        flashUntil = juce::Time::getMillisecondCounter() + 90;
-        changed = true;
-    }
-    if (flashUntil != 0 && juce::Time::getMillisecondCounter() > flashUntil)
-    {
-        flashUntil = 0;
-        changed = true;
-    }
-    shownWord = w;
-    shownTriggers = t;
-    if (changed)
+        shownWord = w;
         repaint();
+    }
 }
 
 void StepRow::paint (juce::Graphics& g)
 {
     const int length = (int) ((shownWord >> 24) & 0xf);
-    const float pitch = (float) (getWidth() - 34) / 8.0f;
-    const float r = 8.0f;
+    const float r = (float) ledRadius;
+    const float cy = r + 2.0f;
 
     for (int step = 0; step < 8; ++step)
     {
-        const float cx = pitch * ((float) step + 0.5f);
-        const float cy = (float) getHeight() * 0.5f;
+        const float cx = r + 2.0f + pitch * (float) step;
         const bool inside = step < length;
         const bool on = (shownWord >> step) & 1u;
+        const bool play = (shownWord >> (8 + step)) & 1u;
+        const bool write = (shownWord >> (16 + step)) & 1u;
 
-        g.setColour (colour::knobBody);
-        g.fillEllipse (cx - r, cy - r, r * 2.0f, r * 2.0f);
-        g.setColour (on ? colour::accent : (inside ? colour::ledOff : colour::ledOff.darker (0.6f)));
-        g.fillEllipse (cx - r + 3.0f, cy - r + 3.0f, r * 2.0f - 6.0f, r * 2.0f - 6.0f);
-
-        if ((shownWord >> (8 + step)) & 1u)
+        const auto lit = play ? colour::playHead : on ? colour::bitOn : juce::Colour();
+        if (! lit.isTransparent())
         {
-            g.setColour (colour::playHead);
-            g.drawEllipse (cx - r - 2.0f, cy - r - 2.0f, r * 2.0f + 4.0f, r * 2.0f + 4.0f, 2.0f);
+            g.setColour (lit.withAlpha (0.28f));
+            g.fillEllipse (cx - r * 1.7f, cy - r * 1.7f, r * 3.4f, r * 3.4f);
         }
-        if ((shownWord >> (16 + step)) & 1u)
+        g.setColour (juce::Colours::black);
+        g.fillEllipse (cx - r - 1.0f, cy - r - 1.0f, (r + 1.0f) * 2.0f, (r + 1.0f) * 2.0f);
+        g.setColour (lit.isTransparent() ? (inside ? colour::bitOff : colour::bitOff.darker (0.7f)) : lit);
+        g.fillEllipse (cx - r, cy - r, r * 2.0f, r * 2.0f);
+        if (! lit.isTransparent())
+        {
+            g.setColour (juce::Colours::white.withAlpha (0.45f));
+            g.fillEllipse (cx - r * 0.45f, cy - r * 0.65f, r * 0.7f, r * 0.55f);
+        }
+        if (play && on) // the head is on a step that is on: keep both readable
+        {
+            g.setColour (colour::bitOn);
+            g.drawEllipse (cx - r, cy - r, r * 2.0f, r * 2.0f, 2.0f);
+        }
+        if (write)
         {
             g.setColour (colour::writeHead);
             g.fillEllipse (cx - 3.0f, cy + r + 3.0f, 6.0f, 6.0f);
         }
     }
-
-    // Trigger light at the row's end: flashes when this sequencer's step sounds.
-    const float tx = (float) getWidth() - 14.0f, ty = (float) getHeight() * 0.5f;
-    g.setColour (colour::knobBody);
-    g.fillEllipse (tx - 6.0f, ty - 6.0f, 12.0f, 12.0f);
-    g.setColour (flashUntil != 0 ? colour::cableGate : colour::ledOff);
-    g.fillEllipse (tx - 4.0f, ty - 4.0f, 8.0f, 8.0f);
 }
 } // namespace omega::ui
