@@ -61,6 +61,7 @@ endif()
 
 include(cmake/OmegaPlugin.cmake)
 
+enable_testing()
 add_subdirectory(omega-core)
 
 # Plugins: one add_subdirectory per product, added as each one starts.

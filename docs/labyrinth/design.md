@@ -7,7 +7,7 @@ The living design for this product: behaviour, structure and decisions. **Kept c
 | Area | State |
 |---|---|
 | Behaviour brief and wiring (below) | Written 2026-12-21; wiring checked against the manual's signal-flow figure |
-| Patch bay in omega-core | Designed ([../design-plugin-family.md](../design-plugin-family.md)); not built |
+| Patch bay in omega-core | Built and unit-tested 2026-12-21: `omega-core/Modulation/PatchBay.h`, `EdgeDetector.h` (design in [../design-plugin-family.md](../design-plugin-family.md)). Not yet used by an engine or checked by the `dsp-steward` |
 | Shared DSP and clock in omega-core | Not started |
 | Engine, sequencers, plugin shell, editor | Not started |
 | Product name, folder, plugin code | Open: backlog #1 |

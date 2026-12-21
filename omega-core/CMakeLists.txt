@@ -13,3 +13,9 @@ target_include_directories(omega-core INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(omega-core INTERFACE
     juce::juce_audio_utils
     juce::juce_dsp)
+
+# Unit tests for the JUCE-free parts of omega-core (patch bay, edge detector); run with ctest.
+add_executable(omega-core-tests Tests/PatchBayTests.cpp)
+target_compile_features(omega-core-tests PRIVATE cxx_std_20)
+target_include_directories(omega-core-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+add_test(NAME omega-core-tests COMMAND omega-core-tests)
