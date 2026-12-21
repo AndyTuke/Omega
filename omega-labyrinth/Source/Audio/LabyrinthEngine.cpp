@@ -16,6 +16,7 @@ constexpr float egFullScaleVolts = 8.0f; // an envelope at full level is +8 V
 constexpr float egOctavesAtFullAmount = 4.0f;
 constexpr float cutoffOctavesAtFullAmount = 5.0f;
 constexpr float maxFoldGain = 9.0f;
+constexpr float foldSmoothing = 0.8f; // the original's folder has no hard breakpoints: mostly a sine fold
 constexpr double triggerPulseSeconds = 0.003;
 } // namespace
 
@@ -77,6 +78,7 @@ void LabyrinthEngine::prepare (double engineSampleRate)
     eg1.prepare (sampleRate);
     eg2.prepare (sampleRate);
     filter.prepare (sampleRate);
+    folder.setSmoothing (foldSmoothing);
     internalClock.prepare (sampleRate);
     for (int i = 0; i < numKnobs; ++i)
     {
