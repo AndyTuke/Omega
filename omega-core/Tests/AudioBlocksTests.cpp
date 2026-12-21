@@ -1,6 +1,8 @@
 // Unit tests for the shared audio building blocks. Each block is checked by measuring what it
 // actually produces. Plain executable, run by CTest.
 
+#include <Audio/AntiderivativeShaper.h>
+#include <Audio/Drift.h>
 #include <Audio/Envelope.h>
 #include <Audio/Noise.h>
 #include <Audio/Oscillator.h>
@@ -13,6 +15,7 @@
 
 #include "TestSupport.h"
 
+#include <algorithm>
 #include <cmath>
 #include <vector>
 
@@ -400,6 +403,107 @@ void smootherConvergesToItsTarget()
     CHECK (v > 0.999f);
     CHECK (v < 1.0001f);
 }
+
+// --- Antiderivative shaper ---
+
+void antiderivativeShaperFollowsItsCurveForSlowSignals()
+{
+    omega::AntiderivativeShaper<2048> shaper;
+    shaper.build ([] (double u) { return std::tanh (2.0 * u); }, 8.0);
+    // A slow ramp: each output is the curve's average over a tiny step, so it is the curve itself.
+    double worst = 0.0;
+    for (int i = 0; i <= 4000; ++i)
+    {
+        const double u = -3.0 + 6.0 * i / 4000.0;
+        const float y = shaper.process ((float) u);
+        if (i > 0)
+            worst = std::max (worst, std::fabs (y - std::tanh (2.0 * (u - 0.5 * 6.0 / 4000.0))));
+    }
+    CHECK (worst < 1.0e-3);
+}
+
+void antiderivativeShaperReducesAliasing()
+{
+    // A hard clip of a loud 5 kHz sine at 48 kHz aliases. Measure the energy that is not at a
+    // harmonic of 5 kHz: the anti-aliased version must have clearly less of it.
+    const auto clip = [] (double u) { return std::clamp (u, -1.0, 1.0); };
+    omega::AntiderivativeShaper<4096> shaper;
+    shaper.build (clip, 16.0);
+
+    const int n = 4800;
+    std::vector<double> plain, smooth;
+    for (int i = 0; i < n; ++i)
+    {
+        const double x = 6.0 * std::sin (2.0 * 3.141592653589793 * 5000.0 * i / 48000.0 + 0.3);
+        plain.push_back (clip (x));
+        smooth.push_back (shaper.process ((float) x));
+    }
+    // The clipped sine's harmonics above 24 kHz fold back onto whole kilohertz (5k x odd, mod 48k).
+    // Sum the energy on every whole-kilohertz line that is not a true harmonic (a multiple of 5 kHz).
+    // Bin width is 10 Hz over 4800 samples, so 1 kHz is bin 100.
+    const auto inharmonic = [n] (const std::vector<double>& v)
+    {
+        double total = 0.0;
+        for (int bin = 100; bin < n / 2; bin += 100)
+        {
+            if (bin % 500 == 0)
+                continue;
+            double re = 0.0, im = 0.0;
+            for (int i = 0; i < n; ++i)
+            {
+                const double a = 2.0 * 3.141592653589793 * bin * i / n;
+                re += v[(size_t) i] * std::cos (a);
+                im -= v[(size_t) i] * std::sin (a);
+            }
+            total += re * re + im * im;
+        }
+        return total;
+    };
+    CHECK (inharmonic (smooth) < 0.5 * inharmonic (plain));
+}
+
+// --- Drift ---
+
+void driftWandersSlowlyWithinItsDepth()
+{
+    omega::Drift drift;
+    drift.prepare (48000.0, 1234u);
+    drift.setDepthCents (3.0);
+    float lo = 1.0f, hi = -1.0f, biggestStep = 0.0f, previous = drift.next();
+    for (int i = 0; i < 48000 * 10; ++i)
+    {
+        const float x = drift.next();
+        lo = std::min (lo, x);
+        hi = std::max (hi, x);
+        biggestStep = std::max (biggestStep, std::fabs (x - previous));
+        previous = x;
+    }
+    CHECK (hi <= 3.0f / 1200.0f + 1.0e-6f && lo >= -3.0f / 1200.0f - 1.0e-6f);
+    CHECK (hi - lo > 1.0f / 1200.0f);      // it does move
+    CHECK (biggestStep < 1.0e-6f);         // and never jumps
+}
+
+void filterSaturationKeepsAHotResonantFilterBounded()
+{
+    omega::StateVariableFilter clean, driven;
+    for (auto* f : { &clean, &driven })
+    {
+        f->prepare (48000.0);
+        f->setCutoff (800.0);
+        f->setResonance (1.0f);
+    }
+    driven.setSaturation (1.5f);
+    float peakClean = 0.0f, peakDriven = 0.0f;
+    for (int i = 0; i < 48000; ++i)
+    {
+        const float in = 2.0f * std::sin (2.0f * 3.14159265f * 800.0f * (float) i / 48000.0f);
+        peakClean = std::max (peakClean, std::fabs (clean.process (in).low));
+        peakDriven = std::max (peakDriven, std::fabs (driven.process (in).low));
+    }
+    CHECK (std::isfinite (peakDriven));
+    CHECK (peakDriven < 0.5f * peakClean); // the resonant peak is tamed
+    CHECK (peakDriven > 0.5f);             // but the signal still comes through
+}
 } // namespace
 
 int main()
@@ -423,6 +527,10 @@ int main()
     wavefolderFoldsBackInsteadOfClipping();
     wavefolderBiasMakesItAsymmetric();
     softClipIsLinearThenBounded();
+    antiderivativeShaperFollowsItsCurveForSlowSignals();
+    antiderivativeShaperReducesAliasing();
+    driftWandersSlowlyWithinItsDepth();
+    filterSaturationKeepsAHotResonantFilterBounded();
     vcaScalesByControlVoltage();
     smootherConvergesToItsTarget();
 

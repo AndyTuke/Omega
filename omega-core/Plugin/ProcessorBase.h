@@ -1,6 +1,10 @@
 #pragma once
 
+#include "Persistence/PresetManager.h"
+
 #include <juce_audio_utils/juce_audio_utils.h>
+
+#include <memory>
 
 namespace omega
 {
@@ -32,11 +36,24 @@ public:
 
     juce::AudioProcessorValueTreeState& getState() noexcept { return apvts; }
 
+    // The whole state (parameters, cables and anything a product adds) as XML, and back. Message
+    // thread only. A preset file and the host's project both hold exactly this.
+    std::unique_ptr<juce::XmlElement> stateAsXml();
+    bool restoreStateFromXml (const juce::XmlElement&);
+
+    // The state a new instance starts in, for "Init". A product calls captureDefaultState() at the
+    // end of its constructor, once its own extra state exists.
+    void restoreDefaultState();
+
+    PresetManager& getPresets() noexcept { return presets; }
+
 protected:
     // Hooks for a product's state that is not a parameter (a sequencer's pattern). Both run on the
     // message thread: write into the tree being saved, read back from the tree being loaded.
     virtual void writeExtraState (juce::ValueTree&) const {}
     virtual void readExtraState (const juce::ValueTree&) {}
+
+    void captureDefaultState();
 
     // Cached once for the audio thread; never look a parameter up per block.
     std::atomic<float>* parameterPointer (const juce::String& id) const;
@@ -44,6 +61,9 @@ protected:
     juce::AudioProcessorValueTreeState apvts;
 
 private:
+    std::unique_ptr<juce::XmlElement> defaultState;
+    PresetManager presets { *this };
+
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ProcessorBase)
 };
 } // namespace omega

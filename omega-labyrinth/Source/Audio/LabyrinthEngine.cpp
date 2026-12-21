@@ -15,8 +15,12 @@ constexpr float voltsPerUnit = 5.0f;     // a normalised +/-1 signal is +/-5 V o
 constexpr float egFullScaleVolts = 8.0f; // an envelope at full level is +8 V
 constexpr float egOctavesAtFullAmount = 4.0f;
 constexpr float cutoffOctavesAtFullAmount = 5.0f;
-constexpr float maxFoldGain = 9.0f;
-constexpr float foldSmoothing = 0.8f; // the original's folder has no hard breakpoints: mostly a sine fold
+constexpr float maxFoldGain = 15.0f;   // full FOLD drives the folder to its second fold and into saturation
+constexpr float maxBias = 1.0f;
+// Resonance stops short of self-oscillation: the original's is described as restrained, near but not at it.
+constexpr float resonanceCeiling = 0.93f;
+constexpr float filterHeadroom = 1.5f;  // saturation inside the filter, in signal units (1 is 5 V)
+constexpr double driftCents = 3.0;
 constexpr double triggerPulseSeconds = 0.003;
 constexpr int midiPulsesPerQuarter = 24;
 constexpr double midiClockTimeoutSeconds = 5.0;
@@ -80,7 +84,12 @@ void LabyrinthEngine::prepare (double engineSampleRate)
     eg1.prepare (sampleRate);
     eg2.prepare (sampleRate);
     filter.prepare (sampleRate);
-    folder.setSmoothing (foldSmoothing);
+    filter.setSaturation (filterHeadroom);
+    folder.reset();
+    vcoDrift.prepare (sampleRate, 0x51A7E5u);
+    modVcoDrift.prepare (sampleRate, 0x0C7A11u);
+    vcoDrift.setDepthCents (driftCents);
+    modVcoDrift.setDepthCents (driftCents);
     internalClock.prepare (sampleRate);
     for (int i = 0; i < numKnobs; ++i)
     {
@@ -295,14 +304,19 @@ float LabyrinthEngine::tick() noexcept
     if (syncEdge.process (bay.read (inModVcoSync)))
         modVco.syncReset();
 
-    const double modOctaves = (double) bay.read (inModVco1VOct)
+    // Analogue tuning drift: each oscillator wanders a few cents on its own, so the two beat slowly.
+    // Both always advance, so switching drift on or off never jumps them to a different point.
+    const float vcoWander = vcoDrift.next(), modWander = modVcoDrift.next();
+    const double driftOn = settings.drift ? 1.0 : 0.0;
+
+    const double modOctaves = (double) bay.read (inModVco1VOct) + driftOn * modWander
                               + knob (modVcoSeq2Amt) * seq2Cv
                               + knob (modVcoEg1Amt) * eg1Volts / egFullScaleVolts * egOctavesAtFullAmount;
     modVco.setFrequency (frequencyFromOctaves ((double) knob (modVcoFreq), modOctaves));
     const float mod = modVco.next (Waveform::triangle);
     bay.write (outModVco, mod * voltsPerUnit);
 
-    const double vcoOctaves = (double) bay.read (inVco1VOct)
+    const double vcoOctaves = (double) bay.read (inVco1VOct) + driftOn * vcoWander
                               + knob (vcoSeq1Amt) * seq1Cv
                               + knob (vcoEg1Amt) * eg1Volts / egFullScaleVolts * egOctavesAtFullAmount;
     vco.setFrequency (frequencyFromOctaves ((double) knob (vcoFreq), vcoOctaves));
@@ -334,7 +348,7 @@ float LabyrinthEngine::tick() noexcept
                              + knob (vcwEg1Amt) * bay.read (inFold) / egFullScaleVolts
                              + knob (vcwSeq1Amt) * seq1Cv / voltsPerUnit;
         folder.setGain (1.0f + maxFoldGain * std::clamp (amount, 0.0f, 1.0f));
-        folder.setBias (knob (vcwBias) * 0.5f);
+        folder.setBias (knob (vcwBias) * maxBias);
         return folder.process (input);
     };
 
@@ -346,7 +360,7 @@ float LabyrinthEngine::tick() noexcept
         const double octaves = (double) (knob (vcfEg1Amt) * bay.read (inCutoff) / egFullScaleVolts) * cutoffOctavesAtFullAmount
                                + (double) (knob (vcfSeq2Amt) * seq2Cv);
         filter.setCutoff (frequencyFromOctaves ((double) knob (vcfCutoff), octaves));
-        filter.setResonance (knob (resonance));
+        filter.setResonance (knob (resonance) * resonanceCeiling);
         const auto out = filter.process (input);
         return out.low + (out.band - out.low) * knob (filterMode);
     };

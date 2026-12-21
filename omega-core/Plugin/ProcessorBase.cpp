@@ -17,22 +17,43 @@ std::atomic<float>* ProcessorBase::parameterPointer (const juce::String& id) con
     return p;
 }
 
-void ProcessorBase::getStateInformation (juce::MemoryBlock& destData)
+std::unique_ptr<juce::XmlElement> ProcessorBase::stateAsXml()
 {
     auto state = apvts.copyState();
     writeExtraState (state);
-    if (auto xml = state.createXml())
+    return state.createXml();
+}
+
+bool ProcessorBase::restoreStateFromXml (const juce::XmlElement& xml)
+{
+    // A broken or foreign state is ignored rather than partly applied.
+    if (! xml.hasTagName (apvts.state.getType()))
+        return false;
+    apvts.replaceState (juce::ValueTree::fromXml (xml));
+    readExtraState (apvts.state);
+    return true;
+}
+
+void ProcessorBase::captureDefaultState()
+{
+    defaultState = stateAsXml();
+}
+
+void ProcessorBase::restoreDefaultState()
+{
+    if (defaultState != nullptr)
+        restoreStateFromXml (*defaultState);
+}
+
+void ProcessorBase::getStateInformation (juce::MemoryBlock& destData)
+{
+    if (auto xml = stateAsXml())
         copyXmlToBinary (*xml, destData);
 }
 
 void ProcessorBase::setStateInformation (const void* data, int sizeInBytes)
 {
-    // A broken or foreign state is ignored rather than partly applied.
     if (auto xml = getXmlFromBinary (data, sizeInBytes))
-        if (xml->hasTagName (apvts.state.getType()))
-        {
-            apvts.replaceState (juce::ValueTree::fromXml (*xml));
-            readExtraState (apvts.state);
-        }
+        restoreStateFromXml (*xml);
 }
 } // namespace omega

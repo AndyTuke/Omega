@@ -3,6 +3,7 @@
 #include <UI/EditorBase.h>
 #include <UI/OmegaLookAndFeel.h>
 #include <UI/PanelControls.h>
+#include <UI/PresetBar.h>
 #include <UI/PatchPanel.h>
 
 #include <memory>
@@ -65,6 +66,7 @@ private:
     std::unique_ptr<omega::ui::PatchPanel> patchPanel;
     omega::ui::LedButton* runPad = nullptr;
     std::unique_ptr<omega::ui::IndicatorLight> midiLight;
+    std::unique_ptr<omega::ui::PresetBar> presetBar;
     std::vector<std::shared_ptr<void>> keepAlive; // the BUFFER button's tap-or-hold timer
 };
 } // namespace omega::labyrinth

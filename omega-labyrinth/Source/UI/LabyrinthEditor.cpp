@@ -309,6 +309,11 @@ LabyrinthEditor::LabyrinthEditor (LabyrinthProcessor& p)
     setResizeLimits (referenceWidth / 2, referenceHeight / 2, referenceWidth * 2, referenceHeight * 2);
     setSize (referenceWidth * 4 / 5, referenceHeight * 4 / 5);
 
+    // The preset selector, top centre between the screws.
+    presetBar = std::make_unique<PresetBar> (processor.getPresets(), status);
+    presetBar->setBounds (600, 7, 340, 26);
+    content->addAndMakeVisible (*presetBar);
+
     midiLight = std::make_unique<IndicatorLight> (colour::playHead);
     midiLight->setBounds (1186, 505, 12, 12);
     content->addAndMakeVisible (*midiLight);
@@ -434,8 +439,9 @@ void LabyrinthEditor::addOrderSwitch()
     static constexpr int choiceAt[] = { 1, 0, 2 };
 
     auto sw = std::make_unique<ThreeWaySwitch> (status);
-    sw->setBounds (710, 195, 40, 50);
-    sw->setHint ("ORDER: VCW into VCF (top), both in parallel (middle), VCF into VCW (bottom)");
+    // The target covers the printed position names as well as the switch itself (centred on 730, 220).
+    sw->setBounds (632, 178, 196, 84);
+    sw->setHint ("ORDER: click a position name, or drag or scroll: VCW into VCF (top), parallel (middle), VCF into VCW (bottom)");
     sw->onChange = [this] (int position) { setChoice ("order", choiceAt[position]); };
     auto* raw = sw.get();
     watch ("order", [raw] (float v)
@@ -463,27 +469,32 @@ void LabyrinthEditor::addScaleAndHostButtons()
 
     // Setup switches, along the foot of the panel.
     {
-        auto& sync = addLed ("HOST SYNC", 1075, 604, LedButton::Look::black, colour::accent, 20, 80);
+        auto& sync = addLed ("HOST SYNC", 1035, 604, LedButton::Look::black, colour::accent, 20, 72);
         sync.setHint ("HOST SYNC: step the sequencers from the host's tempo and position instead of TEMPO", &status);
         sync.onDown = [this] (bool) { setChoice ("hostSync", choiceOf ("hostSync") == 0 ? 1 : 0); };
         watch ("hostSync", [&sync] (float v) { sync.setLit (v > 0.5f); });
 
-        auto& steps = addLed ("STEPS / BEAT", 1155, 604, LedButton::Look::black, colour::accent, 20, 80);
+        auto& steps = addLed ("STEPS / BEAT", 1110, 604, LedButton::Look::black, colour::accent, 20, 72);
         steps.setHint ("STEPS / BEAT: how many sequencer steps fit in a beat when synced to the host", &status);
         const auto cycle = [this] (int direction) { setChoice ("hostSteps", (choiceOf ("hostSteps") + direction + hostStepCount) % hostStepCount); };
         steps.onDown = [cycle] (bool secondary) { cycle (secondary ? -1 : 1); };
         steps.onWheel = cycle;
         watch ("hostSteps", [this, &steps] (float) { steps.setReadout (parameter ("hostSteps")->getCurrentValueAsText()); steps.setLit (true); });
 
-        auto& uni = addLed ("CV 0 TO +5", 1235, 604, LedButton::Look::black, colour::accent, 20, 80);
+        auto& uni = addLed ("CV 0 TO +5", 1185, 604, LedButton::Look::black, colour::accent, 20, 72);
         uni.setHint ("CV 0 TO +5: sequencer CV outputs 0 to +5 V instead of -5 to +5 V", &status);
         uni.onDown = [this] (bool) { setChoice ("unipolar", choiceOf ("unipolar") == 0 ? 1 : 0); };
         watch ("unipolar", [&uni] (float v) { uni.setLit (v > 0.5f); });
 
-        auto& recall = addLed ("RESET RECALLS", 1315, 604, LedButton::Look::black, colour::accent, 20, 80);
+        auto& recall = addLed ("RESET RECALLS", 1260, 604, LedButton::Look::black, colour::accent, 20, 72);
         recall.setHint ("RESET RECALLS: a pulse in the RESET jack also recalls the saved BUFFER pattern", &status);
         recall.onDown = [this] (bool) { setChoice ("resetRecalls", choiceOf ("resetRecalls") == 0 ? 1 : 0); };
         watch ("resetRecalls", [&recall] (float v) { recall.setLit (v > 0.5f); });
+
+        auto& drift = addLed ("DRIFT", 1335, 604, LedButton::Look::black, colour::accent, 20, 72);
+        drift.setHint ("DRIFT: the two oscillators' tuning wanders a few cents, as analogue oscillators do", &status);
+        drift.onDown = [this] (bool) { setChoice ("drift", choiceOf ("drift") == 0 ? 1 : 0); };
+        watch ("drift", [&drift] (float v) { drift.setLit (v > 0.5f); });
     }
 }
 

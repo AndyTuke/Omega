@@ -73,6 +73,7 @@ private:
     void setCableColour (int input, juce::Colour);
     void showCableMenu (int input);
     void valueTreePropertyChanged (juce::ValueTree&, const juce::Identifier&) override { repaint(); }
+    void valueTreeRedirected (juce::ValueTree&) override { repaint(); } // a project or preset was loaded
 
     juce::AudioProcessorValueTreeState& state;
     const PatchBay layout;

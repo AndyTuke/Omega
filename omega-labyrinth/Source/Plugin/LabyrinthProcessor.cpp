@@ -119,8 +119,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout LabyrinthProcessor::createLa
     addToggle ("bitFlip1", "SEQ1 Bit Flip (hold)", false);
     addToggle ("bitFlip2", "SEQ2 Bit Flip (hold)", false);
     addToggle ("unipolar", "CV Out Unipolar", false);
-    addToggle ("hostSync", "Sync To Host", false);
+    addToggle ("hostSync", "Sync To Host", true);
     addToggle ("resetRecalls", "Reset Jack Recalls Buffer", false);
+    addToggle ("drift", "Oscillator Drift", true);
     layout.add (std::make_unique<juce::AudioParameterChoice> (
         juce::ParameterID { "hostSteps", 1 }, "Host Steps Per Quarter", juce::StringArray { "1", "2", "4", "8" }, 2));
 
@@ -159,6 +160,7 @@ LabyrinthProcessor::LabyrinthProcessor()
     hostSyncParameter = parameterPointer ("hostSync");
     hostStepsParameter = parameterPointer ("hostSteps");
     resetRecallsParameter = parameterPointer ("resetRecalls");
+    driftParameter = parameterPointer ("drift");
 
     for (int i = 0; i < numButtons; ++i)
         buttonParameters[(size_t) i] = parameterPointer (buttonSpecs[i].id);
@@ -168,6 +170,7 @@ LabyrinthProcessor::LabyrinthProcessor()
 
     publishedState = engine.sequencerState();
     publishPanelView(); // so the lights show the starting pattern before the first block
+    captureDefaultState();
 }
 
 bool LabyrinthProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -213,6 +216,7 @@ Settings LabyrinthProcessor::readSettings() const
     s.unipolarCv = unipolarParameter->load() > 0.5f;
     s.hostSync = hostSyncParameter->load() > 0.5f;
     s.resetRecallsBuffer = resetRecallsParameter->load() > 0.5f;
+    s.drift = driftParameter->load() > 0.5f;
     s.hostPulsesPerQuarter = hostStepChoices[juce::jlimit (0, 3, (int) hostStepsParameter->load())];
     return s;
 }

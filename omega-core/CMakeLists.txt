@@ -9,7 +9,9 @@ target_sources(omega-core INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/EditorBase.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/OmegaLookAndFeel.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/PanelControls.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/UI/PatchPanel.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/UI/PatchPanel.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/UI/PresetBar.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Persistence/PresetManager.cpp")
 
 target_include_directories(omega-core INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}" "${OMEGA_STAMP_DIR}")
 

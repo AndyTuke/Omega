@@ -4,6 +4,9 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include <cstdio>
+#include <typeinfo>
+
 int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI gui;
@@ -35,6 +38,35 @@ int main (int argc, char** argv)
     stopper.startTimer (1800);
     juce::MessageManager::getInstance()->runDispatchLoop();
 
+
+    // "hit x y" (reference coordinates): report which component the mouse would reach there.
+    for (int i = 2; i + 2 < argc; ++i)
+        if (juce::String (argv[i]) == "hit")
+        {
+            auto* content = editor->getChildComponent (0);
+            const juce::Point<int> p (juce::String (argv[i + 1]).getIntValue(), juce::String (argv[i + 2]).getIntValue());
+            auto* target = content->getComponentAt (p);
+            std::printf ("hit %d,%d -> %s\n", p.x, p.y, target == nullptr ? "nothing" : typeid (*target).name());
+        }
+
+    // "click x y" (reference coordinates): press and release the mouse there, then print the ORDER setting.
+    for (int i = 2; i + 2 < argc; ++i)
+        if (juce::String (argv[i]) == "click")
+        {
+            auto* content = editor->getChildComponent (0);
+            const juce::Point<int> p (juce::String (argv[i + 1]).getIntValue(), juce::String (argv[i + 2]).getIntValue());
+            if (auto* target = content->getComponentAt (p))
+            {
+                const auto local = target->getLocalPoint (content, p).toFloat();
+                auto source = juce::Desktop::getInstance().getMainMouseSource();
+                const juce::MouseEvent e (source, local, {}, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, target, target,
+                                          juce::Time::getCurrentTime(), local, juce::Time::getCurrentTime(), 1, false);
+                target->mouseDown (e);
+                target->mouseUp (e);
+            }
+            auto& state = static_cast<omega::ProcessorBase&> (*processor).getState();
+            std::printf ("click %d,%d -> order = %s\n", p.x, p.y, state.getParameter ("order")->getCurrentValueAsText().toRawUTF8());
+        }
 
     const auto image = editor->createComponentSnapshot (editor->getLocalBounds(), true, 1.0f);
     juce::File (juce::String::fromUTF8 (argv[1])).deleteFile();

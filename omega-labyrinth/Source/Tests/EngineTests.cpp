@@ -2,6 +2,7 @@
 // bay's cables and normals change what it does. Plain executable, run by CTest.
 
 #include "Audio/LabyrinthEngine.h"
+#include "Audio/VcwFolder.h"
 
 #include <Tests/TestSupport.h>
 
@@ -460,6 +461,64 @@ void theResetJackRecallsTheBufferOnlyWhenAsked()
     CHECK (afterReset (true));
     CHECK (! afterReset (false));
 }
+
+// Each ORDER position must change what the side of BLEND it reroutes produces: VCF > VCW changes the
+// folder side (fully left), VCW > VCF changes the filter side (fully right).
+void everyOrderPositionReroutesItsSide()
+{
+    using namespace omega::labyrinth;
+    const auto trace = [] (Order order, float blendKnob)
+    {
+        Settings s;
+        s.knobs[vcoLvl] = 0.9f;
+        s.knobs[vcwFold] = 0.6f;
+        s.knobs[vcfCutoff] = 400.0f;
+        s.knobs[blend] = blendKnob;
+        s.order = order;
+        auto engine = makeEngine (s);
+        std::vector<float> out;
+        for (int i = 0; i < (int) rate; ++i)
+            out.push_back (engine.tick());
+        return out;
+    };
+    const auto difference = [] (const std::vector<float>& a, const std::vector<float>& b)
+    {
+        double d = 0.0;
+        for (size_t i = 0; i < a.size(); ++i)
+            d += std::fabs (a[i] - b[i]);
+        return d / (double) a.size();
+    };
+
+    const double folderSide = difference (trace (Order::parallel, 0.0f), trace (Order::vcfToVcw, 0.0f));
+    const double filterSide = difference (trace (Order::parallel, 1.0f), trace (Order::vcwToVcf, 1.0f));
+    std::printf ("order: folder side changes by %.5f, filter side by %.5f\n", folderSide, filterSide);
+    CHECK (folderSide > 0.002);
+    CHECK (filterSide > 0.002);
+}
+
+// The VCW: near-clean at zero fold (a touch of colour), two folds then saturation, never beyond full scale.
+void theVcwFoldsTwiceThenSaturates()
+{
+    using omega::labyrinth::VcwFolder;
+    CHECK (std::fabs (VcwFolder::curve (0.1) - 0.1) < 0.02);           // small signals pass almost unchanged
+    CHECK (VcwFolder::curve (1.0) < 1.0 && VcwFolder::curve (1.0) > 0.7); // full scale is gently squashed
+
+    // Count the turning points of the curve from 0 upwards: two folds give two of them, and after
+    // the second the curve flattens out instead of turning again.
+    int turns = 0;
+    double previousSlope = VcwFolder::curve (0.01) - VcwFolder::curve (0.0);
+    double maxAbs = 0.0;
+    for (double u = 0.01; u < 60.0; u += 0.01)
+    {
+        const double slope = VcwFolder::curve (u + 0.01) - VcwFolder::curve (u);
+        if ((slope > 0.0) != (previousSlope > 0.0) && std::fabs (slope) > 1.0e-9)
+            ++turns;
+        previousSlope = slope;
+        maxAbs = std::max (maxAbs, std::fabs (VcwFolder::curve (u)));
+    }
+    CHECK (turns == 2);
+    CHECK (maxAbs <= 1.0 + 1.0e-9);
+}
 } // namespace
 
 int main()
@@ -470,6 +529,8 @@ int main()
     aMidiNoteTriggersTheSoundWhileStopped();
     everyOrderStaysFiniteAndBoundedAtExtremeSettings();
     theOrderSwitchChangesTheSound();
+    everyOrderPositionReroutesItsSide();
+    theVcwFoldsTwiceThenSaturates();
     aCableOverridesANormalAndNormalledAgainRestoresIt();
     theTriggerJackCanBeHeldOffWithAZeroVoltCable();
     clockTwoFollowsClockOneUntilItHasItsOwnCable();

@@ -8,7 +8,8 @@
 #include <Audio/Oscillator.h>
 #include <Audio/Smoother.h>
 #include <Audio/StateVariableFilter.h>
-#include <Audio/Wavefolder.h>
+#include <Audio/Drift.h>
+#include "Audio/VcwFolder.h"
 #include <Modulation/EdgeDetector.h>
 #include <Modulation/PatchBay.h>
 #include <Sequencer/Clock.h>
@@ -109,7 +110,8 @@ private:
     Oscillator vco, modVco;
     ToneNoise noise;
     DecayEnvelope eg1, eg2;
-    Wavefolder folder;
+    VcwFolder folder;
+    Drift vcoDrift, modVcoDrift;
     StateVariableFilter filter;
     EdgeDetector triggerEdge, eg2Edge, syncEdge, resetEdge;
 

@@ -50,7 +50,7 @@ private:
     std::vector<std::atomic<float>*> knobParameters, cableParameters;
     std::atomic<float>*orderParameter = nullptr, *scaleParameter = nullptr, *runParameter = nullptr,
         *chainParameter = nullptr, *triggerParameter = nullptr, *unipolarParameter = nullptr,
-        *hostSyncParameter = nullptr, *hostStepsParameter = nullptr, *resetRecallsParameter = nullptr;
+        *hostSyncParameter = nullptr, *hostStepsParameter = nullptr, *resetRecallsParameter = nullptr, *driftParameter = nullptr;
     std::array<std::atomic<float>*, 2> bitFlipParameters {};
 
     // Momentary buttons: a press is a parameter going from off to on.

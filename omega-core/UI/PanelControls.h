@@ -97,7 +97,9 @@ private:
     bool lit = false;
 };
 
-// A three-position toggle switch (the ORDER switch). Click the top, middle or bottom of it.
+// A three-position toggle switch (the ORDER switch), drawn at the centre of its bounds. The bounds
+// can be made larger than the switch so its printed position names are part of the target: click
+// or drag to the top, middle or bottom third, or scroll.
 class ThreeWaySwitch : public juce::Component
 {
 public:
@@ -109,12 +111,15 @@ public:
 
     void paint (juce::Graphics&) override;
     void mouseDown (const juce::MouseEvent&) override;
+    void mouseDrag (const juce::MouseEvent&) override;
+    void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
     void mouseEnter (const juce::MouseEvent&) override { status.show (hint); }
     void mouseExit (const juce::MouseEvent&) override { status.show ({}); }
 
 private:
     StatusBar& status;
     juce::String hint;
+    void choose (int);
     int position = 1;
 };
 

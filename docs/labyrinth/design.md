@@ -37,6 +37,12 @@ The living design for this product: behaviour, structure and decisions. **Kept c
 | 2026-12-21 | The panel is drawn at one reference size (1500 x 668) and scaled as a whole; modes are LED buttons (scale, host steps cycle on click or scroll) | Family UI rules; owner's LED-button preference |
 | 2026-12-21 | The editor never touches the engine: it changes parameters (knobs, buttons, one cable parameter per input) and reads the sequencer lights from atomic words the audio thread publishes each block | Keeps the audio and message threads apart |
 | 2026-12-21 | A MIDI note sets the quantiser root, which moves the scale rather than transposing the CV | The quantiser snaps to the nearest note of the scale built on the root; a CV already in the scale stays where it is |
+| 2026-12-21 | The VCW is modelled as two rounded folds that then saturate (`Source/Audio/VcwFolder.h`), anti-aliased by the first-order antiderivative method (`omega-core/Audio/AntiderivativeShaper.h`) | Moog's description of the hardware folder: a diode-transistor hybrid that folds twice then saturates, with no hard corners; the antiderivative method cuts aliasing far more cheaply than more oversampling |
+| 2026-12-21 | RESONANCE stops at 93% of the filter's range and the filter's two states saturate softly (headroom 1.5) | The original's 2-pole filter has restrained resonance and does not self-oscillate; saturation keeps a hot, resonant filter warm instead of harsh |
+| 2026-12-21 | Both oscillators drift slowly by up to 3 cents, each on its own path; on by default, switched by the DRIFT button | Analogue oscillators never sit perfectly still; independent drift is a large part of the "alive" sound |
+| 2026-12-21 | The ORDER switch's click target covers its printed position names, and it also responds to drag and the mouse wheel | Owner reported the switch had stopped working; the most likely cause was a target smaller than it looked |
+| 2026-12-21 | Presets are XML files (`.omegapreset`) in `Documents\Omega\Presets\<product>`, chosen from a bar at the top of the panel; Init is the plugin's default state | Owner; a plain folder can be backed up and shared by hand |
+| 2026-12-21 | HOST SYNC is on by default in the plugin (VST3 and CLAP); the engine's own default stays off for the tests | Owner: the plugin should follow the DAW's tempo when loaded |
 
 ## Behaviour
 

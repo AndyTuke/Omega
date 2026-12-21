@@ -234,12 +234,30 @@ void ThreeWaySwitch::paint (juce::Graphics& g)
     g.drawEllipse (tip.x - 6.0f, tip.y - 6.0f, 12.0f, 12.0f, 1.0f);
 }
 
+void ThreeWaySwitch::choose (int p)
+{
+    p = juce::jlimit (0, 2, p);
+    if (p == position)
+        return;
+    setPosition (p);
+    if (onChange)
+        onChange (p);
+}
+
 void ThreeWaySwitch::mouseDown (const juce::MouseEvent& e)
 {
-    const int clicked = e.y < getHeight() / 3 ? 0 : e.y > getHeight() * 2 / 3 ? 2 : 1;
-    setPosition (clicked);
-    if (onChange)
-        onChange (clicked);
+    choose (e.y < getHeight() / 3 ? 0 : e.y > getHeight() * 2 / 3 ? 2 : 1);
+}
+
+void ThreeWaySwitch::mouseDrag (const juce::MouseEvent& e)
+{
+    mouseDown (e);
+}
+
+void ThreeWaySwitch::mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails& wheel)
+{
+    if (wheel.deltaY != 0.0f)
+        choose (position + (wheel.deltaY > 0.0f ? -1 : 1));
 }
 
 // ---------------------------------------------------------------- ButtonPulse
