@@ -1,0 +1,63 @@
+# omega_add_plugin: the one way an Omega plugin is declared, so every product is built the same way.
+# Formats are VST3 + CLAP, Windows only. Sources are everything under
+# <product>/Source/ except Source/Tests/. Example, in <product>/CMakeLists.txt:
+#
+#   omega_add_plugin(omega-foo
+#       PRODUCT_NAME "Omega Foo"   PLUGIN_CODE Ofoo
+#       CLAP_ID "com.transwarp.omega-foo"   CLAP_FEATURES instrument synthesizer stereo
+#       IS_SYNTH TRUE   NEEDS_MIDI_INPUT TRUE)
+function(omega_add_plugin target)
+    cmake_parse_arguments(P "" "PRODUCT_NAME;PLUGIN_CODE;CLAP_ID;IS_SYNTH;NEEDS_MIDI_INPUT;NEEDS_MIDI_OUTPUT;IS_MIDI_EFFECT"
+                          "CLAP_FEATURES" ${ARGN})
+    foreach(_req PRODUCT_NAME PLUGIN_CODE CLAP_ID CLAP_FEATURES)
+        if(NOT P_${_req})
+            message(FATAL_ERROR "omega_add_plugin(${target}): ${_req} is required")
+        endif()
+    endforeach()
+    foreach(_flag IS_SYNTH NEEDS_MIDI_INPUT NEEDS_MIDI_OUTPUT IS_MIDI_EFFECT)
+        if(NOT DEFINED P_${_flag})
+            set(P_${_flag} FALSE)
+        endif()
+    endforeach()
+
+    juce_add_plugin(${target}
+        VERSION                  ${OMEGA_VERSION_BASE}.0.${OMEGA_BUILD_NUMBER}
+        COMPANY_NAME             "${OMEGA_COMPANY_NAME}"
+        PRODUCT_NAME             "${P_PRODUCT_NAME}"
+        PLUGIN_MANUFACTURER_CODE ${OMEGA_MANUFACTURER_CODE}
+        PLUGIN_CODE              ${P_PLUGIN_CODE}
+        IS_SYNTH                 ${P_IS_SYNTH}
+        NEEDS_MIDI_INPUT         ${P_NEEDS_MIDI_INPUT}
+        NEEDS_MIDI_OUTPUT        ${P_NEEDS_MIDI_OUTPUT}
+        IS_MIDI_EFFECT           ${P_IS_MIDI_EFFECT}
+        COPY_PLUGIN_AFTER_BUILD  FALSE
+        FORMATS                  VST3)
+
+    clap_juce_extensions_plugin(TARGET ${target}
+        CLAP_ID "${P_CLAP_ID}"
+        CLAP_FEATURES ${P_CLAP_FEATURES})
+
+    add_dependencies(${target} increment_build_number)
+
+    # Product sources: everything under Source/ except the tests.
+    file(GLOB_RECURSE _sources CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/Source/*.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Source/*.h")
+    list(FILTER _sources EXCLUDE REGEX "/Source/Tests/")
+    target_sources(${target} PRIVATE ${_sources})
+    target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source")
+
+    target_compile_definitions(${target} PUBLIC
+        JUCE_WEB_BROWSER=0
+        JUCE_USE_CURL=0
+        JUCE_VST3_CAN_REPLACE_VST2=0
+        JUCE_DISPLAY_SPLASH_SCREEN=0)
+
+    target_link_libraries(${target}
+        PRIVATE
+            omega-core
+        PUBLIC
+            juce::juce_recommended_config_flags
+            juce::juce_recommended_lto_flags
+            juce::juce_recommended_warning_flags)
+endfunction()

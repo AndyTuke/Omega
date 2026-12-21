@@ -1,0 +1,15 @@
+# omega-core: the shared platform every Omega plugin links. An INTERFACE library, so its
+# sources compile into each plugin with that plugin's JUCE settings.
+# omega-core never depends on a plugin: plugins link omega-core, never the reverse.
+add_library(omega-core INTERFACE)
+target_compile_features(omega-core INTERFACE cxx_std_20)
+
+target_sources(omega-core INTERFACE
+    "${CMAKE_CURRENT_SOURCE_DIR}/Plugin/ProcessorBase.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/UI/EditorBase.cpp")
+
+target_include_directories(omega-core INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}")
+
+target_link_libraries(omega-core INTERFACE
+    juce::juce_audio_utils
+    juce::juce_dsp)

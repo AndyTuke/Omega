@@ -1,0 +1,44 @@
+name: CI build
+
+# Windows build of every Omega plugin (VST3 + CLAP) plus the static checks.
+# MANUAL ONLY: a push or pull request must never trigger CI (it costs money). Run it from the
+# Actions tab or `gh workflow run ci.yml`. Do NOT add push/pull_request triggers.
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      JUCE_PATH: ${{ github.workspace }}/JUCE
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Read JUCE pin
+        id: juce
+        shell: bash
+        run: echo "version=$(tr -d '[:space:]' < juce-version.txt)" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout JUCE
+        uses: actions/checkout@v4
+        with:
+          repository: juce-framework/JUCE
+          ref: ${{ steps.juce.outputs.version }}
+          path: JUCE
+
+      - name: Static checks
+        shell: pwsh
+        run: |
+          pwsh tests/scripts/check-comment-refs.ps1 -Quiet
+          pwsh tests/scripts/check-core-boundary.ps1
+          pwsh tests/scripts/check-backlog.ps1
+
+      # Focused so CI never moves the shared build number.
+      - name: Configure
+        run: cmake -B build -DOMEGA_FOCUSED_BUILD=ON
+
+      - name: Build
+        run: cmake --build build --config Release
