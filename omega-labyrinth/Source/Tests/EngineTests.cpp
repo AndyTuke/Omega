@@ -5,8 +5,11 @@
 
 #include <Tests/TestSupport.h>
 
+#include <algorithm>
 #include <cmath>
 #include <vector>
+
+#include <Sequencer/Quantizer.h>
 
 namespace
 {
@@ -64,18 +67,18 @@ void zeroVolumeIsSilent()
     CHECK (run (engine, (int) rate).peak == 0.0f);
 }
 
-void withoutAnyTriggerNothingSounds()
+void whenStoppedNothingSounds()
 {
     Settings s;
-    s.autoTrigger = false;
+    s.run = false;
     auto engine = makeEngine (s);
     CHECK (run (engine, (int) rate).peak == 0.0f);
 }
 
-void aMidiNoteTriggersTheSound()
+void aMidiNoteTriggersTheSoundWhileStopped()
 {
     Settings s;
-    s.autoTrigger = false;
+    s.run = false;
     auto engine = makeEngine (s);
     engine.noteOn (60);
     CHECK (run (engine, (int) rate / 2).rms > 0.01);
@@ -91,7 +94,7 @@ void everyOrderStaysFiniteAndBoundedAtExtremeSettings()
         for (int i = 0; i < numKnobs; ++i)
             s.knobs[(size_t) i] = knobSpecs[(size_t) i].max;
         s.knobs[resonance] = 1.0f;
-        s.knobs[autoRate] = 16.0f;
+        s.knobs[tempo] = 30.0f;
 
         auto engine = makeEngine (s);
         const auto m = run (engine, (int) rate * 2);
@@ -144,7 +147,7 @@ void aCableOverridesANormalAndNormalledAgainRestoresIt()
 
 void theTriggerJackCanBeHeldOffWithAZeroVoltCable()
 {
-    Settings s; // automatic trigger on
+    Settings s; // running, so the sequencers fire the envelopes
     auto engine = makeEngine (s);
     engine.setCable (LabyrinthEngine::inTrigger, 1); // 0 V rail replaces the trigger bus
     engine.endCableChanges();
@@ -164,19 +167,180 @@ void clockTwoFollowsClockOneUntilItHasItsOwnCable()
     CHECK (bay.read (LabyrinthEngine::inClock1) == 5.0f);
     CHECK (bay.read (LabyrinthEngine::inClock2) == 5.0f);
 }
+
+// Count rising edges of one output jack over a stretch of samples.
+int risingEdgesOn (LabyrinthEngine& engine, LabyrinthEngine::Output output, int samples)
+{
+    omega::EdgeDetector edge;
+    int edges = 0;
+    for (int i = 0; i < samples; ++i)
+    {
+        engine.tick();
+        if (edge.process (engine.patchBay().readOutput (output)))
+            ++edges;
+    }
+    return edges;
+}
+
+void theSequencerFiresTriggersAtTheTempo()
+{
+    // The factory pattern has four of eight steps on, so 5 steps a second gives 2.5 triggers a second.
+    auto engine = makeEngine (Settings());
+    const int edges = risingEdgesOn (engine, LabyrinthEngine::outSeq1Trig, (int) rate * 8);
+    CHECK (edges >= 18 && edges <= 22);
+}
+
+void stoppingStopsTheSequencers()
+{
+    Settings s;
+    s.run = false;
+    auto engine = makeEngine (s);
+    CHECK (risingEdgesOn (engine, LabyrinthEngine::outSeq1Trig, (int) rate * 2) == 0);
+    CHECK (risingEdgesOn (engine, LabyrinthEngine::outSeq2Trig, (int) rate * 2) == 0);
+}
+
+void theSequencerVoltageMovesThePitchAndIsQuantised()
+{
+    using namespace omega::labyrinth;
+    Settings s; // default scale is Major, CV range 0.25
+    s.knobs[seq1CvRange] = 1.0f;
+    auto engine = makeEngine (s);
+
+    std::vector<float> seen;
+    bool everyNoteInScale = true;
+    const unsigned major = omega::scaleTable[(size_t) omega::Scale::major].noteMask;
+    for (int i = 0; i < (int) rate * 4; ++i)
+    {
+        engine.tick();
+        const float cv = engine.patchBay().readOutput (LabyrinthEngine::outSeq1Cv);
+        const float semitones = cv * 12.0f;
+        const float rounded = std::round (semitones);
+        const int pitchClass = ((int) rounded % 12 + 12) % 12;
+        if (std::fabs (semitones - rounded) > 1.0e-3f || ! (major & (1u << pitchClass)))
+            everyNoteInScale = false;
+        if (std::find (seen.begin(), seen.end(), cv) == seen.end())
+            seen.push_back (cv);
+    }
+    CHECK (everyNoteInScale);
+    CHECK (seen.size() >= 3); // the sequence visits several different notes
+}
+
+void aSilentStepLeavesTheCvWhereItWas()
+{
+    auto engine = makeEngine (Settings());
+    float last = 0.0f;
+    int holdsAcrossSilentSteps = 0;
+    // Step length is 0.2 s; sample the CV every 0.05 s and count how often it stays put.
+    for (int i = 0; i < (int) rate * 4; ++i)
+    {
+        engine.tick();
+        if (i % (int) (rate * 0.05) == 0)
+        {
+            const float cv = engine.patchBay().readOutput (LabyrinthEngine::outSeq1Cv);
+            if (cv == last)
+                ++holdsAcrossSilentSteps;
+            last = cv;
+        }
+    }
+    CHECK (holdsAcrossSilentSteps > 20);
+}
+
+void clearingTheSequencesSilencesThem()
+{
+    auto engine = makeEngine (Settings());
+    engine.press (omega::labyrinth::Button::clear);
+    CHECK (risingEdgesOn (engine, LabyrinthEngine::outSeq1Trig, (int) rate * 2) == 0);
+    CHECK (risingEdgesOn (engine, LabyrinthEngine::outSeq2Trig, (int) rate * 2) == 0);
+}
+
+void theBufferRestoresAClearedPattern()
+{
+    using omega::labyrinth::Button;
+    auto engine = makeEngine (Settings());
+    engine.press (Button::bufferSave);
+    engine.press (Button::clear);
+    engine.press (Button::bufferRecall);
+    CHECK (risingEdgesOn (engine, LabyrinthEngine::outSeq1Trig, (int) rate * 4) > 5);
+}
+
+void egTrigMixChoosesWhichSequencerFiresTheEnvelopes()
+{
+    using namespace omega::labyrinth;
+    auto firstEnvelopePeak = [] (float mixKnob, bool clearSeq2)
+    {
+        Settings s;
+        s.knobs[egTrigMix] = mixKnob;
+        auto engine = makeEngine (s);
+        if (clearSeq2)
+            engine.press (Button::clear);
+        float peak = 0.0f;
+        for (int i = 0; i < (int) rate * 2; ++i)
+        {
+            engine.tick();
+            peak = std::max (peak, engine.patchBay().readOutput (LabyrinthEngine::outEg1));
+        }
+        return peak;
+    };
+    // Both sequencers are cleared by the button, so only an empty pattern remains: nothing fires.
+    CHECK (firstEnvelopePeak (0.0f, true) == 0.0f);
+    // With the factory pattern the SEQ1 side fires EG1; muting SEQ1 (mix fully right) still hears SEQ2.
+    CHECK (firstEnvelopePeak (0.0f, false) > 1.0f);
+    CHECK (firstEnvelopePeak (1.0f, false) > 1.0f);
+}
+
+void hostSyncFollowsTheHostTransport()
+{
+    using namespace omega::labyrinth;
+    Settings s;
+    s.hostSync = true;
+    s.hostPulsesPerQuarter = 4;
+    auto engine = makeEngine (s);
+
+    engine.setHostTransport (0.0, 120.0, true); // 2 quarter notes a second, 4 pulses each: 8 a second
+    const int playing = risingEdgesOn (engine, LabyrinthEngine::outClock, (int) rate);
+    CHECK (playing >= 7 && playing <= 9);
+
+    engine.setHostTransport (4.0, 120.0, false);
+    CHECK (risingEdgesOn (engine, LabyrinthEngine::outClock, (int) rate) == 0);
+}
+
+void aMidiNoteTransposesTheQuantisedCv()
+{
+    using namespace omega::labyrinth;
+    Settings s;
+    s.knobs[seq1CvRange] = 0.0f; // the stored voltages are scaled to nothing, so the CV is 0 V (C)
+    auto engine = makeEngine (s);
+    engine.noteOn (66); // root F#: the major scale has no C, so C snaps to the lower neighbour, B
+    float cv = 0.0f;
+    for (int i = 0; i < (int) rate / 2; ++i)
+    {
+        engine.tick();
+        cv = engine.patchBay().readOutput (LabyrinthEngine::outSeq1Cv);
+    }
+    CHECK (std::fabs (cv + 1.0f / 12.0f) < 1.0e-4f);
+}
 } // namespace
 
 int main()
 {
     defaultSettingsMakeSound();
     zeroVolumeIsSilent();
-    withoutAnyTriggerNothingSounds();
-    aMidiNoteTriggersTheSound();
+    whenStoppedNothingSounds();
+    aMidiNoteTriggersTheSoundWhileStopped();
     everyOrderStaysFiniteAndBoundedAtExtremeSettings();
     theOrderSwitchChangesTheSound();
     aCableOverridesANormalAndNormalledAgainRestoresIt();
     theTriggerJackCanBeHeldOffWithAZeroVoltCable();
     clockTwoFollowsClockOneUntilItHasItsOwnCable();
+    theSequencerFiresTriggersAtTheTempo();
+    stoppingStopsTheSequencers();
+    theSequencerVoltageMovesThePitchAndIsQuantised();
+    aSilentStepLeavesTheCvWhereItWas();
+    clearingTheSequencesSilencesThem();
+    theBufferRestoresAClearedPattern();
+    egTrigMixChoosesWhichSequencerFiresTheEnvelopes();
+    hostSyncFollowsTheHostTransport();
+    aMidiNoteTransposesTheQuantisedCv();
 
     std::printf (failures == 0 ? "All Labyrinth engine tests passed\n" : "%d check(s) failed\n", failures);
     return failures == 0 ? 0 : 1;

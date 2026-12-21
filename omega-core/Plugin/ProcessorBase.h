@@ -33,6 +33,11 @@ public:
     juce::AudioProcessorValueTreeState& getState() noexcept { return apvts; }
 
 protected:
+    // Hooks for a product's state that is not a parameter (a sequencer's pattern). Both run on the
+    // message thread: write into the tree being saved, read back from the tree being loaded.
+    virtual void writeExtraState (juce::ValueTree&) const {}
+    virtual void readExtraState (const juce::ValueTree&) {}
+
     // Cached once for the audio thread; never look a parameter up per block.
     std::atomic<float>* parameterPointer (const juce::String& id) const;
 

@@ -5,6 +5,7 @@
 #include <Plugin/ProcessorBase.h>
 #include <juce_dsp/juce_dsp.h>
 
+#include <array>
 #include <memory>
 #include <vector>
 
@@ -23,18 +24,38 @@ public:
     bool isBusesLayoutSupported (const BusesLayout&) const override;
     juce::AudioProcessorEditor* createEditor() override;
 
+protected:
+    void writeExtraState (juce::ValueTree&) const override;
+    void readExtraState (const juce::ValueTree&) override;
+
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
     Settings readSettings() const;
+    void pressButtonsThatWerePushed();
+    void exchangeSequencerState();
 
     LabyrinthEngine engine;
 
     // Parameter pointers, cached once at construction (never looked up per block).
     std::vector<std::atomic<float>*> knobParameters, cableParameters;
-    std::atomic<float>* orderParameter = nullptr;
-    std::atomic<float>* autoTriggerParameter = nullptr;
+    std::atomic<float>*orderParameter = nullptr, *scaleParameter = nullptr, *runParameter = nullptr,
+        *chainParameter = nullptr, *triggerParameter = nullptr, *unipolarParameter = nullptr,
+        *hostSyncParameter = nullptr, *hostStepsParameter = nullptr;
+    std::array<std::atomic<float>*, 2> bitFlipParameters {};
+
+    // Momentary buttons: a press is a parameter going from off to on.
+    static constexpr int numButtons = 9;
+    std::array<std::atomic<float>*, numButtons> buttonParameters {};
+    std::array<bool, numButtons> buttonWasOn {};
 
     std::unique_ptr<juce::dsp::Oversampling<float>> oversampling;
     juce::AudioBuffer<float> silence, mono;
+
+    // The sequencers' pattern crosses between the audio thread and the host's save and load. Neither
+    // side ever waits: the audio thread only tries the lock and skips a block's exchange if it is held.
+    mutable juce::SpinLock stateLock;
+    SequencerState publishedState;
+    SequencerState incomingState;
+    bool hasIncomingState = false;
 };
 } // namespace omega::labyrinth

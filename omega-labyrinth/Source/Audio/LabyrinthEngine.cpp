@@ -16,6 +16,7 @@ constexpr float egFullScaleVolts = 8.0f; // an envelope at full level is +8 V
 constexpr float egOctavesAtFullAmount = 4.0f;
 constexpr float cutoffOctavesAtFullAmount = 5.0f;
 constexpr float maxFoldGain = 9.0f;
+constexpr double triggerPulseSeconds = 0.003;
 } // namespace
 
 PatchBay LabyrinthEngine::makePatchBay()
@@ -76,18 +77,25 @@ void LabyrinthEngine::prepare (double engineSampleRate)
     eg1.prepare (sampleRate);
     eg2.prepare (sampleRate);
     filter.prepare (sampleRate);
-    clock.prepare (sampleRate);
+    internalClock.prepare (sampleRate);
     for (int i = 0; i < numKnobs; ++i)
     {
         smoothers[(size_t) i].prepare (sampleRate, 0.005);
         smoothers[(size_t) i].snapTo (settings.knobs[(size_t) i]);
         smoothed[(size_t) i] = settings.knobs[(size_t) i];
     }
-    midiPulseLength = (int) (0.002 * sampleRate);
+    internalClock.setRateHz ((double) settings.knobs[tempo]);
+
+    pulseLength = std::max (1, (int) (triggerPulseSeconds * sampleRate));
     midiPulseSamples = 0;
+    triggerSamplesLeft = { 0, 0 };
+    flipPending = { false, false };
+    for (auto& edge : clockEdge) edge.reset();
+    for (auto& edge : flipEdge) edge.reset();
     triggerEdge.reset();
     eg2Edge.reset();
     syncEdge.reset();
+    resetEdge.reset();
     bay.clear();
 }
 
@@ -96,13 +104,71 @@ void LabyrinthEngine::setSettings (const Settings& newSettings)
     settings = newSettings;
     for (int i = 0; i < numKnobs; ++i)
         smoothers[(size_t) i].setTarget (settings.knobs[(size_t) i]);
-    clock.setRateHz ((double) settings.knobs[autoRate]);
+
+    internalClock.setRateHz ((double) settings.knobs[tempo]);
+    hostClock.setPulsesPerQuarter ((double) settings.hostPulsesPerQuarter);
+    quantizer.setScale ((Scale) std::clamp (settings.scale, 0, (int) Scale::count - 1));
+    sequencers.setChained (settings.chained);
+}
+
+void LabyrinthEngine::press (Button button) noexcept
+{
+    switch (button)
+    {
+        case Button::length1:      sequencers.shortenLength (0); break;
+        case Button::length2:      sequencers.shortenLength (1); break;
+        case Button::bitShift1:    sequencers.rotate (0); break;
+        case Button::bitShift2:
+            if (sequencers.isChained())
+                sequencers.offsetSecondPlayHead(); // chained, BIT SHIFT 2 moves SEQ2's play head
+            else
+                sequencers.rotate (1);
+            break;
+        case Button::reset:        sequencers.resetPlayHeads(); break;
+        case Button::advance:      if (! settings.run) sequencers.advance(); break;
+        case Button::bufferSave:   sequencers.saveBuffer(); break;
+        case Button::bufferRecall: sequencers.recallBuffer(); break;
+        case Button::clear:        sequencers.clear(); break;
+    }
 }
 
 void LabyrinthEngine::noteOn (int midiNote) noexcept
 {
-    keyboardOctaves = (float) (midiNote - 60) / 12.0f;
-    midiPulseSamples = midiPulseLength;
+    quantizer.setRootSemitones ((float) (midiNote - 60));
+    if (! settings.run)
+        midiPulseSamples = pulseLength;
+}
+
+void LabyrinthEngine::setHostTransport (double quarterNotePosition, double beatsPerMinute, bool playing) noexcept
+{
+    hostPpq = quarterNotePosition;
+    hostPpqPerSample = beatsPerMinute / 60.0 / sampleRate;
+    hostPlaying = playing;
+}
+
+float LabyrinthEngine::sequencerCv (int k) const noexcept
+{
+    const float range = smoothed[(size_t) (k == 0 ? seq1CvRange : seq2CvRange)];
+    float volts = heldVolts[(size_t) k];
+    if (settings.unipolarCv)
+        volts = (volts + voltsPerUnit) * 0.5f; // -5..+5 becomes 0..+5
+    return quantizer.process (volts * range);
+}
+
+void LabyrinthEngine::stepSequencer (int k) noexcept
+{
+    const auto index = (size_t) k;
+    const bool flip = flipPending[index] || settings.bitFlipHeld[index] || flipEdge[index].isHigh();
+    flipPending[index] = false;
+
+    const float corruptAmount = smoothed[(size_t) (k == 0 ? corrupt1 : corrupt2)];
+    const auto step = sequencers.tick (k, corruptAmount, flip);
+
+    if (step.trigger)
+    {
+        heldVolts[index] = step.volts; // a silent step leaves the CV where it was
+        triggerSamplesLeft[index] = pulseLength;
+    }
 }
 
 float LabyrinthEngine::tick() noexcept
@@ -110,18 +176,55 @@ float LabyrinthEngine::tick() noexcept
     for (int i = 0; i < numKnobs; ++i)
         smoothed[(size_t) i] = smoothers[(size_t) i].next();
 
-    // --- Clock and triggers: the trigger bus is the button, MIDI and (for now) the automatic clock.
-    const float clockVolts = clock.next();
+    // --- Clock: free-running TEMPO, or the host's musical position.
+    float clockVolts = 0.0f;
+    if (settings.hostSync)
+    {
+        clockVolts = hostClock.at (hostPpq, hostPlaying);
+        if (hostPlaying)
+            hostPpq += hostPpqPerSample;
+    }
+    else
+    {
+        clockVolts = internalClock.next();
+    }
     bay.write (outClock, clockVolts);
 
-    float bus = 0.0f;
+    // --- Sequencers: each steps on its own clock jack; bit flips and reset come in on their jacks.
+    if (resetEdge.process (bay.read (inReset)))
+        sequencers.resetPlayHeads();
+
+    for (int k = 0; k < numSequencers; ++k)
+        if (flipEdge[(size_t) k].process (bay.read (k == 0 ? inBitFlip1 : inBitFlip2)))
+            flipPending[(size_t) k] = true;
+
+    for (int k = 0; k < numSequencers; ++k)
+        if (clockEdge[(size_t) k].process (bay.read (k == 0 ? inClock1 : inClock2)) && settings.run)
+            stepSequencer (k);
+
+    for (int k = 0; k < numSequencers; ++k)
+    {
+        const auto index = (size_t) k;
+        const bool pulsing = triggerSamplesLeft[index] > 0;
+        if (pulsing)
+            --triggerSamplesLeft[index];
+
+        bay.write (k == 0 ? outSeq1Trig : outSeq2Trig, pulsing ? clockHighVolts : 0.0f);
+        bay.write (k == 0 ? outSeq1Cv : outSeq2Cv, sequencerCv (k));
+    }
+
+    // --- Trigger bus: the TRIGGER button plus the two sequencers' triggers blended by EG TRIG MIX.
+    const float mix = knob (egTrigMix);
+    const float seq1Gain = std::min (1.0f, 2.0f * (1.0f - mix));
+    const float seq2Gain = std::min (1.0f, 2.0f * mix);
+
+    float bus = settings.triggerButton ? clockHighVolts : 0.0f;
+    bus += seq1Gain * bay.readOutput (outSeq1Trig) + seq2Gain * bay.readOutput (outSeq2Trig);
     if (midiPulseSamples > 0)
     {
         --midiPulseSamples;
-        bus = clockHighVolts;
+        bus += clockHighVolts;
     }
-    if (settings.autoTrigger)
-        bus = std::max (bus, clockVolts);
     bay.write (outTriggerBus, bus);
 
     // --- Envelopes: EG1 and EG2 follow the trigger jacks; EG2 may have its own cable.
@@ -155,7 +258,7 @@ float LabyrinthEngine::tick() noexcept
     const float mod = modVco.next (Waveform::triangle);
     bay.write (outModVco, mod * voltsPerUnit);
 
-    const double vcoOctaves = (double) bay.read (inVco1VOct) + keyboardOctaves
+    const double vcoOctaves = (double) bay.read (inVco1VOct)
                               + knob (vcoSeq1Amt) * seq1Cv
                               + knob (vcoEg1Amt) * eg1Volts / egFullScaleVolts * egOctavesAtFullAmount;
     vco.setFrequency (frequencyFromOctaves ((double) knob (vcoFreq), vcoOctaves));
@@ -173,9 +276,9 @@ float LabyrinthEngine::tick() noexcept
 
     // --- Mixer: clean up to halfway, saturating above (each knob's top half is gain).
     const auto channel = [] (float signal, float level) { return softClip (signal * level * 2.0f); };
-    const float mix = softClip (0.7f * (channel (sine, knob (vcoLvl)) + channel (ring, knob (ringModLvl))
-                                        + channel (mod, knob (modVcoLvl)) + channel (white, knob (noiseLvl))));
-    bay.write (outMixer, mix * voltsPerUnit);
+    const float mix4 = softClip (0.7f * (channel (sine, knob (vcoLvl)) + channel (ring, knob (ringModLvl))
+                                         + channel (mod, knob (modVcoLvl)) + channel (white, knob (noiseLvl))));
+    bay.write (outMixer, mix4 * voltsPerUnit);
 
     // --- The two paths. Each stage writes what the ORDER switch feeds it, then reads its input jack.
     const auto runFolder = [&] (float feed)
@@ -208,15 +311,15 @@ float LabyrinthEngine::tick() noexcept
     switch (settings.order)
     {
         case Order::parallel:
-            vcwPath = runFolder (mix);
-            vcfPath = runFilter (mix);
+            vcwPath = runFolder (mix4);
+            vcfPath = runFilter (mix4);
             break;
         case Order::vcwToVcf:
-            vcwPath = runFolder (mix);
+            vcwPath = runFolder (mix4);
             vcfPath = runFilter (vcwPath);
             break;
         case Order::vcfToVcw:
-            vcfPath = runFilter (mix);
+            vcfPath = runFilter (mix4);
             vcwPath = runFolder (vcfPath);
             break;
     }

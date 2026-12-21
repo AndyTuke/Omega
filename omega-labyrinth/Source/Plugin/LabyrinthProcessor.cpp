@@ -1,15 +1,38 @@
 #include "Plugin/LabyrinthProcessor.h"
 #include "UI/LabyrinthEditor.h"
 
+#include <Sequencer/Quantizer.h>
+
 #include <algorithm>
+#include <cstring>
 
 namespace omega::labyrinth
 {
 namespace
 {
 const juce::Identifier stateType { "OmegaLabyrinth" };
+const juce::Identifier sequencerProperty { "sequencer" };
 
 juce::String cableId (const JackDef& jack) { return "cable." + juce::String (jack.id); }
+
+constexpr int hostStepChoices[] = { 1, 2, 4, 8 };
+
+// The momentary buttons, in the order of Button; each is a bool parameter that counts as pressed
+// when it goes from off to on.
+struct ButtonSpec { const char* id; const char* name; Button button; };
+constexpr ButtonSpec buttonSpecs[] =
+{
+    { "length1",      "SEQ1 Length (press)",   Button::length1 },
+    { "length2",      "SEQ2 Length (press)",   Button::length2 },
+    { "bitShift1",    "SEQ1 Bit Shift (press)", Button::bitShift1 },
+    { "bitShift2",    "SEQ2 Bit Shift (press)", Button::bitShift2 },
+    { "reset",        "Reset (press)",         Button::reset },
+    { "advance",      "Advance (press, stopped)", Button::advance },
+    { "bufferSave",   "Buffer Save (press)",   Button::bufferSave },
+    { "bufferRecall", "Buffer Recall (press)", Button::bufferRecall },
+    { "clearSeq",     "Clear Sequences (press)", Button::clear },
+};
+static_assert (std::size (buttonSpecs) == 9);
 } // namespace
 
 juce::AudioProcessorValueTreeState::ParameterLayout LabyrinthProcessor::createLayout()
@@ -30,8 +53,29 @@ juce::AudioProcessorValueTreeState::ParameterLayout LabyrinthProcessor::createLa
     for (auto* name : orderNames)
         orders.add (name);
     layout.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "order", 1 }, "Order", orders, 0));
-    layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "autoTrigger", 1 },
-                                                            "Auto Trigger (temporary)", true));
+
+    juce::StringArray scales;
+    for (const auto& scale : scaleTable)
+        scales.add (scale.name);
+    layout.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "scale", 1 }, "Quantizer Scale",
+                                                              scales, (int) Scale::major));
+
+    const auto addToggle = [&layout] (const char* id, const char* name, bool defaultOn)
+    {
+        layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { id, 1 }, name, defaultOn));
+    };
+    addToggle ("run", "Run / Stop", true);
+    addToggle ("chain", "Chain Seq", false);
+    addToggle ("trigger", "Trigger (hold)", false);
+    addToggle ("bitFlip1", "SEQ1 Bit Flip (hold)", false);
+    addToggle ("bitFlip2", "SEQ2 Bit Flip (hold)", false);
+    addToggle ("unipolar", "CV Out Unipolar", false);
+    addToggle ("hostSync", "Sync To Host", false);
+    layout.add (std::make_unique<juce::AudioParameterChoice> (
+        juce::ParameterID { "hostSteps", 1 }, "Host Steps Per Quarter", juce::StringArray { "1", "2", "4", "8" }, 2));
+
+    for (const auto& spec : buttonSpecs)
+        addToggle (spec.id, spec.name, false);
 
     // One cable per patchable input: "Normalled" or any output jack.
     LabyrinthEngine probe;
@@ -56,10 +100,22 @@ LabyrinthProcessor::LabyrinthProcessor()
         knobParameters.push_back (parameterPointer (spec.id));
 
     orderParameter = parameterPointer ("order");
-    autoTriggerParameter = parameterPointer ("autoTrigger");
+    scaleParameter = parameterPointer ("scale");
+    runParameter = parameterPointer ("run");
+    chainParameter = parameterPointer ("chain");
+    triggerParameter = parameterPointer ("trigger");
+    bitFlipParameters = { parameterPointer ("bitFlip1"), parameterPointer ("bitFlip2") };
+    unipolarParameter = parameterPointer ("unipolar");
+    hostSyncParameter = parameterPointer ("hostSync");
+    hostStepsParameter = parameterPointer ("hostSteps");
+
+    for (int i = 0; i < numButtons; ++i)
+        buttonParameters[(size_t) i] = parameterPointer (buttonSpecs[i].id);
 
     for (int i = 0; i < engine.patchBay().numInputs(); ++i)
         cableParameters.push_back (parameterPointer (cableId (engine.patchBay().input (i))));
+
+    publishedState = engine.sequencerState();
 }
 
 bool LabyrinthProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -84,6 +140,10 @@ void LabyrinthProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
     silence.setSize (1, maxBlockSize);
     silence.clear();
     mono.setSize (1, maxBlockSize);
+
+    // A button that is already on when playback starts is not a new press.
+    for (int i = 0; i < numButtons; ++i)
+        buttonWasOn[(size_t) i] = buttonParameters[(size_t) i]->load() > 0.5f;
 }
 
 Settings LabyrinthProcessor::readSettings() const
@@ -93,8 +153,68 @@ Settings LabyrinthProcessor::readSettings() const
         s.knobs[i] = knobParameters[i]->load();
 
     s.order = (Order) juce::jlimit (0, 2, (int) orderParameter->load());
-    s.autoTrigger = autoTriggerParameter->load() > 0.5f;
+    s.scale = juce::jlimit (0, (int) Scale::count - 1, (int) scaleParameter->load());
+    s.run = runParameter->load() > 0.5f;
+    s.chained = chainParameter->load() > 0.5f;
+    s.triggerButton = triggerParameter->load() > 0.5f;
+    s.bitFlipHeld = { bitFlipParameters[0]->load() > 0.5f, bitFlipParameters[1]->load() > 0.5f };
+    s.unipolarCv = unipolarParameter->load() > 0.5f;
+    s.hostSync = hostSyncParameter->load() > 0.5f;
+    s.hostPulsesPerQuarter = hostStepChoices[juce::jlimit (0, 3, (int) hostStepsParameter->load())];
     return s;
+}
+
+void LabyrinthProcessor::pressButtonsThatWerePushed()
+{
+    for (int i = 0; i < numButtons; ++i)
+    {
+        const bool on = buttonParameters[(size_t) i]->load() > 0.5f;
+        if (on && ! buttonWasOn[(size_t) i])
+            engine.press (buttonSpecs[i].button);
+        buttonWasOn[(size_t) i] = on;
+    }
+}
+
+// Hand a loaded pattern to the engine and publish the current one for saving, without ever waiting.
+void LabyrinthProcessor::exchangeSequencerState()
+{
+    const juce::SpinLock::ScopedTryLockType lock (stateLock);
+    if (! lock.isLocked())
+        return;
+
+    if (hasIncomingState)
+    {
+        engine.setSequencerState (incomingState);
+        hasIncomingState = false;
+    }
+    publishedState = engine.sequencerState();
+}
+
+void LabyrinthProcessor::writeExtraState (juce::ValueTree& state) const
+{
+    SequencerState copy;
+    {
+        const juce::SpinLock::ScopedLockType lock (stateLock);
+        copy = publishedState;
+    }
+    state.setProperty (sequencerProperty, juce::MemoryBlock (&copy, sizeof (copy)).toBase64Encoding(), nullptr);
+}
+
+void LabyrinthProcessor::readExtraState (const juce::ValueTree& state)
+{
+    juce::MemoryBlock block;
+    if (! block.fromBase64Encoding (state.getProperty (sequencerProperty).toString()) || block.getSize() != sizeof (SequencerState))
+        return; // an older or foreign state: keep the pattern we have
+
+    SequencerState loaded;
+    std::memcpy (&loaded, block.getData(), sizeof (loaded));
+    if (loaded.version != 1)
+        return;
+
+    const juce::SpinLock::ScopedLockType lock (stateLock);
+    incomingState = loaded;
+    publishedState = loaded;
+    hasIncomingState = true;
 }
 
 void LabyrinthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
@@ -102,10 +222,19 @@ void LabyrinthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
     juce::ScopedNoDenormals noDenormals;
     const int numSamples = buffer.getNumSamples();
 
+    exchangeSequencerState();
+
     engine.setSettings (readSettings());
     for (size_t i = 0; i < cableParameters.size(); ++i)
         engine.setCable ((int) i, (int) cableParameters[i]->load());
     engine.endCableChanges();
+    pressButtonsThatWerePushed();
+
+    if (auto* hostPlayHead = getPlayHead())
+        if (const auto position = hostPlayHead->getPosition())
+            engine.setHostTransport (position->getPpqPosition().orFallback (0.0),
+                                     position->getBpm().orFallback (120.0),
+                                     position->getIsPlaying());
 
     // Generate the engine's samples at double rate into the oversampler's high-rate buffer.
     juce::dsp::AudioBlock<float> input (silence);
@@ -120,7 +249,7 @@ void LabyrinthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
         position = end;
     };
 
-    // Split the block at each note-on so a note triggers at its exact sample.
+    // Split the block at each note-on so a note acts at its exact sample.
     for (const auto metadata : midi)
     {
         const auto message = metadata.getMessage();
@@ -139,6 +268,8 @@ void LabyrinthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
 
     for (int channel = 0; channel < buffer.getNumChannels(); ++channel)
         buffer.copyFrom (channel, 0, mono, 0, 0, numSamples);
+
+    exchangeSequencerState();
 }
 } // namespace omega::labyrinth
 

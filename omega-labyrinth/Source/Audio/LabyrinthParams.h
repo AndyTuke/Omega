@@ -15,7 +15,7 @@ enum Knob : int
     vcfCutoff, vcfEg1Amt, vcfSeq2Amt, resonance, filterMode,
     blend, volume, uMix1Lvl,
     eg1Decay, eg2Decay, egTrigMix,
-    autoRate,
+    tempo, corrupt1, corrupt2, seq1CvRange, seq2CvRange,
     numKnobs
 };
 
@@ -33,7 +33,7 @@ inline constexpr std::array<KnobSpec, numKnobs> knobSpecs
 {{
     { "vcoFreq",      "VCO Frequency",      20.0f,  5000.0f, 261.63f, Taper::logarithmic },
     { "vcoEg1Amt",    "VCO EG1 Amount",     -1.0f,  1.0f,    0.15f,   Taper::linear },
-    { "vcoSeq1Amt",   "VCO SEQ1 Amount",    0.0f,   1.0f,    0.0f,    Taper::linear },
+    { "vcoSeq1Amt",   "VCO SEQ1 Amount",    0.0f,   1.0f,    1.0f,    Taper::linear },
     { "modVcoFreq",   "MOD VCO Frequency",  0.05f,  1300.0f, 3.0f,    Taper::logarithmic },
     { "modVcoEg1Amt", "MOD VCO EG1 Amount", -1.0f,  1.0f,    0.0f,    Taper::linear },
     { "modVcoSeq2Amt","MOD VCO SEQ2 Amount",0.0f,   1.0f,    0.0f,    Taper::linear },
@@ -58,7 +58,11 @@ inline constexpr std::array<KnobSpec, numKnobs> knobSpecs
     { "eg1Decay",     "EG1 Decay",          0.01f,  5.0f,    0.25f,   Taper::logarithmic },
     { "eg2Decay",     "EG2 (VCA) Decay",    0.01f,  5.0f,    0.5f,    Taper::logarithmic },
     { "egTrigMix",    "EG Trig Mix (SEQ1-SEQ2)", 0.0f, 1.0f, 0.5f,    Taper::linear },
-    { "autoRate",     "Auto Trigger Rate",  0.25f,  16.0f,   2.0f,    Taper::logarithmic },
+    { "tempo",        "Tempo (steps per second)", 0.25f, 30.0f, 5.0f,   Taper::logarithmic },
+    { "corrupt1",     "SEQ1 Corrupt",       0.0f,   1.0f,    0.0f,    Taper::linear },
+    { "corrupt2",     "SEQ2 Corrupt",       0.0f,   1.0f,    0.0f,    Taper::linear },
+    { "seq1CvRange",  "SEQ1 CV Range",      0.0f,   1.0f,    0.25f,   Taper::linear },
+    { "seq2CvRange",  "SEQ2 CV Range",      0.0f,   1.0f,    0.25f,   Taper::linear },
 }};
 
 // How the two signal paths are arranged (the ORDER switch).
@@ -71,7 +75,14 @@ struct Settings
 {
     std::array<float, numKnobs> knobs {};
     Order order = Order::parallel;
-    bool autoTrigger = true; // temporary: fires the envelopes from the internal clock until the sequencers exist
+    int scale = 2;                      // quantiser mode: an omega::Scale index, 2 is Major
+    bool run = true;                    // RUN/STOP: the sequencers follow their clocks
+    bool chained = false;               // CHAIN SEQ
+    bool triggerButton = false;         // TRIGGER, held
+    std::array<bool, 2> bitFlipHeld {}; // BIT FLIP 1 and 2, held
+    bool unipolarCv = false;            // global setting: sequencer CV outputs 0 to +5 V instead of +/-5 V
+    bool hostSync = false;              // clock from the host's musical position instead of TEMPO
+    int hostPulsesPerQuarter = 4;       // steps per quarter note when synced to the host
 
     Settings()
     {
@@ -79,4 +90,7 @@ struct Settings
             knobs[(size_t) i] = knobSpecs[(size_t) i].defaultValue;
     }
 };
+
+// Momentary panel buttons: each press is one action.
+enum class Button { length1, length2, bitShift1, bitShift2, reset, advance, bufferSave, bufferRecall, clear };
 } // namespace omega::labyrinth

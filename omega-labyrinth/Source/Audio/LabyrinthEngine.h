@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Audio/LabyrinthParams.h"
+#include "Sequencer/GenerativeSequencer.h"
 
 #include <Audio/Envelope.h>
 #include <Audio/Noise.h>
@@ -11,16 +12,16 @@
 #include <Modulation/EdgeDetector.h>
 #include <Modulation/PatchBay.h>
 #include <Sequencer/Clock.h>
+#include <Sequencer/Quantizer.h>
 
 #include <array>
 
 namespace omega::labyrinth
 {
-// The Labyrinth sound engine: it wires omega-core's building blocks together through a patch
-// bay laid out like the instrument's (docs/labyrinth/design.md, "Wiring"). It has no JUCE
-// dependency; the plugin shell feeds it settings and pulls one sample at a time.
-// The sequencers are not written yet, so their jacks read 0 V and an automatic trigger
-// (or a MIDI note) fires the envelopes instead.
+// The Labyrinth instrument: omega-core's building blocks and the two generative sequencers,
+// wired together through a patch bay laid out like the original's (docs/labyrinth/design.md,
+// "Wiring"). It has no JUCE dependency; the plugin shell feeds it settings and pulls one
+// sample at a time.
 class LabyrinthEngine
 {
 public:
@@ -54,8 +55,19 @@ public:
     void setCable (int input, int choice) noexcept { bay.setCable (input, choice); }
     void endCableChanges() noexcept { bay.resolveIfChanged(); }
 
-    // A MIDI note-on: transposes the VCO from middle C and fires a trigger.
+    void press (Button button) noexcept;
+
+    // A MIDI note-on: moves the quantiser's root to the note (middle C is no transposition) and,
+    // while the sequencers are stopped, plays a trigger so the instrument can be played like a keyboard.
     void noteOn (int midiNote) noexcept;
+
+    // Where the host's transport is at the start of a block; the engine follows it sample by sample.
+    void setHostTransport (double quarterNotePosition, double beatsPerMinute, bool playing) noexcept;
+
+    // The sequencers' contents, saved with the project.
+    const SequencerState& sequencerState() noexcept { return sequencers.state(); }
+    void setSequencerState (const SequencerState& state) noexcept { sequencers.setState (state); }
+    const GenerativeSequencers& getSequencers() const noexcept { return sequencers; }
 
     // One sample of the main output, about -1 to +1.
     float tick() noexcept;
@@ -67,6 +79,10 @@ private:
 
     // Knob values after smoothing, read once per sample.
     float knob (Knob k) const noexcept { return smoothed[(size_t) k]; }
+
+    // The sequencer CV out for one sequencer: its held stored voltage, scaled by CV RANGE, quantised.
+    float sequencerCv (int k) const noexcept;
+    void stepSequencer (int k) noexcept;
 
     PatchBay bay;
     Settings settings;
@@ -80,10 +96,20 @@ private:
     DecayEnvelope eg1, eg2;
     Wavefolder folder;
     StateVariableFilter filter;
-    InternalClock clock;
-    EdgeDetector triggerEdge, eg2Edge, syncEdge;
+    EdgeDetector triggerEdge, eg2Edge, syncEdge, resetEdge;
 
-    float keyboardOctaves = 0.0f;
-    int midiPulseSamples = 0, midiPulseLength = 96;
+    // Clocking and sequencing.
+    InternalClock internalClock;
+    HostClock hostClock;
+    GenerativeSequencers sequencers;
+    Quantizer quantizer;
+    std::array<EdgeDetector, numSequencers> clockEdge, flipEdge;
+    std::array<bool, numSequencers> flipPending {};
+    std::array<int, numSequencers> triggerSamplesLeft {};
+    std::array<float, numSequencers> heldVolts {};
+    double hostPpq = 0.0, hostPpqPerSample = 0.0;
+    bool hostPlaying = false;
+
+    int midiPulseSamples = 0, pulseLength = 96;
 };
 } // namespace omega::labyrinth

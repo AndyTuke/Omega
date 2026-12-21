@@ -10,8 +10,8 @@ The living design for this product: behaviour, structure and decisions. **Kept c
 | Patch bay in omega-core | Built and unit-tested 2026-12-21: `omega-core/Modulation/PatchBay.h`, `EdgeDetector.h` (design in [../design-plugin-family.md](../design-plugin-family.md)). Not yet used by an engine or checked by the `dsp-steward` |
 | Quantiser and clocks in omega-core | Built and unit-tested 2026-12-21: `omega-core/Sequencer/Quantizer.h` (16 scales), `Clock.h` (internal clock, host-synced clock, divider). Oscillators, noise, envelope and VCA: not started |
 | Sound blocks in omega-core | Built and unit-tested 2026-12-21 (`omega-core/Audio`): oscillator, noise, decay envelope, state-variable filter, wavefolder, soft clip, VCA, smoother |
-| Engine and plugin shell | First playable build 2026-12-21: `omega-labyrinth/Source/Audio/LabyrinthEngine`, wired through the patch bay, 2x oversampled, VST3 + CLAP. Triggered by MIDI notes or a temporary automatic clock; 19 cable parameters; knob and order parameters |
-| Sequencers | Not started (their jacks read 0 V) |
+| Engine and plugin shell | First playable build 2026-12-21: `omega-labyrinth/Source/Audio/LabyrinthEngine`, wired through the patch bay, 2x oversampled, VST3 + CLAP. Driven by the sequencers; 19 cable parameters; knob, order and button parameters |
+| Sequencers | Built and unit-tested 2026-12-21: `Source/Sequencer/GenerativeSequencer` (bit store, write and play heads, CORRUPT, chain, buffer, saved state) wired into the engine with internal or host clock. Not yet heard, nor checked by the `dsp-steward` |
 | Editor | Temporary generic parameter list; the real panel and cable view are not designed |
 | Product name, folder, plugin code | Working values in use (`omega-labyrinth`, `Olab`); real name open: backlog #1 |
 
@@ -27,6 +27,10 @@ The living design for this product: behaviour, structure and decisions. **Kept c
 | 2026-12-21 | Scale notes the manual does not list are assumed: Pentatonic is major pentatonic, Diminished 6th is the whole-half octatonic scale, Hang Drum is natural minor | Manual names them without notes; change in `Quantizer.h` if the hardware differs |
 | 2026-12-21 | A clock is a 0 / +5 V square wave (half the period high); a stopped clock is 0 V | A clock is just another signal in the patch bay |
 | 2026-12-21 | Virtual analogue, oversampled; no tolerance modelling | Audio-rate patching makes aliasing the main risk |
+| 2026-12-21 | A silent step holds the previous CV rather than dropping to 0 V | A pitch that jumps to 0 V between notes would glide the filter and pitch wrongly; the hardware holds its sample |
+| 2026-12-21 | Momentary panel buttons (advance, clear, buffer and so on) are bool parameters acted on at the rising edge | Keeps them automatable and out of any extra messaging path; the generic editor needs an off-then-on toggle per press until the real panel exists |
+| 2026-12-21 | The temporary automatic trigger and the keyboard pitch of the VCO are removed | The sequencers now drive the sound; a MIDI note sets the quantiser root and, only when stopped, fires one trigger |
+| 2026-12-21 | A MIDI note sets the quantiser root, which moves the scale rather than transposing the CV | The quantiser snaps to the nearest note of the scale built on the root; a CV already in the scale stays where it is |
 
 ## Behaviour
 
@@ -134,7 +138,7 @@ Read from the figure, which is the authority where the prose is vague. Summing i
 ### Plugin mapping
 
 - **Output**: the main output is the `VCA` jack at VOLUME. Stereo duplicates the mono signal.
-- **Clock and transport**: the host transport replaces the MIDI clock. A synced mode divides the host clock; a free mode uses TEMPO. MIDI start, stop and continue map to the transport; MIDI note-on transposes the quantiser root and, when stopped, plays a trigger.
+- **Clock and transport**: the host transport replaces the MIDI clock. A synced mode divides the host clock; a free mode uses TEMPO. MIDI start, stop and continue map to the transport; MIDI note-on sets the quantiser root and, when stopped, plays a trigger. Sequencer state (patterns, saved buffer, play heads, random generator) is stored with the project as one binary block.
 - **Determinism**: the hardware's randomness is not reproducible. In the plugin every stored voltage and bit lives in the saved state, and the random generator's state is saved too, so a project reloads exactly as it was left. Hold-to-save BUFFER stays a snapshot, not a preset system.
 - **Sound model**: virtual analogue, oversampled. No component tolerance or warm-up drift modelling.
 - **Parameters**: every panel control is an APVTS parameter; the 19 patchable inputs each have a cable parameter ([../design-plugin-family.md](../design-plugin-family.md), "Patch bay").
