@@ -61,7 +61,10 @@ protected:
     LedButton& led (const juce::String& label, int x, int y, LedButton::Look, juce::Colour, int diameter = 20, int width = 54, bool readout = false);
     LedButton& toggle (const juce::String& id, const juce::String& label, int x, int y, int width = 54, juce::Colour = colour::accent);
     LedButton& hold (const juce::String& id, const juce::String& label, int x, int y, LedButton::Look, juce::Colour, int diameter);
-    LedButton& press (const juce::String& id, const juce::String& label, int x, int y, LedButton::Look, juce::Colour, int diameter = 20, int width = 54);
+    LedButton& press (const juce::String& id, const juce::String& label, int x, int y, LedButton::Look, juce::Colour, int diameter = 20, int width = 54, bool readout = false);
+    // Two press parameters on one button: a click fires the first, a right-click, shift-click or scroll down the second.
+    // For a value that is stepped up and down by pulses (the readout shows where it is).
+    LedButton& pressPair (const juce::String& upId, const juce::String& downId, const juce::String& label, int x, int y, int width = 54);
     // Steps a choice parameter through its values; its current value is the readout under the button.
     LedButton& cycle (const juce::String& id, const juce::String& label, int x, int y, int width = 72, bool lightWhenNotFirst = true);
     // A 2- or 3-position lever mapped to a choice parameter. choiceAtPosition[position] is the choice index.

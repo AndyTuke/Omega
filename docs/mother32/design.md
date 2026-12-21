@@ -1,25 +1,62 @@
 # Mother-32: design document
 
-The living design for this product; **kept current as the product is built** (owner rule). Written in Omega's own words from [../reference/Mother 32.pdf](../reference/README.md). Working title: see the owner ruling in [../design-plugin-family.md](../design-plugin-family.md). Not started: Labyrinth is built first.
+The living design for this product; **kept current as the product is built** (owner rule). Written in Omega's own words from [../reference/Mother 32.pdf](../reference/README.md). Working title: see the owner ruling in [../design-plugin-family.md](../design-plugin-family.md).
 
 ## Status
 
 | Area | State |
 |---|---|
-| Behaviour brief | Outline below; to be written in full when this product is next |
-| Everything else | Not started; product name open (backlog #1) |
+| Engine | Built and unit-tested 2026-12-22: `omega-mother32/Source/Audio/Mother32Engine`, wired through the patch bay, 2x oversampled, VST3 + CLAP. Not yet heard by the owner, nor checked by the `dsp-steward` |
+| Sequencer | `Source/Sequencer/Mother32Sequencer`: 64 patterns of up to 32 steps, plus the panel's button logic, both JUCE-free and tested. Patterns are saved with the project |
+| Panel | Built from the manual's picture, same look as the Labyrinth: `Source/UI/Mother32Editor` |
+| Presets | The nine patch sheets, rebuilt from their names (see Decisions) |
+| Product name, folder, plugin code | Working values in use (`omega-mother32`, `Omot`); real name open: backlog #1 |
+
+## Behaviour
+
+- **Oscillator.** One oscillator with a saw and a pulse output (width 2% to 98%); the VCO WAVE switch chooses which goes to the mixer. FREQUENCY tunes plus or minus one octave about the note played. VCO 1V/OCT takes the keyboard voltage by default (KB out); VCO LIN FM is a linear FM input. VCO MOD moves pitch or pulse width, from the LFO or the envelope (the VCO MOD jack replaces the envelope as the source).
+- **Mixer.** MIX crossfades MIX 1 (the oscillator) against MIX 2 (noise by default, or an external signal on EXT AUDIO). MIX CV adds to the knob.
+- **Filter.** The ladder (`omega-core/Audio/LadderFilter.h`), 24 dB per octave, low-pass or high-pass by VCF MODE; resonance self-oscillates near the top of the knob in low-pass mode. The cutoff takes the LFO or the envelope with a bipolar polarity switch, plus the VCF CUTOFF jack at 1 V per octave.
+- **Envelope and VCA.** An attack-decay envelope (`AdEnvelope`), 0 to 8 V on the EG jack. SUSTAIN holds it at the peak while the gate is high. VCA MODE chooses the envelope or always on; the VCA CV jack replaces the envelope.
+- **LFO.** Triangle or square, 0.1 to 350 Hz, with a light that follows it. The LFO RATE jack adds CV.
+- **Voltage-controlled mixer and utilities.** VC MIX crossfades its two inputs by a knob plus the VC MIX CTRL jack. MULT copies one input to two outputs. ASSIGN carries one of sixteen things (accent, clock, divided clocks, step ramps, a step random, step 1 trigger, and the live MIDI velocity, pressure, bend and CC 1, 2, 4, 7); the real instrument picks with a MIDI program change, the plugin with the ASSIGN OUT button.
+- **Sequencer.** Up to 32 steps in 4 pages of 8; 64 patterns, in 8 banks of 8. Per step: note, rest, accent, glide, gate length (1 to 8 eighths of a step, 8 being a tie into the next step), ratchet (1 to 4). Swing is global. The TEMPO knob sets 40 to 750 BPM of 16th-note steps; the TEMPO jack takes a CV (speed) or a clock (one pulse per step) by the TEMPO JACK setting. RUN/STOP and RESET and HOLD have jacks too. HOLD repeats the current step.
+- **Panel logic.** STEP mode: a step button toggles that step on or off and selects it for the edit buttons (NOTE, GATE, RATCHET, GLIDE, ACCENT, REST). KB mode: the keyboard plays the synth; with SHIFT + RUN/STOP recording, notes are written one step at a time. PAGE 1 to 4 choose which eight steps the step buttons address. SET END then a step button ends the pattern there. PATTERN then a step button selects a pattern; SHIFT + PATTERN then a step button picks the bank. SHIFT + RESET arms accent for recorded notes. The panel logic is `SequencerPanel`, with no audio in it.
+- **Clock.** HOST SYNC (on by default) follows the host's tempo and position, STEPS / BEAT choosing steps per quarter note; MIDI clock overrides both and start/stop follow the transport.
+- **MIDI.** Notes play the keyboard voltage and gate (last note priority); velocity, pressure, bend and CC are readable from the ASSIGN jack.
+
+## The patch bay
+
+32 points as on the original: 18 cabled inputs, 14 outputs, and MIDI IN, which is the host's MIDI (drawn as a jack, labelled "host").
+
+| | Column 1 | Column 2 | Column 3 | Column 4 |
+|---|---|---|---|---|
+| 1 | EXT AUDIO in | MIX CV in | VCA CV in | **VCA out** |
+| 2 | **NOISE out** | VCF CUTOFF in | VCF RES in | **VCF out** |
+| 3 | VCO 1V/OCT in | VCO LIN FM in | **VCO SAW out** | **VCO PULSE out** |
+| 4 | VCO MOD in | LFO RATE in | **LFO TRI out** | **LFO SQ out** |
+| 5 | MIX 1 in | MIX 2 in | VC MIX CTRL in | **VC MIX out** |
+| 6 | MULT in | **MULT 1 out** | **MULT 2 out** | **ASSIGN out** |
+| 7 | GATE in | **EG out** | **KB out** | **GATE out** |
+| 8 | TEMPO in | RUN/STOP in | RESET in | HOLD in |
+
+Normalling: EXT AUDIO is fed by NOISE; VCA CV by EG; VCO 1V/OCT by KB; VCO MOD by EG; MIX 2 by +5 V (MIX 1 reads 0 V uncabled).
 
 ## Decisions
 
 | Date | Decision | Why |
 |---|---|---|
 | 2026-12-21 | Called by the Moog name for now | Personal use, not for release (owner) |
+| 2026-12-22 | Built fourth in the overnight run | Owner: "build those in the same style as the Labyrinth" |
+| 2026-12-22 | The sequencer's pattern data and button logic are separate from the audio | So both are tested without sound and a pattern can be stored byte for byte in the project |
+| 2026-12-22 | The panel's buttons are press-parameters; SHIFT and HOLD are held parameters | The shifted function needs the level of SHIFT at the moment of the press |
+| 2026-12-22 | The selected step's note, gate, ratchet, glide, accent and rest sit in a strip under the step buttons | The real instrument edits these with the keyboard and the small buttons; a plugin without a keyboard needs direct controls |
+| 2026-12-22 | ASSIGN OUT, TEMPO JACK, HOST SYNC, STEPS / BEAT and SWING are extra controls | The real instrument sets the first by MIDI program change and has no host |
+| 2026-12-22 | The nine presets are rebuilt from the patch sheets' names | The sheets are drawings without notes; the sounds follow the usual technique for each name |
+| 2026-12-22 | HOST SYNC is on by default | As the Labyrinth: the plugin follows the host when loaded |
 
-## Behaviour (outline)
+## Not modelled
 
-- **Sources**: one oscillator (sawtooth or pulse, with pulse width) and an LFO (triangle or square, about 0.1 Hz to 350 Hz). A voltage-controlled mixer blends the oscillator against noise or an external input.
-- **Modulation**: oscillator and filter each choose LFO or envelope as source, with an amount; the oscillator's goes to frequency or pulse width; the filter has a polarity switch.
-- **Filter**: switchable low-pass (resonant) or high-pass (non-resonant) 24 dB ladder.
-- **Envelope and VCA**: attack and decay with a sustain on/off switch; the VCA follows the envelope or stays on.
-- **Sequencer**: up to 32 steps, 64 stored patterns in 8 banks of 8. Per step: note, rest, accent, glide, gate length, ratchet 1 to 4; swing is global. Keyboard mode and step-edit mode. MIDI in and an assignable output (default accent).
-- **Patch bay**: 32 jacks including a small utility voltage-controlled mixer.
+- The keyboard's own hardware (the plugin has MIDI notes in), the MIDI program change, MIDI channel setting and the hardware's calibration.
+- Analogue drift and component tolerance in the oscillator and filter.
+- Patterns are not part of the factory presets: they keep whatever pattern is loaded.

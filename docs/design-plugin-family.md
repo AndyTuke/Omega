@@ -71,7 +71,11 @@ Owner direction 2026-12-21: oscillators, filters, envelopes and the rest are wri
 - Signals are normalised: audio from -1 to +1 stands for the reference instrument's +/-5 V; a block that outputs a control level (envelope) gives 0 to 1 and the instrument scales it to volts. Pitch control is 1 V per octave.
 - A new block is written for the second instrument that needs it, or straight away when it is clearly generic (an owner call, as with the wavefolder).
 
-Current blocks: `Oscillator` (sine, triangle, band-limited saw and pulse, phase modulation, hard sync), `ToneNoise`/`WhiteNoise`, `DecayEnvelope`, `StateVariableFilter`, `Wavefolder`, `softClip`, `vca`, `Smoother`, pitch helpers. Still to write when needed: ladder filter (DFAM, Mother-32), attack/decay and ADSR envelopes, LFO.
+Current blocks: `Oscillator` (sine, triangle, band-limited saw and pulse, phase modulation, hard sync), `ToneNoise`/`WhiteNoise`, `DecayEnvelope`, `StateVariableFilter`, `Wavefolder`, `softClip`, `vca`, `Smoother`, pitch helpers. Added for the DFAM, Subharmonicon and Mother-32 (2026-12-22): `LadderFilter` (Huovilainen ladder, low-pass and high-pass taps), `AdEnvelope` (attack-decay, optionally held), `SubDivider` (exact undertones), `ControlMaps` (exponential and octave knob maps). Still to write when needed: ADSR envelope.
+
+## Shared synth shell (omega-core)
+
+The patchable synths (DFAM, Subharmonicon, Mother-32) share `Plugin/SynthProcessor` (2x oversampling, MIDI splitting at the exact sample, cable and button parameters, factory presets from a plain table, host transport), `Plugin/KnobSpec` (one knob table for the engine and the host's parameter list), `Sequencer/TransportClock` (internal, host or MIDI clock), `Sequencer/TuningQuantizer`, and on the screen `UI/PanelEditor` (the panel shell: wood cheeks, printed text, knobs, switches, LED buttons, lights, patch bay). A product supplies its engine, parameter list, presets and a layout in the pixels of the manual's picture. The Labyrinth predates these and keeps its own processor and editor.
 
 ## Build and packaging
 

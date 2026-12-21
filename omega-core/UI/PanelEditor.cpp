@@ -319,13 +319,26 @@ LedButton& PanelEditor::hold (const juce::String& id, const juce::String& label,
 }
 
 LedButton& PanelEditor::press (const juce::String& id, const juce::String& label, int x, int y, LedButton::Look look,
-                               juce::Colour c, int diameter, int width)
+                               juce::Colour c, int diameter, int width, bool readout)
 {
     pulses.push_back (std::make_unique<ButtonPulse> (state(), id));
     auto* pulse = pulses.back().get();
-    auto& b = led (label, x, y, look, c, diameter, width);
+    auto& b = led (label, x, y, look, c, diameter, width, readout);
     b.setHint (label + ": press", &status);
     b.onDown = [pulse] (bool) { pulse->fire(); };
+    return b;
+}
+
+LedButton& PanelEditor::pressPair (const juce::String& upId, const juce::String& downId, const juce::String& label, int x, int y, int width)
+{
+    pulses.push_back (std::make_unique<ButtonPulse> (state(), upId));
+    auto* up = pulses.back().get();
+    pulses.push_back (std::make_unique<ButtonPulse> (state(), downId));
+    auto* down = pulses.back().get();
+    auto& b = led (label, x, y, LedButton::Look::black, colour::accent, 20, width, true);
+    b.setHint (label + ": click for up, right-click, shift-click or scroll down for down", &status);
+    b.onDown = [up, down] (bool secondary) { (secondary ? down : up)->fire(); };
+    b.onWheel = [up, down] (int direction) { (direction > 0 ? up : down)->fire(); };
     return b;
 }
 
