@@ -8,7 +8,7 @@ The living design for this product: behaviour, structure and decisions. **Kept c
 |---|---|
 | Behaviour brief and wiring (below) | Written 2026-12-21; wiring checked against the manual's signal-flow figure |
 | Patch bay in omega-core | Built and unit-tested 2026-12-21: `omega-core/Modulation/PatchBay.h`, `EdgeDetector.h` (design in [../design-plugin-family.md](../design-plugin-family.md)). Not yet used by an engine or checked by the `dsp-steward` |
-| Shared DSP and clock in omega-core | Not started |
+| Quantiser and clocks in omega-core | Built and unit-tested 2026-12-21: `omega-core/Sequencer/Quantizer.h` (16 scales), `Clock.h` (internal clock, host-synced clock, divider). Oscillators, noise, envelope and VCA: not started |
 | Engine, sequencers, plugin shell, editor | Not started |
 | Product name, folder, plugin code | Open: backlog #1 |
 
@@ -21,6 +21,8 @@ The living design for this product: behaviour, structure and decisions. **Kept c
 | 2026-12-21 | Cables are one APVTS choice parameter per input | Saves, restores and automates with no extra persistence code |
 | 2026-12-21 | Random voltages and the generator state are saved with the project | A project must reload exactly as left |
 | 2026-12-21 | Series feeds leave each path before its VCA; the trigger button joins the sequencer triggers ahead of the `TRIGGER` jack | Read from the signal-flow figure (pages 58 and 59) |
+| 2026-12-21 | Scale notes the manual does not list are assumed: Pentatonic is major pentatonic, Diminished 6th is the whole-half octatonic scale, Hang Drum is natural minor | Manual names them without notes; change in `Quantizer.h` if the hardware differs |
+| 2026-12-21 | A clock is a 0 / +5 V square wave (half the period high); a stopped clock is 0 V | A clock is just another signal in the patch bay |
 | 2026-12-21 | Virtual analogue, oversampled; no tolerance modelling | Audio-rate patching makes aliasing the main risk |
 
 ## Behaviour

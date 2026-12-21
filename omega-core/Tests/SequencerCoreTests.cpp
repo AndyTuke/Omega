@@ -1,0 +1,240 @@
+// Unit tests for the quantiser and the clocks. Plain executable, run by CTest.
+
+#include <Sequencer/Clock.h>
+#include <Sequencer/Quantizer.h>
+
+#include "TestSupport.h"
+
+#include <cmath>
+#include <string>
+
+namespace
+{
+int failures = 0;
+
+constexpr float semitone = 1.0f / 12.0f;
+
+bool near (float a, float b) { return std::fabs (a - b) < 1.0e-5f; }
+
+omega::Quantizer quantizerIn (omega::Scale scale, float root = 0.0f)
+{
+    omega::Quantizer q;
+    q.setScale (scale);
+    q.setRootSemitones (root);
+    return q;
+}
+
+void unquantisedPassesThrough()
+{
+    const auto q = quantizerIn (omega::Scale::unquantised);
+    CHECK (q.process (0.1234f) == 0.1234f);
+    CHECK (q.process (-3.3f) == -3.3f);
+}
+
+void majorSnapsToNearestNoteAndTiesGoLow()
+{
+    const auto q = quantizerIn (omega::Scale::major);
+    CHECK (near (q.process (0.0f), 0.0f));
+    CHECK (near (q.process (0.45f * semitone), 0.0f));
+    CHECK (near (q.process (1.0f * semitone), 0.0f));        // C# sits between C and D: lower wins
+    CHECK (near (q.process (3.0f * semitone), 2 * semitone)); // D# between D and E
+    CHECK (near (q.process (6.0f * semitone), 5 * semitone)); // F# between F and G
+    CHECK (near (q.process (11.4f * semitone), 11 * semitone));
+}
+
+void chromaticRoundsToSemitones()
+{
+    const auto q = quantizerIn (omega::Scale::chromatic);
+    CHECK (near (q.process (2.4f * semitone), 2 * semitone));
+    CHECK (near (q.process (2.6f * semitone), 3 * semitone));
+}
+
+void negativeVoltagesQuantiseAcrossOctaves()
+{
+    const auto q = quantizerIn (omega::Scale::major);
+    CHECK (near (q.process (-1.0f * semitone), -1 * semitone)); // B below the root is in the scale
+    CHECK (near (q.process (-2.0f * semitone), -3 * semitone)); // A# ties; lower wins
+    CHECK (near (q.process (-12.3f * semitone), -12 * semitone));
+}
+
+void notesJustBelowTheNextRootRoundUpAnOctave()
+{
+    const auto q = quantizerIn (omega::Scale::pentatonic); // 0 2 4 7 9
+    CHECK (near (q.process (11.6f * semitone), 1.0f));       // closest note is the next octave's root
+    CHECK (near (q.process (10.0f * semitone), 9 * semitone)); // tie between 9 and 12... 10 is nearer 9
+}
+
+void rootOffsetTransposesTheScale()
+{
+    const auto q = quantizerIn (omega::Scale::major, 2.0f); // D major
+    CHECK (near (q.process (2 * semitone), 2 * semitone));
+    CHECK (near (q.process (4 * semitone), 4 * semitone));   // E is a degree of D major
+    CHECK (near (q.process (3.2f * semitone), 4 * semitone));
+    CHECK (near (q.process (3.0f * semitone), 2 * semitone)); // tie: lower
+}
+
+void everyScaleOnlyOutputsItsOwnNotes()
+{
+    for (int s = 1; s < (int) omega::Scale::count; ++s)
+    {
+        const auto mask = omega::scaleTable[(size_t) s].noteMask;
+        CHECK ((mask & 1u) != 0); // every scale contains its root
+
+        const auto q = quantizerIn ((omega::Scale) s);
+        for (float v = -5.0f; v <= 5.0f; v += 0.0137f)
+        {
+            const float out = q.process (v) * 12.0f;
+            const float rounded = std::round (out);
+            const int pitchClass = ((int) rounded % 12 + 12) % 12;
+            CHECK (std::fabs (out - rounded) < 1.0e-3f);
+            CHECK ((mask & (1u << pitchClass)) != 0);
+        }
+    }
+}
+
+void sixteenModesWithNames()
+{
+    CHECK ((int) omega::Scale::count == 16);
+    CHECK (std::string (omega::scaleTable[2].name) == "Major");
+}
+
+int risingEdges (omega::InternalClock& clock, int samples, double* dutyOut = nullptr)
+{
+    omega::EdgeDetector edge;
+    int edges = 0, high = 0;
+    for (int i = 0; i < samples; ++i)
+    {
+        const float v = clock.next();
+        if (edge.process (v)) ++edges;
+        if (v > 0.0f) ++high;
+    }
+    if (dutyOut) *dutyOut = (double) high / samples;
+    return edges;
+}
+
+void internalClockRunsAtItsRate()
+{
+    omega::InternalClock clock;
+    clock.prepare (48000.0);
+    clock.setRateHz (1000.0);
+    double duty = 0.0;
+    const int edges = risingEdges (clock, 48000, &duty);
+    CHECK (edges >= 999 && edges <= 1001);
+    CHECK (std::fabs (duty - 0.5) < 0.01);
+}
+
+void internalClockStartsHighAndStaysLowAtZeroRate()
+{
+    omega::InternalClock clock;
+    clock.prepare (48000.0);
+    clock.setRateHz (100.0);
+    CHECK (clock.next() > 0.0f);
+
+    omega::InternalClock still;
+    still.prepare (48000.0);
+    still.setRateHz (0.0);
+    CHECK (risingEdges (still, 1000) == 0);
+    CHECK (still.next() == 0.0f);
+}
+
+void internalClockCapsTheRate()
+{
+    omega::InternalClock clock;
+    clock.prepare (48000.0);
+    clock.setRateHz (1.0e9);
+    const int edges = risingEdges (clock, 48000);
+    CHECK (edges <= 12001);
+}
+
+void dividerPassesEveryNthPulse()
+{
+    omega::InternalClock clock;
+    clock.prepare (48000.0);
+    clock.setRateHz (1000.0);
+    omega::ClockDivider divider;
+    divider.setDivision (4);
+
+    omega::EdgeDetector edge;
+    int edges = 0;
+    for (int i = 0; i < 48000; ++i)
+        if (edge.process (divider.process (clock.next())))
+            ++edges;
+    CHECK (edges >= 249 && edges <= 251);
+}
+
+void dividerByOnePassesEverything()
+{
+    omega::InternalClock clock;
+    clock.prepare (48000.0);
+    clock.setRateHz (500.0);
+    omega::ClockDivider divider;
+    divider.setDivision (1);
+
+    omega::EdgeDetector edge;
+    int edges = 0;
+    for (int i = 0; i < 48000; ++i)
+        if (edge.process (divider.process (clock.next())))
+            ++edges;
+    CHECK (edges >= 499 && edges <= 501);
+}
+
+void dividerFirstPulseIsThePassedOne()
+{
+    omega::ClockDivider divider;
+    divider.setDivision (3);
+    int passed = 0;
+    for (int pulse = 0; pulse < 6; ++pulse)
+    {
+        const bool high = divider.process (5.0f) > 0.0f;
+        divider.process (0.0f);
+        if (high) passed |= 1 << pulse;
+    }
+    CHECK (passed == 0b001001); // pulses 0 and 3
+}
+
+void hostClockFollowsThePosition()
+{
+    omega::HostClock host;
+    host.setPulsesPerQuarter (4.0);
+
+    omega::EdgeDetector edge;
+    int edges = 0;
+    for (int i = 0; i < 20000; ++i)
+        if (edge.process (host.at (i * 2.0 / 20000.0, true))) // two quarter notes
+            ++edges;
+    CHECK (edges == 8);
+}
+
+void hostClockIsSilentWhenStoppedAndHandlesJumps()
+{
+    omega::HostClock host;
+    host.setPulsesPerQuarter (4.0);
+    CHECK (host.at (1.0, false) == 0.0f);
+    CHECK (host.at (1.0, true) > 0.0f);     // exactly on a pulse
+    CHECK (host.at (1.1, true) > 0.0f);     // 4.4 pulses in: first half of a pulse, still high
+    CHECK (host.at (1.15, true) == 0.0f);   // 4.6 pulses in: second half, low
+}
+} // namespace
+
+int main()
+{
+    unquantisedPassesThrough();
+    majorSnapsToNearestNoteAndTiesGoLow();
+    chromaticRoundsToSemitones();
+    negativeVoltagesQuantiseAcrossOctaves();
+    notesJustBelowTheNextRootRoundUpAnOctave();
+    rootOffsetTransposesTheScale();
+    everyScaleOnlyOutputsItsOwnNotes();
+    sixteenModesWithNames();
+    internalClockRunsAtItsRate();
+    internalClockStartsHighAndStaysLowAtZeroRate();
+    internalClockCapsTheRate();
+    dividerPassesEveryNthPulse();
+    dividerByOnePassesEverything();
+    dividerFirstPulseIsThePassedOne();
+    hostClockFollowsThePosition();
+    hostClockIsSilentWhenStoppedAndHandlesJumps();
+
+    std::printf (failures == 0 ? "All sequencer core tests passed\n" : "%d check(s) failed\n", failures);
+    return failures == 0 ? 0 : 1;
+}

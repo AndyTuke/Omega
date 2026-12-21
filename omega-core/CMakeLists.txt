@@ -19,3 +19,9 @@ add_executable(omega-core-tests Tests/PatchBayTests.cpp)
 target_compile_features(omega-core-tests PRIVATE cxx_std_20)
 target_include_directories(omega-core-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 add_test(NAME omega-core-tests COMMAND omega-core-tests)
+
+# Unit tests for the quantiser and the clocks.
+add_executable(omega-sequencer-tests Tests/SequencerCoreTests.cpp)
+target_compile_features(omega-sequencer-tests PRIVATE cxx_std_20)
+target_include_directories(omega-sequencer-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+add_test(NAME omega-sequencer-tests COMMAND omega-sequencer-tests)
