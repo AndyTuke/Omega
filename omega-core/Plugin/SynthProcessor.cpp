@@ -1,0 +1,229 @@
+#include "Plugin/SynthProcessor.h"
+
+#include <algorithm>
+
+namespace omega
+{
+namespace
+{
+juce::String valueText (Display display, float v)
+{
+    switch (display)
+    {
+        case Display::percent:        return juce::String (juce::roundToInt (v * 100.0f)) + "%";
+        case Display::bipolarPercent: return (v > 0.0f ? "+" : "") + juce::String (juce::roundToInt (v * 100.0f)) + "%";
+        case Display::hertz:          return v >= 1000.0f ? juce::String (v / 1000.0f, 1) + " kHz" : juce::String (v, v < 100.0f ? 1 : 0) + " Hz";
+        case Display::seconds:        return v < 1.0f ? juce::String (juce::roundToInt (v * 1000.0f)) + " ms" : juce::String (v, 1) + " s";
+        case Display::perSecond:      return juce::String (v, 1) + " /s";
+        case Display::bpm:            return juce::String (juce::roundToInt (v)) + " BPM";
+        case Display::cents:          return (v > 0.0f ? "+" : "") + juce::String (juce::roundToInt (v)) + " ct";
+        case Display::plain:          return juce::String (v, 1);
+        case Display::integer:        return juce::String (juce::roundToInt (v));
+    }
+    return {};
+}
+
+// Typing a value back in: a number, with the unit the display shows (or none).
+float valueFromText (Display display, const juce::String& text)
+{
+    const auto number = text.retainCharacters ("0123456789.-+").getFloatValue();
+    const auto lower = text.toLowerCase();
+    switch (display)
+    {
+        case Display::percent:
+        case Display::bipolarPercent: return number / 100.0f;
+        case Display::hertz:          return lower.contains ("khz") ? number * 1000.0f : number;
+        case Display::seconds:        return lower.contains ("ms") ? number / 1000.0f : number;
+        default:                      return number;
+    }
+}
+} // namespace
+
+SynthProcessor::SynthProcessor (const juce::Identifier& stateType, juce::AudioProcessorValueTreeState::ParameterLayout layout)
+    : ProcessorBase (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true), stateType, std::move (layout))
+{
+}
+
+void SynthProcessor::addKnobParameters (juce::AudioProcessorValueTreeState::ParameterLayout& layout, const KnobSpec* specs, int count)
+{
+    for (int i = 0; i < count; ++i)
+    {
+        const auto& spec = specs[i];
+        juce::NormalisableRange<float> range (spec.min, spec.max);
+        if (spec.logarithmic)
+            range.setSkewForCentre (std::sqrt (spec.min * spec.max));
+
+        const auto display = spec.display;
+        const auto attributes = juce::AudioParameterFloatAttributes()
+                                    .withStringFromValueFunction ([display] (float v, int) { return valueText (display, v); })
+                                    .withValueFromStringFunction ([display] (const juce::String& t) { return valueFromText (display, t); });
+        layout.add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { spec.id, 1 }, spec.name, range,
+                                                                 spec.defaultValue, attributes));
+    }
+}
+
+void SynthProcessor::addToggle (juce::AudioProcessorValueTreeState::ParameterLayout& layout, const char* id, const char* name, bool defaultOn)
+{
+    layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { id, 1 }, name, defaultOn));
+}
+
+void SynthProcessor::addChoice (juce::AudioProcessorValueTreeState::ParameterLayout& layout, const char* id, const char* name,
+                                const juce::StringArray& choices, int defaultChoice)
+{
+    layout.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { id, 1 }, name, choices, defaultChoice));
+}
+
+void SynthProcessor::addCableParameters (juce::AudioProcessorValueTreeState::ParameterLayout& layout, const PatchBay& bay)
+{
+    juce::StringArray choices;
+    for (const auto& name : bay.cableChoiceNames())
+        choices.add (name);
+
+    for (int i = 0; i < bay.numInputs(); ++i)
+    {
+        const auto& jack = bay.input (i);
+        layout.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "cable." + juce::String (jack.id), 1 },
+                                                                  juce::String (jack.label) + " cable", choices, 0));
+    }
+}
+
+void SynthProcessor::cacheCableParameters (const PatchBay& bay)
+{
+    cables.clear();
+    for (int i = 0; i < bay.numInputs(); ++i)
+        cables.push_back (parameterPointer ("cable." + juce::String (bay.input (i).id)));
+}
+
+void SynthProcessor::applyCables (PatchBay& bay) const
+{
+    for (size_t i = 0; i < cables.size(); ++i)
+        bay.setCable ((int) i, (int) cables[i]->load());
+    bay.resolveIfChanged();
+}
+
+std::atomic<float>* SynthProcessor::cacheButton (const char* id)
+{
+    buttons.push_back (parameterPointer (id));
+    buttonWasOn.push_back (false);
+    return buttons.back();
+}
+
+void SynthProcessor::syncButtons() noexcept
+{
+    for (size_t i = 0; i < buttons.size(); ++i)
+        buttonWasOn[i] = buttons[i]->load() > 0.5f;
+}
+
+bool SynthProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
+{
+    const auto out = layouts.getMainOutputChannelSet();
+    return out == juce::AudioChannelSet::stereo() || out == juce::AudioChannelSet::mono();
+}
+
+bool SynthProcessor::getHostTransport (double& ppq, double& bpm, bool& playing) const
+{
+    if (auto* hostPlayHead = getPlayHead())
+        if (const auto position = hostPlayHead->getPosition())
+        {
+            ppq = position->getPpqPosition().orFallback (0.0);
+            bpm = position->getBpm().orFallback (120.0);
+            playing = position->getIsPlaying();
+            return true;
+        }
+    return false;
+}
+
+void SynthProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
+{
+    prepareEngine (sampleRate * 2.0);
+
+    oversampling = std::make_unique<juce::dsp::Oversampling<float>> (
+        1, 1, juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true, false);
+    oversampling->initProcessing ((size_t) maxBlockSize);
+
+    silence.setSize (1, maxBlockSize);
+    silence.clear();
+    mono.setSize (1, maxBlockSize);
+    syncButtons();
+}
+
+void SynthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
+{
+    juce::ScopedNoDenormals noDenormals;
+    const int numSamples = buffer.getNumSamples();
+
+    // Buffers are sized once in prepareToPlay; a host that hands over a bigger one gets silence, not a crash.
+    if (oversampling == nullptr || numSamples > silence.getNumSamples())
+    {
+        buffer.clear();
+        midi.clear();
+        return;
+    }
+
+    beginBlock (numSamples);
+
+    juce::dsp::AudioBlock<float> input (silence);
+    auto high = oversampling->processSamplesUp (input.getSubBlock (0, (size_t) numSamples));
+    auto* highData = high.getChannelPointer (0);
+
+    int position = 0;
+    const auto generateUpTo = [&] (int end)
+    {
+        for (int i = position * 2; i < end * 2; ++i)
+            highData[i] = tickEngine();
+        position = end;
+    };
+
+    for (const auto metadata : midi)
+    {
+        generateUpTo (std::min (metadata.samplePosition, numSamples));
+        handleMidi (metadata.getMessage());
+    }
+    generateUpTo (numSamples);
+    midi.clear();
+
+    juce::dsp::AudioBlock<float> output (mono);
+    auto outBlock = output.getSubBlock (0, (size_t) numSamples);
+    oversampling->processSamplesDown (outBlock);
+
+    for (int channel = 0; channel < buffer.getNumChannels(); ++channel)
+        buffer.copyFrom (channel, 0, mono, 0, 0, numSamples);
+
+    endBlock();
+}
+
+juce::StringArray SynthProcessor::getFactoryPresetNames() const
+{
+    juce::StringArray names;
+    for (const auto& preset : presetTable())
+        names.add (preset.name);
+    return names;
+}
+
+void SynthProcessor::applyFactoryPreset (int index)
+{
+    const auto& all = presetTable();
+    if (! juce::isPositiveAndBelow (index, (int) all.size()))
+        return;
+    const auto& preset = all[(size_t) index];
+
+    for (const auto& value : preset.values)
+        if (auto* p = apvts.getParameter (value.id))
+            p->setValueNotifyingHost (juce::jlimit (0.0f, 1.0f, p->convertTo0to1 (value.value)));
+        else
+            jassertfalse; // a preset names a parameter that does not exist
+
+    for (const auto& cable : preset.cables)
+        if (auto* p = dynamic_cast<juce::AudioParameterChoice*> (apvts.getParameter ("cable." + juce::String (cable.input))))
+        {
+            const int choice = p->choices.indexOf (cable.source);
+            jassert (choice > 0); // every source a preset names must be in the cable list
+            if (choice > 0)
+                p->setValueNotifyingHost (p->convertTo0to1 ((float) choice));
+        }
+        else
+            jassertfalse;
+
+    applyPresetExtras (preset);
+}
+} // namespace omega

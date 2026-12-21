@@ -97,15 +97,15 @@ private:
     bool lit = false;
 };
 
-// A three-position toggle switch (the ORDER switch), drawn at the centre of its bounds. The bounds
-// can be made larger than the switch so its printed position names are part of the target: click
-// or drag to the top, middle or bottom third, or scroll.
+// A two- or three-position toggle switch (the ORDER switch, the DFAM's wave switches), drawn at the
+// centre of its bounds. The bounds can be made larger than the switch so its printed position
+// names are part of the target: click or drag to a position's share of the height, or scroll.
 class ThreeWaySwitch : public juce::Component
 {
 public:
-    explicit ThreeWaySwitch (StatusBar&);
+    explicit ThreeWaySwitch (StatusBar&, int numPositions = 3);
 
-    std::function<void (int position)> onChange; // 0 top, 1 middle, 2 bottom
+    std::function<void (int position)> onChange; // 0 top, then down; 2 positions: 0 top, 1 bottom
     void setPosition (int);
     void setHint (const juce::String& text) { hint = text; }
 
@@ -120,6 +120,7 @@ private:
     StatusBar& status;
     juce::String hint;
     void choose (int);
+    int positions = 3;
     int position = 1;
 };
 

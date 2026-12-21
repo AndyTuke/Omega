@@ -6,7 +6,9 @@ target_compile_features(omega-core INTERFACE cxx_std_20)
 
 target_sources(omega-core INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/Plugin/ProcessorBase.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Plugin/SynthProcessor.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/EditorBase.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/UI/PanelEditor.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/OmegaLookAndFeel.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/PanelControls.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/PatchPanel.cpp"

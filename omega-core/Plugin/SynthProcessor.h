@@ -1,0 +1,81 @@
+#pragma once
+
+#include "Plugin/FactoryPreset.h"
+#include "Plugin/KnobSpec.h"
+#include "Plugin/ProcessorBase.h"
+
+#include <Modulation/PatchBay.h>
+
+#include <juce_dsp/juce_dsp.h>
+
+#include <memory>
+#include <vector>
+
+namespace omega
+{
+// The shared shell of a patchable synth: the host's parameters in, one oversampled mono voice out.
+// A product supplies its engine through five hooks and a parameter layout built with the helpers
+// below; this class does everything else the audio thread needs:
+//   - runs the engine at twice the host rate (folding, saturation and audio-rate patching alias),
+//   - splits the block at each MIDI event so a note acts at its exact sample,
+//   - feeds the cable parameters into the patch bay and notices panel buttons being pressed,
+//   - applies factory presets from a plain table.
+class SynthProcessor : public ProcessorBase
+{
+public:
+    SynthProcessor (const juce::Identifier& stateType, juce::AudioProcessorValueTreeState::ParameterLayout layout);
+
+    void prepareToPlay (double sampleRate, int maxBlockSize) override;
+    void releaseResources() override {}
+    void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+    bool isBusesLayoutSupported (const BusesLayout&) const override;
+
+    juce::StringArray getFactoryPresetNames() const override;
+    void applyFactoryPreset (int index) override;
+
+    // --- Parameter layout helpers (static: the layout is built before the processor exists) ---
+    static void addKnobParameters (juce::AudioProcessorValueTreeState::ParameterLayout&, const KnobSpec* specs, int count);
+    static void addToggle (juce::AudioProcessorValueTreeState::ParameterLayout&, const char* id, const char* name, bool defaultOn);
+    static void addChoice (juce::AudioProcessorValueTreeState::ParameterLayout&, const char* id, const char* name,
+                           const juce::StringArray& choices, int defaultChoice);
+    // One "cable.<id>" choice per patchable input.
+    static void addCableParameters (juce::AudioProcessorValueTreeState::ParameterLayout&, const PatchBay&);
+
+protected:
+    // Called when the sample rate is known: the engine runs at twice the host rate.
+    virtual void prepareEngine (double engineSampleRate) = 0;
+    // Once per block, before any sample: read parameters into the engine, apply cables, read the host's transport.
+    virtual void beginBlock (int numSamples) = 0;
+    virtual float tickEngine() noexcept = 0;                 // one engine-rate sample
+    virtual void handleMidi (const juce::MidiMessage&) = 0;  // at its sample position
+    virtual void endBlock() {}                               // publish what the panel shows
+
+    virtual const std::vector<FactoryPreset>& presetTable() const = 0;
+    virtual void applyPresetExtras (const FactoryPreset&) {} // pattern data and the like
+
+    // Cached once for the audio thread.
+    void cacheCableParameters (const PatchBay&);
+    void applyCables (PatchBay&) const;
+    std::atomic<float>* cacheButton (const char* id);
+    template <typename OnPress>
+    void pollPresses (OnPress&& onPress) noexcept
+    {
+        for (size_t i = 0; i < buttons.size(); ++i)
+        {
+            const bool on = buttons[i]->load() > 0.5f;
+            if (on && ! buttonWasOn[i])
+                onPress ((int) i);
+            buttonWasOn[i] = on;
+        }
+    }
+    void syncButtons() noexcept; // a button already on when playback starts is not a new press
+
+    bool getHostTransport (double& ppq, double& bpm, bool& playing) const;
+
+private:
+    std::unique_ptr<juce::dsp::Oversampling<float>> oversampling;
+    juce::AudioBuffer<float> silence, mono;
+    std::vector<std::atomic<float>*> cables, buttons;
+    std::vector<bool> buttonWasOn;
+};
+} // namespace omega

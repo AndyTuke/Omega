@@ -2,7 +2,11 @@
 // actually produces. Plain executable, run by CTest.
 
 #include <Audio/AntiderivativeShaper.h>
+#include <Audio/AdEnvelope.h>
+#include <Audio/ControlMaps.h>
 #include <Audio/Drift.h>
+#include <Audio/LadderFilter.h>
+#include <Audio/SubDivider.h>
 #include <Audio/Envelope.h>
 #include <Audio/Noise.h>
 #include <Audio/Oscillator.h>
@@ -504,6 +508,189 @@ void filterSaturationKeepsAHotResonantFilterBounded()
     CHECK (peakDriven < 0.5f * peakClean); // the resonant peak is tamed
     CHECK (peakDriven > 0.5f);             // but the signal still comes through
 }
+
+// --- Ladder filter ---
+
+void ladderFilterRollsOffAtTwentyFourDbPerOctave()
+{
+    omega::LadderFilter filter;
+    filter.prepare (sr);
+    filter.setCutoff (1000.0);
+    filter.setResonance (0.0f);
+    const double passband = gainAt (100.0, [&] (float x) { return filter.process (x * 0.1f) * 10.0f; });
+    filter.reset();
+    const double octaveUp = gainAt (4000.0, [&] (float x) { return filter.process (x * 0.1f) * 10.0f; });
+    CHECK (near (passband, 1.0, 0.1));
+    CHECK (toDb (octaveUp / passband) < -36.0); // two octaves above the cutoff: at least ~ -36 dB
+}
+
+void ladderFilterResonancePeaksAndSelfOscillates()
+{
+    omega::LadderFilter plain, resonant;
+    plain.prepare (sr);
+    resonant.prepare (sr);
+    for (auto* f : { &plain, &resonant })
+        f->setCutoff (1000.0);
+    resonant.setResonance (0.9f);
+    const double flat = gainAt (1000.0, [&] (float x) { return plain.process (x * 0.05f) * 20.0f; });
+    const double peak = gainAt (1000.0, [&] (float x) { return resonant.process (x * 0.05f) * 20.0f; });
+    CHECK (peak > 2.0 * flat);
+
+    // Past the edge it rings by itself from a single impulse, and stays bounded.
+    omega::LadderFilter ring;
+    ring.prepare (sr);
+    ring.setCutoff (1000.0);
+    ring.setResonance (1.1f);
+    float maxLate = 0.0f;
+    for (int i = 0; i < 48000; ++i)
+    {
+        const float out = ring.process (i == 0 ? 1.0f : 0.0f);
+        CHECK (std::isfinite (out));
+        if (i > 40000)
+            maxLate = std::max (maxLate, std::fabs (out));
+    }
+    CHECK (maxLate > 0.05f);
+    CHECK (maxLate < 4.0f);
+}
+
+void ladderFilterHighPassRemovesTheBass()
+{
+    omega::LadderFilter filter;
+    filter.prepare (sr);
+    filter.setCutoff (2000.0);
+    filter.setResonance (0.0f);
+    const double low = gainAt (100.0, [&] (float x) { filter.process (x * 0.1f); return filter.highPass() * 10.0f; });
+    filter.reset();
+    const double high = gainAt (12000.0, [&] (float x) { filter.process (x * 0.1f); return filter.highPass() * 10.0f; });
+    CHECK (low < 0.05);
+    CHECK (high > 0.5);
+}
+
+// --- AD envelope ---
+
+void adEnvelopeAttackThenDecay()
+{
+    omega::AdEnvelope env;
+    env.prepare (sr);
+    env.setAttackSeconds (0.01);
+    env.setDecaySeconds (0.1);
+    env.trigger();
+    int toPeak = 0;
+    float level = 0.0f;
+    while (level < 0.999f && toPeak < 48000)
+    {
+        level = env.next();
+        ++toPeak;
+    }
+    CHECK (near ((double) toPeak / sr, 0.01, 0.002));
+
+    int toTenth = 0;
+    while (env.getLevel() > 0.0101f && toTenth < 48000)
+    {
+        env.next();
+        ++toTenth;
+    }
+    CHECK (near ((double) toTenth / sr, 0.1, 0.01)); // -40 dB in the decay time
+}
+
+void adEnvelopeGateHoldsAtThePeak()
+{
+    omega::AdEnvelope env;
+    env.prepare (sr);
+    env.setAttackSeconds (0.002);
+    env.setDecaySeconds (0.05);
+    env.gateOn();
+    for (int i = 0; i < 4800; ++i)
+        env.next();
+    CHECK (near (env.getLevel(), 1.0, 1.0e-4));
+    env.gateOff();
+    for (int i = 0; i < 4800; ++i)
+        env.next();
+    CHECK (env.getLevel() < 0.05f);
+}
+
+void adEnvelopeCanIgnoreTriggersDuringAttack()
+{
+    omega::AdEnvelope env;
+    env.prepare (sr);
+    env.setIgnoreTriggersDuringAttack (true);
+    env.setAttackSeconds (0.1);
+    env.setDecaySeconds (0.5);
+    env.trigger();
+    for (int i = 0; i < 2400; ++i)
+        env.next();
+    const float before = env.getLevel();
+    env.trigger(); // mid-attack: must not restart
+    env.next();
+    CHECK (env.getLevel() > before);
+    CHECK (env.isAttacking());
+}
+
+void adEnvelopeHeldStaysOpen()
+{
+    omega::AdEnvelope env;
+    env.prepare (sr);
+    env.setAttackSeconds (0.001);
+    env.setDecaySeconds (0.01);
+    env.setHeld (true);
+    for (int i = 0; i < 9600; ++i)
+        env.next();
+    CHECK (env.getLevel() > 0.99f);
+    env.setHeld (false);
+    for (int i = 0; i < 9600; ++i)
+        env.next();
+    CHECK (env.getLevel() < 0.01f);
+}
+
+// --- Sub divider ---
+
+void subDividerRunsAtAnExactUndertone()
+{
+    omega::Oscillator master;
+    master.prepare (sr);
+    master.setFrequency (1200.0);
+    omega::SubDivider sub;
+    sub.setDivision (3);
+    sub.reset();
+
+    // Count the sub saw's upward zero crossings (one per cycle): 1200 Hz / 3 = 400 per second.
+    int wraps = 0;
+    float previous = 0.0f;
+    for (int i = 0; i < 48000; ++i)
+    {
+        const double before = master.getPhase();
+        master.next (omega::Waveform::saw);
+        const double inc = 1200.0 / sr;
+        const float s = sub.saw (before, inc);
+        if (previous < 0.0f && s >= 0.0f)
+            ++wraps; // one upward zero crossing per cycle
+        previous = s;
+        sub.advance (master.getPhase() < before);
+    }
+    CHECK (wraps >= 399 && wraps <= 401);
+}
+
+void subDividerChangesDivisionOnlyAtACycleStart()
+{
+    omega::SubDivider sub;
+    sub.setDivision (2);
+    sub.reset();
+    sub.setDivision (5);
+    CHECK (sub.getDivision() == 2); // not yet
+    sub.advance (true);
+    sub.advance (true);
+    CHECK (sub.getDivision() == 5);
+}
+
+void controlMapsAreExponentialAndBipolarIsCentred()
+{
+    CHECK (near (omega::mapExponential (0.0, 20.0, 20000.0), 20.0, 1.0e-9));
+    CHECK (near (omega::mapExponential (1.0, 20.0, 20000.0), 20000.0, 1.0e-6));
+    CHECK (near (omega::mapExponential (0.5, 20.0, 20000.0), 632.455, 0.01));
+    CHECK (near (omega::bipolar (0.5f), 0.0, 1.0e-6));
+    CHECK (omega::offsetDivision (4, 5.0f) == 16);
+    CHECK (omega::offsetDivision (4, -5.0f) == 1);
+}
 } // namespace
 
 int main()
@@ -533,6 +720,16 @@ int main()
     filterSaturationKeepsAHotResonantFilterBounded();
     vcaScalesByControlVoltage();
     smootherConvergesToItsTarget();
+    ladderFilterRollsOffAtTwentyFourDbPerOctave();
+    ladderFilterResonancePeaksAndSelfOscillates();
+    ladderFilterHighPassRemovesTheBass();
+    adEnvelopeAttackThenDecay();
+    adEnvelopeGateHoldsAtThePeak();
+    adEnvelopeCanIgnoreTriggersDuringAttack();
+    adEnvelopeHeldStaysOpen();
+    subDividerRunsAtAnExactUndertone();
+    subDividerChangesDivisionOnlyAtACycleStart();
+    controlMapsAreExponentialAndBipolarIsCentred();
 
     std::printf (failures == 0 ? "All audio block tests passed\n" : "%d check(s) failed\n", failures);
     return failures == 0 ? 0 : 1;

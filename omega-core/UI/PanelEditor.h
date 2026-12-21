@@ -1,0 +1,111 @@
+#pragma once
+
+#include "UI/EditorBase.h"
+#include "UI/OmegaLookAndFeel.h"
+#include "UI/PanelControls.h"
+#include "UI/PatchPanel.h"
+#include "UI/PresetBar.h"
+#include "UI/Theme.h"
+
+#include <memory>
+#include <vector>
+
+namespace omega::ui
+{
+// The shared shell of a front panel: the black panel between its walnut cheeks, screws, printed
+// text and lines, the status bar, the preset selector, and the helpers a product uses to place
+// knobs, buttons, switches, lights and the patch bay. A product's editor derives from this, lays its
+// controls out in its constructor, and calls finish(). Layouts are authored in the pixels of the
+// original's manual picture and converted with X() and Y() into the editor's fixed reference size,
+// which scales as a whole when the window is resized.
+//
+// Every control is a parameter (or a cable parameter), so an editor only ever talks to the audio
+// thread through the host's parameter system, and reads anything it shows (lights, steps) from
+// values the processor publishes.
+class PanelEditor : public omega::EditorBase, private juce::Timer
+{
+public:
+    static constexpr int referenceWidth = 1500;
+    static constexpr int referenceHeight = 668;
+    static constexpr int cheek = 22;
+
+    PanelEditor (omega::ProcessorBase&, const juce::String& title, const juce::String& subtitleTop, const juce::String& subtitleBottom);
+    ~PanelEditor() override;
+
+    void resized() override;
+
+    // Overlapping controls found by finish(), as text, for the preview program to print.
+    const juce::StringArray& overlaps() const noexcept { return overlapReport; }
+
+protected:
+    struct JackPlace { const char* id; bool output; double x, y; };
+
+    // --- Coordinates ---
+    // A point in the manual picture to the panel's reference pixels: ref = offset + picture * scale.
+    void setPictureMapping (double scale, double originX, double originY, double offsetX = cheek, double offsetY = 14.0);
+    int X (double pictureX) const noexcept { return (int) std::lround (offsetX + (pictureX - originX) * scale); }
+    int Y (double pictureY) const noexcept { return (int) std::lround (offsetY + (pictureY - originY) * scale); }
+
+    // --- Printed panel ---
+    void setTitlePosition (int x, int y, int markX);
+    void printLabel (const juce::String& text, int x, int y, float size = 11.5f, bool bold = true);
+    void printLegend (const juce::String& text, int x, int y, float size = 9.5f) { printLabel (text, x, y, size, false); }
+    void printLine (double x1, double y1, double x2, double y2, float thickness = 1.2f);
+    void printBox (juce::Rectangle<int> area, float thickness = 1.2f);   // an outlined group
+    void printHostJack (const juce::String& text, int x, int y);          // the host's MIDI input, drawn as a jack
+    void paintExtras (std::function<void (juce::Graphics&)> painter);     // anything else printed on the panel
+
+    // --- Controls (x, y are the control's centre) ---
+    void knob (const juce::String& id, const juce::String& label, int x, int y, int diameter, int labelDx = 0, int labelDy = 0);
+    LedButton& led (const juce::String& label, int x, int y, LedButton::Look, juce::Colour, int diameter = 20, int width = 54, bool readout = false);
+    LedButton& toggle (const juce::String& id, const juce::String& label, int x, int y, int width = 54, juce::Colour = colour::accent);
+    LedButton& hold (const juce::String& id, const juce::String& label, int x, int y, LedButton::Look, juce::Colour, int diameter);
+    LedButton& press (const juce::String& id, const juce::String& label, int x, int y, LedButton::Look, juce::Colour, int diameter = 20, int width = 54);
+    // Steps a choice parameter through its values; its current value is the readout under the button.
+    LedButton& cycle (const juce::String& id, const juce::String& label, int x, int y, int width = 72, bool lightWhenNotFirst = true);
+    // A 2- or 3-position lever mapped to a choice parameter. choiceAtPosition[position] is the choice index.
+    // The bounds are w by h around the lever, so printed position names can be part of the target.
+    void selector (const juce::String& id, int x, int y, int w, int h, std::vector<int> choiceAtPosition, const juce::String& hint);
+    // A small light that follows something the processor publishes; polled on the editor's timer.
+    IndicatorLight& lamp (int x, int y, juce::Colour, std::function<bool()> isLit, int diameter = 12);
+    // A row of lights at the given centres (a sequencer's step lights); bit n of the word lights light n.
+    void lightRow (std::vector<juce::Point<int>> centres, juce::Colour, std::function<std::uint32_t()> bits, int diameter = 14);
+    void patchBay (const PatchBay& layout, std::initializer_list<JackPlace> jacks);
+    // Runs on the 20 Hz timer, for anything the product shows that is not a lamp.
+    std::function<void()> onTimer;
+
+    // --- Parameters ---
+    juce::AudioProcessorValueTreeState& state();
+    juce::RangedAudioParameter* parameter (const juce::String& id) const;
+    int choiceOf (const juce::String& id) const;
+    void setChoice (const juce::String& id, int choice);
+    void watch (const juce::String& id, std::function<void (float)> onChange);
+
+    StatusBar status;
+
+    // Call last in the product's constructor.
+    void finish (int presetBarX = 600, int presetBarWidth = 340);
+
+private:
+    class Content;
+    void timerCallback() override;
+    void checkNothingOverlaps();
+
+    omega::ProcessorBase& base;
+    OmegaLookAndFeel lookAndFeel;
+    std::unique_ptr<Content> content;
+    double scale = 0.743, originX = 0.0, originY = 0.0, offsetX = cheek, offsetY = 14.0;
+
+    std::vector<std::unique_ptr<PanelKnob>> knobs;
+    std::vector<std::unique_ptr<LedButton>> leds;
+    std::vector<std::unique_ptr<ButtonPulse>> pulses;
+    std::vector<std::unique_ptr<juce::ParameterAttachment>> watchers;
+    std::vector<std::unique_ptr<ThreeWaySwitch>> switches;
+    std::vector<std::unique_ptr<IndicatorLight>> lamps;
+    std::vector<std::function<bool()>> lampStates;
+    std::vector<std::unique_ptr<juce::Component>> lightRows;
+    std::unique_ptr<PatchPanel> patchPanel;
+    std::unique_ptr<PresetBar> presetBar;
+    juce::StringArray overlapReport;
+};
+} // namespace omega::ui

@@ -1,0 +1,104 @@
+#pragma once
+
+#include <Sequencer/Clock.h>
+
+#include <algorithm>
+#include <cmath>
+
+namespace omega
+{
+// The base clock of a sequencer-based instrument, and where its timing comes from:
+//   1. MIDI clock, once pulses are arriving (24 per quarter note; a MIDI stop silences it)
+//   2. the host's tempo and position, when host sync is on
+//   3. the instrument's own free-running clock
+// The output is a 0 or +5 V pulse (half the period high) like any clock jack. Call next() once per
+// engine sample; setHostTransport() once per block, and the MIDI hooks at their sample positions.
+class TransportClock
+{
+public:
+    void prepare (double newSampleRate) noexcept
+    {
+        sampleRate = newSampleRate;
+        internal.prepare (sampleRate);
+        silenceAfter = (int) (0.25 * sampleRate);
+        reset();
+    }
+
+    void reset() noexcept
+    {
+        internal.reset();
+        samplesSincePulse = silenceAfter;
+        midiCount = 0;
+        highSamplesLeft = 0;
+        midiStopped = false;
+    }
+
+    void setInternalRateHz (double hz) noexcept { internal.setRateHz (hz); }
+    void setHostSync (bool on, double pulsesPerQuarter) noexcept
+    {
+        hostSync = on;
+        pulsesPerQuarter = std::max (pulsesPerQuarter, 0.25);
+        hostClock.setPulsesPerQuarter (pulsesPerQuarter);
+        pulsesPerQuarterNote = pulsesPerQuarter;
+    }
+
+    // The host's position at the start of the block; the clock advances it itself per sample.
+    void setHostTransport (double ppq, double bpm, bool playing) noexcept
+    {
+        hostPpq = ppq;
+        hostBpm = bpm;
+        hostPlaying = playing;
+    }
+
+    void midiClockPulse() noexcept
+    {
+        // A pulse arriving after a long silence starts a fresh count, so beats stay lined up.
+        if (samplesSincePulse >= silenceAfter)
+            midiCount = 0;
+        lastPulseInterval = std::max (samplesSincePulse, 1);
+        samplesSincePulse = 0;
+        midiStopped = false;
+
+        const int perStep = std::max (1, (int) std::lround (24.0 / pulsesPerQuarterNote));
+        if (midiCount % perStep == 0)
+            highSamplesLeft = std::max (1, lastPulseInterval * perStep / 2);
+        ++midiCount;
+    }
+    void midiStart() noexcept { midiCount = 0; midiStopped = false; }
+    void midiContinue() noexcept { midiStopped = false; }
+    void midiStop() noexcept { midiStopped = true; highSamplesLeft = 0; }
+
+    bool isMidiClockActive() const noexcept { return samplesSincePulse < silenceAfter; }
+    bool isMidiStopped() const noexcept { return midiStopped && isMidiClockActive(); }
+
+    float next() noexcept
+    {
+        if (samplesSincePulse < silenceAfter)
+            ++samplesSincePulse;
+
+        if (isMidiClockActive())
+        {
+            if (midiStopped || highSamplesLeft <= 0)
+                return 0.0f;
+            --highSamplesLeft;
+            return clockHighVolts;
+        }
+
+        if (hostSync)
+        {
+            const float out = hostClock.at (hostPpq, hostPlaying);
+            if (hostPlaying)
+                hostPpq += hostBpm / 60.0 / sampleRate;
+            return out;
+        }
+        return internal.next();
+    }
+
+private:
+    double sampleRate = 48000.0, hostPpq = 0.0, hostBpm = 120.0, pulsesPerQuarterNote = 4.0;
+    bool hostSync = false, hostPlaying = false, midiStopped = false;
+    InternalClock internal;
+    HostClock hostClock;
+    int samplesSincePulse = 1 << 30, silenceAfter = 12000, midiCount = 0, highSamplesLeft = 0, lastPulseInterval = 1000;
+};
+} // namespace omega

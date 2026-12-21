@@ -1,24 +1,60 @@
 # DFAM: design document
 
-The living design for this product; **kept current as the product is built** (owner rule). Written in Omega's own words from [../reference/DFAM.pdf](../reference/README.md). Working title: see the owner ruling in [../design-plugin-family.md](../design-plugin-family.md). Not started: Labyrinth is built first, and the shared parts it needs go into omega-core.
+The living design for this product; **kept current as the product is built** (owner rule). Written in Omega's own words from [../reference/DFAM.pdf](../reference/README.md). Working title: see the owner ruling in [../design-plugin-family.md](../design-plugin-family.md).
 
 ## Status
 
 | Area | State |
 |---|---|
-| Behaviour brief | Outline below; to be written in full when this product is next |
-| Everything else | Not started; product name open (backlog #1) |
+| Engine | Built and unit-tested 2026-12-22: `omega-dfam/Source/Audio/DfamEngine`, wired through the patch bay, 2x oversampled, VST3 + CLAP. Not yet heard by the owner, nor checked by the `dsp-steward` |
+| Shared parts it needed | `LadderFilter`, `AdEnvelope`, `TransportClock` in omega-core; `SynthProcessor` (oversampling, MIDI split, cables, presets) and `PanelEditor` (the panel shell) |
+| Panel | Built 2026-12-22 from the manual's picture, same look as the Labyrinth: `Source/UI/DfamEditor` |
+| Presets | The ten patch sheets, rebuilt from their notes (see Decisions) |
+| Product name, folder, plugin code | Working values in use (`omega-dfam`, `Odfa`); real name open: backlog #1 |
+
+## Behaviour
+
+- **Sources.** Two oscillators, each triangle or square (switch). A hard-sync switch restarts oscillator 2 each time oscillator 1 wraps. Oscillator 1 frequency-modulates oscillator 2 linearly; the amount is the 1>2 FM AMOUNT knob plus the jack. Noise is white; the EXT AUDIO jack replaces it (it is normalled to the noise), so any signal can be run through the filter and amplifier. Both frequency knobs span ten octaves (8 Hz to 8.2 kHz).
+- **Mixer.** Three level knobs (VCO 1, NOISE / EXT, VCO 2) and a NOISE LEVEL CV jack that adds to the noise knob. The sum is soft-clipped, so high levels give the warm crunch the manual mentions.
+- **Filter.** A 24 dB per octave transistor-ladder filter (`omega-core/Audio/LadderFilter.h`, after Huovilainen), low-pass or high-pass by switch. Resonance self-oscillates above about three o'clock in low-pass. The VCF EG amount is bipolar (centre none, up to six octaves); the NOISE / VCF MOD knob scales whatever is at the VCF MOD jack (noise until a cable replaces it), up to three octaves. The VCF MOD jack is the only CV into the cutoff, as on the hardware.
+- **Envelopes.** Three decay envelopes (VCO, VCF, VCA) with 1 ms attack; the VCA one has a FAST (1 ms) or SLOW (100 ms) attack switch. Decay is the knob's time multiplied by 2 per 2 V at the DECAY jack, and by 1 to 1.3 with the velocity (a harder hit rings a little longer). The three EG outputs are 0 to 8 V.
+- **VCO EG.** One envelope bends both oscillators' pitch; each has its own bipolar amount (up to five octaves).
+- **Sequencer.** Eight steps. Each step has a PITCH knob (-5 to +5 V, 1 V per octave) and a VELOCITY knob (0 to 5 V; the lowest setting is silent: the hit is skipped). The SEQ PITCH MOD switch sends the pitch to both oscillators, to neither, or to oscillator 2 only. RUN / STOP, ADVANCE and TRIGGER buttons work while stopped. Starting from stopped always begins on step 1.
+- **Clock and tempo.** TEMPO is 0.7 to 700 steps a second (0.7 to 700 Hz), 1 V per octave at the TEMPO jack. The ADV/CLOCK jack replaces the internal clock; the RUN/STOP jack overrides the button (high is running). Beyond the hardware, the plugin has HOST SYNC (on by default: steps follow the host's tempo and position, with STEPS / BEAT choosing 1, 2, 4 or 8 per beat) and follows MIDI clock, start and stop when present.
+- **MIDI.** A note-on transposes both oscillators from middle C and fires one trigger. This is an addition: the hardware has no MIDI.
+- **Trigger and velocity.** The TRIGGER input is normalled to the sequencer clock; a rising edge starts all three envelopes. The VELOCITY input is normalled to the sequencer's velocity and sets the envelopes' peak (0 to 5 V is 0 to full). The TRIGGER output pulses for 1 ms.
+
+## The patch bay
+
+24 jacks, laid out as on the original (three columns by eight rows, right-hand side):
+
+| | Column 1 | Column 2 | Column 3 |
+|---|---|---|---|
+| 1 | TRIGGER in | VCA CV in | **VCA out** |
+| 2 | VELOCITY in | VCA DECAY in | **VCA EG out** |
+| 3 | EXT AUDIO in | VCF DECAY in | **VCF EG out** |
+| 4 | NOISE LEVEL in | VCO DECAY in | **VCO EG out** |
+| 5 | VCF MOD in | VCO 1 CV in | **VCO 1 out** |
+| 6 | 1>2 FM AMT in | VCO 2 CV in | **VCO 2 out** |
+| 7 | TEMPO in | RUN/STOP in | ADV/CLOCK in |
+| 8 | **TRIGGER out** | **VELOCITY out** | **PITCH out** |
+
+Normalling: TRIGGER from the sequencer clock, VELOCITY from the step's velocity, EXT AUDIO and VCF MOD from the noise. Hidden outputs (no jack) carry the clock, the noise and the step velocity so the normalling is plain patch-bay wiring. Everything else reads 0 V uncabled.
 
 ## Decisions
 
 | Date | Decision | Why |
 |---|---|---|
 | 2026-12-21 | Called by the Moog name for now | Personal use, not for release (owner) |
+| 2026-12-22 | Built second, overnight, with Mother-32 and Subharmonicon | Owner: "build those in the same style as the Labyrinth" |
+| 2026-12-22 | Signals on the patch bay are volts, as on the hardware: audio about +/-5 V, envelopes 0 to 8 V, triggers 0 to 5 V | A cable then carries the same thing it would on the real jacks, so patches written for the original behave |
+| 2026-12-22 | The VCO tuning range is 8 Hz to 8.2 kHz and a 1 V CV is one octave | The manual gives a ten-octave range, not the endpoints |
+| 2026-12-22 | EG amounts are +/-5 octaves (VCO), +/-6 octaves (VCF); the VCF MOD amount is up to 3 octaves | The manual does not give ranges; chosen so that kick and filter-sweep patches work |
+| 2026-12-22 | Velocity lengthens decay by up to 30% | "Higher velocity lengthens decay slightly" |
+| 2026-12-22 | The factory presets are rebuilt from the patch sheets' printed notes and the manual's text, because the cable drawings could not be read as data; knob positions are chosen to match each note | Names and notes survive; exact positions are a starting point to tweak |
+| 2026-12-22 | HOST SYNC is on by default, as in the Labyrinth | Owner: the VST should sync to the host when loaded |
+| 2026-12-22 | The mixer saturates with the shared soft clip and the ladder's own saturation does the rest | No public circuit data; kept simple and tuned by ear |
 
-## Behaviour (outline)
+## Not modelled
 
-- **Sources**: two oscillators (triangle or square each; hard sync of 2 to 1; FM from 1 into 2) and noise, which an external input can replace. Three-channel mixer.
-- **Filter**: switchable low-pass or high-pass 4-pole (24 dB per octave) ladder, resonance to self-oscillation.
-- **Envelopes**: three decay-only envelopes (pitch, filter, amplitude), 1 ms attack; the amplitude envelope also has a slow (100 ms) attack. Every amount knob is bipolar, centre meaning none. Decay times about 10 ms to 10 s, each with a CV input.
-- **Sequencer**: 8 steps, a pitch knob (about ±5 V) and a velocity knob (0 to 5 V) per step. Velocity scales all three envelopes and lengthens their decay; minimum velocity is silent. A switch sends the pitch row to both oscillators, oscillator 2 only or neither. Run/stop, advance and trigger buttons; tempo about 0.7 Hz to 700 Hz; the clock is itself a voltage-controlled oscillator, so tempo can be patched.
-- **Patch bay**: 24 jacks, 15 inputs and 9 outputs, several normalled (trigger, velocity).
+Component tolerance and drift, the headphone output, and the original's power-supply behaviour.

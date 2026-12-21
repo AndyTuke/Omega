@@ -2,6 +2,8 @@
 
 #include <Sequencer/Clock.h>
 #include <Sequencer/Quantizer.h>
+#include <Sequencer/TransportClock.h>
+#include <Sequencer/TuningQuantizer.h>
 
 #include "TestSupport.h"
 
@@ -214,6 +216,90 @@ void hostClockIsSilentWhenStoppedAndHandlesJumps()
     CHECK (host.at (1.1, true) > 0.0f);     // 4.4 pulses in: first half of a pulse, still high
     CHECK (host.at (1.15, true) == 0.0f);   // 4.6 pulses in: second half, low
 }
+
+// --- Tuning quantizer ---
+
+void equalTemperamentSnapsToSemitones()
+{
+    CHECK (near (omega::quantizeTuning (0.30f, omega::Tuning::et12), 4.0f / 12.0f));
+    CHECK (near (omega::quantizeTuning (-0.51f, omega::Tuning::et12), -6.0f / 12.0f));
+    CHECK (near (omega::quantizeTuning (0.123f, omega::Tuning::off), 0.123f));
+}
+
+void majorScaleTuningsOnlyUseMajorNotes()
+{
+    // 1 semitone is not a major-scale note: it lands on the root or the second, never in between.
+    const float et = omega::quantizeTuning (1.0f / 12.0f * 0.9f, omega::Tuning::et8);
+    CHECK (near (et, 0.0f) || near (et, 2.0f / 12.0f));
+    // Just major third = 5/4, not the equal-tempered 4 semitones.
+    CHECK (near (omega::quantizeTuning (0.32f, omega::Tuning::ji8), std::log2 (5.0f / 4.0f)));
+    CHECK (near (omega::quantizeTuning (0.58f, omega::Tuning::ji8), std::log2 (3.0f / 2.0f)));
+    // Just intonation's fifth is a little wider than the equal-tempered one.
+    CHECK (omega::quantizeTuning (0.58f, omega::Tuning::ji12) > 7.0f / 12.0f);
+    // Octaves repeat.
+    CHECK (near (omega::quantizeTuning (1.32f, omega::Tuning::ji8), 1.0f + std::log2 (5.0f / 4.0f)));
+    CHECK (near (omega::quantizeTuning (0.97f, omega::Tuning::ji8), 1.0f));
+}
+
+// --- Transport clock ---
+
+int risingEdges (omega::TransportClock& clock, int samples)
+{
+    int edges = 0;
+    bool wasHigh = false;
+    for (int i = 0; i < samples; ++i)
+    {
+        const bool high = clock.next() > 2.5f;
+        edges += (high && ! wasHigh) ? 1 : 0;
+        wasHigh = high;
+    }
+    return edges;
+}
+
+void transportClockFreeRunsOnItsOwn()
+{
+    omega::TransportClock clock;
+    clock.prepare (48000.0);
+    clock.setInternalRateHz (8.0);
+    clock.setHostSync (false, 4.0);
+    CHECK (risingEdges (clock, 48000) == 8);
+}
+
+void transportClockFollowsTheHostWhenSynced()
+{
+    omega::TransportClock clock;
+    clock.prepare (48000.0);
+    clock.setHostSync (true, 4.0);
+    clock.setHostTransport (0.0, 120.0, true);
+    CHECK (risingEdges (clock, 48000) == 8); // 120 BPM = 2 beats a second, 4 pulses a beat
+    clock.setHostTransport (0.0, 120.0, false);
+    CHECK (risingEdges (clock, 48000) == 0);
+}
+
+void transportClockMidiClockOverridesAndStops()
+{
+    omega::TransportClock clock;
+    clock.prepare (48000.0);
+    clock.setHostSync (false, 4.0);
+    clock.setInternalRateHz (1.0);
+
+    // 120 BPM: a MIDI pulse every 1/48 s = 1000 samples; 4 steps a beat means one step per 6 pulses.
+    int edges = 0;
+    bool wasHigh = false;
+    for (int i = 0; i < 48000; ++i)
+    {
+        if (i % 1000 == 0)
+            clock.midiClockPulse();
+        const bool high = clock.next() > 2.5f;
+        edges += (high && ! wasHigh) ? 1 : 0;
+        wasHigh = high;
+    }
+    CHECK (edges >= 7 && edges <= 9);
+    CHECK (clock.isMidiClockActive());
+
+    clock.midiStop();
+    CHECK (risingEdges (clock, 2000) == 0);
+}
 } // namespace
 
 int main()
@@ -234,6 +320,11 @@ int main()
     dividerFirstPulseIsThePassedOne();
     hostClockFollowsThePosition();
     hostClockIsSilentWhenStoppedAndHandlesJumps();
+    equalTemperamentSnapsToSemitones();
+    majorScaleTuningsOnlyUseMajorNotes();
+    transportClockFreeRunsOnItsOwn();
+    transportClockFollowsTheHostWhenSynced();
+    transportClockMidiClockOverridesAndStops();
 
     std::printf (failures == 0 ? "All sequencer core tests passed\n" : "%d check(s) failed\n", failures);
     return failures == 0 ? 0 : 1;

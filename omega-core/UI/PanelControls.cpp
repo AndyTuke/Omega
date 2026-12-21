@@ -200,11 +200,15 @@ void IndicatorLight::paint (juce::Graphics& g)
 
 // ---------------------------------------------------------------- ThreeWaySwitch
 
-ThreeWaySwitch::ThreeWaySwitch (StatusBar& bar) : status (bar) {}
+ThreeWaySwitch::ThreeWaySwitch (StatusBar& bar, int numPositions)
+    : status (bar), positions (juce::jlimit (2, 3, numPositions))
+{
+    position = positions == 3 ? 1 : 0;
+}
 
 void ThreeWaySwitch::setPosition (int p)
 {
-    p = juce::jlimit (0, 2, p);
+    p = juce::jlimit (0, positions - 1, p);
     if (p != position)
     {
         position = p;
@@ -224,7 +228,8 @@ void ThreeWaySwitch::paint (juce::Graphics& g)
     g.setColour (colour::jackHole);
     g.fillEllipse (c.x - 8.0f, c.y - 8.0f, 16.0f, 16.0f);
 
-    const float tilt = position == 0 ? -1.0f : position == 2 ? 1.0f : 0.0f;
+    const float tilt = positions == 2 ? (position == 0 ? -1.0f : 1.0f)
+                                      : (position == 0 ? -1.0f : position == 2 ? 1.0f : 0.0f);
     const juce::Point<float> tip (c.x + 1.0f, c.y + tilt * 22.0f);
     g.setColour (juce::Colour (0xff9a9da3));
     g.drawLine ({ c, tip }, 7.0f);
@@ -236,7 +241,7 @@ void ThreeWaySwitch::paint (juce::Graphics& g)
 
 void ThreeWaySwitch::choose (int p)
 {
-    p = juce::jlimit (0, 2, p);
+    p = juce::jlimit (0, positions - 1, p);
     if (p == position)
         return;
     setPosition (p);
@@ -246,7 +251,7 @@ void ThreeWaySwitch::choose (int p)
 
 void ThreeWaySwitch::mouseDown (const juce::MouseEvent& e)
 {
-    choose (e.y < getHeight() / 3 ? 0 : e.y > getHeight() * 2 / 3 ? 2 : 1);
+    choose (juce::jlimit (0, positions - 1, e.y * positions / std::max (1, getHeight())));
 }
 
 void ThreeWaySwitch::mouseDrag (const juce::MouseEvent& e)
