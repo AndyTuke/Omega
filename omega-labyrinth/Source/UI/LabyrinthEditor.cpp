@@ -200,14 +200,8 @@ private:
         g.fillPath (hex);
         g.setColour (colour::jackHole);
         g.fillEllipse (c.x - 7.5f, c.y - 7.5f, 15.0f, 15.0f);
-        g.setColour (colour::textDim);
-        g.fillEllipse (1186.0f, 505.0f, 12.0f, 12.0f);
         g.setColour (colour::textDim.withAlpha (0.8f));
         text (g, "host", 1225, 563, 8.5f, false);
-
-        // The RUN / STOP light beside its pad.
-        g.setColour (colour::ledOff.brighter (0.3f));
-        g.fillEllipse (78.0f, 497.0f, 12.0f, 12.0f);
     }
 
     void paintTitle (juce::Graphics& g) const
@@ -280,7 +274,7 @@ LabyrinthEditor::LabyrinthEditor (LabyrinthProcessor& p)
         auto& run = addLed ("RUN / STOP", 126, 537, LedButton::Look::pad, colour::padRed, 44, 70);
         run.setHint ("RUN / STOP: start or stop both sequencers", &status);
         run.onDown = [this] (bool) { setChoice ("run", choiceOf ("run") == 0 ? 1 : 0); };
-        watch ("run", [&run] (float v) { run.setLit (v > 0.5f); });
+        runPad = &run; // its light follows what the engine is doing, which MIDI stop can change
     }
 
     const int col[] = { 318, 374, 430, 485 };
@@ -310,12 +304,24 @@ LabyrinthEditor::LabyrinthEditor (LabyrinthProcessor& p)
     setResizeLimits (referenceWidth / 2, referenceHeight / 2, referenceWidth * 2, referenceHeight * 2);
     setSize (referenceWidth * 4 / 5, referenceHeight * 4 / 5);
 
+    midiLight = std::make_unique<IndicatorLight> (colour::playHead);
+    midiLight->setBounds (1186, 505, 12, 12);
+    content->addAndMakeVisible (*midiLight);
+
     checkNothingOverlaps();
+    startTimerHz (20);
 }
 
 LabyrinthEditor::~LabyrinthEditor()
 {
+    stopTimer();
     setLookAndFeel (nullptr);
+}
+
+void LabyrinthEditor::timerCallback()
+{
+    runPad->setLit (processor.isRunning());
+    midiLight->setLit (processor.isMidiClockActive());
 }
 
 void LabyrinthEditor::resized()
@@ -452,22 +458,27 @@ void LabyrinthEditor::addScaleAndHostButtons()
 
     // Setup switches, along the foot of the panel.
     {
-        auto& sync = addLed ("HOST SYNC", 1060, 604, LedButton::Look::black, colour::accent, 20, 80);
+        auto& sync = addLed ("HOST SYNC", 1075, 604, LedButton::Look::black, colour::accent, 20, 80);
         sync.setHint ("HOST SYNC: step the sequencers from the host's tempo and position instead of TEMPO", &status);
         sync.onDown = [this] (bool) { setChoice ("hostSync", choiceOf ("hostSync") == 0 ? 1 : 0); };
         watch ("hostSync", [&sync] (float v) { sync.setLit (v > 0.5f); });
 
-        auto& steps = addLed ("STEPS / BEAT", 1150, 604, LedButton::Look::black, colour::accent, 20, 80);
+        auto& steps = addLed ("STEPS / BEAT", 1155, 604, LedButton::Look::black, colour::accent, 20, 80);
         steps.setHint ("STEPS / BEAT: how many sequencer steps fit in a beat when synced to the host", &status);
         const auto cycle = [this] (int direction) { setChoice ("hostSteps", (choiceOf ("hostSteps") + direction + hostStepCount) % hostStepCount); };
         steps.onDown = [cycle] (bool secondary) { cycle (secondary ? -1 : 1); };
         steps.onWheel = cycle;
         watch ("hostSteps", [this, &steps] (float) { steps.setReadout (parameter ("hostSteps")->getCurrentValueAsText()); steps.setLit (true); });
 
-        auto& uni = addLed ("CV 0 TO +5", 1240, 604, LedButton::Look::black, colour::accent, 20, 80);
+        auto& uni = addLed ("CV 0 TO +5", 1235, 604, LedButton::Look::black, colour::accent, 20, 80);
         uni.setHint ("CV 0 TO +5: sequencer CV outputs 0 to +5 V instead of -5 to +5 V", &status);
         uni.onDown = [this] (bool) { setChoice ("unipolar", choiceOf ("unipolar") == 0 ? 1 : 0); };
         watch ("unipolar", [&uni] (float v) { uni.setLit (v > 0.5f); });
+
+        auto& recall = addLed ("RESET RECALLS", 1315, 604, LedButton::Look::black, colour::accent, 20, 80);
+        recall.setHint ("RESET RECALLS: a pulse in the RESET jack also recalls the saved BUFFER pattern", &status);
+        recall.onDown = [this] (bool) { setChoice ("resetRecalls", choiceOf ("resetRecalls") == 0 ? 1 : 0); };
+        watch ("resetRecalls", [&recall] (float v) { recall.setLit (v > 0.5f); });
     }
 }
 

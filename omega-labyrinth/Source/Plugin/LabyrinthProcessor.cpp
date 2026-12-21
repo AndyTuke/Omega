@@ -120,6 +120,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout LabyrinthProcessor::createLa
     addToggle ("bitFlip2", "SEQ2 Bit Flip (hold)", false);
     addToggle ("unipolar", "CV Out Unipolar", false);
     addToggle ("hostSync", "Sync To Host", false);
+    addToggle ("resetRecalls", "Reset Jack Recalls Buffer", false);
     layout.add (std::make_unique<juce::AudioParameterChoice> (
         juce::ParameterID { "hostSteps", 1 }, "Host Steps Per Quarter", juce::StringArray { "1", "2", "4", "8" }, 2));
 
@@ -157,6 +158,7 @@ LabyrinthProcessor::LabyrinthProcessor()
     unipolarParameter = parameterPointer ("unipolar");
     hostSyncParameter = parameterPointer ("hostSync");
     hostStepsParameter = parameterPointer ("hostSteps");
+    resetRecallsParameter = parameterPointer ("resetRecalls");
 
     for (int i = 0; i < numButtons; ++i)
         buttonParameters[(size_t) i] = parameterPointer (buttonSpecs[i].id);
@@ -210,6 +212,7 @@ Settings LabyrinthProcessor::readSettings() const
     s.bitFlipHeld = { bitFlipParameters[0]->load() > 0.5f, bitFlipParameters[1]->load() > 0.5f };
     s.unipolarCv = unipolarParameter->load() > 0.5f;
     s.hostSync = hostSyncParameter->load() > 0.5f;
+    s.resetRecallsBuffer = resetRecallsParameter->load() > 0.5f;
     s.hostPulsesPerQuarter = hostStepChoices[juce::jlimit (0, 3, (int) hostStepsParameter->load())];
     return s;
 }
@@ -316,6 +319,14 @@ void LabyrinthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
             generateUpTo (std::min (metadata.samplePosition, numSamples));
             engine.noteOn (message.getNoteNumber());
         }
+        else if (message.isMidiClock() || message.isMidiStart() || message.isMidiContinue() || message.isMidiStop())
+        {
+            generateUpTo (std::min (metadata.samplePosition, numSamples));
+            if (message.isMidiClock())         engine.midiClockPulse();
+            else if (message.isMidiStart())    engine.midiStart();
+            else if (message.isMidiContinue()) engine.midiContinue();
+            else                               engine.midiStop();
+        }
     }
     generateUpTo (numSamples);
     midi.clear();
@@ -358,6 +369,8 @@ void LabyrinthProcessor::publishPanelView() noexcept
 
     for (size_t i = 0; i < 2; ++i)
         bankViews[i].store (words[i], std::memory_order_relaxed);
+    runningView.store (engine.isRunning(), std::memory_order_relaxed);
+    midiClockView.store (engine.isMidiClockActive(), std::memory_order_relaxed);
 }
 } // namespace omega::labyrinth
 

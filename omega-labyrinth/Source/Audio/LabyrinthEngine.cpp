@@ -18,6 +18,8 @@ constexpr float cutoffOctavesAtFullAmount = 5.0f;
 constexpr float maxFoldGain = 9.0f;
 constexpr float foldSmoothing = 0.8f; // the original's folder has no hard breakpoints: mostly a sine fold
 constexpr double triggerPulseSeconds = 0.003;
+constexpr int midiPulsesPerQuarter = 24;
+constexpr double midiClockTimeoutSeconds = 5.0;
 } // namespace
 
 PatchBay LabyrinthEngine::makePatchBay()
@@ -90,6 +92,11 @@ void LabyrinthEngine::prepare (double engineSampleRate)
 
     pulseLength = std::max (1, (int) (triggerPulseSeconds * sampleRate));
     midiPulseSamples = 0;
+    midiClockActive = false;
+    midiStopped = false;
+    midiPulseCount = 0;
+    samplesSinceMidiPulse = 0;
+    midiClockVolts = 0.0f;
     triggerSamplesLeft = { 0, 0 };
     flipPending = { false, false };
     for (auto& edge : clockEdge) edge.reset();
@@ -127,7 +134,7 @@ void LabyrinthEngine::press (Button button) noexcept
                 sequencers.rotate (1);
             break;
         case Button::reset:        sequencers.resetPlayHeads(); break;
-        case Button::advance:      if (! settings.run) sequencers.advance(); break;
+        case Button::advance:      if (! isRunning()) sequencers.advance(); break;
         case Button::bufferSave:   sequencers.saveBuffer(); break;
         case Button::bufferRecall: sequencers.recallBuffer(); break;
         case Button::clear:        sequencers.clear(); break;
@@ -137,9 +144,30 @@ void LabyrinthEngine::press (Button button) noexcept
 void LabyrinthEngine::noteOn (int midiNote) noexcept
 {
     quantizer.setRootSemitones ((float) (midiNote - 60));
-    if (! settings.run)
+    if (! isRunning())
         midiPulseSamples = pulseLength;
 }
+
+void LabyrinthEngine::midiClockPulse() noexcept
+{
+    midiClockActive = true;
+    samplesSinceMidiPulse = 0;
+
+    // One sequencer step every 24 / steps-per-beat pulses; the step's clock is high for its first half.
+    const int pulsesPerStep = std::max (1, midiPulsesPerQuarter / std::max (1, settings.hostPulsesPerQuarter));
+    midiClockVolts = (midiPulseCount % pulsesPerStep) < std::max (1, pulsesPerStep / 2) ? clockHighVolts : 0.0f;
+    ++midiPulseCount;
+}
+
+void LabyrinthEngine::midiStart() noexcept
+{
+    midiPulseCount = 0;
+    midiStopped = false;
+    sequencers.resetPlayHeads();
+}
+
+void LabyrinthEngine::midiContinue() noexcept { midiStopped = false; }
+void LabyrinthEngine::midiStop() noexcept { midiStopped = true; }
 
 void LabyrinthEngine::setHostTransport (double quarterNotePosition, double beatsPerMinute, bool playing) noexcept
 {
@@ -180,7 +208,17 @@ float LabyrinthEngine::tick() noexcept
 
     // --- Clock: free-running TEMPO, or the host's musical position.
     float clockVolts = 0.0f;
-    if (settings.hostSync)
+    if (midiClockActive)
+    {
+        clockVolts = midiClockVolts;
+        if (++samplesSinceMidiPulse > (int) (midiClockTimeoutSeconds * sampleRate))
+        {
+            midiClockActive = false; // the clock went quiet: back to the host or internal clock
+            midiStopped = false;
+            midiClockVolts = 0.0f;
+        }
+    }
+    else if (settings.hostSync)
     {
         clockVolts = hostClock.at (hostPpq, hostPlaying);
         if (hostPlaying)
@@ -194,14 +232,18 @@ float LabyrinthEngine::tick() noexcept
 
     // --- Sequencers: each steps on its own clock jack; bit flips and reset come in on their jacks.
     if (resetEdge.process (bay.read (inReset)))
+    {
         sequencers.resetPlayHeads();
+        if (settings.resetRecallsBuffer)
+            sequencers.recallBuffer();
+    }
 
     for (int k = 0; k < numSequencers; ++k)
         if (flipEdge[(size_t) k].process (bay.read (k == 0 ? inBitFlip1 : inBitFlip2)))
             flipPending[(size_t) k] = true;
 
     for (int k = 0; k < numSequencers; ++k)
-        if (clockEdge[(size_t) k].process (bay.read (k == 0 ? inClock1 : inClock2)) && settings.run)
+        if (clockEdge[(size_t) k].process (bay.read (k == 0 ? inClock1 : inClock2)) && isRunning())
             stepSequencer (k);
 
     for (int k = 0; k < numSequencers; ++k)

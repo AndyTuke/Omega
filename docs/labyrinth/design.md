@@ -76,7 +76,7 @@ Two identical 8-bit sequencers, SEQ1 and SEQ2. Each step is a bit (on or off); a
 - **Quantiser**: 16 modes: unquantised, chromatic, major, pentatonic, melodic minor, harmonic minor, diminished 6th, whole tone, Hirajoshi, 7sus4, major 7th, major 13th, minor 7th, minor 11th, hang drum tuning and minor thirds. A MIDI note-on transposes the root while a scale is active. Default is major.
 - **BUFFER**: one snapshot slot for both sequencers (bits, quantiser mode, write offsets, lengths, chain mode); hold to save, tap to recall. Both sequencers' contents together with the cables are what a user would call a patch.
 - **Outputs** per sequencer: CV (post range knob, post quantiser; bipolar, or 0 to +5 V with the unipolar global setting) and TRIG (a +5 V pulse).
-- **Global settings** (hold at start-up on the hardware): RESET jack resets only, or resets and recalls the buffer; CV outputs bipolar or unipolar. These become two ordinary plugin settings.
+- **Global settings** (hold at start-up on the hardware): RESET jack resets only, or resets and recalls the buffer; CV outputs bipolar or unipolar. These become two ordinary plugin settings. Built 2026-12-21: RESET RECALLS (a RESET jack pulse also recalls the BUFFER; the RESET button never does) and CV 0 TO +5.
 
 ### Patch bay: 20 inputs, 12 outputs
 
@@ -144,7 +144,7 @@ Read from the figure, which is the authority where the prose is vague. Summing i
 ### Plugin mapping
 
 - **Output**: the main output is the `VCA` jack at VOLUME. Stereo duplicates the mono signal.
-- **Clock and transport**: the host transport replaces the MIDI clock. A synced mode divides the host clock; a free mode uses TEMPO. MIDI start, stop and continue map to the transport; MIDI note-on sets the quantiser root and, when stopped, plays a trigger. Sequencer state (patterns, saved buffer, play heads, random generator) is stored with the project as one binary block.
+- **Clock and transport**: clock priority is a cable in CLOCK 1 or 2, then MIDI clock while it arrives (24 pulses per quarter, divided by STEPS / BEAT; back to the host or TEMPO after 5 s of silence), then HOST SYNC, then TEMPO. MIDI Start resets both play heads and runs, Continue runs, Stop halts both sequencers without changing the RUN / STOP setting. The MIDI light by the MIDI jack shows MIDI clock is driving the sequencers. Note that some hosts do not pass MIDI clock to plugins at all; HOST SYNC covers those. MIDI note-on sets the quantiser root and, when stopped, plays a trigger. Sequencer state (patterns, saved buffer, play heads, random generator) is stored with the project as one binary block.
 - **Determinism**: the hardware's randomness is not reproducible. In the plugin every stored voltage and bit lives in the saved state, and the random generator's state is saved too, so a project reloads exactly as it was left. Hold-to-save BUFFER stays a snapshot, not a preset system.
 - **Sound model**: virtual analogue, oversampled. No component tolerance or warm-up drift modelling.
 - **Parameters**: every panel control is an APVTS parameter; the 19 patchable inputs each have a cable parameter ([../design-plugin-family.md](../design-plugin-family.md), "Patch bay").

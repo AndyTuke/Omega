@@ -377,6 +377,89 @@ void everyInputJackIsReadByTheSignalFlow()
         CHECK (difference > 0.01);
     }
 }
+
+// Run for `samples`, sending one MIDI clock pulse every `samplesPerPulse`, counting rising edges on an output.
+int risingEdgesWithMidiClock (LabyrinthEngine& engine, LabyrinthEngine::Output output, int samples, int samplesPerPulse)
+{
+    omega::EdgeDetector edge;
+    int edges = 0;
+    for (int i = 0; i < samples; ++i)
+    {
+        if (i % samplesPerPulse == 0)
+            engine.midiClockPulse();
+        engine.tick();
+        if (edge.process (engine.patchBay().readOutput (output)))
+            ++edges;
+    }
+    return edges;
+}
+
+void midiClockDrivesTheSequencersInPlaceOfTheInternalClock()
+{
+    using namespace omega::labyrinth;
+    Settings s;
+    s.knobs[tempo] = 0.25f;        // the internal clock would give a step every four seconds
+    s.hostPulsesPerQuarter = 4;    // 6 pulses a step; 48 pulses a second (120 BPM) is 8 steps a second
+    auto engine = makeEngine (s);
+
+    const int clockEdges = risingEdgesWithMidiClock (engine, LabyrinthEngine::outClock, (int) rate * 2, (int) rate / 48);
+    CHECK (engine.isMidiClockActive());
+    CHECK (clockEdges >= 14 && clockEdges <= 18);
+}
+
+void theClockRevertsAfterFiveSecondsOfMidiSilence()
+{
+    using namespace omega::labyrinth;
+    Settings s; // internal tempo 5 steps a second
+    auto engine = makeEngine (s);
+    risingEdgesWithMidiClock (engine, LabyrinthEngine::outClock, (int) rate / 4, (int) rate / 48);
+    CHECK (engine.isMidiClockActive());
+
+    run (engine, (int) (rate * 4.0));
+    CHECK (engine.isMidiClockActive());
+    run (engine, (int) (rate * 1.5));
+    CHECK (! engine.isMidiClockActive());
+
+    const int edges = risingEdgesOn (engine, LabyrinthEngine::outClock, (int) rate);
+    CHECK (edges >= 4 && edges <= 6);
+}
+
+void midiStopHaltsTheSequencersAndStartRestartsThemFromStepOne()
+{
+    using namespace omega::labyrinth;
+    Settings s;
+    s.hostPulsesPerQuarter = 4;
+    auto engine = makeEngine (s);
+
+    risingEdgesWithMidiClock (engine, LabyrinthEngine::outClock, (int) rate, (int) rate / 48);
+    engine.midiStop();
+    CHECK (! engine.isRunning());
+    CHECK (risingEdgesWithMidiClock (engine, LabyrinthEngine::outSeq1Trig, (int) rate, (int) rate / 48) == 0);
+
+    engine.midiStart();
+    CHECK (engine.isRunning());
+    CHECK (engine.getSequencers().playHead (0) == 0);
+    CHECK (risingEdgesWithMidiClock (engine, LabyrinthEngine::outSeq1Trig, (int) rate * 2, (int) rate / 48) > 0);
+}
+
+void theResetJackRecallsTheBufferOnlyWhenAsked()
+{
+    using namespace omega::labyrinth;
+    const auto afterReset = [] (bool recalls)
+    {
+        Settings s;
+        s.resetRecallsBuffer = recalls;
+        auto engine = makeEngine (s);
+        engine.press (Button::bufferSave);
+        engine.press (Button::clear);
+        engine.setCable (LabyrinthEngine::inReset, 3 + LabyrinthEngine::outClock); // the clock pulses RESET
+        engine.endCableChanges();
+        run (engine, (int) rate);
+        return engine.getSequencers().bankBit (0, 2); // a step the factory pattern has on
+    };
+    CHECK (afterReset (true));
+    CHECK (! afterReset (false));
+}
 } // namespace
 
 int main()
@@ -400,6 +483,10 @@ int main()
     hostSyncFollowsTheHostTransport();
     aMidiNoteTransposesTheQuantisedCv();
     everyInputJackIsReadByTheSignalFlow();
+    midiClockDrivesTheSequencersInPlaceOfTheInternalClock();
+    theClockRevertsAfterFiveSecondsOfMidiSilence();
+    midiStopHaltsTheSequencersAndStartRestartsThemFromStepOne();
+    theResetJackRecallsTheBufferOnlyWhenAsked();
 
     std::printf (failures == 0 ? "All Labyrinth engine tests passed\n" : "%d check(s) failed\n", failures);
     return failures == 0 ? 0 : 1;

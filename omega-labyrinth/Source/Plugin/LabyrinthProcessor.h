@@ -29,6 +29,11 @@ public:
     // here, 24-27 the bank's length. Plain atomics: neither thread ever waits for the other.
     std::uint32_t bankView (int bank) const noexcept { return bankViews[(size_t) bank].load (std::memory_order_relaxed); }
 
+    // Whether the sequencers are stepping (RUN / STOP, or MIDI stop) and whether MIDI clock is driving
+    // them, published each block for the panel's lights.
+    bool isRunning() const noexcept { return runningView.load (std::memory_order_relaxed); }
+    bool isMidiClockActive() const noexcept { return midiClockView.load (std::memory_order_relaxed); }
+
 protected:
     void writeExtraState (juce::ValueTree&) const override;
     void readExtraState (const juce::ValueTree&) override;
@@ -45,7 +50,7 @@ private:
     std::vector<std::atomic<float>*> knobParameters, cableParameters;
     std::atomic<float>*orderParameter = nullptr, *scaleParameter = nullptr, *runParameter = nullptr,
         *chainParameter = nullptr, *triggerParameter = nullptr, *unipolarParameter = nullptr,
-        *hostSyncParameter = nullptr, *hostStepsParameter = nullptr;
+        *hostSyncParameter = nullptr, *hostStepsParameter = nullptr, *resetRecallsParameter = nullptr;
     std::array<std::atomic<float>*, 2> bitFlipParameters {};
 
     // Momentary buttons: a press is a parameter going from off to on.
@@ -55,6 +60,7 @@ private:
 
     void publishPanelView() noexcept;
     std::array<std::atomic<std::uint32_t>, 2> bankViews {};
+    std::atomic<bool> runningView { true }, midiClockView { false };
 
     std::unique_ptr<juce::dsp::Oversampling<float>> oversampling;
     juce::AudioBuffer<float> silence, mono;

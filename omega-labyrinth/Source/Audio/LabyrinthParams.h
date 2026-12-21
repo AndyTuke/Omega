@@ -82,7 +82,8 @@ struct Settings
     std::array<bool, 2> bitFlipHeld {}; // BIT FLIP 1 and 2, held
     bool unipolarCv = false;            // global setting: sequencer CV outputs 0 to +5 V instead of +/-5 V
     bool hostSync = false;              // clock from the host's musical position instead of TEMPO
-    int hostPulsesPerQuarter = 4;       // steps per quarter note when synced to the host
+    int hostPulsesPerQuarter = 4;       // steps per quarter note when synced to the host or to MIDI clock
+    bool resetRecallsBuffer = false;    // global setting: a pulse in the RESET jack also recalls the saved pattern
 
     Settings()
     {

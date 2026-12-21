@@ -62,6 +62,18 @@ public:
     // while the sequencers are stopped, plays a trigger so the instrument can be played like a keyboard.
     void noteOn (int midiNote) noexcept;
 
+    // MIDI clock, 24 pulses per quarter note, and the transport messages that go with it. While
+    // pulses arrive they replace the internal and host clocks; after five seconds of silence the
+    // engine goes back to them. Stop halts both sequencers (as RUN / STOP does) until Start or Continue.
+    void midiClockPulse() noexcept;
+    void midiStart() noexcept;
+    void midiContinue() noexcept;
+    void midiStop() noexcept;
+    bool isMidiClockActive() const noexcept { return midiClockActive; }
+
+    // Whether the sequencers are stepping: the RUN / STOP setting, unless MIDI has stopped them.
+    bool isRunning() const noexcept { return settings.run && ! midiStopped; }
+
     // Where the host's transport is at the start of a block; the engine follows it sample by sample.
     void setHostTransport (double quarterNotePosition, double beatsPerMinute, bool playing) noexcept;
 
@@ -114,5 +126,10 @@ private:
     bool hostPlaying = false;
 
     int midiPulseSamples = 0, pulseLength = 96;
+
+    // MIDI clock: pulses counted since Start, the square wave they make, and the silence timeout.
+    bool midiClockActive = false, midiStopped = false;
+    int midiPulseCount = 0, samplesSinceMidiPulse = 0;
+    float midiClockVolts = 0.0f;
 };
 } // namespace omega::labyrinth

@@ -84,6 +84,19 @@ private:
     StatusBar* status = nullptr;
 };
 
+// A small round indicator light with no mouse action (the MIDI light, the RUN light).
+class IndicatorLight : public juce::Component
+{
+public:
+    explicit IndicatorLight (juce::Colour litColour) : colour (litColour) { setInterceptsMouseClicks (false, false); }
+    void setLit (bool);
+    void paint (juce::Graphics&) override;
+
+private:
+    juce::Colour colour;
+    bool lit = false;
+};
+
 // A three-position toggle switch (the ORDER switch). Click the top, middle or bottom of it.
 class ThreeWaySwitch : public juce::Component
 {

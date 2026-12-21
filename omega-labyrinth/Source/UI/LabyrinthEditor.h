@@ -16,7 +16,7 @@ class LabyrinthProcessor;
 // laid out in the original's sections at one reference size that scales as a whole. Every control is
 // a parameter (or a cable parameter), so the editor only ever talks to the audio thread through the
 // host's parameter system, and reads the sequencer lights from values the audio thread publishes.
-class LabyrinthEditor : public omega::EditorBase
+class LabyrinthEditor : public omega::EditorBase, private juce::Timer
 {
 public:
     explicit LabyrinthEditor (LabyrinthProcessor&);
@@ -43,6 +43,7 @@ private:
     void addSequencerRows();
     void addPatchBay();
     void checkNothingOverlaps() const;
+    void timerCallback() override;
 
     juce::RangedAudioParameter* parameter (const juce::String& id) const;
     void setChoice (const juce::String& id, int choice);
@@ -62,6 +63,8 @@ private:
     std::vector<std::unique_ptr<omega::ui::StepRow>> rows;
     std::vector<std::unique_ptr<omega::ui::ThreeWaySwitch>> switches;
     std::unique_ptr<omega::ui::PatchPanel> patchPanel;
+    omega::ui::LedButton* runPad = nullptr;
+    std::unique_ptr<omega::ui::IndicatorLight> midiLight;
     std::vector<std::shared_ptr<void>> keepAlive; // the BUFFER button's tap-or-hold timer
 };
 } // namespace omega::labyrinth

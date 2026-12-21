@@ -173,6 +173,31 @@ void LedButton::mouseExit (const juce::MouseEvent&)
         status->show ({});
 }
 
+// ---------------------------------------------------------------- IndicatorLight
+
+void IndicatorLight::setLit (bool on)
+{
+    if (lit != on)
+    {
+        lit = on;
+        repaint();
+    }
+}
+
+void IndicatorLight::paint (juce::Graphics& g)
+{
+    const auto r = getLocalBounds().toFloat().reduced (1.0f);
+    if (lit)
+    {
+        g.setColour (colour.withAlpha (0.3f));
+        g.fillEllipse (r.expanded (2.0f));
+    }
+    g.setColour (juce::Colours::black);
+    g.fillEllipse (r);
+    g.setColour (lit ? colour : colour::ledOff.brighter (0.2f));
+    g.fillEllipse (r.reduced (1.5f));
+}
+
 // ---------------------------------------------------------------- ThreeWaySwitch
 
 ThreeWaySwitch::ThreeWaySwitch (StatusBar& bar) : status (bar) {}
