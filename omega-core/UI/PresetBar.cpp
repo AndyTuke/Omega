@@ -87,7 +87,13 @@ void PresetBar::mouseDown (const juce::MouseEvent& e)
         case previous: presets.step (-1); break;
         case next:     presets.step (1); break;
         case name:     showMenu(); break;
-        case save:     askNameAndSave (presets.currentName() == PresetManager::initName ? juce::String() : presets.currentName()); break;
+        case save:
+        {
+            const auto current = presets.currentName();
+            const bool readOnly = current == PresetManager::initName || presets.isFactory (current);
+            askNameAndSave (readOnly ? juce::String() : current);
+            break;
+        }
         default:       break;
     }
     timerCallback();
@@ -100,7 +106,14 @@ void PresetBar::showMenu()
     const auto current = presets.currentName();
 
     menu.addItem (1, PresetManager::initName, true, current == PresetManager::initName);
-    menu.addSeparator();
+    const auto factory = presets.factoryNames();
+    if (! factory.isEmpty())
+    {
+        menu.addSectionHeader ("Factory");
+        for (int i = 0; i < factory.size(); ++i)
+            menu.addItem (1000 + i, factory[i], true, factory[i] == current);
+    }
+    menu.addSectionHeader ("Saved");
     if (files.isEmpty())
         menu.addItem (-1, "(no saved presets yet)", false);
     for (int i = 0; i < files.size(); ++i)
@@ -123,6 +136,8 @@ void PresetBar::showMenu()
             presets.folder().createDirectory();
             presets.folder().startAsProcess();
         }
+        else if (result >= 1000)
+            presets.loadFactory (result - 1000);
         else if (result >= 100 && result - 100 < files.size())
             presets.load (files[result - 100]);
         timerCallback();
@@ -147,6 +162,11 @@ void PresetBar::saveChecked (const juce::String& name)
 {
     if (name.trim().isEmpty())
         return;
+    if (presets.isFactory (name.trim()) || name.trim() == PresetManager::initName)
+    {
+        status.show ("\"" + name.trim() + "\" is a built-in preset; save under another name");
+        return;
+    }
 
     const auto save = [this, name]
     {

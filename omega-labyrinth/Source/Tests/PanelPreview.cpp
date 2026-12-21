@@ -1,5 +1,6 @@
 // Renders the Labyrinth editor to a PNG so a layout change can be looked at without a host.
-// Usage: omega-labyrinth-preview <output.png> [patch]   ("patch" plugs in a few cables first)
+// Usage: omega-labyrinth-preview <output.png> [patch | preset N]
+//   "patch" plugs in a few cables first; "preset N" loads factory preset N and prints what it set.
 #include "Plugin/LabyrinthProcessor.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -28,6 +29,20 @@ int main (int argc, char** argv)
         plug ("uMix2", 3 + 2);      // NOISE
         plug ("eg2Trig", 3 + 8);    // SEQ1 TRIG
         plug ("blend", 3 + 4);      // EG1
+    }
+
+    if (argc > 3 && juce::String (argv[2]) == "preset")
+    {
+        auto& base = static_cast<omega::ProcessorBase&> (*processor);
+        auto& presets = base.getPresets();
+        presets.loadFactory (juce::String (argv[3]).getIntValue());
+        std::printf ("preset: %s\n", presets.currentName().toRawUTF8());
+        for (auto* p : processor->getParameters())
+            if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*> (p))
+                if (withId->paramID.startsWith ("cable.") && p->getValue() > 0.0f)
+                    std::printf ("  %s <- %s\n", withId->paramID.toRawUTF8(), p->getCurrentValueAsText().toRawUTF8());
+        for (const char* id : { "order", "scale", "chain", "tempo", "vcoFreq", "modVcoFreq" })
+            std::printf ("  %s = %s\n", id, base.getState().getParameter (id)->getCurrentValueAsText().toRawUTF8());
     }
 
     std::unique_ptr<juce::AudioProcessorEditor> editor (processor->createEditorAndMakeActive());

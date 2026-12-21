@@ -1,4 +1,5 @@
 #include "Plugin/LabyrinthProcessor.h"
+#include "Plugin/LabyrinthFactoryPresets.h"
 #include "UI/LabyrinthEditor.h"
 
 #include <Sequencer/Quantizer.h>
@@ -268,10 +269,72 @@ void LabyrinthProcessor::readExtraState (const juce::ValueTree& state)
     if (loaded.version != 1)
         return;
 
+    loadSequencerState (loaded);
+}
+
+void LabyrinthProcessor::loadSequencerState (const SequencerState& state)
+{
+    // Handed to the audio thread at its next block, the same way a project load is.
     const juce::SpinLock::ScopedLockType lock (stateLock);
-    incomingState = loaded;
-    publishedState = loaded;
+    incomingState = state;
+    publishedState = state;
     hasIncomingState = true;
+}
+
+juce::StringArray LabyrinthProcessor::getFactoryPresetNames() const
+{
+    juce::StringArray names;
+    for (const auto& preset : factoryPresets())
+        names.add (preset.name);
+    return names;
+}
+
+void LabyrinthProcessor::applyFactoryPreset (int index)
+{
+    const auto& all = factoryPresets();
+    if (! juce::isPositiveAndBelow (index, (int) all.size()))
+        return;
+    const auto& preset = all[(size_t) index];
+    auto& state = getState();
+
+    const auto set = [&state] (const juce::String& id, float normalised)
+    {
+        if (auto* p = state.getParameter (id))
+            p->setValueNotifyingHost (juce::jlimit (0.0f, 1.0f, normalised));
+    };
+    const auto choose = [&state] (const juce::String& id, int choice)
+    {
+        if (auto* p = dynamic_cast<juce::AudioParameterChoice*> (state.getParameter (id)))
+            p->setValueNotifyingHost (p->convertTo0to1 ((float) choice));
+    };
+
+    // A knob's travel is exactly the parameter's normalised value, whatever its taper.
+    for (const auto& knob : preset.knobs)
+        set (knob.id, knob.travel);
+    choose ("order", preset.order);
+    choose ("scale", preset.scale);
+    set ("chain", preset.chained ? 1.0f : 0.0f);
+
+    for (const auto& cable : preset.cables)
+        if (auto* p = dynamic_cast<juce::AudioParameterChoice*> (state.getParameter ("cable." + juce::String (cable.input))))
+        {
+            const int choice = p->choices.indexOf (cable.output);
+            jassert (choice > 0); // every output a preset names must be in the cable list
+            if (choice > 0)
+                p->setValueNotifyingHost (p->convertTo0to1 ((float) choice));
+        }
+
+    // The pattern: the factory one's stored voltages, with the drawing's bits and lengths.
+    GenerativeSequencers sequencers;
+    auto pattern = sequencers.state();
+    for (int bank = 0; bank < numSequencers; ++bank)
+    {
+        for (int step = 0; step < stepsPerBank; ++step)
+            pattern.live.bits[(size_t) bank][(size_t) step] = preset.bits[(size_t) bank][step] == '1' ? 1 : 0;
+        pattern.live.length[(size_t) bank] = preset.lengths[(size_t) bank];
+    }
+    pattern.live.chained = preset.chained ? 1 : 0;
+    loadSequencerState (pattern);
 }
 
 void LabyrinthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)

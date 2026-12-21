@@ -27,8 +27,11 @@ public:
     bool save (const juce::String& name);     // writes (or replaces) <name>.omegapreset
     bool load (const juce::File&);
     void loadInit();                          // the state a new instance starts in
+    juce::StringArray factoryNames() const;   // the product's built-in presets
+    void loadFactory (int index);
+    bool isFactory (const juce::String& name) const { return factoryNames().contains (name); }
     bool remove (const juce::File&);
-    void step (int direction);                // next or previous preset, wrapping round
+    void step (int direction);                // next or previous preset (factory, then saved), wrapping round
     juce::File fileFor (const juce::String& name) const;
 
 private:

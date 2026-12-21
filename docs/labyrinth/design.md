@@ -43,6 +43,8 @@ The living design for this product: behaviour, structure and decisions. **Kept c
 | 2026-12-21 | The ORDER switch's click target covers its printed position names, and it also responds to drag and the mouse wheel | Owner reported the switch had stopped working; the most likely cause was a target smaller than it looked |
 | 2026-12-21 | Presets are XML files (`.omegapreset`) in `Documents\Omega\Presets\<product>`, chosen from a bar at the top of the panel; Init is the plugin's default state | Owner; a plain folder can be backed up and shared by hand |
 | 2026-12-21 | HOST SYNC is on by default in the plugin (VST3 and CLAP); the engine's own default stays off for the tests | Owner: the plugin should follow the DAW's tempo when loaded |
+| 2026-12-21 | The manual's twelve example patches ship as read-only factory presets (`Source/Plugin/LabyrinthFactoryPresets.h`), listed under "Factory" in the preset menu, each applied on top of Init | Owner. Knob positions were measured from the manual's drawings by script, so they are close rather than exact; positions at the very ends of travel snap to exactly 0 or 1, so a fully clockwise SEQ AMT tracks 1 V/oct |
+| 2026-12-21 | Where a drawing shows a sequencer with no bits lit and CORRUPT at zero (THE OOZE, TWINKLE TOES SEQ2), that sequencer keeps the factory pattern; where the manual names no scale the preset uses Init's (Major); A SIMPLE START's bits follow the manual's text, not its drawing, where they differ | Otherwise those patches would be silent; the text is the more deliberate source |
 
 ## Behaviour
 
@@ -167,3 +169,22 @@ Sections follow the original: oscillators and mixer, wavefolder and filter (with
 4. Labyrinth sequencers: bit store, heads, corrupt, chain, buffer.
 5. Plugin shell with a plain generic editor to check it by ear.
 6. The real panel and cable editor, designed with the `ux-steward`.
+
+## Factory presets
+
+From the manual, pages 48 to 53. Scale numbers are the manual's (#1 is Unquantized). Cables read output to input.
+
+| Preset | Scale | ORDER | Cables | Manual's notes, shortened |
+|---|---|---|---|---|
+| A Simple Start | #13 Minor 7th | Parallel | none | Nudge MOD > VCO FM AMT for vibrato, MOD VCO FREQUENCY for its speed |
+| Lost In The Labyrinth | #12 Major 13th | VCW > VCF | SEQ1 TRIG to BIT FLIP 2 | MOD VCO FREQUENCY and LVL for metallic tones |
+| Dry Brushes | #13 Minor 7th | Parallel | M VCO to VCW IN; EG1 to BLEND | Change row lengths; chain briefly for fills; MOD VCO below 10 o'clock |
+| Celestial Conversations | #15 Hang Drum | VCW > VCF | EG2 to BLEND; M VCO to U MIX 1; U MIX 1+2 to VCW VCA CV; EG1 to BIT FLIP 1 | Raise U MIX 1 LVL slowly for the second timbre |
+| Spiral Enigma | #1 Unquantized | VCW > VCF | EG1 to VCO 1V/OCT; M VCO to M VCO 1V/OCT; MIXER to VCW IN | Slowest tempo for most animation |
+| Swirling Magenta | #9 Hirajoshi | VCF > VCW | M VCO to U MIX 2; U MIX 1+2 to VCW IN; MIXER to U MIX 1; EG2 to TRIGGER; SEQ2 TRIG to BIT FLIP 1 | U MIX 1 LVL for colour, VCW BIAS for tone |
+| New Frontiers | #4 Pentatonic | VCW > VCF | M VCO to FOLD; MIXER to VCW IN; SEQ2 TRIG to BIT FLIP 1 | BLEND for balance, MOD VCO FREQUENCY for FM |
+| Syndrums | (Init's) | VCF > VCW | M VCO to VCW IN; CLOCK to FOLD | BLEND mixes the drums; SEQ1 CORRUPT for variations |
+| Telemechanical Birds | (Init's) | VCW > VCF | U MIX 1+2 to VCO 1V/OCT; M VCO to CLOCK 1; MIXER to VCW VCA CV | EG1 DECAY for more or less artificial birds |
+| Where You Lead Kicks Follow | (Init's) | Parallel | M VCO to VCF IN; EG1 to VCF VCA CV; SEQ1 TRIG to EG2 TRIG | EG1 DECAY is the kick, EG2 DECAY the lead. SEQ2 is 4 steps |
+| Twinkle Toes | (Init's) | Parallel | M VCO to VCF IN; EG1 to VCW VCA CV; EG2 to CUTOFF; SEQ2 TRIG to EG2 TRIG; SEQ1 TRIG to CLOCK 2 | MOD VCO an octave above VCO. SEQ2 is 7 steps |
+| The Ooze | (Init's) | VCW > VCF | U MIX 1+2 to VCO 1V/OCT; NOISE to M VCO 1V/OCT; SEQ2 CV to BLEND; M VCO to U MIX 1; SEQ1 TRIG to BIT FLIP 2 | CHAIN SEQ on. U MIX 1 LVL is the depth of ooze; press SEQ2 BIT SHIFT |

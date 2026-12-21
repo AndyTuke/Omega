@@ -47,6 +47,11 @@ public:
 
     PresetManager& getPresets() noexcept { return presets; }
 
+    // Presets a product ships with, listed read-only before the user's own. Each is applied on top
+    // of the default state, so a product only names what differs from Init. Message thread only.
+    virtual juce::StringArray getFactoryPresetNames() const { return {}; }
+    virtual void applyFactoryPreset (int /*index*/) {}
+
 protected:
     // Hooks for a product's state that is not a parameter (a sequencer's pattern). Both run on the
     // message thread: write into the tree being saved, read back from the tree being loaded.

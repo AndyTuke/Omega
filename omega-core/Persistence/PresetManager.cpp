@@ -72,6 +72,21 @@ void PresetManager::loadInit()
     setCurrentName (initName);
 }
 
+juce::StringArray PresetManager::factoryNames() const
+{
+    return processor.getFactoryPresetNames();
+}
+
+void PresetManager::loadFactory (int index)
+{
+    const auto names = factoryNames();
+    if (! juce::isPositiveAndBelow (index, names.size()))
+        return;
+    processor.restoreDefaultState();
+    processor.applyFactoryPreset (index);
+    setCurrentName (names[index]);
+}
+
 bool PresetManager::remove (const juce::File& file)
 {
     return file.existsAsFile() && file.deleteFile();
@@ -79,17 +94,24 @@ bool PresetManager::remove (const juce::File& file)
 
 void PresetManager::step (int direction)
 {
-    const auto all = presets();
-    if (all.isEmpty())
+    // One list: the factory presets first, then the saved ones.
+    const auto factory = factoryNames();
+    const auto files = presets();
+    const int total = factory.size() + files.size();
+    if (total == 0)
         return;
 
+    const auto nameAt = [&] (int i) { return i < factory.size() ? factory[i] : files[i - factory.size()].getFileNameWithoutExtension(); };
     int index = -1;
-    for (int i = 0; i < all.size(); ++i)
-        if (all[i].getFileNameWithoutExtension() == currentName())
+    for (int i = 0; i < total && index < 0; ++i)
+        if (nameAt (i) == currentName())
             index = i;
 
-    const int next = index < 0 ? (direction > 0 ? 0 : all.size() - 1)
-                               : (index + direction + all.size()) % all.size();
-    load (all[next]);
+    const int next = index < 0 ? (direction > 0 ? 0 : total - 1)
+                               : (index + direction + total) % total;
+    if (next < factory.size())
+        loadFactory (next);
+    else
+        load (files[next - factory.size()]);
 }
 } // namespace omega

@@ -34,6 +34,10 @@ public:
     bool isRunning() const noexcept { return runningView.load (std::memory_order_relaxed); }
     bool isMidiClockActive() const noexcept { return midiClockView.load (std::memory_order_relaxed); }
 
+    // The manual's example patches (LabyrinthFactoryPresets.h).
+    juce::StringArray getFactoryPresetNames() const override;
+    void applyFactoryPreset (int index) override;
+
 protected:
     void writeExtraState (juce::ValueTree&) const override;
     void readExtraState (const juce::ValueTree&) override;
@@ -43,6 +47,7 @@ private:
     Settings readSettings() const;
     void pressButtonsThatWerePushed();
     void exchangeSequencerState();
+    void loadSequencerState (const SequencerState&);
 
     LabyrinthEngine engine;
 
