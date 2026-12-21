@@ -1,0 +1,144 @@
+# Labyrinth: design document
+
+The living design for this product: behaviour, structure and decisions. **Kept current as the product is built** (owner rule): any change to behaviour, parameters, jacks, structure or a decision updates this file in the same batch of work. Written from the owner's manual and panel image in [../reference/](../reference/README.md), in Omega's own words; the code is written from this, not from the manual. Working title: see the owner ruling in [../design-plugin-family.md](../design-plugin-family.md).
+
+## Status
+
+| Area | State |
+|---|---|
+| Behaviour brief and wiring (below) | Written 2026-12-21; wiring checked against the manual's signal-flow figure |
+| Patch bay in omega-core | Designed ([../design-plugin-family.md](../design-plugin-family.md)); not built |
+| Shared DSP and clock in omega-core | Not started |
+| Engine, sequencers, plugin shell, editor | Not started |
+| Product name, folder, plugin code | Open: backlog #1 |
+
+## Decisions
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-12-21 | Called by the Moog name for now | Personal use, not for release (owner) |
+| 2026-12-21 | Labyrinth is built first | Owner |
+| 2026-12-21 | Cables are one APVTS choice parameter per input | Saves, restores and automates with no extra persistence code |
+| 2026-12-21 | Random voltages and the generator state are saved with the project | A project must reload exactly as left |
+| 2026-12-21 | Series feeds leave each path before its VCA; the trigger button joins the sequencer triggers ahead of the `TRIGGER` jack | Read from the signal-flow figure (pages 58 and 59) |
+| 2026-12-21 | Virtual analogue, oversampled; no tolerance modelling | Audio-rate patching makes aliasing the main risk |
+
+## Behaviour
+
+### What it is
+
+A sound engine with two parallel voice paths, driven by two generative bit sequencers, with a 32-point patch bay. Everything is monophonic per path; there are no presets on the hardware (the panel, the cables and the sequencer contents are the patch).
+
+### Signal flow
+
+```
+VCO (sine) ──────┐
+MOD VCO (tri) ───┼─► MIXER (saturates) ─┬─► VCW (wavefolder) ─► VCA ─┐
+RING MOD ────────┤                      │                            ├─► BLEND ─► VOLUME ─► out
+NOISE (toned) ───┘                      └─► VCF (state variable) ─► VCA ─┘
+```
+
+- **VCO**: sine, about 20 Hz to 5 kHz. **MOD VCO**: triangle, low frequency up to about 1.3 kHz, usable as an LFO. Each has a bipolar EG1 amount and a sequencer amount (VCO from SEQ1, MOD VCO from SEQ2; fully clockwise is "QTZ", the quantised sequence). MOD VCO frequency-modulates the VCO through **thru-zero FM**, which keeps the VCO's pitch centre fixed at any depth. **RING MOD** is VCO times MOD VCO.
+- **MIXER**: channels VCO, RING MOD, MOD VCO, NOISE. Each channel is clean up to the 12 o'clock position and saturates above it. NOISE has a tone control (low to high).
+- **VCW**: wavefolder with FOLD (clean to heavy), BIAS (a DC offset before folding: positive or negative gives asymmetric folds, so even or odd harmonics), an EG1/CV amount (bipolar; attenuverts an external CV when one is patched) and a SEQ1 amount.
+- **VCF**: 2-pole state-variable filter, cutoff about 20 Hz to 20 kHz, resonance up to near self-oscillation, FILTER MODE morphing low-pass to band-pass. Resonance does not thin the bass. Cutoff has an EG1/CV amount and a SEQ2 amount.
+- **ORDER switch**: `PARALLEL` (both paths take the mixer), `VCW→VCF` (the filter takes the folder's output), `VCF→VCW` (the folder takes the filter's output). BLEND crossfades the two path outputs (VCW at one end, VCF at the other) and has a CV input that sums with the knob.
+- **VCAs**: one per path, both controlled by EG2 unless a cable is in the VCA CV jacks. **VOLUME** sets the main output and the `VCA` jack.
+- **Envelopes**: EG1 and EG2 are decay-only (no attack), decay about 10 ms to over 5 s. EG1 is a modulation source (the four bipolar EG1 amounts); EG2 drives both VCAs. **EG TRIG MIX** blends which sequencer's triggers fire them: fully left only SEQ1 at full velocity, fully right only SEQ2, centre equal; in between, one stream is louder than the other.
+- **UTILITY MIX**: two inputs, one output. Input 1 has a level knob and is normalled to RING MOD; input 2 is added at unity. DC-coupled, so it passes audio or CV.
+
+### Sequencers
+
+Two identical 8-bit sequencers, SEQ1 and SEQ2. Each step is a bit (on or off); an on bit also stores a voltage.
+
+- **Heads**: a play head (green LED) and a write head (red LED) that normally sit together. The write head can be offset from the play head. When the play head reaches an on bit it fires that sequencer's trigger.
+- **Clock**: internal (TEMPO), replaced by MIDI clock when it is present (reverts after 5 s of silence), replaced again by a cable in CLOCK 1 or CLOCK 2. CLOCK 2 is normalled to CLOCK 1's input. In the plugin the host transport takes the MIDI clock's place.
+- **BIT FLIP**: flips the bit under the write head. Turning a bit on stores a fresh random voltage between −5 V and +5 V. Holding the button while running flips every bit it passes, so on bits go off and off bits come on with new voltages.
+- **LENGTH**: each press shortens by one step, 8 down to 1, then back to 8. **BIT SHIFT**: rotates the sequence one bit right inside its length. **RESET**: back to step 1 (write offset kept). **ADVANCE**: one step, only while stopped. **RUN/STOP**: starts and stops both without resetting.
+- **CHAIN SEQ**: joins both into one 16-step sequence; the play heads can then be offset from each other (SEQ2 BIT SHIFT moves SEQ2's play head, SEQ2 BIT SHIFT + RESET snaps it back).
+- **CORRUPT** (one per sequencer): from fully left to 12 o'clock, the chance that the stored voltage at the write head is replaced by a new random one rises from 0 to about 25%; above 12 o'clock voltage changes rise to about 50% and the bit itself starts flipping, up to about 50% fully right. So pitches drift first, rhythm second.
+- **CV RANGE** (one per sequencer): attenuates the stored voltages before the quantiser (fully left leaves just the root note, fully right the full 10 octaves).
+- **Quantiser**: 16 modes: unquantised, chromatic, major, pentatonic, melodic minor, harmonic minor, diminished 6th, whole tone, Hirajoshi, 7sus4, major 7th, major 13th, minor 7th, minor 11th, hang drum tuning and minor thirds. A MIDI note-on transposes the root while a scale is active. Default is major.
+- **BUFFER**: one snapshot slot for both sequencers (bits, quantiser mode, write offsets, lengths, chain mode); hold to save, tap to recall. Both sequencers' contents together with the cables are what a user would call a patch.
+- **Outputs** per sequencer: CV (post range knob, post quantiser; bipolar, or 0 to +5 V with the unipolar global setting) and TRIG (a +5 V pulse).
+- **Global settings** (hold at start-up on the hardware): RESET jack resets only, or resets and recalls the buffer; CV outputs bipolar or unipolar. These become two ordinary plugin settings.
+
+### Patch bay: 20 inputs, 12 outputs
+
+Four columns by eight rows, read down each column on the panel.
+
+| | Column 1 | Column 2 | Column 3 | Column 4 |
+|---|---|---|---|---|
+| 1 | **in** VCO 1V/OCT | **in** M VCO SYNC | **in** M VCO 1V/OCT | **out** VCA |
+| 2 | **in** BLEND | **out** M VCO | **out** NOISE | **out** MIXER |
+| 3 | **in** VCW IN | **in** FOLD | **in** VCW VCA CV | **out** EG1 |
+| 4 | **in** VCF IN | **in** CUTOFF | **in** VCF VCA CV | **out** EG2 |
+| 5 | **in** U MIX 1 (RING) | **in** U MIX 2 | **out** U MIX 1+2 | **in** EG2 TRIG |
+| 6 | **in** CLOCK 1 | **in** BIT FLIP 1 | **out** SEQ1 CV | **out** SEQ1 TRIG |
+| 7 | **in** CLOCK 2 | **in** BIT FLIP 2 | **out** SEQ2 CV | **out** SEQ2 TRIG |
+| 8 | **in** MIDI | **in** TRIGGER | **in** RESET | **out** CLOCK |
+
+**Normalling** (what an input reads while no cable is in it):
+
+| Input | Normalled from |
+|---|---|
+| FOLD | EG1 |
+| CUTOFF | EG1 |
+| VCW VCA CV | EG2 |
+| VCF VCA CV | EG2 |
+| U MIX 1 (RING) | the ring modulator |
+| CLOCK 1 | internal clock, or MIDI clock when present |
+| CLOCK 2 | whatever CLOCK 1 is receiving |
+| VCW IN | the ORDER switch: the mixer in `PARALLEL` and `VCW→VCF`, the filter's output in `VCF→VCW` |
+| VCF IN | the ORDER switch: the mixer in `PARALLEL` and `VCF→VCW`, the folder's output in `VCW→VCF` |
+| TRIGGER | the sum of the TRIGGER button and the EG TRIG MIX output; a cable here replaces both, so the sequencers no longer fire the envelopes |
+| EG2 TRIG | the same signal as TRIGGER; a cable here takes over EG2 only |
+
+Other inputs are open when uncabled. Ranges: audio and CV about ±5 V, 1 V per octave on the two pitch jacks, VCA CV inputs 0 to +8 V, gates and triggers 0 to +5 V (up to +10 V accepted). MOD VCO SYNC resets the MOD VCO while high. The MIDI jack carries MIDI data, not a signal, so in the plugin it is the host's MIDI input and is not a cable target.
+
+### Wiring (from the manual's signal-flow figure, pages 58 and 59)
+
+Read from the figure, which is the authority where the prose is vague. Summing is `+`; a *tap* is an output jack that only copies a node and changes nothing inside.
+
+**Oscillators and mixer**
+- VCO pitch = VCO FREQUENCY + `VCO 1V/OCT` + SEQ1 AMT × SEQ1 CV + EG1 AMT × EG1. MOD VCO pitch likewise from MOD VCO FREQUENCY, `M VCO 1V/OCT`, SEQ2 AMT × SEQ2 CV and its own EG1 AMT. `M VCO SYNC` resets the MOD VCO.
+- MOD VCO FM AMT feeds the MOD VCO into the VCO. Ring mod takes both oscillators.
+- Noise has its tone control inside the noise block.
+- The mixer takes VCO LVL, RING MOD LVL, MOD VCO LVL and NOISE LVL, and saturates.
+- Taps: `M VCO` (the MOD VCO's own output), `NOISE` (before its level knob), `MIXER` (the mixer output).
+
+**Paths**
+- Two selector switches, driven by ORDER, feed the `VCW IN` and `VCF IN` jacks (see the normalling table).
+- The series feeds (folder into filter, filter into folder) leave each module's output **before** its VCA; each VCA is only on that path's way to BLEND.
+- VCW fold = VCW FOLD knob + EG1/CV AMT × (`FOLD` jack, normalled EG1) + SEQ1 AMT × SEQ1 CV. VCW BIAS goes to the folder separately.
+- VCF cutoff = CUTOFF knob + EG1/CV AMT × (`CUTOFF` jack, normalled EG1) + SEQ2 AMT × SEQ2 CV. RESONANCE and FILTER MODE go to the filter separately.
+- Each path's VCA is controlled by its VCA CV jack, normalled from EG2.
+- BLEND (knob plus `BLEND` jack) crossfades the two VCA outputs; VOLUME follows; its output is both the `VCA` jack and the plugin output.
+- U MIX is not connected to anything inside: input 1 (normalled from the ring mod) through U MIX 1 LVL, plus input 2, out at `U MIX 1+2`.
+
+**Envelopes and triggers**
+- Trigger bus = TRIGGER button + EG TRIG MIX of (SEQ1 TRIG, SEQ2 TRIG). `TRIGGER` jack and `EG2 TRIG` jack are both normalled from the bus (see table). EG1 and EG2 take their decays from EG1 DECAY and EG2 DECAY.
+- `EG1` and `EG2` jacks are taps.
+
+**Sequencers**
+- The new bit written at the write head = last bit **XOR** (BIT FLIP button OR `BIT FLIP` jack OR a CORRUPT event from the random generator). A bit that becomes on gets a fresh random voltage.
+- The sequencer inputs BIT SHIFT, LENGTH, CHAIN SEQ, RUN/STOP, ADVANCE and BUFFER are panel buttons shared across both; RESET is the button summed with the `RESET` jack.
+- Clock: TEMPO (or MIDI clock) feeds the `CLOCK 1` jack's normal, which feeds SEQ1; SEQ2 reads `CLOCK 2`, normalled from the same signal as `CLOCK 1`'s. The `CLOCK` jack is a tap of the clock itself.
+- `SEQ1 CV` and `SEQ2 CV` are taps after the CV RANGE knob and the quantiser, before the AMT knobs. `SEQ1 TRIG` and `SEQ2 TRIG` are taps.
+
+### Plugin mapping
+
+- **Output**: the main output is the `VCA` jack at VOLUME. Stereo duplicates the mono signal.
+- **Clock and transport**: the host transport replaces the MIDI clock. A synced mode divides the host clock; a free mode uses TEMPO. MIDI start, stop and continue map to the transport; MIDI note-on transposes the quantiser root and, when stopped, plays a trigger.
+- **Determinism**: the hardware's randomness is not reproducible. In the plugin every stored voltage and bit lives in the saved state, and the random generator's state is saved too, so a project reloads exactly as it was left. Hold-to-save BUFFER stays a snapshot, not a preset system.
+- **Sound model**: virtual analogue, oversampled. No component tolerance or warm-up drift modelling.
+- **Parameters**: every panel control is an APVTS parameter; the 19 patchable inputs each have a cable parameter ([../design-plugin-family.md](../design-plugin-family.md), "Patch bay").
+
+### Build order
+
+1. omega-core patch bay and jack model, edge detector, with unit tests.
+2. omega-core clock, oscillators, noise, decay envelope, VCA and quantiser, each with unit tests.
+3. Labyrinth engine: mixer saturation, wavefolder, state-variable filter, path order and blend, wired through the patch bay.
+4. Labyrinth sequencers: bit store, heads, corrupt, chain, buffer.
+5. Plugin shell with a plain generic editor to check it by ear.
+6. The real panel and cable editor, designed with the `ux-steward`.

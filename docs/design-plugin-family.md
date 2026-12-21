@@ -16,6 +16,8 @@ Product names, plugin codes and folder names are set by the owner and recorded i
 
 ## Reference, not copy
 
+**Owner ruling 2026-12-21:** for now the products are called by the reference instruments' own names (DFAM, Mother-32, Labyrinth) in conversation, docs and the backlog. Omega is for the owner's personal use and is not for release, so trademarks are not a concern yet. Real names are still to follow; the rules below apply again before any release or public sharing.
+
 The plugins reproduce how the reference instruments **behave and sound**. They do not use the manufacturer's trademarks (brand or product names) in product names, plugin IDs, binaries or UI, and they do not copy panel artwork, logos or manual text. UI is Omega's own design system ([design-ui-family.md](design-ui-family.md)); manuals are written fresh by the `docs-steward`. How the originals may be mentioned in marketing is the owner's decision.
 
 ## Monorepo shape
@@ -34,9 +36,29 @@ The plugins reproduce how the reference instruments **behave and sound**. They d
 - Every parameter is in the APVTS. Parameter pointers come from `ProcessorBase::parameterPointer` once, at construction.
 - All allocation happens in `prepareToPlay`; `processBlock` never allocates, locks, logs or does I/O.
 
-## Patch bay (to be designed)
+## Patch bay
 
-Each reference instrument has a patch bay that re-routes signals. How patch cables are modelled (a fixed list of jacks per product, connections stored in the APVTS state, evaluated as a per-block routing graph on the audio thread without allocation) is the first structural ruling to make, before the first product's engine. It belongs in this document.
+Each reference instrument is a fixed sound engine plus a sequencer, with a patch bay that lets the user re-route signals between the engine's internal points. The patch bay is generic and lives in omega-core; a product only declares its jacks and wires its engine to them.
+
+**Signal model.** Every jack carries one float per sample, in volts, as on the hardware: audio about ±5 V, CV ±5 V or 0 to +8 V, gates and triggers 0 to +5 V, pitch at 1 V per octave. Audio, CV and clock are one type, so any output can go to any input (a trigger into a pitch input is a legitimate patch). A jack's kind (audio, CV, gate, clock) is only a hint for the editor's colours.
+
+**Jacks.** A product declares a fixed list of jacks: id, panel label, direction (in or out), kind and nominal range. Two virtual outputs exist on every product, a 0 V rail and a +5 V rail, so an input can be tied off or held high.
+
+**Normalling.** An input may have a default source, one of the product's own outputs (on Labyrinth, `EG1` feeds `VCW FOLD`). While no cable is in the input it reads that source; a cable in the input replaces it. The 0 V rail is how a user "opens" a normalled input.
+
+**Cables.** One cable per input; an output can feed any number of inputs (a mult). Each input has one APVTS choice parameter holding its source: `Normalled` or one of the product's outputs. Cables therefore save, restore and automate like any other parameter, and need no extra persistence code. The editor draws and edits cables from those parameters.
+
+**Evaluation (audio thread).** The engine runs sample by sample in a fixed module order, writing each output's value into a flat array. An input reads its source's value from that array. A cable from a module that has not yet run this sample reads the previous sample, so feedback patches are legal and cost one sample of delay. At the start of each block the audio thread resolves every input's parameter into an index table (cached atomics, no allocation); during the block nothing is looked up by name.
+
+**Oversampling.** The engine runs oversampled (2x to start) wherever it folds, saturates or ring-modulates, and decimates before the host output. Audio-rate patching makes aliasing a real concern, not a corner case.
+
+**Gates and edges.** One shared edge detector (Schmitt trigger with a rising threshold around 2.5 V) turns a voltage into a trigger or gate for sequencer clocks, resets and envelope triggers.
+
+**Host connections are virtual jacks.** The plugin's audio output is the engine's main output jack. The host transport and MIDI clock feed the product's clock; MIDI notes feed pitch and trigger where the hardware allows it. An optional host audio input would appear as a virtual output, so a user could patch it into an input. A jack's source is an index in a product's own list today; keep it a small struct so it could one day name a jack in another plugin instance (see design-future.md).
+
+**What stays out of the patch bay.** Hard-wired panel behaviour that is not a jack (an amount knob summing with a CV input, an attenuverter, a switch that reorders the signal path) lives inside the engine and reads the jack's value like any other input.
+
+**Shared building blocks that follow from this** (all in omega-core, generic): the patch bay and jack model, edge detector, clock (internal, host-synced, MIDI-synced, with dividers), oscillators, noise, decay-only envelope, VCA, quantizer and scales. Anything used by only one instrument (the wavefolder, the state-variable filter, a sequencer's step store) stays in that product until a second product needs it.
 
 ## Build and packaging
 

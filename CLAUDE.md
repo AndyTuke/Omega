@@ -123,7 +123,7 @@ Open rows are short and carry a few fixed fields (priority P1/P2/P3, who logged 
 | [docs/DevelopmentHistory.md](docs/DevelopmentHistory.md) | Family-wide stage log (build numbers are shared across products). |
 | [tests.md](tests.md) | **Test catalogue and status**. Pass/fail tracking lives here, not in the backlog. |
 
-Product design docs live under `docs/<product>/` and are linked from the product's CLAUDE.md.
+Product design docs live under `docs/<product>/` and are linked from the product's CLAUDE.md. **Every product has one living design document, `docs/<product>/design.md`** (owner rule): behaviour, status and a dated decisions table. Create it with the product, and update it in the same batch of work as any change to behaviour, parameters, jacks, structure or a decision. Family consistency applies: every product's `design.md` has the same sections (Status, Decisions, Behaviour).
 
 ## Critical architectural rules (family-wide)
 
