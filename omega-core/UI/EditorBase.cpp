@@ -2,12 +2,19 @@
 #include "Plugin/BuildNumber.h"
 #include "Plugin/ProcessorBase.h"
 
+#include <OmegaBuildStamp.h>
+
 namespace omega
 {
 EditorBase::EditorBase (ProcessorBase& p)
     : AudioProcessorEditor (p)
 {
     setSize (640, 400);
+}
+
+juce::String EditorBase::versionText()
+{
+    return juce::String ("v" OMEGA_VERSION_STRING "  |  built " OMEGA_BUILD_TIME "  |  " OMEGA_BUILD_COMMIT);
 }
 
 void EditorBase::paint (juce::Graphics& g)

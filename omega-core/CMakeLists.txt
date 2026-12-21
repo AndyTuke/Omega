@@ -11,7 +11,7 @@ target_sources(omega-core INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/PanelControls.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/PatchPanel.cpp")
 
-target_include_directories(omega-core INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_include_directories(omega-core INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}" "${OMEGA_STAMP_DIR}")
 
 target_link_libraries(omega-core INTERFACE
     juce::juce_audio_utils

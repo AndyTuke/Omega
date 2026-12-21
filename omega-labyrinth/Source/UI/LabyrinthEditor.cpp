@@ -62,6 +62,11 @@ public:
             g.drawText (l.text, l.x - 90, l.y - 8, 180, 16, juce::Justification::centred, false);
         }
         paintTitle (g);
+
+        // Top right: which build this is, so a test build can be told from the one before.
+        g.setColour (colour::textDim);
+        g.setFont (panelFont (10.5f, false));
+        g.drawText (omega::EditorBase::versionText(), referenceWidth - cheek - 420, 3, 410, 14, juce::Justification::centredRight, false);
     }
 
 private:

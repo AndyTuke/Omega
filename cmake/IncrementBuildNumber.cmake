@@ -43,6 +43,27 @@ file(WRITE "${HEADER_FILE}"
     "#pragma once\n#define BUILD_NUMBER ${BUILD_NUMBER}\n"
     "#define OMEGA_VERSION_BASE \"${VERSION_BASE}\"\n"
     "#define OMEGA_STR_(x) #x\n#define OMEGA_STR(x) OMEGA_STR_(x)\n"
-    "#define OMEGA_VERSION_STRING OMEGA_VERSION_BASE \".0.\" OMEGA_STR(BUILD_NUMBER)\n")
+    "#define OMEGA_VERSION_STRING OMEGA_VERSION_BASE \".\" OMEGA_STR(BUILD_NUMBER)\n")
+
+# Build stamp: when and from which commit this binary was built, so the owner can tell one test
+# build from the next even while focused builds share a number. Written to the build tree, not the
+# repo, because it changes on every build.
+if(STAMP_FILE)
+    string(TIMESTAMP BUILD_TIME "%d %b %Y %H:%M")
+    set(GIT_COMMIT "unknown")
+    if(GIT_EXECUTABLE)
+        execute_process(COMMAND "${GIT_EXECUTABLE}" rev-parse --short HEAD
+                        WORKING_DIRECTORY "${ROOT_DIR}" OUTPUT_VARIABLE GIT_COMMIT
+                        OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+        execute_process(COMMAND "${GIT_EXECUTABLE}" status --porcelain --untracked-files=no
+                        WORKING_DIRECTORY "${ROOT_DIR}" OUTPUT_VARIABLE GIT_DIRTY
+                        OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+        if(GIT_DIRTY)
+            string(APPEND GIT_COMMIT "+") # built with changes not yet committed
+        endif()
+    endif()
+    file(WRITE "${STAMP_FILE}"
+        "#pragma once\n#define OMEGA_BUILD_TIME \"${BUILD_TIME}\"\n#define OMEGA_BUILD_COMMIT \"${GIT_COMMIT}\"\n")
+endif()
 
 message(STATUS "Build number: ${BUILD_NUMBER} (${BUILD_CONFIG}, ${BUMP_NOTE})")

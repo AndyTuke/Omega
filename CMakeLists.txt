@@ -46,10 +46,20 @@ option(OMEGA_FOCUSED_BUILD "Focused Debug build: do not increment the build numb
 # The configured build number feeds each plugin's VERSION; BuildNumber.h, written at build time, is the runtime truth.
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/build_number.txt" OMEGA_BUILD_NUMBER)
 string(STRIP "${OMEGA_BUILD_NUMBER}" OMEGA_BUILD_NUMBER)
+# The build stamp (time and commit) lives in the build tree; a placeholder exists from configure time
+# so anything that includes it compiles even before the first stamp is written.
+find_package(Git QUIET)
+set(OMEGA_STAMP_DIR "${CMAKE_BINARY_DIR}/generated")
+if(NOT EXISTS "${OMEGA_STAMP_DIR}/OmegaBuildStamp.h")
+    file(WRITE "${OMEGA_STAMP_DIR}/OmegaBuildStamp.h"
+        "#pragma once\n#define OMEGA_BUILD_TIME \"not stamped\"\n#define OMEGA_BUILD_COMMIT \"unknown\"\n")
+endif()
 add_custom_target(increment_build_number
     COMMAND ${CMAKE_COMMAND}
         -DBUILD_CONFIG=$<CONFIG>
         -DFOCUSED_BUILD=${OMEGA_FOCUSED_BUILD}
+        -DSTAMP_FILE=${OMEGA_STAMP_DIR}/OmegaBuildStamp.h
+        -DGIT_EXECUTABLE=${GIT_EXECUTABLE}
         -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/IncrementBuildNumber.cmake"
     COMMENT "Updating the Omega build number"
     VERBATIM)

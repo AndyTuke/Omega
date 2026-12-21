@@ -14,6 +14,10 @@ public:
     explicit EditorBase (ProcessorBase&);
 
     void paint (juce::Graphics&) override;
+
+    // "v0.1.0  |  built 21 Dec 2026 21:46  |  060e8d2": the version, when this binary was built and
+    // from which commit ("+" if there were uncommitted changes), for the corner of every panel.
+    static juce::String versionText();
     void resized() override {}
 
 private:
