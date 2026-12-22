@@ -38,7 +38,7 @@ void SubharmoniconEditor::addSequencers()
             lights.push_back ({ X (stepX[i]), Y (y + 55) });
         }
         lightRow (lights, colour::bitOn, [this, s] { return (processor.stepLights() >> (s * 4)) & 0xfu; }, 12);
-        printLabel ("SEQUENCER " + juce::String (s + 1), X (stepX[0]) - 40, Y (y - 70), 12.0f);
+        printLabel ("SEQUENCER " + juce::String (s + 1), (X (stepX[0]) + X (stepX[3])) / 2 - 42, Y (y - 70), 12.0f);
     }
 
     // Four rhythm generators, each sending its beat to either or both sequencers.
