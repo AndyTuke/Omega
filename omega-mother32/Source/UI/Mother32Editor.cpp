@@ -33,33 +33,33 @@ void Mother32Editor::addSynthKnobs()
 {
     // Row 1: the oscillator, the mixer, the filter and the output.
     knob ("frequency", "FREQUENCY", X (160), Y (130), bigKnob);
-    selector ("vcoWave", X (350), Y (130), 50, 64, { 0, 1 }, "VCO WAVE: sawtooth (top) or pulse (bottom) from the oscillator's main output into the mixer");
-    printLegend ("SAW", X (350) + 36, Y (130) - 14);
-    printLegend ("PULSE", X (350) + 36, Y (130) + 14);
+    selector ("vcoWave", X (350), Y (130), 50, 64, { 1, 0 }, "VCO WAVE: pulse (top) or sawtooth (bottom) from the oscillator into the mixer");
+    printLegend ("PULSE", X (350) + 36, Y (130) - 14);
+    printLegend ("SAW", X (350) + 36, Y (130) + 14);
     knob ("pulseWidth", "PULSE WIDTH", X (520), Y (130), midKnob);
     knob ("mix", "MIX", X (690), Y (130), midKnob);
     knob ("cutoff", "CUTOFF", X (945), Y (130), bigKnob);
     knob ("resonance", "RESONANCE", X (1145), Y (130), midKnob);
-    selector ("vcaMode", X (1287), Y (130), 50, 64, { 0, 1 }, "VCA MODE: the envelope shapes the volume (top) or the sound is always on (bottom)");
-    printLegend ("EG", X (1287) + 30, Y (130) - 14);
-    printLegend ("ON", X (1287) + 30, Y (130) + 14);
+    selector ("vcaMode", X (1287), Y (130), 50, 64, { 1, 0 }, "VCA MODE: the sound is always on (top) or the envelope shapes the volume (bottom)");
+    printLegend ("ON", X (1287) + 30, Y (130) - 14);
+    printLegend ("EG", X (1287) + 30, Y (130) + 14);
     knob ("volume", "VOLUME", X (1430), Y (130), midKnob);
 
     // Row 2: glide and the two modulation routes.
     knob ("glide", "GLIDE", X (160), Y (305), bigKnob);
-    selector ("vcoModSource", X (350), Y (305), 50, 64, { 0, 1 }, "VCO MOD SOURCE: the LFO (top) or the envelope (bottom) moves the oscillator");
-    printLegend ("LFO", X (350) + 30, Y (305) - 14);
-    printLegend ("EG", X (350) + 30, Y (305) + 14);
+    selector ("vcoModSource", X (350), Y (305), 50, 64, { 1, 0 }, "VCO MOD SOURCE: the envelope (top) or the LFO (bottom) moves the oscillator");
+    printLegend ("EG", X (350) + 30, Y (305) - 14);
+    printLegend ("LFO", X (350) + 30, Y (305) + 14);
     knob ("vcoModAmount", "VCO MOD AMOUNT", X (520), Y (305), midKnob);
-    selector ("vcoModDest", X (712), Y (305), 50, 64, { 0, 1 }, "VCO MOD DESTINATION: pitch (top) or pulse width (bottom)");
-    printLegend ("FREQ", X (712) + 32, Y (305) - 14);
-    printLegend ("PW", X (712) + 32, Y (305) + 14);
-    selector ("vcfMode", X (890), Y (305), 50, 64, { 0, 1 }, "VCF MODE: low pass (top) or high pass (bottom)");
-    printLegend ("LP", X (890) + 28, Y (305) - 14);
-    printLegend ("HP", X (890) + 28, Y (305) + 14);
-    selector ("vcfModSource", X (1070), Y (305), 50, 64, { 0, 1 }, "VCF MOD SOURCE: the LFO (top) or the envelope (bottom) moves the cutoff");
-    printLegend ("LFO", X (1070) + 30, Y (305) - 14);
-    printLegend ("EG", X (1070) + 30, Y (305) + 14);
+    selector ("vcoModDest", X (712), Y (305), 50, 64, { 1, 0 }, "VCO MOD DESTINATION: pulse width (top) or pitch (bottom)");
+    printLegend ("PW", X (712) + 32, Y (305) - 14);
+    printLegend ("FREQ", X (712) + 32, Y (305) + 14);
+    selector ("vcfMode", X (890), Y (305), 50, 64, { 1, 0 }, "VCF MODE: high pass (top) or low pass (bottom)");
+    printLegend ("HP", X (890) + 28, Y (305) - 14);
+    printLegend ("LP", X (890) + 28, Y (305) + 14);
+    selector ("vcfModSource", X (1070), Y (305), 50, 64, { 1, 0 }, "VCF MOD SOURCE: the envelope (top) or the LFO (bottom) moves the cutoff");
+    printLegend ("EG", X (1070) + 30, Y (305) - 14);
+    printLegend ("LFO", X (1070) + 30, Y (305) + 14);
     knob ("vcfModAmount", "VCF MOD AMOUNT", X (1252), Y (305), midKnob);
     selector ("vcfModPolarity", X (1430), Y (305), 50, 64, { 0, 1 }, "VCF MOD POLARITY: positive (top) or negative (bottom)");
     printLegend ("+", X (1430) + 24, Y (305) - 14);
@@ -69,13 +69,13 @@ void Mother32Editor::addSynthKnobs()
     knob ("tempo", "TEMPO", X (290), Y (485), midKnob);
     knob ("lfoRate", "LFO RATE", X (525), Y (485), midKnob);
     lamp (X (622), Y (485), colour::bitOn, [this] { return processor.lfoIsPositive(); }, 14);
-    selector ("lfoWave", X (712), Y (485), 50, 64, { 0, 1 }, "LFO WAVE: triangle (top) or square (bottom)");
-    printLegend ("TRI", X (712) + 28, Y (485) - 14);
-    printLegend ("SQ", X (712) + 28, Y (485) + 14);
+    selector ("lfoWave", X (712), Y (485), 50, 64, { 1, 0 }, "LFO WAVE: square (top) or triangle (bottom)");
+    printLegend ("SQ", X (712) + 28, Y (485) - 14);
+    printLegend ("TRI", X (712) + 28, Y (485) + 14);
     knob ("attack", "ATTACK", X (895), Y (485), midKnob);
-    selector ("sustain", X (1070), Y (485), 50, 64, { 0, 1 }, "SUSTAIN: the envelope falls straight away (top) or holds while the key does (bottom)");
-    printLegend ("OFF", X (1070) + 30, Y (485) - 14);
-    printLegend ("ON", X (1070) + 30, Y (485) + 14);
+    selector ("sustain", X (1070), Y (485), 50, 64, { 1, 0 }, "SUSTAIN: the envelope holds while the key does (top) or falls straight away (bottom)");
+    printLegend ("ON", X (1070) + 30, Y (485) - 14);
+    printLegend ("OFF", X (1070) + 30, Y (485) + 14);
     knob ("decay", "DECAY", X (1250), Y (485), midKnob);
     knob ("vcMix", "VC MIX", X (1410), Y (485), midKnob);
 }
