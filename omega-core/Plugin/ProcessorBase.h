@@ -4,6 +4,7 @@
 
 #include <juce_audio_utils/juce_audio_utils.h>
 
+#include <limits>
 #include <memory>
 
 namespace omega
@@ -23,7 +24,9 @@ public:
     bool acceptsMidi() const override { return JucePlugin_WantsMidiInput; }
     bool producesMidi() const override { return JucePlugin_ProducesMidiOutput; }
     bool isMidiEffect() const override { return JucePlugin_IsMidiEffect; }
-    double getTailLengthSeconds() const override { return 0.0; }
+    // Infinite: these instruments run their own clock from the host transport, so a host must never put
+    // them to sleep for being silent between steps (Bitwig did, until the track was selected).
+    double getTailLengthSeconds() const override { return std::numeric_limits<double>::infinity(); }
 
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
