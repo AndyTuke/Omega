@@ -30,7 +30,7 @@ void drawCappedKnob (juce::Graphics& g, juce::Point<float> centre, float outer, 
         g.drawLine ({ onCircle (centre, a, outer * (major ? 0.80f : 0.86f)), onCircle (centre, a, outer) }, major ? 2.2f : 1.4f);
     }
 
-    const float skirt = outer * 0.72f;
+    const float skirt = outer * (outer < 40.0f ? 0.78f : 0.72f); // a smaller knob gets proportionally more body
     g.setColour (juce::Colours::black);
     g.fillEllipse (centre.x - skirt, centre.y - skirt, skirt * 2.0f, skirt * 2.0f);
 
@@ -72,9 +72,22 @@ void drawCappedKnob (juce::Graphics& g, juce::Point<float> centre, float outer, 
 }
 
 // The small knobs: a plain black knob with a white pointer line.
-void drawSmallKnob (juce::Graphics& g, juce::Point<float> centre, float outer, float angle)
+void drawSmallKnob (juce::Graphics& g, juce::Point<float> centre, float outer, float angle, float startAngle,
+                    float endAngle, bool bipolar)
 {
-    const float r = outer * 0.92f;
+    // Knobs big enough to read a scale carry the printed tick ring too, as the originals do.
+    float r = outer * 0.92f;
+    if (outer >= 17.0f)
+    {
+        for (int i = 0; i <= 10; ++i)
+        {
+            const float a = startAngle + (float) i / 10.0f * (endAngle - startAngle);
+            const bool major = bipolar && i == 5;
+            g.setColour (colour::text);
+            g.drawLine ({ onCircle (centre, a, outer * (major ? 0.80f : 0.84f)), onCircle (centre, a, outer) }, major ? 2.0f : 1.2f);
+        }
+        r = outer * 0.72f;
+    }
     g.setGradientFill (juce::ColourGradient (juce::Colour (0xff35363a), centre.x - r * 0.5f, centre.y - r * 0.7f,
                                              juce::Colour (0xff070708), centre.x + r * 0.6f, centre.y + r * 0.8f, false));
     g.fillEllipse (centre.x - r, centre.y - r, r * 2.0f, r * 2.0f);
@@ -93,9 +106,9 @@ void OmegaLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
     const float outer = std::min (bounds.getWidth(), bounds.getHeight()) * 0.5f;
     const float angle = startAngle + position * (endAngle - startAngle);
 
-    if (width >= 80)
+    if (width >= 62)
         drawCappedKnob (g, centre, outer, angle, startAngle, endAngle, slider.getMinimum() < 0.0 && slider.getMaximum() > 0.0);
     else
-        drawSmallKnob (g, centre, outer, angle);
+        drawSmallKnob (g, centre, outer, angle, startAngle, endAngle, slider.getMinimum() < 0.0 && slider.getMaximum() > 0.0);
 }
 } // namespace omega::ui

@@ -34,18 +34,20 @@ void SubharmoniconEditor::addSequencers()
         std::vector<juce::Point<int>> lights;
         for (int i = 0; i < stepsPerSequencer; ++i)
         {
-            knob (knobSpecs[seq1Step1 + s * stepsPerSequencer + i].id, "STEP " + juce::String (i + 1), X (stepX[i]), Y (y), 44);
-            lights.push_back ({ X (stepX[i]), Y (y + 55) });
+            knob (knobSpecs[seq1Step1 + s * stepsPerSequencer + i].id, "STEP " + juce::String (i + 1), X (stepX[i]), Y (y), 40);
+            lights.push_back ({ X (stepX[i]), Y (y + 52) });
         }
         lightRow (lights, colour::bitOn, [this, s] { return (processor.stepLights() >> (s * 4)) & 0xfu; }, 12);
-        printLabel ("SEQUENCER " + juce::String (s + 1), (X (stepX[0]) + X (stepX[3])) / 2 - 42, Y (y - 70), 12.0f);
+        printLabel ("SEQUENCER " + juce::String (s + 1), (X (stepX[0]) + X (stepX[3])) / 2 - 42, Y (y - 74), 11.0f);
     }
+
+    printLabel ("POLYRHYTHM", (X (stepX[0]) + X (stepX[3])) / 2 - 42, Y (705) - 58, 11.0f);
 
     // Four rhythm generators, each sending its beat to either or both sequencers.
     for (int n = 0; n < numRhythms; ++n)
     {
         const double x = stepX[n];
-        knob (knobSpecs[rhythm1 + n].id, "RHYTHM " + juce::String (n + 1), X (x), Y (705), 52);
+        knob (knobSpecs[rhythm1 + n].id, "RHYTHM " + juce::String (n + 1), X (x), Y (705), 44);
         toggle (juce::String ("rhythm") + juce::String (n + 1) + "Seq1", "SEQ 1", X (x), Y (780), 50);
         toggle (juce::String ("rhythm") + juce::String (n + 1) + "Seq2", "SEQ 2", X (x), Y (832), 50);
     }
@@ -81,6 +83,12 @@ void SubharmoniconEditor::addTransport()
 
 void SubharmoniconEditor::addOscillators()
 {
+    // The header over the two oscillators, with a rule either side of its name.
+    const int headerX = X (1108);
+    printLabel ("OSCILLATORS", headerX - 52, Y (330) - 2, 12.0f);
+    printLine (X (700), Y (330) + 12, headerX - 62, Y (330) + 12);
+    printLine (headerX + 62, Y (330) + 12, X (1500), Y (330) + 12);
+
     for (int v = 0; v < 2; ++v)
     {
         const double freqX = v == 0 ? 904 : 1312, switchX = v == 0 ? 795 : 1422;
@@ -109,7 +117,8 @@ void SubharmoniconEditor::addOscillators()
         const char* const ids2[] = { "seq2Osc", "seq2Sub1", "seq2Sub2" };
         for (int a = 0; a < 3; ++a)
             toggle (v == 0 ? ids1[a] : ids2[a], names[a], X (assignX[a]), Y (760), 50);
-        printLabel ("SEQ " + n + " ASSIGN", X (assignX[1]), Y (760) - 40, 11.0f);
+        printLabel ("SEQ " + n + " ASSIGN", X (assignX[1]), Y (760) - 44, 11.0f);
+        printBox ({ X (assignX[0]) - 30, Y (760) - 34, X (assignX[2]) - X (assignX[0]) + 60, 50 });
     }
 
     cycle ("seqOct", "SEQ OCT", X (1097), Y (519), 64).setHint ("SEQ OCT: how far a step knob's full turn moves pitch (+/-5, 2 or 1 octaves)", &status);

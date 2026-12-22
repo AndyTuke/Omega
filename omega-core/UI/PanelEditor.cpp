@@ -278,6 +278,8 @@ void PanelEditor::watch (const juce::String& id, std::function<void (float)> onC
 
 void PanelEditor::knob (const juce::String& id, const juce::String& label, int x, int y, int diameter, int labelDx, int labelDy)
 {
+    // A product states a knob's size as its body in the manual's picture; the tick ring round it adds a fifth.
+    diameter = (int) std::lround (diameter * 1.22);
     auto k = std::make_unique<PanelKnob> (state(), id, status);
     k->setBounds (PanelKnob::boundsFor ({ x, y }, diameter));
     content->addAndMakeVisible (*k);
