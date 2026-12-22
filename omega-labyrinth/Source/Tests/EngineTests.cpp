@@ -521,8 +521,45 @@ void theVcwFoldsTwiceThenSaturates()
 }
 } // namespace
 
+// Plays the engine the way a host does: the transport position handed over every 512 samples,
+// at 120 BPM, starting at startPpq. At 4 pulses per quarter one pulse lasts an eighth of a second.
+template <typename Engine>
+void hostPlay (Engine& engine, double startPpq, int samples)
+{
+    const double ppqPerSample = 120.0 / 60.0 / rate;
+    for (int done = 0; done < samples; done += 512)
+    {
+        engine.setHostTransport (startPpq + done * ppqPerSample, 120.0, true);
+        for (int i = 0; i < std::min (512, samples - done); ++i)
+            engine.tick();
+    }
+}
+constexpr int samplesPerPulse (double rate) { return (int) (rate / 8.0); }
+
+// Starting the host mid-song lands both play heads on the step they would have reached from bar 1.
+void sequencersLockToTheHostTimeline()
+{
+    using namespace omega::labyrinth;
+    Settings s;
+    s.hostSync = true;
+    s.hostPulsesPerQuarter = 4;
+    for (int pulses : { 5, 11, 26 })
+    {
+        auto fromStart = makeEngine (s);
+        auto midSong = makeEngine (s);
+        hostPlay (fromStart, 0.0, pulses * samplesPerPulse (rate) + 200);
+        hostPlay (midSong, pulses * 0.25, 200);
+        for (int k = 0; k < 2; ++k)
+        {
+            CHECK (midSong.sequencerState().lastPlayed[(size_t) k] == fromStart.sequencerState().lastPlayed[(size_t) k]);
+            CHECK (midSong.sequencerState().lastPlayed[(size_t) k] == pulses % 8);
+        }
+    }
+}
+
 int main()
 {
+    sequencersLockToTheHostTimeline();
     defaultSettingsMakeSound();
     zeroVolumeIsSilent();
     whenStoppedNothingSounds();

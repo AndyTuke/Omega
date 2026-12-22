@@ -325,8 +325,53 @@ void midiNoteOffsetsTheOscillatorsFromMiddleC()
 }
 } // namespace
 
+// Plays the engine the way a host does: the transport position handed over every 512 samples,
+// at 120 BPM, starting at startPpq. At 4 pulses per quarter one pulse lasts an eighth of a second.
+template <typename Engine>
+void hostPlay (Engine& engine, double startPpq, int samples)
+{
+    const double ppqPerSample = 120.0 / 60.0 / sr;
+    for (int done = 0; done < samples; done += 512)
+    {
+        engine.setHostTransport (startPpq + done * ppqPerSample, 120.0, true);
+        for (int i = 0; i < std::min (512, samples - done); ++i)
+            engine.tick();
+    }
+}
+constexpr int samplesPerPulse (double rate) { return (int) (rate / 8.0); }
+
+// Starting the host mid-song lands both sequencers where they would be had they played from bar 1:
+// the rhythm generators' combined steps are counted exactly, with OR and with XOR.
+void sequencersLockToTheHostTimeline()
+{
+    for (bool xorLogic : { false, true })
+        for (int pulses : { 7, 23, 61 })
+        {
+            Rig fromStart, midSong;
+            for (Rig* rig : { &fromStart, &midSong })
+            {
+                rig->settings.hostSync = true;
+                rig->settings.hostPulsesPerQuarter = 4;
+                rig->settings.xorLogic = xorLogic;
+                // Divisions 2, 3, 4 and 5; SEQ 1 follows rhythms 1 to 3, SEQ 2 rhythms 3 and 4.
+                for (int n = 0; n < 4; ++n)
+                    rig->knob (rhythm1 + n, (float) (17 - (2 + n)));
+                const bool to[4][2] = { { true, false }, { true, false }, { true, true }, { false, true } };
+                for (int n = 0; n < 4; ++n)
+                    for (int s = 0; s < 2; ++s)
+                        rig->settings.rhythmTo[n][s] = to[n][s];
+                rig->apply();
+            }
+            hostPlay (fromStart.engine, 0.0, pulses * samplesPerPulse (sr) + 200);
+            hostPlay (midSong.engine, pulses * 0.25, 200);
+            CHECK (midSong.engine.currentStep (0) == fromStart.engine.currentStep (0));
+            CHECK (midSong.engine.currentStep (1) == fromStart.engine.currentStep (1));
+        }
+}
+
 int main()
 {
+    sequencersLockToTheHostTimeline();
     subOscillatorsAreExactUndertones();
     sequencerPitchFollowsTheQuantizeSetting();
     rhythmGeneratorDividesTheTempo();

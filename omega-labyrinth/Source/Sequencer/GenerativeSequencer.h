@@ -65,6 +65,7 @@ public:
 
     void resetPlayHeads() noexcept;             // both back to step 1; write offsets are kept
     void advance() noexcept;                    // both one step, without sounding anything
+    void setPlayHead (int k, int position) noexcept { data.play[(size_t) k] = position % ringSize (k); } // the step sounded on the next clock
     void shortenLength (int k) noexcept;        // one step shorter, 1 wraps back to 8
     void rotate (int k) noexcept;               // BIT SHIFT: bits and voltages one step right
     void offsetSecondPlayHead() noexcept;       // chained BIT SHIFT 2: move SEQ2's play head alone

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Sequencer/Clock.h>
+#include <Sequencer/TimelineLock.h>
 
 #include <algorithm>
 #include <cmath>
@@ -31,6 +32,7 @@ public:
         midiCount = 0;
         highSamplesLeft = 0;
         midiStopped = false;
+        timeline.reset();
     }
 
     void setInternalRateHz (double hz) noexcept { internal.setRateHz (hz); }
@@ -45,6 +47,7 @@ public:
     // The host's position at the start of the block; the clock advances it itself per sample.
     void setHostTransport (double ppq, double bpm, bool playing) noexcept
     {
+        timeline.observe (ppq, playing, hostSync && ! isMidiClockActive(), pulsesPerQuarterNote, hostPpq);
         hostPpq = ppq;
         hostBpm = bpm;
         hostPlaying = playing;
@@ -67,6 +70,10 @@ public:
     void midiStart() noexcept { midiCount = 0; midiStopped = false; }
     void midiContinue() noexcept { midiStopped = false; }
     void midiStop() noexcept { midiStopped = true; highSamplesLeft = 0; }
+
+    // True once after the host transport starts, loops or jumps while this clock follows it, with the
+    // last pulse number the timeline has already played: see TimelineLock.
+    bool takeTimelineLock (std::int64_t& lastPulse) noexcept { return timeline.take (lastPulse); }
 
     bool isMidiClockActive() const noexcept { return samplesSincePulse < silenceAfter; }
     bool isMidiStopped() const noexcept { return midiStopped && isMidiClockActive(); }
@@ -99,6 +106,7 @@ private:
     bool hostSync = false, hostPlaying = false, midiStopped = false;
     InternalClock internal;
     HostClock hostClock;
+    TimelineLock timeline;
     int samplesSincePulse = 1 << 30, silenceAfter = 12000, midiCount = 0, highSamplesLeft = 0, lastPulseInterval = 1000;
 };
 } // namespace omega

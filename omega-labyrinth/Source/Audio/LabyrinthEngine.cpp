@@ -180,6 +180,8 @@ void LabyrinthEngine::midiStop() noexcept { midiStopped = true; }
 
 void LabyrinthEngine::setHostTransport (double quarterNotePosition, double beatsPerMinute, bool playing) noexcept
 {
+    timeline.observe (quarterNotePosition, playing, settings.hostSync && ! midiClockActive,
+                      (double) settings.hostPulsesPerQuarter, hostPpq);
     hostPpq = quarterNotePosition;
     hostPpqPerSample = beatsPerMinute / 60.0 / sampleRate;
     hostPlaying = playing;
@@ -250,6 +252,19 @@ float LabyrinthEngine::tick() noexcept
     for (int k = 0; k < numSequencers; ++k)
         if (flipEdge[(size_t) k].process (bay.read (k == 0 ? inBitFlip1 : inBitFlip2)))
             flipPending[(size_t) k] = true;
+
+    // --- Timeline lock: after a transport start, loop or jump, each sequencer clocked by the host
+    //     plays the step the host position implies. The bits keep whatever they have become. ---
+    std::int64_t lastPulse = 0;
+    if (timeline.take (lastPulse))
+        for (int k = 0; k < numSequencers; ++k)
+        {
+            const bool fromHost = ! bay.isCabled (inClock1) && (k == 0 || ! bay.isCabled (inClock2));
+            if (! fromHost)
+                continue;
+            sequencers.setPlayHead (k, TimelineLock::wrap (lastPulse + 1, sequencers.ringSize (k)));
+            clockEdge[(size_t) k].reset(); // a pulse already high at the new position still counts as this pulse
+        }
 
     for (int k = 0; k < numSequencers; ++k)
         if (clockEdge[(size_t) k].process (bay.read (k == 0 ? inClock1 : inClock2)) && isRunning())

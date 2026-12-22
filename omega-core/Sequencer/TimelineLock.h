@@ -1,0 +1,69 @@
+#pragma once
+
+#include <cmath>
+#include <cstdint>
+
+namespace omega
+{
+// Keeps a host-synced sequencer on the step the host's timeline implies, as if it had been running
+// since the start of the song: step = pulse number mod pattern length, pulse 0 at position 0.
+// The host clock's pulses are already locked to the timeline (HostClock), but a sequencer counts
+// them from wherever it happened to be; so whenever the transport starts, loops or jumps, or the
+// pulse rate changes, this works out which pulse the timeline is on and the engine re-places its
+// play head from that. During continuous play nothing is done, so normal stepping is untouched.
+class TimelineLock
+{
+public:
+    // Call once per block with the host's position at the block start. expectedPpq is where the
+    // engine's own sample-by-sample count says the host should be; a gap between the two is a jump.
+    // locked = the sequencer's clock really comes from the host (host sync on, no MIDI clock).
+    void observe (double ppq, bool playing, bool locked, double pulsesPerQuarter, double expectedPpq) noexcept
+    {
+        const bool active = locked && playing;
+        const bool jumped = std::abs (ppq - expectedPpq) > jumpToleranceQuarters;
+        if (active && (! wasActive || jumped || pulsesPerQuarter != lastRate))
+        {
+            // The clock is high for the first half of each pulse. Landing in that half means the
+            // pulse is still to be played (the engine re-arms its edge detector, so it fires now);
+            // landing in the low half means this pulse has played and the next one is coming.
+            const double x = ppq * pulsesPerQuarter;
+            const double whole = std::floor (x);
+            last = (std::int64_t) whole - ((x - whole) < 0.5 ? 1 : 0);
+            pending = true;
+        }
+        wasActive = active;
+        lastRate = pulsesPerQuarter;
+    }
+
+    // True once after a re-lock, with the number of the last pulse already played (-1 = none yet;
+    // the next pulse is lastPulse + 1).
+    bool take (std::int64_t& lastPulse) noexcept
+    {
+        if (! pending)
+            return false;
+        pending = false;
+        lastPulse = last;
+        return true;
+    }
+
+    void reset() noexcept { pending = false; wasActive = false; }
+
+    // The pattern position of a pulse number, for any sign.
+    static int wrap (std::int64_t pulse, int length) noexcept
+    {
+        if (length <= 0)
+            return 0;
+        const auto r = (int) (pulse % length);
+        return r < 0 ? r + length : r;
+    }
+
+private:
+    // Tempo automation makes the engine's own count drift a little from the host within a block;
+    // a hundredth of a quarter note is well above that drift and well below any jump a user makes.
+    static constexpr double jumpToleranceQuarters = 0.01;
+
+    std::int64_t last = -1;
+    double lastRate = 0.0;
+    bool pending = false, wasActive = false;
+};
+} // namespace omega

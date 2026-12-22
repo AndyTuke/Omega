@@ -1,5 +1,7 @@
 #include "Audio/SubharmoniconEngine.h"
 
+#include <numeric>
+
 #include <Audio/ControlMaps.h>
 #include <Audio/Saturation.h>
 
@@ -130,6 +132,61 @@ void SubharmoniconEngine::advanceSequencer (int s, bool forced) noexcept
     refreshSequencerVolts();
 }
 
+int SubharmoniconEngine::rhythmDivision (int n) const noexcept
+{
+    const int knobPosition = (int) std::lround (settings.knobs[(size_t) (rhythm1 + n)]);
+    return offsetDivision (17 - knobPosition, -bay.read (inRhythm1 + n));
+}
+
+// How many times a sequencer has stepped in base pulses 0 to lastPulse, from its assigned rhythm
+// divisions, by inclusion-exclusion over their common multiples (closed form, so a jump deep into a
+// song costs no more than one at bar 1). OR counts pulses where any division lands; XOR counts
+// those where an odd number land, which weights each k-way overlap by (-2)^(k-1).
+static std::int64_t stepsUpTo (std::int64_t lastPulse, const int* divisions, int count, bool xorLogic) noexcept
+{
+    if (lastPulse < 0)
+        return 0;
+    std::int64_t total = 0;
+    for (int subset = 1; subset < (1 << count); ++subset)
+    {
+        std::int64_t multiple = 1;
+        int members = 0;
+        for (int i = 0; i < count; ++i)
+            if (subset & (1 << i))
+            {
+                multiple = std::lcm (multiple, (std::int64_t) divisions[i]);
+                ++members;
+            }
+        const std::int64_t landings = lastPulse / multiple + 1; // pulse 0 is a landing for every division
+        const std::int64_t weight = xorLogic ? (std::int64_t) 1 << (members - 1) : 1;
+        total += ((members % 2 == 1) ? weight : -weight) * landings;
+    }
+    return total;
+}
+
+void SubharmoniconEngine::lockToTimeline (std::int64_t lastPulse) noexcept
+{
+    for (int n = 0; n < numRhythms; ++n)
+        rhythmCount[(size_t) n] = TimelineLock::wrap (lastPulse + 1, rhythmDivision (n));
+    rhythmPassing.fill (false);
+
+    for (int s = 0; s < numSequencers; ++s)
+    {
+        int divisions[numRhythms] {};
+        int count = 0;
+        for (int n = 0; n < numRhythms; ++n)
+            if (settings.rhythmTo[n][s])
+                divisions[count++] = rhythmDivision (n);
+
+        const auto steps = stepsUpTo (lastPulse, divisions, count, settings.xorLogic);
+        armed[(size_t) s] = steps == 0; // the first step it takes plays step 1
+        step[(size_t) s] = steps == 0 ? 0 : TimelineLock::wrap (steps - 1, stepsPerSequencer);
+    }
+    seqClockHigh.fill (false);
+    clockEdge.reset(); // a pulse already high at the new position still counts as this pulse
+    refreshSequencerVolts();
+}
+
 void SubharmoniconEngine::updateControlRate() noexcept
 {
     const auto& k = settings.knobs;
@@ -177,7 +234,8 @@ float SubharmoniconEngine::tick() noexcept
 
     // --- The base clock: MIDI clock, else a cable in CLOCK, else the host or the TEMPO knob ---
     float base;
-    if (! clock.isMidiClockActive() && bay.isCabled (inClock))
+    const bool externalClock = ! clock.isMidiClockActive() && bay.isCabled (inClock);
+    if (externalClock)
         base = bay.read (inClock);
     else
     {
@@ -188,12 +246,17 @@ float SubharmoniconEngine::tick() noexcept
     bay.write (outClock, base);
     const bool baseHigh = base > 2.5f;
 
+    // --- Timeline lock: after a transport start, loop or jump, put the rhythm generators and both
+    //     sequencers where they would be had they run from the start of the song ---
+    std::int64_t lastPulse = 0;
+    if (clock.takeTimelineLock (lastPulse) && ! externalClock)
+        lockToTimeline (lastPulse);
+
     // --- Rhythm generators: each passes every Nth base pulse ---
     if (clockEdge.process (base))
         for (int n = 0; n < numRhythms; ++n)
         {
-            const int knobPosition = (int) std::lround (k[(size_t) (rhythm1 + n)]);
-            const int division = offsetDivision (17 - knobPosition, -bay.read (inRhythm1 + n));
+            const int division = rhythmDivision (n);
             rhythmCount[(size_t) n] %= division;
             rhythmPassing[(size_t) n] = rhythmCount[(size_t) n] == 0;
             rhythmCount[(size_t) n] = (rhythmCount[(size_t) n] + 1) % division;

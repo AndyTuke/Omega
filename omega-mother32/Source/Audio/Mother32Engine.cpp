@@ -249,7 +249,8 @@ float Mother32Engine::tick() noexcept
 
     // --- The clock: an external pulse train in TEMPO, or the host, MIDI clock or the TEMPO knob ---
     float base;
-    if (settings.clockInput && bay.isCabled (inTempo) && ! clock.isMidiClockActive())
+    const bool externalClock = settings.clockInput && bay.isCabled (inTempo) && ! clock.isMidiClockActive();
+    if (externalClock)
         base = bay.read (inTempo);
     else
     {
@@ -260,6 +261,18 @@ float Mother32Engine::tick() noexcept
     }
     const bool clockHigh = base > 2.5f;
     ++samplesSinceClock;
+
+    // Timeline lock: after a transport start, loop or jump, sit on the step the host position implies.
+    std::int64_t lastPulse = 0;
+    if (clock.takeTimelineLock (lastPulse) && ! externalClock)
+    {
+        const int length = std::max<int> (1, sequencerPanel.pattern().length);
+        armed = false;
+        stepIndex = TimelineLock::wrap (lastPulse, length); // the next pulse plays the step after it
+        pendingDelay = -1;
+        dividerCount = TimelineLock::wrap (lastPulse + 1, 4); // keeps the /2 and /4 clock outputs on the beat
+        clockEdge.reset();
+    }
     if (clockEdge.process (base) && running)
         onClockPulse();
 

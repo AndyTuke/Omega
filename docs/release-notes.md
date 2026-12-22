@@ -6,7 +6,7 @@ User-facing changes per plugin. `/notes` adds lines to each product's **Next rel
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** with HOST SYNC on, the sequencer locks to the DAW's timeline: start playback anywhere, loop or jump, and it plays the step it would have reached from bar 1.
 
 ### v0.1.2 · released 22 December 2026
 
@@ -19,7 +19,7 @@ First release.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** with HOST SYNC on, the sequencer locks to the DAW's timeline: start playback anywhere, loop or jump, and it plays the step it would have reached from bar 1.
 
 ### v0.1.2 · released 22 December 2026
 
@@ -32,7 +32,7 @@ First release.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** with HOST SYNC on, both sequencers and the rhythm generators lock to the DAW's timeline: start playback anywhere, loop or jump, and they play what they would have reached from bar 1.
 
 ### v0.1.2 · released 22 December 2026
 
@@ -45,7 +45,7 @@ First release.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** with HOST SYNC on, both sequencers' play positions lock to the DAW's timeline: start playback anywhere, loop or jump, and they play the step they would have reached from bar 1.
 
 ### v0.1.2 · released 22 December 2026
 

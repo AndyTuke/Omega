@@ -13,6 +13,7 @@
 #include <Modulation/EdgeDetector.h>
 #include <Modulation/PatchBay.h>
 #include <Sequencer/Clock.h>
+#include <Sequencer/TimelineLock.h>
 #include <Sequencer/Quantizer.h>
 
 #include <array>
@@ -118,6 +119,7 @@ private:
     // Clocking and sequencing.
     InternalClock internalClock;
     HostClock hostClock;
+    TimelineLock timeline;
     GenerativeSequencers sequencers;
     Quantizer quantizer;
     std::array<EdgeDetector, numSequencers> clockEdge, flipEdge;

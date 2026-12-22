@@ -22,7 +22,7 @@ The living design for this product; **kept current as the product is built** (ow
 - **Voltage-controlled mixer and utilities.** VC MIX crossfades its two inputs by a knob plus the VC MIX CTRL jack. MULT copies one input to two outputs. ASSIGN carries one of sixteen things (accent, clock, divided clocks, step ramps, a step random, step 1 trigger, and the live MIDI velocity, pressure, bend and CC 1, 2, 4, 7); the real instrument picks with a MIDI program change, the plugin with the ASSIGN OUT button.
 - **Sequencer.** Up to 32 steps in 4 pages of 8; 64 patterns, in 8 banks of 8. Per step: note, rest, accent, glide, gate length (1 to 8 eighths of a step, 8 being a tie into the next step), ratchet (1 to 4). Swing is global. The TEMPO knob sets 40 to 750 BPM of 16th-note steps; the TEMPO jack takes a CV (speed) or a clock (one pulse per step) by the TEMPO JACK setting. RUN/STOP and RESET and HOLD have jacks too. HOLD repeats the current step.
 - **Panel logic.** STEP mode: a step button toggles that step on or off and selects it for the edit buttons (NOTE, GATE, RATCHET, GLIDE, ACCENT, REST). KB mode: the keyboard plays the synth; with SHIFT + RUN/STOP recording, notes are written one step at a time. PAGE 1 to 4 choose which eight steps the step buttons address. SET END then a step button ends the pattern there. PATTERN then a step button selects a pattern; SHIFT + PATTERN then a step button picks the bank. SHIFT + RESET arms accent for recorded notes. The panel logic is `SequencerPanel`, with no audio in it.
-- **Clock.** HOST SYNC (on by default) follows the host's tempo and position, STEPS / BEAT choosing steps per quarter note; MIDI clock overrides both and start/stop follow the transport.
+- **Clock.** HOST SYNC (on by default) follows the host's tempo and position, STEPS / BEAT choosing steps per quarter note; MIDI clock overrides both and start/stop follow the transport. Synced, the sequencer is locked to the timeline: whenever the transport starts, loops or jumps (or STEPS / BEAT changes) it moves to the step it would have reached playing from the song's start (step = pulse number mod the pattern's length; the /2 and /4 ASSIGN clocks stay on the beat too, pulse 0 at position 0), via `TimelineLock`. Not when a cable drives its clock jack or MIDI clock is running; then it counts pulses as the hardware does.
 - **MIDI.** Notes play the keyboard voltage and gate (last note priority); velocity, pressure, bend and CC are readable from the ASSIGN jack.
 
 ## The patch bay
@@ -54,6 +54,7 @@ Normalling: EXT AUDIO is fed by NOISE; VCA CV by EG; VCO 1V/OCT by KB; VCO MOD b
 | 2026-12-22 | ASSIGN OUT, TEMPO JACK, HOST SYNC, STEPS / BEAT and SWING are extra controls | The real instrument sets the first by MIDI program change and has no host |
 | 2026-12-22 | The nine presets are rebuilt from the patch sheets' names | The sheets are drawings without notes; the sounds follow the usual technique for each name |
 | 2026-12-22 | HOST SYNC is on by default | As the Labyrinth: the plugin follows the host when loaded |
+| 2026-12-22 | Host-synced sequencers lock to the timeline: step from the song position on every transport start, loop or jump | Owner: the sequencers should lock into the timeline where possible. Only the play position is set; continuous play still steps pulse by pulse |
 
 ## Not modelled
 

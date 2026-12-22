@@ -144,6 +144,14 @@ float DfamEngine::tick() noexcept
     }
     bay.write (outClock, clockVolts);
 
+    // --- Timeline lock: after a transport start, loop or jump, sit on the step the host position implies ---
+    std::int64_t lastPulse = 0;
+    if (clock.takeTimelineLock (lastPulse) && ! externalClock)
+    {
+        step = TimelineLock::wrap (lastPulse, numSteps);
+        clockEdge.reset(); // a pulse already high at the new position still counts as this pulse
+    }
+
     // --- The sequencer: a clock pulse (or the ADVANCE button) moves to the next step ---
     const bool advance = clockEdge.process (clockVolts) || pendingAdvance;
     if (advance)

@@ -414,8 +414,47 @@ void stateSurvivesACopy()
 }
 } // namespace
 
+// Plays the engine the way a host does: the transport position handed over every 512 samples,
+// at 120 BPM, starting at startPpq. At 4 pulses per quarter one pulse lasts an eighth of a second.
+template <typename Engine>
+void hostPlay (Engine& engine, double startPpq, int samples)
+{
+    const double ppqPerSample = 120.0 / 60.0 / sr;
+    for (int done = 0; done < samples; done += 512)
+    {
+        engine.setHostTransport (startPpq + done * ppqPerSample, 120.0, true);
+        for (int i = 0; i < std::min (512, samples - done); ++i)
+            engine.tick();
+    }
+}
+constexpr int samplesPerPulse (double rate) { return (int) (rate / 8.0); }
+
+// Starting the host mid-song, or jumping, lands the sequencer on the step it would have reached
+// playing from bar 1 (the default pattern is 8 steps long).
+void sequencerLocksToTheHostTimeline()
+{
+    const auto synced = [] (Rig& rig) { rig.settings.hostSync = true; rig.settings.hostPulsesPerQuarter = 4; rig.apply(); };
+    for (int pulses : { 5, 12, 29 })
+    {
+        Rig fromStart, midSong;
+        synced (fromStart);
+        synced (midSong);
+        hostPlay (fromStart.engine, 0.0, pulses * samplesPerPulse (sr) + 200);
+        hostPlay (midSong.engine, pulses * 0.25, 200);
+        CHECK (fromStart.engine.playStep() == pulses % 8);
+        CHECK (midSong.engine.playStep() == pulses % 8);
+    }
+
+    Rig looped;
+    synced (looped);
+    hostPlay (looped.engine, 0.0, 6 * samplesPerPulse (sr) + 200);
+    hostPlay (looped.engine, 0.0, 200);
+    CHECK (looped.engine.playStep() == 0);
+}
+
 int main()
 {
+    sequencerLocksToTheHostTimeline();
     keyboardPlaysTheOscillatorAtConcertPitch();
     frequencyKnobTunesByAnOctave();
     pulseWidthSetsTheDuty();

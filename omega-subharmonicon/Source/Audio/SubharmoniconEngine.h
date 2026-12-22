@@ -82,6 +82,8 @@ public:
 private:
     void resetSequencers() noexcept;
     void advanceSequencer (int s, bool forced) noexcept;
+    int rhythmDivision (int n) const noexcept;               // the division a rhythm generator is set to now
+    void lockToTimeline (std::int64_t lastPulse) noexcept;   // see TimelineLock
     void refreshSequencerVolts() noexcept;
     void updateControlRate() noexcept;
     float stepKnob (int s, int stepIndex) const noexcept { return settings.knobs[(size_t) (seq1Step1 + s * stepsPerSequencer + stepIndex)]; }
