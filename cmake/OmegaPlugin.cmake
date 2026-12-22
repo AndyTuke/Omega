@@ -1,5 +1,5 @@
 # omega_add_plugin: the one way an Omega plugin is declared, so every product is built the same way.
-# Formats are VST3 + CLAP, Windows only. Sources are everything under
+# Formats are VST3 + CLAP + Standalone, Windows only. Sources are everything under
 # <product>/Source/ except Source/Tests/. Example, in <product>/CMakeLists.txt:
 #
 #   omega_add_plugin(omega-foo
@@ -31,7 +31,7 @@ function(omega_add_plugin target)
         NEEDS_MIDI_OUTPUT        ${P_NEEDS_MIDI_OUTPUT}
         IS_MIDI_EFFECT           ${P_IS_MIDI_EFFECT}
         COPY_PLUGIN_AFTER_BUILD  FALSE
-        FORMATS                  VST3)
+        FORMATS                  VST3 Standalone)
 
     clap_juce_extensions_plugin(TARGET ${target}
         CLAP_ID "${P_CLAP_ID}"

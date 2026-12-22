@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Family-wide guidance for Claude Code working in the Omega monorepo: a family of Windows VST3 + CLAP synth and sequencer plugins built on JUCE. **Product-specific rules live in each plugin's own CLAUDE.md** (`<product>/CLAUDE.md`); read the one for the product you're working on as well as this file.
+Family-wide guidance for Claude Code working in the Omega monorepo: a family of Windows VST3 + CLAP + Standalone synth and sequencer plugins built on JUCE. **Product-specific rules live in each plugin's own CLAUDE.md** (`<product>/CLAUDE.md`); read the one for the product you're working on as well as this file.
 
 ## Monorepo layout
 
@@ -51,7 +51,7 @@ Report results to Andy in chat. The backlog (through the `backlog-steward`) is t
 - **Always reconfigure first** (`cmake -B build`): generated files go stale otherwise.
 - **When a build is wanted → a Debug build only**, all products. Every full Debug build **increments the number by exactly 1**. While working on one or two plugins, `-DOMEGA_FOCUSED_BUILD=ON` builds just those targets without incrementing it; the full Debug build of all products at a stage boundary is the one that increments. **Never bump `build_number.txt` manually.**
 - **Release builds only when the owner says so**: reuses the last Debug number, never increments; **Release ≤ last Debug** (a higher Release aborts with FATAL_ERROR: surface it, don't work around it).
-- **A Release or full build covers every format of every product**: VST3 + CLAP. Build the whole configuration from the PowerShell tool (Git Bash mangles `/m`).
+- **A Release or full build covers every format of every product**: VST3 + CLAP + Standalone. When copying builds to D:\Dev\VSTTest, copy the standalone .exe too. Build the whole configuration from the PowerShell tool (Git Bash mangles `/m`).
 - **Report the number read from `omega-core/Plugin/BuildNumber.h` *after* the final build**, never an intermediate log value.
 - **Version = `<major>.<minor>` + the shared build number**, written `v<major>.<minor>.<build>`. The base lives in [version.txt](version.txt); change it only when Andy says so. The build number is shared by every product and never resets.
 - **No GitHub Actions workflow runs on push, ever.** All workflows are `workflow_dispatch`-only; never add `push:`/`pull_request:` triggers. They run only on explicit owner request (and `release.yml`, once it exists, as a step of `/release`).
