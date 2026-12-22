@@ -1,9 +1,12 @@
 # Reference material
 
-The owner's manuals for the hardware instruments the Omega plugins are modelled on:
+Omega's plugins are modelled on these Moog instruments. Each one's owner's manual is free to download from Moog's own product page:
 
-- Moog DFAM manual: reference for the percussion synth.
-- Moog Mother-32 manual: reference for the semi-modular mono synth.
-- Moog Labyrinth manual: reference for the generative sequencer synth.
+| Plugin | Moog instrument | Manual |
+|---|---|---|
+| Omega DFAM | DFAM (Drummer From Another Mother) | [moogmusic.com/synthesizers/dfam](https://www.moogmusic.com/synthesizers/dfam/) |
+| Omega Mother-32 | Mother-32 | [moogmusic.com/synthesizers/mother-32](https://www.moogmusic.com/synthesizers/mother-32/) |
+| Omega Subharmonicon | Subharmonicon | [moogmusic.com/synthesizers/subharmonicon](https://www.moogmusic.com/synthesizers/subharmonicon/) |
+| Omega Labyrinth | Labyrinth | [moogmusic.com/synthesizers/labyrinth](https://www.moogmusic.com/synthesizers/labyrinth/) |
 
-They are the behavioural reference for the engine and sequencer work (signal flow, ranges, patch points, sequencer rules). They are third-party copyrighted documents: keep this repository private while they are in it, never copy their text, diagrams or panel artwork into Omega's manuals, UI or website, and never ship them.
+The manuals are the behavioural reference for the engine and sequencer work (signal flow, ranges, patch points, sequencer rules). They are Moog's copyrighted documents, so this repository links to them rather than holding copies: a local copy dropped into this folder is ignored by git (see `.gitignore`). Never copy their text, diagrams or panel artwork into Omega's manuals, UI or website, and never ship them.

@@ -78,7 +78,7 @@ Settings DfamProcessor::readSettings() const
     s.slowVcaAttack = vcaAttack->load() > 0.5f;
     s.seqPitchMod = (SeqPitchMod) juce::jlimit (0, 2, (int) seqPitchMod->load());
     s.run = run->load() > 0.5f;
-    s.hostSync = hostSync->load() > 0.5f;
+    s.hostSync = hostSync->load() > 0.5f && canSyncToHost();
     s.hostPulsesPerQuarter = hostStepChoices[juce::jlimit (0, 3, (int) hostSteps->load())];
     return s;
 }

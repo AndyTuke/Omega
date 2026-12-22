@@ -5,7 +5,7 @@ Ship a release of the Omega plugins. **Only run when the owner explicitly asks f
 1. Reconfigure: `cmake -B build`.
 2. Build Debug (bumps the number), then Release (reuses it): `cmake --build build --config Debug && cmake --build build --config Release`
    - Heavy build: run it in the background from the **PowerShell tool** (Git Bash turns `/m` into `M:/`); confirm the exit code.
-   - Build the whole configuration, never single format targets; every product must have its `.vst3` and `.clap` (see `/build`).
+   - Build the whole configuration, never single format targets; every product must have its `.vst3`, `.clap` and Standalone `.exe` (see `/build`).
    - Release ≤ last Debug always; a higher Release aborts with FATAL_ERROR: surface it, don't work around it.
 3. Read the final number from `omega-core/Plugin/BuildNumber.h`.
 
@@ -13,9 +13,13 @@ Ship a release of the Omega plugins. **Only run when the owner explicitly asks f
 
 Commit and push the bump: `build_number.txt` and `omega-core/Plugin/BuildNumber.h` (message `Release v<major>.<minor>.NNN: build-number bump`, with the `Version:` line).
 
-## 3. Package and publish
+## 3. Package and publish (GitHub release, via CI)
 
-There is no release workflow yet. When the first plugin is ready to ship, the owner decides how releases are packaged and published (a dispatch-only `release.yml` that builds on Windows and creates the GitHub release, as the CLAUDE.md build rules require); until then, stop after step 2 and report the artefact paths.
+The same method as the mu-family. After the bump is pushed, dispatch the workflow, which builds every product in Release on Windows, packages the zips with `scripts/package-release.ps1` (one per product: VST3 + CLAP + Standalone + `Read me.txt`, LICENSE, THIRD_PARTY_NOTICES.txt, SOURCE.txt) and creates or updates the GitHub Release `v<major>.<minor>.<build>`:
+
+`gh workflow run release.yml --ref main`, then `gh run list --workflow=release.yml --limit 1` to confirm it started. When it finishes, `gh release view <tag> --json assets` must list all four zips: Omega-DFAM-Windows.zip, Omega-Mother-32-Windows.zip, Omega-Subharmonicon-Windows.zip, Omega-Labyrinth-Windows.zip. A new product adds a line to the script's product list and its three targets to the workflow's build step. Do not hand-upload locally built zips; `./scripts/package-release.ps1` locally is only for checking the packaging.
+
+The repository is public. Moog's manuals and panel photos stay on the owner's PC only (`docs/reference/` ignores them); never commit them.
 
 ## 4. Promote the release notes
 

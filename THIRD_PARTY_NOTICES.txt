@@ -1,0 +1,63 @@
+THIRD-PARTY NOTICES
+===================
+
+The Omega audio plug-ins (Omega DFAM, Omega Mother-32, Omega Subharmonicon and
+Omega Labyrinth) incorporate the third-party components listed below. Each is
+used under its own licence, reproduced here to satisfy those licences'
+attribution requirements. The Omega source code itself is Copyright (c) 2026
+Transwarp Development Project and is licensed under the GNU General Public
+License, version 3 (see LICENSE). All components below are compatible with
+that licence.
+
+Omega is an unofficial fan project. It is not made by, endorsed by or
+connected with Moog Music Inc. DFAM, Mother-32, Subharmonicon, Labyrinth and
+Moog are trademarks of Moog Music Inc., used here only to say which
+instrument each plug-in is modelled on.
+
+
+================================================================================
+JUCE  —  https://juce.com
+================================================================================
+This product is built with the JUCE framework, Copyright (c) Raw Material
+Software Limited, used under the terms of the GNU Affero General Public
+License, version 3 (AGPLv3), one of the two licences JUCE is offered under.
+The Omega source is GPLv3; GPLv3 section 13 permits combining it with
+AGPLv3 code, and the AGPLv3 terms govern the JUCE portion of a combined binary
+(source of the whole is published, which satisfies them). See https://juce.com.
+"JUCE" is a trademark of Raw Material Software Limited.
+
+The VST3 SDK bundled inside JUCE is Copyright (c) 2025 Steinberg Media
+Technologies GmbH, under the MIT Licence (compatible with GPLv3).
+
+
+================================================================================
+clap-juce-extensions  —  https://github.com/free-audio/clap-juce-extensions
+================================================================================
+Copyright 2019-2020, Paul Walker
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+================================================================================
+CLAP — CLever Audio Plug-in API  —  https://github.com/free-audio/clap
+================================================================================
+CLAP plug-in support embeds the CLAP API headers, Copyright (c) 2014-2022
+Alexandre Bique and contributors, used under the MIT Licence (full text as per
+the MIT terms reproduced above).
+

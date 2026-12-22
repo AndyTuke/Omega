@@ -1,6 +1,6 @@
 # DFAM: design document
 
-The living design for this product; **kept current as the product is built** (owner rule). Written in Omega's own words from [../reference/DFAM.pdf](../reference/README.md). Working title: see the owner ruling in [../design-plugin-family.md](../design-plugin-family.md).
+The living design for this product; **kept current as the product is built** (owner rule). Written in Omega's own words from the Moog DFAM manual (linked from [../reference/README.md](../reference/README.md)). Working title: see the owner ruling in [../design-plugin-family.md](../design-plugin-family.md).
 
 ## Status
 

@@ -129,7 +129,7 @@ Settings Mother32Processor::readSettings() const
     s.clockInput = tempoInput->load() > 0.5f;
     s.assignMode = juce::jlimit (0, 15, (int) assign->load());
     s.holdButton = holdButton->load() > 0.5f;
-    s.hostSync = hostSync->load() > 0.5f;
+    s.hostSync = hostSync->load() > 0.5f && canSyncToHost();
     s.hostPulsesPerQuarter = hostStepChoices[juce::jlimit (0, 3, (int) hostSteps->load())];
     return s;
 }

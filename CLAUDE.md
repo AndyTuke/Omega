@@ -54,7 +54,8 @@ Report results to Andy in chat. The backlog (through the `backlog-steward`) is t
 - **A Release or full build covers every format of every product**: VST3 + CLAP + Standalone. When copying builds to D:\Dev\VSTTest, copy the standalone .exe too. Build the whole configuration from the PowerShell tool (Git Bash mangles `/m`).
 - **Report the number read from `omega-core/Plugin/BuildNumber.h` *after* the final build**, never an intermediate log value.
 - **Version = `<major>.<minor>` + the shared build number**, written `v<major>.<minor>.<build>`. The base lives in [version.txt](version.txt); change it only when Andy says so. The build number is shared by every product and never resets.
-- **No GitHub Actions workflow runs on push, ever.** All workflows are `workflow_dispatch`-only; never add `push:`/`pull_request:` triggers. They run only on explicit owner request (and `release.yml`, once it exists, as a step of `/release`).
+- **No GitHub Actions workflow runs on push, ever.** All workflows are `workflow_dispatch`-only; never add `push:`/`pull_request:` triggers. They run only on explicit owner request (and `release.yml` as a step of `/release`).
+- **The repository is public.** Moog's manuals and panel photos are kept on the owner's PC only; `docs/reference/` ignores them and links to Moog's pages instead. Never commit them.
 - **Windows only** (owner rule): Omega is built, tested and shipped on Windows x64 only. No macOS, Linux or AU builds, and no platform code paths for them; don't add any unless the owner says so.
 
 **Release notes per batch of user-facing changes:** whenever the work since the last `/notes` fixes or improves anything **user-facing**, run `/notes` once for the whole batch ([.claude/commands/notes.md](.claude/commands/notes.md)) to add a plain-English one-liner to the **"Next release · In testing"** section of each affected product in [docs/release-notes.md](docs/release-notes.md) (moves to the website once Omega has one).

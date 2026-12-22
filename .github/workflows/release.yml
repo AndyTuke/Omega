@@ -1,0 +1,90 @@
+name: Release
+
+# Manual release, the same shape as the mu-family's: builds every Omega plugin in Release on Windows,
+# packages one zip per product (VST3 + CLAP + Standalone + licence files) with
+# scripts/package-release.ps1, then creates or updates the GitHub Release tagged
+# v<major>.<minor>.<build> from the committed version.txt and build_number.txt.
+# Pin and push the build number before dispatching: `gh workflow run release.yml --ref main`.
+# MANUAL ONLY: never add push or pull_request triggers.
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      JUCE_PATH: ${{ github.workspace }}/JUCE
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Read JUCE pin
+        id: juce
+        shell: bash
+        run: echo "version=$(tr -d '[:space:]' < juce-version.txt)" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout JUCE ${{ steps.juce.outputs.version }}
+        uses: actions/checkout@v4
+        with:
+          repository: juce-framework/JUCE
+          ref: ${{ steps.juce.outputs.version }}
+          path: JUCE
+
+      # Focused so CI never moves the shared build number; a Release build reuses it anyway.
+      - name: Configure
+        env:
+          CXXFLAGS: /MP   # added to CMake's default MSVC flags (setting CMAKE_CXX_FLAGS would replace them)
+        run: cmake -B build -DOMEGA_FOCUSED_BUILD=ON
+
+      - name: Build Release plugins
+        run: >
+          cmake --build build --config Release --target
+          omega-dfam_VST3 omega-dfam_CLAP omega-dfam_Standalone
+          omega-mother32_VST3 omega-mother32_CLAP omega-mother32_Standalone
+          omega-subharmonicon_VST3 omega-subharmonicon_CLAP omega-subharmonicon_Standalone
+          omega-labyrinth_VST3 omega-labyrinth_CLAP omega-labyrinth_Standalone
+
+      - name: Package zips
+        shell: pwsh
+        run: ./scripts/package-release.ps1 -BuildDir build -OutDir dist
+
+      - name: Upload zips
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-zips
+          path: dist/*.zip
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download zips
+        uses: actions/download-artifact@v4
+        with:
+          name: release-zips
+          path: dist
+
+      - name: Create / update the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base=$(tr -d '[:space:]' < version.txt)
+          build=$(tr -d '[:space:]' < build_number.txt)
+          tag="v$base.$build"
+          echo "Publishing $tag with:"; ls -1 dist
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" dist/*.zip --clobber
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" \
+              --title "Omega $tag" \
+              --notes "Windows 64-bit. One zip per plugin, each with the VST3, CLAP and Standalone app; installation is in the README and in each zip's Read me.txt. What changed: docs/release-notes.md. Unofficial fan project, not made by or connected with Moog Music." \
+              dist/*.zip
+          fi

@@ -28,6 +28,10 @@ public:
     // them to sleep for being silent between steps (Bitwig did, until the track was selected).
     double getTailLengthSeconds() const override { return std::numeric_limits<double>::infinity(); }
 
+    // The Standalone app has no host transport, so HOST SYNC (on by default) would leave the sequencer
+    // waiting forever; there it always runs from the instrument's own clock.
+    bool canSyncToHost() const noexcept { return wrapperType != wrapperType_Standalone; }
+
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
     void setCurrentProgram (int) override {}

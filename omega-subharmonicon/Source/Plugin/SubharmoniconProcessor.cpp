@@ -116,7 +116,7 @@ Settings SubharmoniconProcessor::readSettings() const
     s.resetButton = resetButton->load() > 0.5f;
     s.xorLogic = xorLogic->load() > 0.5f;
     s.drift = drift->load() > 0.5f;
-    s.hostSync = hostSync->load() > 0.5f;
+    s.hostSync = hostSync->load() > 0.5f && canSyncToHost();
     s.hostPulsesPerQuarter = hostStepChoices[juce::jlimit (0, 3, (int) hostSteps->load())];
     return s;
 }

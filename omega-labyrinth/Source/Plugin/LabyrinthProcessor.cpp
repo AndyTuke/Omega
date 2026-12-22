@@ -215,7 +215,7 @@ Settings LabyrinthProcessor::readSettings() const
     s.triggerButton = triggerParameter->load() > 0.5f;
     s.bitFlipHeld = { bitFlipParameters[0]->load() > 0.5f, bitFlipParameters[1]->load() > 0.5f };
     s.unipolarCv = unipolarParameter->load() > 0.5f;
-    s.hostSync = hostSyncParameter->load() > 0.5f;
+    s.hostSync = hostSyncParameter->load() > 0.5f && canSyncToHost();
     s.resetRecallsBuffer = resetRecallsParameter->load() > 0.5f;
     s.drift = driftParameter->load() > 0.5f;
     s.hostPulsesPerQuarter = hostStepChoices[juce::jlimit (0, 3, (int) hostStepsParameter->load())];
