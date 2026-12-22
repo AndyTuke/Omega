@@ -237,6 +237,28 @@ void PanelEditor::printBox (juce::Rectangle<int> area, float)
     content->boxes.push_back (area);
 }
 
+void PanelEditor::printEnds (int x, int y, int diameter, const juce::String& left, const juce::String& right, bool top)
+{
+    const int d = (int) std::lround (diameter * 1.22);   // the knob as drawn, ring included
+    const int dy = top ? -d / 2 + 2 : d / 2 - 6;
+    const int dx = (int) (d * 0.42);
+    printLegend (left, x - dx - (left.length() > 3 ? 8 : 0), y + dy, 9.0f);
+    printLegend (right, x + dx + (right.length() > 3 ? 8 : 0), y + dy, 9.0f);
+}
+
+void PanelEditor::choiceLamps (const juce::String& id, int x, int y, const juce::StringArray& names, const juce::String& hint,
+                               int firstChoice, int width, int rowHeight)
+{
+    auto set = std::make_unique<ChoiceLamps> (status, names, rowHeight);
+    set->setBounds (x, y, width, rowHeight * names.size());
+    set->setHint (hint);
+    set->onPick = [this, id, firstChoice] (int row) { setChoice (id, firstChoice + row); };
+    auto* raw = set.get();
+    watch (id, [raw, firstChoice] (float v) { raw->setSelected ((int) std::lround (v) - firstChoice); });
+    content->addAndMakeVisible (*set);
+    choiceLampSets.push_back (std::move (set));
+}
+
 void PanelEditor::printHostJack (const juce::String& text, int x, int y)
 {
     content->hostJacks.push_back ({ text, { x, y } });
@@ -417,7 +439,15 @@ void PanelEditor::patchBay (const PatchBay& layout, std::initializer_list<JackPl
             patchPanel->placeOutput (index, centre);
         else
             patchPanel->placeInput (index, centre);
+        bayBounds = bayBounds.isEmpty() ? juce::Rectangle<int> (centre.x, centre.y, 1, 1) : bayBounds.getUnion (juce::Rectangle<int> (centre.x, centre.y, 1, 1));
     }
+
+    // The header over the columns: the original's IN / OUT, with OUT boxed.
+    const int middle = bayBounds.getCentreX();
+    const int headerY = bayBounds.getY() - 54;
+    printLabel ("IN /", middle - 20, headerY, 12.0f);
+    printBox ({ middle + 4, headerY - 9, 42, 18 });
+    printLabel ("OUT", middle + 25, headerY, 12.0f);
 }
 
 void PanelEditor::timerCallback()
@@ -458,6 +488,7 @@ void PanelEditor::checkNothingOverlaps()
     for (const auto& l : leds) boxes.push_back ({ l->getBounds(), "button" });
     for (const auto& w : switches) boxes.push_back ({ w->getBounds(), "switch" });
     for (const auto& r : lightRows) boxes.push_back ({ r->getBounds(), "lights" });
+    for (const auto& c : choiceLampSets) boxes.push_back ({ c->getBounds(), "lamps" });
     for (const auto& l : lamps) boxes.push_back ({ l->getBounds(), "lamp" });
     for (size_t i = 0; i < boxes.size(); ++i)
         for (size_t j = i + 1; j < boxes.size(); ++j)

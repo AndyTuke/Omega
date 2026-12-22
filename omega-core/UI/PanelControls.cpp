@@ -198,6 +198,50 @@ void IndicatorLight::paint (juce::Graphics& g)
     g.fillEllipse (r.reduced (1.5f));
 }
 
+// ---------------------------------------------------------------- ChoiceLamps
+
+ChoiceLamps::ChoiceLamps (StatusBar& bar, juce::StringArray names, int height)
+    : status (bar), labels (std::move (names)), rowHeight (height)
+{
+}
+
+void ChoiceLamps::setSelected (int row)
+{
+    if (row == selected)
+        return;
+    selected = row;
+    repaint();
+}
+
+void ChoiceLamps::paint (juce::Graphics& g)
+{
+    for (int i = 0; i < labels.size(); ++i)
+    {
+        const bool on = i == selected;
+        const float cy = (float) i * (float) rowHeight + (float) rowHeight * 0.5f;
+        const juce::Rectangle<float> dot (4.0f, cy - 4.0f, 8.0f, 8.0f);
+        if (on)
+        {
+            g.setColour (colour::accent.withAlpha (0.3f));
+            g.fillEllipse (dot.expanded (2.0f));
+        }
+        g.setColour (juce::Colours::black);
+        g.fillEllipse (dot);
+        g.setColour (on ? colour::accent : colour::ledOff.brighter (0.2f));
+        g.fillEllipse (dot.reduced (1.2f));
+        g.setColour (colour::text);
+        g.setFont (panelFont (9.5f, false));
+        g.drawText (labels[i], 18, i * rowHeight, getWidth() - 18, rowHeight, juce::Justification::centredLeft, false);
+    }
+}
+
+void ChoiceLamps::mouseDown (const juce::MouseEvent& e)
+{
+    const int row = e.y / rowHeight;
+    if (row >= 0 && row < labels.size() && onPick)
+        onPick (row);
+}
+
 // ---------------------------------------------------------------- ThreeWaySwitch
 
 ThreeWaySwitch::ThreeWaySwitch (StatusBar& bar, int numPositions)

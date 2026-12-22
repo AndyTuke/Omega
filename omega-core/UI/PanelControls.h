@@ -97,6 +97,29 @@ private:
     bool lit = false;
 };
 
+// A column of small lights, each with its name beside it, showing which of a few choices is set
+// (SEQ OCT, QUANTIZE). Click a light to choose it.
+class ChoiceLamps : public juce::Component
+{
+public:
+    ChoiceLamps (StatusBar&, juce::StringArray names, int rowHeight);
+
+    std::function<void (int row)> onPick;
+    void setSelected (int row);          // a row outside the list lights none
+    void setHint (const juce::String& text) { hint = text; }
+
+    void paint (juce::Graphics&) override;
+    void mouseDown (const juce::MouseEvent&) override;
+    void mouseEnter (const juce::MouseEvent&) override { status.show (hint); }
+    void mouseExit (const juce::MouseEvent&) override { status.show ({}); }
+
+private:
+    StatusBar& status;
+    juce::StringArray labels;
+    juce::String hint;
+    int rowHeight = 14, selected = -1;
+};
+
 // A two- or three-position toggle switch (the ORDER switch, the DFAM's wave switches), drawn at the
 // centre of its bounds. The bounds can be made larger than the switch so its printed position
 // names are part of the target: click or drag to a position's share of the height, or scroll.

@@ -13,7 +13,7 @@ constexpr double stepX[] = { 527, 677, 826, 975, 1122, 1270, 1420, 1569 };
 } // namespace
 
 DfamEditor::DfamEditor (DfamProcessor& p)
-    : PanelEditor (p, "OMEGA DFAM", "ANALOG PERCUSSION", "SYNTHESIZER"), processor (p)
+    : PanelEditor (p, "OMEGA DFAM", "DRUMMER FROM ANOTHER MOTHER", "SEMI-MODULAR ANALOG PERCUSSION SYNTHESIZER"), processor (p)
 {
     setPictureMapping (0.743, 0.0, 0.0);
     setTitlePosition (60, 584, 760);
@@ -69,7 +69,18 @@ void DfamEditor::addControls()
     printLegend ("FAST", X (1432) - 36, Y (155) - 14);
     printLegend ("SLOW", X (1432) - 36, Y (155) + 14);
 
-    toggle ("hardSync", "HARD SYNC", X (280), Y (372), 60);
+    // HARD SYNC is a switch on the original: on at the top.
+    printLabel ("HARD SYNC", X (280) - 30, Y (372) - 46, 11.0f);
+    selector ("hardSync", X (280), Y (372), 50, 60, { 1, 0 }, "HARD SYNC: oscillator 2 restarts with every cycle of oscillator 1 (top) or runs free (bottom)");
+    printLegend ("ON", X (280) + 24, Y (372) - 14);
+    printLegend ("OFF", X (280) + 24, Y (372) + 14);
+
+    // The scales printed round the knobs.
+    printBipolar (X (413), Y (150), midKnob);
+    printBipolar (X (413), Y (375), midKnob);
+    printBipolar (X (1193), Y (375), midKnob);
+    printEnds (X (1135), Y (150), midKnob, "200Hz", "2kHz", true);
+    printEnds (X (1135), Y (150), midKnob, "20Hz", "20kHz");
 }
 
 void DfamEditor::addSequencer()

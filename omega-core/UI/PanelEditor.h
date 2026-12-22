@@ -53,6 +53,9 @@ protected:
     void printLegend (const juce::String& text, int x, int y, float size = 9.5f) { printLabel (text, x, y, size, false); }
     void printLine (double x1, double y1, double x2, double y2, float thickness = 1.2f);
     void printBox (juce::Rectangle<int> area, float thickness = 1.2f);   // an outlined group
+    // Text printed beside a knob's ring: its two ends below it (20Hz, 20kHz), or its top ends (the filter's 200Hz, 2kHz).
+    void printEnds (int x, int y, int diameter, const juce::String& left, const juce::String& right, bool top = false);
+    void printBipolar (int x, int y, int diameter) { printEnds (x, y, diameter, "(-)", "(+)"); }
     void printHostJack (const juce::String& text, int x, int y);          // the host's MIDI input, drawn as a jack
     void paintExtras (std::function<void (juce::Graphics&)> painter);     // anything else printed on the panel
 
@@ -70,6 +73,9 @@ protected:
     // A 2- or 3-position lever mapped to a choice parameter. choiceAtPosition[position] is the choice index.
     // The bounds are w by h around the lever, so printed position names can be part of the target.
     void selector (const juce::String& id, int x, int y, int w, int h, std::vector<int> choiceAtPosition, const juce::String& hint);
+    // Lights listing a few choices of a choice parameter, the top-left corner at x, y. choice = firstChoice + row.
+    void choiceLamps (const juce::String& id, int x, int y, const juce::StringArray& names, const juce::String& hint,
+                      int firstChoice = 0, int width = 56, int rowHeight = 14);
     // A small light that follows something the processor publishes; polled on the editor's timer.
     IndicatorLight& lamp (int x, int y, juce::Colour, std::function<bool()> isLit, int diameter = 12);
     // A row of lights at the given centres (a sequencer's step lights); bit n of the word lights light n.
@@ -106,10 +112,12 @@ private:
     std::vector<std::unique_ptr<juce::ParameterAttachment>> watchers;
     std::vector<std::unique_ptr<ThreeWaySwitch>> switches;
     std::vector<std::unique_ptr<IndicatorLight>> lamps;
+    std::vector<std::unique_ptr<ChoiceLamps>> choiceLampSets;
     std::vector<std::function<bool()>> lampStates;
     std::vector<std::unique_ptr<juce::Component>> lightRows;
     std::unique_ptr<PatchPanel> patchPanel;
     std::unique_ptr<PresetBar> presetBar;
     juce::StringArray overlapReport;
+    juce::Rectangle<int> bayBounds;
 };
 } // namespace omega::ui

@@ -121,6 +121,8 @@ void SubharmoniconEditor::addOscillators()
         printBox ({ X (assignX[0]) - 30, Y (760) - 34, X (assignX[2]) - X (assignX[0]) + 60, 50 });
     }
 
+    choiceLamps ("seqOct", X (1097) - 26, Y (519) - 74, { "+/-5", "+/-2", "+/-1" }, "SEQ OCT: how far a step knob's full turn moves pitch", 0, 56, 14);
+    choiceLamps ("quantize", X (1097) - 26, Y (854) - 88, { "12-ET", "8-ET", "12-JI", "8-JI" }, "QUANTIZE: snap the sequencers' pitches to 12 or 8 notes, equal or just tuned (the button below turns it off)", 1, 56, 14);
     cycle ("seqOct", "SEQ OCT", X (1097), Y (519), 64).setHint ("SEQ OCT: how far a step knob's full turn moves pitch (+/-5, 2 or 1 octaves)", &status);
     cycle ("quantize", "QUANTIZE", X (1097), Y (854), 64).setHint ("QUANTIZE: snap the sequencers' pitches to 12 or 8 notes, equal or just tuned", &status);
 
@@ -136,6 +138,7 @@ void SubharmoniconEditor::addFilterSection()
     knob ("volume", "VOLUME", X (1769), Y (410), midKnob);
     knob ("resonance", "RESONANCE", X (1596), Y (585), midKnob);
     knob ("vcfEgAmt", "VCF EG AMT", X (1769), Y (585), midKnob);
+    printBipolar (X (1769), Y (585), midKnob);
     knob ("vcfAttack", "VCF ATTACK", X (1596), Y (805), midKnob);
     knob ("vcfDecay", "VCF DECAY", X (1769), Y (805), midKnob);
     knob ("vcaAttack", "VCA ATTACK", X (1596), Y (985), midKnob);
