@@ -80,11 +80,13 @@ The rack's own panel, 1500 x 200, drawn by the shared panel backdrop exactly as 
 
 **Eight channel strips**, centres x = 100 + 120 (n - 1) for n = 1 to 8 (100 to 940):
 
+Each strip has two columns, x - 28 and x + 28: OUT jack, LEVEL, MUTE on the left; OWN OUT, PAN, SOLO on the right (owner's request 2026-12-23).
+
 | y | Part | Control |
 |---|---|---|
-| 30 | `OUT n` | the shared jack's own label (10 bold, as on every panel) |
-| 56 | the OUT n jack (an input on the rack's patch bay) | the shared jack |
-| 56 | `OWN OUT` at x + 60, halfway to the next jack (plugin only; not in the Standalone, which has only the main out) | `LedButton`, black look, diameter 16, width 50; lit `colour::ownOutLit` |
+| 30 | `OUT n` at x - 28 | the shared jack's own label (10 bold, as on every panel) |
+| 56 | the OUT n jack at x - 28 (an input on the rack's patch bay) | the shared jack |
+| 56 | `OWN OUT` at x + 28, over PAN (plugin only; not in the Standalone, which has only the main out) | `LedButton`, black look, diameter 16, width 50; lit `colour::ownOutLit` |
 | 84 | `LEVEL` at x - 28, `PAN` at x + 28, 11 bold | printed |
 | 112 | level knob at x - 28, pan knob at x + 28, each 40 drawn (ring included) | `PanelKnob` |
 | 160 | `MUTE` at x - 28, `SOLO` at x + 28 | `LedButton`, black look, diameter 16, width 50; lit `colour::muteLit` / `colour::soloLit` |

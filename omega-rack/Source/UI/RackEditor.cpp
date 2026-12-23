@@ -105,19 +105,19 @@ public:
         jacks.setJacksOnly (true);
         jacks.setBounds (0, 0, width, rackPanelHeight);
         for (int n = 0; n < numSlots; ++n)
-            jacks.placeInput (n, { stripX (n), 56 });
+            jacks.placeInput (n, { stripX (n) - column, 56 }); // over LEVEL
         addAndMakeVisible (jacks);
 
         for (int n = 0; n < numSlots; ++n)
         {
             const auto prefix = "mix." + juce::String (n + 1) + ".";
-            knob (prefix + "level", stripX (n) - 28, 112, 40);
-            knob (prefix + "pan", stripX (n) + 28, 112, 40);
-            toggle (prefix + "mute", "MUTE", colour::muteLit, stripX (n) - 28, 160);
-            toggle (prefix + "solo", "SOLO", colour::soloLit, stripX (n) + 28, 160);
-            // Beside its OUT jack, clear of the plugs that fan out down-right from it.
+            knob (prefix + "level", stripX (n) - column, 112, 40);
+            knob (prefix + "pan", stripX (n) + column, 112, 40);
+            toggle (prefix + "mute", "MUTE", colour::muteLit, stripX (n) - column, 160);
+            toggle (prefix + "solo", "SOLO", colour::soloLit, stripX (n) + column, 160);
+            // Over PAN, beside its OUT jack.
             if (rack.hasOwnOutputs())
-                toggle (prefix + "ownOut", "OWN OUT", colour::ownOutLit, stripX (n) + ownOutDx, 56, [this, n] (bool on) -> juce::String
+                toggle (prefix + "ownOut", "OWN OUT", colour::ownOutLit, stripX (n) + column, 56, [this, n] (bool on) -> juce::String
                 {
                     const auto c = juce::String (n + 1);
                     if (! on)
@@ -130,7 +130,7 @@ public:
     }
 
     static int stripX (int n) { return 100 + 120 * n; }
-    static constexpr int ownOutDx = 60; // OWN OUT halfway between its jack and the next
+    static constexpr int column = 28; // a strip's two columns, either side of its centre: OUT, LEVEL, MUTE; OWN OUT, PAN, SOLO
     PatchPanel& jackPanel() noexcept { return jacks; }
 
     void paint (juce::Graphics& g) override
@@ -141,8 +141,8 @@ public:
         {
             const int x = stripX (n);
             g.setColour (colour::text);
-            printText (g, "LEVEL", x - 28, 84, size::mixerLabelFont);
-            printText (g, "PAN", x + 28, 84, size::mixerLabelFont);
+            printText (g, "LEVEL", x - column, 84, size::mixerLabelFont);
+            printText (g, "PAN", x + column, 84, size::mixerLabelFont);
             const auto* p = rack.instrument (n);
             g.setColour (colour::textDim);
             printText (g, p != nullptr ? panelName (p->getProductInfo()) : juce::String ("-"), x, 186, size::mixerCaptionFont, false);
