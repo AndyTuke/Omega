@@ -11,13 +11,22 @@ RackCableModel::RackCableModel (RackProcessor& r)
     rebuild();
 }
 
+RackCableModel::~RackCableModel()
+{
+    cancelPendingUpdate();
+}
+
 // ---------------------------------------------------------------- The jacks
 
-// Appearance callbacks from a slot's ParameterCableModel run inside that instrument's APVTS
-// valueTreeChanging lock (its timer flush), so they must never take the rack's contentsLock:
-// writeExtraState takes the two the other way round, and that would be a deadlock.
+// Every callback from a slot's ParameterCableModel (choice and appearance) can run inside that
+// instrument's APVTS valueTreeChanging lock: a preset load (replaceState, then each parameter set)
+// or its timer flush. So none of them may take the rack's contentsLock, directly or through
+// choice() and findCable: writeExtraState holds contentsLock and then takes valueTreeChanging (in
+// stateAsXml), and the two orders together would be a deadlock. A choice callback only marks its
+// input; handleAsyncUpdate does the reading later, with no instrument lock held.
 void RackCableModel::rebuild()
 {
+    cancelPendingUpdate();
     inputs.clear();
     outputs.clear();
     for (auto& m : slotModels)
@@ -39,7 +48,15 @@ void RackCableModel::rebuild()
 
             auto model = std::make_unique<omega::ui::ParameterCableModel> (p->getState(), bay, "cable.");
             const int base = inputBase[(size_t) s];
-            model->onChoiceChanged = [this, base] (int local) { notifyIfChanged (base + local); };
+            model->onChoiceChanged = [this, base] (int local)
+            {
+                const auto i = (size_t) (base + local);
+                if (i < choicePending.size())
+                {
+                    choicePending[i] = 1;
+                    triggerAsyncUpdate();
+                }
+            };
             model->onAppearanceChanged = [this] { appearanceChanged(); };
             slotModels[(size_t) s] = std::move (model);
         }
@@ -57,6 +74,7 @@ void RackCableModel::rebuild()
     outputCount[(size_t) rackJacks] = 0;
 
     lastChoice.assign (inputs.size(), normalled);
+    choicePending.assign (inputs.size(), 0);
     for (int i = 0; i < numInputs(); ++i)
         lastChoice[(size_t) i] = choice (i);
 }
@@ -72,6 +90,13 @@ void RackCableModel::notifyIfChanged (int input)
         lastChoice[(size_t) input] = now;
         choiceChanged (input);
     }
+}
+
+void RackCableModel::handleAsyncUpdate()
+{
+    for (size_t i = 0; i < choicePending.size(); ++i)
+        if (std::exchange (choicePending[i], (char) 0) != 0)
+            notifyIfChanged ((int) i);
 }
 
 void RackCableModel::refresh()

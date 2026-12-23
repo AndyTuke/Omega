@@ -21,6 +21,8 @@
 //   - the window's reads (cables, stack links, slots) while a host loads on its own thread, each
 //     reader on its own and then all together: nothing read is freed under it (seen under
 //     AddressSanitizer);
+//   - a preset loaded on a slot's instrument on the message thread while a host saves the rack on
+//     its own thread: no deadlock (the instrument's state lock and the rack's contents lock);
 //   - the rack window's one cable layer (RackCableModel, docs/design-plugin-family.md "Cable layer"):
 //     jack numbering, the one choice encoding, which store each cable, link, order and colour goes
 //     in, a colour following its cable between stores, save and restore, what refresh() announces;
@@ -32,7 +34,7 @@
 // than one thread: each thread's sequence of calls is fixed (a fixed seed where it is random), but
 // how the threads interleave is up to the machine, so they check only what must hold for any
 // interleaving. Exit code 0 = all passed, 1 = a
-// check failed, 3 = the three-thread check hung.
+// check failed, 3 = the three-thread check hung, 4 = the preset-load check hung.
 
 #include "Plugin/RackProcessor.h"
 #include "UI/RackCableModel.h"
@@ -1458,6 +1460,78 @@ void checkLoadDuringRebuildWaits()
     CHECK (r.rack->instrumentType (0) == "subharmonicon");
 }
 
+void checkPresetLoadWhileHostSaves()
+{
+    // Bert's deadlock: a preset or Init on an instrument panel inside the rack sets that instrument's
+    // parameters inside its APVTS state lock, and on the message thread each cable parameter's
+    // attachment runs the rack's cable model at once. A host saving the rack meanwhile holds the
+    // rack's contents lock and then takes that same state lock (stateAsXml). If the cable model read
+    // the rack (findCable takes the contents lock) from inside that callback, each thread would wait
+    // for the other for ever. A watchdog ends the run with exit code 4 rather than hanging.
+    ModelRack r ({ "dfam" });
+    auto& dfam = *r.rack->instrument (0);
+    const auto& bay = dfam.patchBay();
+    CHECK (bay.numInputs() > 0 && bay.numOutputs() > 0);
+    // Two presets whose cables differ in every input, so every attachment fires on every load.
+    std::vector<juce::String> ids;
+    for (int i = 0; i < bay.numInputs(); ++i)
+        ids.push_back (juce::String ("cable.") + bay.input (i).id);
+    for (const auto& id : ids)
+        setPlainValue (dfam, id, 0.0f);
+    const auto presetA = dfam.stateAsXml();
+    for (const auto& id : ids)
+        setPlainValue (dfam, id, (float) CableModel::firstOutput);
+    const auto presetB = dfam.stateAsXml();
+
+    std::atomic<bool> done { false };
+    std::mutex m;
+    std::condition_variable cv;
+    std::thread watchdog ([&]
+    {
+        std::unique_lock<std::mutex> lock (m);
+        if (! cv.wait_for (lock, std::chrono::seconds (60), [&] { return done.load(); }))
+        {
+            std::printf ("FAIL: a preset load and a host save deadlocked\n");
+            std::fflush (stdout);
+            std::_Exit (4);
+        }
+    });
+    std::atomic<int> saves { 0 };
+    std::thread host ([&]
+    {
+        while (! done)
+        {
+            juce::MemoryBlock saved;
+            r.rack->getStateInformation (saved);
+            ++saves;
+        }
+    });
+
+    int loads = 0;
+    const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds (800);
+    while (std::chrono::steady_clock::now() < until || loads < 50 || saves < 20)
+    {
+        CHECK (dfam.restoreStateFromXml (loads % 2 == 0 ? *presetB : *presetA));
+        ++loads;
+        if (loads > 200000)
+            break;
+    }
+    {
+        const std::lock_guard<std::mutex> lock (m);
+        done = true;
+    }
+    cv.notify_all();
+    host.join();
+    watchdog.join();
+    CHECK (loads >= 50 && saves >= 20);
+
+    // The last preset loaded is what the instrument and the rack's cable layer now say.
+    r.caughtUp();
+    const int last = (loads - 1) % 2 == 0 ? 3 : 0; // presetB plugs in the first output
+    CHECK (cableParameter (dfam, bay.input (0).id) == last);
+    CHECK (r.model->choice (r.model->flatInput (0, 0)) == (last == 0 ? CableModel::normalled : CableModel::firstOutput + r.model->flatOutput (0, 0)));
+}
+
 void checkWindowReadsWhileHostLoads()
 {
     // A host may load a state on its own thread while the window reads the rack's contents on the
@@ -1918,6 +1992,7 @@ int main()
         { "a load during a window rebuild waits for the next", checkLoadDuringRebuildWaits },
         { "the window reads while a host loads", checkWindowReadsWhileHostLoads },
         { "three threads at once", checkThreeThreadsAtOnce },
+        { "a preset load while a host saves does not deadlock", checkPresetLoadWhileHostSaves },
         { "the real rack window catches up", checkRealWindowCatchesUp },
     };
     for (const auto& [name, test] : tests)

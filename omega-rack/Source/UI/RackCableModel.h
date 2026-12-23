@@ -22,10 +22,12 @@ class RackProcessor;
 // slots, or into an OUT jack, is in the rack's cable list. A same-slot cable stacked on another
 // slot's input keeps its link in the rack (an instrument's state never names another slot's jack).
 // A cable's colour follows it when it moves from one store to the other. Message thread only.
-class RackCableModel : public omega::ui::CableModel
+class RackCableModel : public omega::ui::CableModel,
+                       private juce::AsyncUpdater
 {
 public:
     explicit RackCableModel (RackProcessor&);
+    ~RackCableModel() override;
 
     // After the rack's contents changed: if a slot's instrument changed, every jack is renumbered
     // (onJacksChanged); otherwise each input whose cable changed is announced. The window calls this
@@ -59,6 +61,7 @@ private:
 
     void rebuild();
     void notifyIfChanged (int input);
+    void handleAsyncUpdate() override;
     int findInput (int slot, const juce::String& id) const;
     int findOutput (int slot, const juce::String& id) const;
     bool isCrossSlot (int input) const; // its cable is in the rack's list
@@ -72,5 +75,6 @@ private:
     std::array<std::unique_ptr<omega::ui::ParameterCableModel>, numSlots> slotModels;
     std::array<const void*, numSlots> builtFor {}; // the instrument each slot's jacks were built for
     std::vector<int> lastChoice;                   // each input's choice as last announced
+    std::vector<char> choicePending;               // inputs a slot model reported, to check in handleAsyncUpdate
 };
 } // namespace omega::rack
