@@ -1,0 +1,50 @@
+#pragma once
+
+#include "UI/CableModel.h"
+
+#include <juce_audio_processors/juce_audio_processors.h>
+
+#include <memory>
+#include <vector>
+
+namespace omega::ui
+{
+// The cables of one instrument, one bay: every cable is its input's parameter (`<prefix><id>`), so
+// patching saves, restores and automates, and the audio thread reads it as any other parameter. A
+// cable's colour, the input it is stacked on and its place in a stack are non-parameter properties of
+// the state tree (`cableColour.<id>`, `cableFrom.<id>`, `cableOrder.<id>`), saved with the project.
+class ParameterCableModel : public CableModel, private juce::ValueTree::Listener
+{
+public:
+    ParameterCableModel (juce::AudioProcessorValueTreeState&, const PatchBay& jackLayout, const juce::String& cableIdPrefix);
+    ~ParameterCableModel() override;
+
+    int numInputs() const override { return layout.numInputs(); }
+    int numOutputs() const override { return layout.numOutputs(); }
+    const JackDef& input (int i) const override { return layout.input (i); }
+    const JackDef& output (int o) const override { return layout.output (o); }
+    int bayOfInput (int) const override { return 0; }
+    int bayOfOutput (int) const override { return 0; }
+
+    int choice (int input) const override { return choices[(size_t) input]; }
+    void setChoice (int input, int choice) override;
+    int link (int input) const override;
+    void setLink (int input, int onInput) override;
+    int order (int input) const override;
+    void setOrder (int input, int order) override;
+    std::optional<juce::Colour> colour (int input) const override;
+    void setColour (int input, std::optional<juce::Colour>) override;
+
+    const PatchBay& jackLayout() const noexcept { return layout; }
+
+private:
+    void valueTreePropertyChanged (juce::ValueTree&, const juce::Identifier&) override { appearanceChanged(); }
+    void valueTreeRedirected (juce::ValueTree&) override { appearanceChanged(); } // a project or preset was loaded
+
+    juce::AudioProcessorValueTreeState& state;
+    const PatchBay layout;
+    std::vector<juce::RangedAudioParameter*> parameters;
+    std::vector<std::unique_ptr<juce::ParameterAttachment>> attachments;
+    std::vector<int> choices;
+};
+} // namespace omega::ui

@@ -1,4 +1,5 @@
 #include "UI/PatchPanel.h"
+#include "UI/ParameterCableModel.h"
 #include "UI/Theme.h"
 
 #include <algorithm>
@@ -10,7 +11,7 @@ namespace
 {
 constexpr int jackWidth = 58, jackHeight = 50, jackCentreY = 31, labelTop = 1, labelHeight = 14;
 constexpr float jackRadius = 15.0f;
-constexpr int firstOutputChoice = 3;   // 0 normalled, 1 the 0 V rail, 2 the +5 V rail, then the outputs
+constexpr int firstOutputChoice = CableModel::firstOutput; // 0 normalled, 1 the 0 V rail, 2 the +5 V rail, then the outputs
 constexpr float gravity = 0.55f;
 constexpr float damping = 0.985f;
 constexpr int relaxPasses = 12;
@@ -99,11 +100,15 @@ public:
     const int index;
     const JackDef def;
     juce::String railTag; // "0 V" or "+5 V" while the input is tied to a rail
+    bool grabbable = true;
 
     juce::Point<int> centreInPanel() const { return getPosition() + juce::Point<int> (jackWidth / 2, jackCentreY); }
 
     void paint (juce::Graphics& g) override
     {
+        if (panel.cablesOnly)
+            return; // the panel under the layer draws this jack
+
         const juce::Point<float> c ((float) jackWidth * 0.5f, (float) jackCentreY);
 
         // The label sits above the jack; outputs are printed inverted, white box and dark text.
@@ -140,7 +145,7 @@ public:
 
     bool hitTest (int x, int y) override
     {
-        return juce::Point<float> ((float) x, (float) y).getDistanceFrom ({ (float) jackWidth * 0.5f, (float) jackCentreY }) < jackRadius + 6.0f;
+        return grabbable && juce::Point<float> ((float) x, (float) y).getDistanceFrom ({ (float) jackWidth * 0.5f, (float) jackCentreY }) < jackRadius + 6.0f;
     }
 
     void mouseDown (const juce::MouseEvent& e) override { panel.jackPressed (*this, e); }
@@ -158,61 +163,132 @@ public:
 
 PatchPanel::PatchPanel (juce::AudioProcessorValueTreeState& s, const PatchBay& jackLayout, const juce::String& prefix,
                         StatusBar& bar)
-    : state (s), layout (jackLayout), status (bar)
+    : ownedModel (std::make_unique<ParameterCableModel> (s, jackLayout, prefix)), model (*ownedModel), status (bar)
 {
-    for (int o = 0; o < layout.numOutputs(); ++o)
-    {
-        if (layout.output (o).hidden)
-        {
-            outputViews.push_back (nullptr);
-            continue;
-        }
-        outputViews.push_back (std::make_unique<JackView> (*this, true, o, layout.output (o)));
-        addAndMakeVisible (*outputViews.back());
-    }
+    buildJacks();
+    connectModel();
+}
 
-    for (int i = 0; i < layout.numInputs(); ++i)
-    {
-        inputViews.push_back (std::make_unique<JackView> (*this, false, i, layout.input (i)));
-        addAndMakeVisible (*inputViews.back());
-
-        auto* parameter = state.getParameter (prefix + juce::String (layout.input (i).id));
-        jassert (parameter != nullptr);
-        cableParameters.push_back (parameter);
-        choices.push_back (0);
-        ropes.push_back (std::make_unique<Rope>());
-    }
-
-    state.state.addListener (this);
-
-    // Attach after every vector is sized: the first update arrives straight away.
-    for (int i = 0; i < layout.numInputs(); ++i)
-    {
-        attachments.push_back (std::make_unique<juce::ParameterAttachment> (
-            *cableParameters[(size_t) i], [this, i] (float value) { choices[(size_t) i] = (int) std::lround (value); cableChanged (i); }));
-        attachments.back()->sendInitialUpdate();
-    }
+PatchPanel::PatchPanel (CableModel& m, StatusBar& bar)
+    : model (m), status (bar)
+{
+    buildJacks();
+    connectModel();
 }
 
 PatchPanel::~PatchPanel()
 {
-    state.state.removeListener (this);
+    model.onChoiceChanged = nullptr;
+    model.onAppearanceChanged = nullptr;
+    model.onJacksChanged = nullptr;
     stopTimer();
+}
+
+void PatchPanel::buildJacks()
+{
+    cancelDrag();
+    outputViews.clear();
+    inputViews.clear();
+    ropes.clear();
+
+    for (int o = 0; o < model.numOutputs(); ++o)
+    {
+        if (model.output (o).hidden)
+        {
+            outputViews.push_back (nullptr);
+            continue;
+        }
+        outputViews.push_back (std::make_unique<JackView> (*this, true, o, model.output (o)));
+        addAndMakeVisible (*outputViews.back());
+    }
+
+    for (int i = 0; i < model.numInputs(); ++i)
+    {
+        inputViews.push_back (std::make_unique<JackView> (*this, false, i, model.input (i)));
+        addAndMakeVisible (*inputViews.back());
+        ropes.push_back (std::make_unique<Rope>());
+    }
+
+    for (int i = 0; i < model.numInputs(); ++i)
+        cableChanged (i);
+}
+
+void PatchPanel::connectModel()
+{
+    // Once, from the constructor: a callback must never be replaced while it runs.
+    model.onChoiceChanged = [this] (int input) { cableChanged (input); };
+    model.onAppearanceChanged = [this] { wake(); };
+    model.onJacksChanged = [this]
+    {
+        buildJacks();
+        if (onJacksRebuilt)
+            onJacksRebuilt();
+    };
+}
+
+void PatchPanel::cancelDrag()
+{
+    dragFrom = nullptr;
+    drag = Drag::none;
+    dragCable = -1;
 }
 
 void PatchPanel::placeOutput (int output, juce::Point<int> centre)
 {
+    if (! juce::isPositiveAndBelow (output, (int) outputViews.size()))
+        return;
     if (auto* view = outputViews[(size_t) output].get())
         view->setTopLeftPosition (centre.x - jackWidth / 2, centre.y - jackCentreY);
 }
 
 void PatchPanel::placeInput (int input, juce::Point<int> centre)
 {
-    inputViews[(size_t) input]->setTopLeftPosition (centre.x - jackWidth / 2, centre.y - jackCentreY);
+    if (juce::isPositiveAndBelow (input, (int) inputViews.size()))
+        inputViews[(size_t) input]->setTopLeftPosition (centre.x - jackWidth / 2, centre.y - jackCentreY);
+}
+
+juce::Point<int> PatchPanel::outputCentre (int output) const
+{
+    const auto* view = outputViews[(size_t) output].get();
+    return view != nullptr ? view->centreInPanel() : juce::Point<int>();
+}
+
+juce::Point<int> PatchPanel::inputCentre (int input) const { return inputViews[(size_t) input]->centreInPanel(); }
+
+void PatchPanel::setJacksOnly (bool only)
+{
+    jacksOnly = only;
+    if (only)
+    {
+        cancelDrag();
+        stopTimer();
+    }
+    repaint();
+}
+
+void PatchPanel::setCablesOnly (bool only)
+{
+    cablesOnly = only;
+    for (auto* views : { &outputViews, &inputViews })
+        for (auto& view : *views)
+            if (view != nullptr)
+                view->repaint();
+    repaint();
+}
+
+void PatchPanel::setInputGrabbable (int input, bool can) { inputViews[(size_t) input]->grabbable = can; }
+
+void PatchPanel::setOutputGrabbable (int output, bool can)
+{
+    if (auto* view = outputViews[(size_t) output].get())
+        view->grabbable = can;
 }
 
 bool PatchPanel::hitTest (int x, int y)
 {
+    if (jacksOnly)
+        return false;
+
     // Only the jacks take the mouse; the panel around them belongs to whatever is underneath.
     for (auto* views : { &outputViews, &inputViews })
         for (auto& view : *views)
@@ -224,17 +300,9 @@ bool PatchPanel::hitTest (int x, int y)
 juce::Point<float> PatchPanel::centreOfOutput (int output) const { return toFloat (outputViews[(size_t) output]->centreInPanel()); }
 juce::Point<float> PatchPanel::centreOfInput (int input) const { return toFloat (inputViews[(size_t) input]->centreInPanel()); }
 
-void PatchPanel::setCableChoice (int input, int choice)
-{
-    auto& p = *cableParameters[(size_t) input];
-    p.beginChangeGesture();
-    p.setValueNotifyingHost (p.convertTo0to1 ((float) choice));
-    p.endChangeGesture();
-}
-
 void PatchPanel::cableChanged (int input)
 {
-    const int choice = choices[(size_t) input];
+    const int choice = choiceOf (input);
     auto& view = *inputViews[(size_t) input];
     view.railTag = choice == 1 ? "0 V" : choice == 2 ? "+5 V" : "";
     view.repaint();
@@ -246,16 +314,9 @@ void PatchPanel::cableChanged (int input)
 
 // ---------------------------------------------------------------- Cables and stack links
 
-namespace
-{
-juce::String colourProperty (const juce::String& inputId) { return "cableColour." + inputId; }
-juce::String linkProperty (const juce::String& inputId) { return "cableFrom." + inputId; }
-juce::String orderProperty (const juce::String& inputId) { return "cableOrder." + inputId; }
-} // namespace
-
 int PatchPanel::sourceOutput (int input) const
 {
-    const int output = choices[(size_t) input] - firstOutputChoice;
+    const int output = choiceOf (input) - firstOutputChoice;
     if (output < 0 || output >= (int) outputViews.size() || outputViews[(size_t) output] == nullptr)
         return -1;
     return output;
@@ -265,24 +326,15 @@ bool PatchPanel::isPatched (int input) const { return sourceOutput (input) >= 0;
 
 int PatchPanel::linkOf (int input) const
 {
-    const auto id = state.state.getProperty (linkProperty (layout.input (input).id)).toString();
-    return id.isEmpty() ? -1 : layout.findInput (id.toStdString());
-}
-
-void PatchPanel::setLink (int input, int onInput)
-{
-    const auto key = linkProperty (layout.input (input).id);
-    if (onInput < 0)
-        state.state.removeProperty (key, nullptr);
-    else
-        state.state.setProperty (key, juce::String (layout.input (onInput).id), nullptr);
+    const int on = model.link (input);
+    return juce::isPositiveAndBelow (on, model.numInputs()) ? on : -1;
 }
 
 bool PatchPanel::wouldLoop (int input, int onInput) const
 {
     // Follow the links from onInput: reaching input again means a cable stacked, through others, on itself.
     int at = onInput;
-    for (int steps = 0; at >= 0 && steps <= layout.numInputs(); ++steps)
+    for (int steps = 0; at >= 0 && steps <= model.numInputs(); ++steps)
     {
         if (at == input)
             return true;
@@ -296,50 +348,47 @@ int PatchPanel::stackedOn (int input) const
     // A link holds while both ends carry a cable from the same output and the chain has no loop. A link
     // made stale by automation, a preset or the host is ignored (drawn from the output), not cleared.
     const int on = linkOf (input);
-    if (on < 0 || on == input || ! isPatched (input) || ! isPatched (on) || choices[(size_t) on] != choices[(size_t) input])
+    if (on < 0 || on == input || ! isPatched (input) || ! isPatched (on) || choiceOf (on) != choiceOf (input))
         return -1;
     return wouldLoop (input, on) ? -1 : on;
 }
 
 void PatchPanel::clearLinksOnto (int input)
 {
-    for (int m = 0; m < layout.numInputs(); ++m)
+    for (int m = 0; m < model.numInputs(); ++m)
         if (m != input && linkOf (m) == input)
         {
-            setLink (m, -1);
+            model.setLink (m, -1);
             makeNewest (m); // re-drawn from its output, at the top of that stack
         }
 }
 
-int PatchPanel::cableOrder (int input) const
-{
-    const auto v = state.state.getProperty (orderProperty (layout.input (input).id));
-    return v.isVoid() ? input : (int) v;
-}
-
 void PatchPanel::makeNewest (int input)
 {
+    // One counter across every jack the model holds, so a stack mixing cables from different stores
+    // still sorts.
     int newest = 0;
-    for (int m = 0; m < layout.numInputs(); ++m)
+    for (int m = 0; m < model.numInputs(); ++m)
         newest = std::max (newest, cableOrder (m));
-    state.state.setProperty (orderProperty (layout.input (input).id), newest + 1, nullptr);
+    model.setOrder (input, newest + 1);
 }
 
 void PatchPanel::unplug (int input)
 {
     clearLinksOnto (input);
-    setLink (input, -1);
-    setCableChoice (input, 0);
+    model.setChoice (input, CableModel::normalled);
+    model.setLink (input, -1);
 }
 
 void PatchPanel::patchNew (int input, int choice, int onInput)
 {
     // A new cable into an input replaces whatever was there; cables stacked on the old one keep their source.
+    // The source first, then the look: where a model keeps a cable's look can depend on its source.
     clearLinksOnto (input);
-    setLink (input, onInput);
+    model.setChoice (input, choice);
+    model.setLink (input, onInput);
     resetCableColour (input);
     makeNewest (input);
-    setCableChoice (input, choice);
 }
 
 // ---------------------------------------------------------------- Stacks
@@ -351,7 +400,7 @@ std::vector<PatchPanel::Plug> PatchPanel::stackOf (const JackView& jack) const
 
     if (jack.isOutput)
     {
-        for (int m = 0; m < layout.numInputs(); ++m)
+        for (int m = 0; m < model.numInputs(); ++m)
             if (sourceOutput (m) == jack.index && stackedOn (m) < 0)
                 farEnds.push_back (m);
     }
@@ -359,7 +408,7 @@ std::vector<PatchPanel::Plug> PatchPanel::stackOf (const JackView& jack) const
     {
         if (isPatched (jack.index))
             stack.push_back ({ jack.index, false }); // its own plug is at the bottom
-        for (int m = 0; m < layout.numInputs(); ++m)
+        for (int m = 0; m < model.numInputs(); ++m)
             if (stackedOn (m) == jack.index)
                 farEnds.push_back (m);
     }
@@ -407,6 +456,8 @@ PatchPanel::Plug PatchPanel::plugUnder (const JackView& jack, juce::Point<float>
 
 void PatchPanel::wake()
 {
+    if (jacksOnly)
+        return;
     if (! isTimerRunning())
         startTimerHz (60);
     repaint();
@@ -430,7 +481,7 @@ void PatchPanel::timerCallback()
 {
     bool anyMoving = drag != Drag::none;
 
-    for (int i = 0; i < layout.numInputs(); ++i)
+    for (int i = 0; i < model.numInputs(); ++i)
     {
         if (! isPatched (i) || (drag != Drag::none && i == dragCable && (drag == Drag::liftNear || drag == Drag::liftFar)))
             continue;
@@ -448,6 +499,9 @@ void PatchPanel::timerCallback()
 
 void PatchPanel::paintOverChildren (juce::Graphics& g)
 {
+    if (jacksOnly)
+        return; // another layer draws the cables
+
     const auto drawRope = [&g] (const Rope& rope, juce::Colour c, bool ghost)
     {
         juce::Path path;
@@ -478,7 +532,7 @@ void PatchPanel::paintOverChildren (juce::Graphics& g)
     const bool lifting = drag == Drag::liftNear || drag == Drag::liftFar;
     const auto lifted = [&] (int cable) { return lifting && cable == dragCable; };
 
-    for (int i = 0; i < layout.numInputs(); ++i)
+    for (int i = 0; i < model.numInputs(); ++i)
         if (isPatched (i) && ! lifted (i))
             drawRope (*ropes[(size_t) i], cableColour (i), false);
 
@@ -541,38 +595,57 @@ PatchPanel::JackView* PatchPanel::anyJackNear (juce::Point<int> p) const
     return toFloat (out->centreInPanel()).getDistanceFrom (at) <= toFloat (in->centreInPanel()).getDistanceFrom (at) ? out : in;
 }
 
-juce::String PatchPanel::outputLabel (int output) const { return juce::String (layout.output (output).label); }
-juce::String PatchPanel::inputLabel (int input) const { return juce::String (layout.input (input).label); }
+namespace
+{
+juce::String named (const juce::String& bayName, const std::string& label, bool sameBay)
+{
+    return sameBay || bayName.isEmpty() ? juce::String (label) : bayName + " " + label;
+}
+} // namespace
+
+juce::String PatchPanel::outputLabel (int output, int seenFrom) const
+{
+    const int bay = model.bayOfOutput (output);
+    return named (model.bayName (bay), model.output (output).label, bay == seenFrom);
+}
+
+juce::String PatchPanel::inputLabel (int input, int seenFrom) const
+{
+    const int bay = model.bayOfInput (input);
+    return named (model.bayName (bay), model.input (input).label, bay == seenFrom);
+}
 
 juce::String PatchPanel::describeOutput (int output) const
 {
+    const int here = model.bayOfOutput (output);
     juce::StringArray feeds;
     for (const auto& p : stackOf (*outputViews[(size_t) output]))
-        feeds.add (inputLabel (p.cable));
+        feeds.add (inputLabel (p.cable, here));
     if (feeds.isEmpty())
-        return outputLabel (output) + " (output): drag to an input to patch";
-    return outputLabel (output) + " (output): feeds " + feeds.joinIntoString (", ")
+        return outputLabel (output, here) + " (output): drag to an input to patch";
+    return outputLabel (output, here) + " (output): feeds " + feeds.joinIntoString (", ")
            + ". Drag for another cable, Ctrl-drag a plug to move it, right-click for the list";
 }
 
 juce::String PatchPanel::describeInput (int input) const
 {
-    const auto name = inputLabel (input);
-    const int choice = choices[(size_t) input];
-    if (choice == 0)
+    const int here = model.bayOfInput (input);
+    const auto name = inputLabel (input, here);
+    const int choice = choiceOf (input);
+    if (choice == CableModel::normalled)
         return name + " (input): normalled, nothing plugged in. Click to choose a source, or drag a cable here";
-    if (choice == 1)
+    if (choice == CableModel::zeroVolts)
         return name + " (input): tied to 0 V";
-    if (choice == 2)
+    if (choice == CableModel::fiveVolts)
         return name + " (input): tied to +5 V";
 
-    const auto source = outputLabel (choice - firstOutputChoice);
+    const auto source = outputLabel (choice - firstOutputChoice, here);
     auto text = name + " (input): patched from " + source + ". Drag the plug to move it, Ctrl-drag to take " + source
                 + " on to another input, right-click for colour or unplug";
     juce::StringArray stacked;
     for (const auto& p : stackOf (*inputViews[(size_t) input]))
         if (p.farEnd)
-            stacked.add (inputLabel (p.cable));
+            stacked.add (inputLabel (p.cable, here));
     if (! stacked.isEmpty())
         text << ". Stacked on it: " << stacked.joinIntoString (", ") << ".";
     return text;
@@ -581,7 +654,12 @@ juce::String PatchPanel::describeInput (int input) const
 juce::String PatchPanel::describeDrop (juce::Point<int> at) const
 {
     const auto* target = anyJackNear (at);
-    const auto sourceName = [this] (int input) { return outputLabel (sourceOutput (input)); };
+    // Named as seen from the jack the drag started on.
+    const int here = dragFrom == nullptr ? -1
+                     : dragFrom->isOutput ? model.bayOfOutput (dragFrom->index) : model.bayOfInput (dragFrom->index);
+    const auto outputLabel = [this, here] (int output) { return PatchPanel::outputLabel (output, here); };
+    const auto inputLabel = [this, here] (int input) { return PatchPanel::inputLabel (input, here); };
+    const auto sourceName = [&] (int input) { return outputLabel (sourceOutput (input)); };
     const bool targetPatched = target != nullptr && ! target->isOutput && isPatched (target->index);
 
     switch (drag)
@@ -635,45 +713,57 @@ constexpr Swatch swatches[] =
 
 juce::Colour PatchPanel::cableColour (int input) const
 {
-    const auto text = state.state.getProperty (colourProperty (layout.input (input).id)).toString();
-    return text.isEmpty() ? colour::cableDefault : juce::Colour::fromString (text);
-}
-
-void PatchPanel::setCableColour (int input, juce::Colour c)
-{
-    // Stored in the plugin's state tree (not a parameter): the host saves it with the project.
-    state.state.setProperty (colourProperty (layout.input (input).id), c.toString(), nullptr);
-}
-
-void PatchPanel::resetCableColour (int input)
-{
-    state.state.removeProperty (colourProperty (layout.input (input).id), nullptr);
+    return model.colour (input).value_or (colour::cableDefault);
 }
 
 void PatchPanel::showSourceMenu (int input)
 {
+    const int here = model.bayOfInput (input);
     juce::PopupMenu menu;
-    const int current = choices[(size_t) input];
-    menu.addSectionHeader (inputLabel (input) + " reads from");
-    menu.addItem (1, "Normalled (no cable)", true, current == 0);
-    menu.addItem (2, "0 V", true, current == 1);
-    menu.addItem (3, "+5 V", true, current == 2);
+    const int current = choiceOf (input);
+    menu.addSectionHeader (inputLabel (input, here) + " reads from");
+    menu.addItem (1, "Normalled (no cable)", true, current == CableModel::normalled);
+    menu.addItem (2, "0 V", true, current == CableModel::zeroVolts);
+    menu.addItem (3, "+5 V", true, current == CableModel::fiveVolts);
     menu.addSeparator();
-    for (int o = 0; o < layout.numOutputs(); ++o)
-        if (! layout.output (o).hidden)
-            menu.addItem (100 + o, layout.output (o).label, true, current == firstOutputChoice + o);
+
+    // This jack's own bay first, then one submenu for each other bay, in bay order.
+    std::vector<int> otherBays;
+    for (int o = 0; o < model.numOutputs(); ++o)
+    {
+        if (model.output (o).hidden)
+            continue;
+        const int bay = model.bayOfOutput (o);
+        if (bay == here)
+            menu.addItem (100 + o, model.output (o).label, true, current == firstOutputChoice + o);
+        else if (std::find (otherBays.begin(), otherBays.end(), bay) == otherBays.end())
+            otherBays.push_back (bay);
+    }
+    for (int bay : otherBays)
+    {
+        juce::PopupMenu sub;
+        bool ticked = false;
+        for (int o = 0; o < model.numOutputs(); ++o)
+            if (! model.output (o).hidden && model.bayOfOutput (o) == bay)
+            {
+                const bool isCurrent = current == firstOutputChoice + o;
+                ticked = ticked || isCurrent;
+                sub.addItem (100 + o, model.output (o).label, true, isCurrent);
+            }
+        menu.addSubMenu (model.bayName (bay), sub, true, nullptr, ticked);
+    }
 
     menu.showMenuAsync (juce::PopupMenu::Options(), [this, input] (int result)
     {
         if (result == 0)
             return;
         const int choice = result >= 100 ? firstOutputChoice + (result - 100) : result - 1;
-        if (choice == choices[(size_t) input])
+        if (choice == choiceOf (input))
             return;
         // Re-sourced by the user: the cables stacked on it keep their own source.
         clearLinksOnto (input);
-        setLink (input, -1);
-        setCableChoice (input, choice);
+        model.setChoice (input, choice);
+        model.setLink (input, -1);
     });
 }
 
@@ -691,8 +781,8 @@ void PatchPanel::addColourMenu (juce::PopupMenu& menu, int input, int firstId) c
 void PatchPanel::showCableMenu (int input)
 {
     juce::PopupMenu menu;
-    menu.addSectionHeader (inputLabel (input));
-    menu.addItem (1, "Unplug", choices[(size_t) input] != 0);
+    menu.addSectionHeader (inputLabel (input, model.bayOfInput (input)));
+    menu.addItem (1, "Unplug", choiceOf (input) != 0);
     addColourMenu (menu, input, 10);
     menu.addSeparator();
     menu.addItem (2, "Choose source...");
@@ -712,7 +802,7 @@ void PatchPanel::showOutputMenu (int output)
 {
     const auto stack = stackOf (*outputViews[(size_t) output]);
     std::vector<int> fed;
-    for (int m = 0; m < layout.numInputs(); ++m)
+    for (int m = 0; m < model.numInputs(); ++m)
         if (sourceOutput (m) == output)
             fed.push_back (m); // stacked ones too: they read this output
     if (fed.empty())
@@ -720,14 +810,15 @@ void PatchPanel::showOutputMenu (int output)
 
     // Ids: 1000 * (row + 1) + 1 unplugs a cable, + 10.. its colours; 1 unplugs them all.
     juce::PopupMenu menu;
-    menu.addSectionHeader (outputLabel (output) + " feeds");
+    const int here = model.bayOfOutput (output);
+    menu.addSectionHeader (outputLabel (output, here) + " feeds");
     for (size_t row = 0; row < fed.size(); ++row)
     {
         juce::PopupMenu cable;
         const int base = 1000 * ((int) row + 1);
         cable.addItem (base + 1, "Unplug");
         addColourMenu (cable, fed[row], base + 10);
-        menu.addSubMenu (inputLabel (fed[row]), cable);
+        menu.addSubMenu (inputLabel (fed[row], here), cable);
     }
     menu.addSeparator();
     menu.addItem (1, "Unplug all");
@@ -861,7 +952,7 @@ void PatchPanel::drop (juce::Point<int> at)
             if (onOutput)
                 patchNew (i, firstOutputChoice + target->index, -1);
             else if (onInput && k != i && isPatched (k) && ! wouldLoop (i, k))
-                patchNew (i, choices[(size_t) k], k);
+                patchNew (i, choiceOf (k), k);
             settle (i);
             break;
         }
@@ -873,7 +964,7 @@ void PatchPanel::drop (juce::Point<int> at)
                     status.show ("Can't stack a cable on itself");
                 else
                 {
-                    patchNew (k, choices[(size_t) dragCable], dragCable);
+                    patchNew (k, choiceOf (dragCable), dragCable);
                     settle (k);
                 }
             }
@@ -897,7 +988,7 @@ void PatchPanel::drop (juce::Point<int> at)
                 break;
             }
             // The cable moves to k with its colour, its far end and the cables stacked on it.
-            const int choice = choices[(size_t) i];
+            const int choice = choiceOf (i);
             const auto colour = cableColour (i);
             std::vector<int> riders;
             for (const auto& p : stackOf (*inputViews[(size_t) i]))
@@ -905,14 +996,14 @@ void PatchPanel::drop (juce::Point<int> at)
                     riders.push_back (p.cable);
 
             clearLinksOnto (k);
+            model.setChoice (k, choice);
             for (int m : riders)
-                setLink (m, k);
-            setLink (k, on);
+                model.setLink (m, k);
+            model.setLink (k, on);
             setCableColour (k, colour);
             makeNewest (k);
-            setCableChoice (k, choice);
-            setLink (i, -1);
-            setCableChoice (i, 0);
+            model.setChoice (i, CableModel::normalled);
+            model.setLink (i, -1);
             settle (k);
             break;
         }
@@ -922,11 +1013,11 @@ void PatchPanel::drop (juce::Point<int> at)
             const int i = dragCable;
             if (onOutput)
             {
-                if (firstOutputChoice + target->index != choices[(size_t) i])
+                if (firstOutputChoice + target->index != choiceOf (i))
                     clearLinksOnto (i);
-                setLink (i, -1);
+                model.setChoice (i, firstOutputChoice + target->index);
+                model.setLink (i, -1);
                 makeNewest (i);
-                setCableChoice (i, firstOutputChoice + target->index);
                 settle (i);
             }
             else if (onInput && k != i && isPatched (k))
@@ -936,11 +1027,11 @@ void PatchPanel::drop (juce::Point<int> at)
                     status.show ("Can't stack a cable on itself");
                     break;
                 }
-                if (choices[(size_t) k] != choices[(size_t) i])
+                if (choiceOf (k) != choiceOf (i))
                     clearLinksOnto (i);
-                setLink (i, k);
+                model.setChoice (i, choiceOf (k));
+                model.setLink (i, k);
                 makeNewest (i);
-                setCableChoice (i, choices[(size_t) k]);
                 settle (i);
             }
             else if (! onInput)

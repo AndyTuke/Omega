@@ -1,5 +1,6 @@
 #pragma once
 
+#include "UI/CableModel.h"
 #include "UI/PanelControls.h"
 
 #include <Modulation/PatchBay.h>
@@ -30,27 +31,46 @@ private:
     float movement = 1.0f;
 };
 
-// The patch area of a panel: a jack for every input and output of a PatchBay, and the cables between.
+// The patch area of a panel: a jack for every input and output of a CableModel, and the cables between.
 // Drag from an output to an input (or back) and a cable hangs between them; drag a cabled input's plug
 // to move or drop it; Ctrl-drag a cabled input to stack a new cable on its plug, taking the same signal
 // on to another input; Ctrl-drag an output's plug to move that cable's far end. Several plugs on one
 // jack fan out as a stack, so each can be grabbed. Click an input for a list of sources; right-click a
 // jack for its cables. Rules: docs/design-ui-family.md, "Patch cables".
 //
-// Every cable is the input's cable parameter, so patching saves, restores and automates, and the audio
-// thread reads it exactly as it reads any other parameter. A cable's colour, the input it is stacked on
-// and its place in a stack are non-parameter properties of the state tree, saved with the project; a
-// stack link is only drawing (the stacked cable still reads its own parameter's source).
-class PatchPanel : public juce::Component, private juce::Timer, private juce::ValueTree::Listener
+// Where the cables are kept is the model's business (docs/design-plugin-family.md, "Cable layer"): an
+// instrument's panel keeps them as its own cable parameters (ParameterCableModel); Omega Rack's one
+// cable layer spans every panel in the rack. A stack link is only drawing: the stacked cable still
+// reads its own source.
+class PatchPanel : public juce::Component, private juce::Timer
 {
 public:
+    // An instrument's own cables: each input's parameter is `<cableIdPrefix><id>` in the state.
     PatchPanel (juce::AudioProcessorValueTreeState&, const PatchBay& jackLayout, const juce::String& cableIdPrefix,
                 StatusBar&);
+    // Cables kept by another model, which must outlive the panel.
+    PatchPanel (CableModel&, StatusBar&);
     ~PatchPanel() override;
 
-    // Where a jack's centre sits, in this component's coordinates. Call for every jack, then resized().
+    // Where a jack's centre sits, in this component's coordinates (flat numbers, as the model gives
+    // them). Call for every jack, then resized().
     void placeOutput (int output, juce::Point<int> centre);
     void placeInput (int input, juce::Point<int> centre);
+    juce::Point<int> outputCentre (int output) const; // as placed; (0, 0) for a hidden output
+    juce::Point<int> inputCentre (int input) const;
+
+    // Jacks only: the jacks are drawn but no cable, and the mouse goes through to what is under the
+    // panel (an instrument panel inside Omega Rack, whose cables the rack's layer draws).
+    void setJacksOnly (bool);
+    // Cables only: the jacks take the mouse but are not drawn (the rack's layer, over panels that draw
+    // their own jacks).
+    void setCablesOnly (bool);
+    // A jack that cannot be grabbed (its panel is folded away); its plugs are still drawn.
+    void setInputGrabbable (int input, bool);
+    void setOutputGrabbable (int output, bool);
+
+    // The model's jacks changed and every jack was rebuilt, unplaced: place them all again.
+    std::function<void()> onJacksRebuilt;
 
     void paintOverChildren (juce::Graphics&) override;
     bool hitTest (int x, int y) override;
@@ -65,17 +85,20 @@ private:
     // What a drag is doing (see the gesture table in the design doc).
     enum class Drag { none, newFromOutput, newFromInput, newStacked, liftNear, liftFar };
 
+    void buildJacks();
+    void connectModel();
+    void cancelDrag();
+
     // --- The cables ---
-    void setCableChoice (int input, int choice);
+    int choiceOf (int input) const { return model.choice (input); }
     void cableChanged (int input);
     bool isPatched (int input) const;              // a cable from one of the outputs
     int sourceOutput (int input) const;            // the output it reads, or -1
     int stackedOn (int input) const;               // the input its far end sits on, if that link holds; else -1
     int linkOf (int input) const;                  // the saved link, valid or not; -1 for none
-    void setLink (int input, int onInput);         // -1 clears
     bool wouldLoop (int input, int onInput) const; // stacking input on onInput would close a loop
     void clearLinksOnto (int input);               // cables stacked on it go back to their output
-    int cableOrder (int input) const;
+    int cableOrder (int input) const { return model.order (input); }
     void makeNewest (int input);
     void unplug (int input);
     void patchNew (int input, int choice, int onInput);
@@ -94,8 +117,9 @@ private:
     juce::String describeInput (int input) const;
     juce::String describeOutput (int output) const;
     juce::String describeDrop (juce::Point<int>) const;
-    juce::String outputLabel (int output) const;
-    juce::String inputLabel (int input) const;
+    // A jack's name as seen from a jack in bay `seenFrom`: bare in its own bay, else with its bay's name.
+    juce::String outputLabel (int output, int seenFrom) const;
+    juce::String inputLabel (int input, int seenFrom) const;
     void showSourceMenu (int input);
     void showCableMenu (int input);
     void showOutputMenu (int output);
@@ -109,19 +133,15 @@ private:
     void timerCallback() override;
     void wake();
     juce::Colour cableColour (int input) const;
-    void setCableColour (int input, juce::Colour);
-    void resetCableColour (int input);
-    void valueTreePropertyChanged (juce::ValueTree&, const juce::Identifier&) override { repaint(); }
-    void valueTreeRedirected (juce::ValueTree&) override { repaint(); } // a project or preset was loaded
+    void setCableColour (int input, juce::Colour c) { model.setColour (input, c); }
+    void resetCableColour (int input) { model.setColour (input, std::nullopt); }
 
-    juce::AudioProcessorValueTreeState& state;
-    const PatchBay layout;
+    std::unique_ptr<CableModel> ownedModel; // the instrument's own, when the panel made it
+    CableModel& model;
     StatusBar& status;
+    bool jacksOnly = false, cablesOnly = false;
 
     std::vector<std::unique_ptr<JackView>> outputViews, inputViews;
-    std::vector<juce::RangedAudioParameter*> cableParameters;
-    std::vector<std::unique_ptr<juce::ParameterAttachment>> attachments;
-    std::vector<int> choices;
     std::vector<std::unique_ptr<Rope>> ropes; // one per input; unused while the input is not cabled to a jack
 
     // A drag in progress: the jack it started on, what it is doing, the cable it moves (or the input a

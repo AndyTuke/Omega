@@ -1,0 +1,68 @@
+#pragma once
+
+#include <Modulation/PatchBay.h>
+
+#include <juce_graphics/juce_graphics.h>
+
+#include <functional>
+#include <optional>
+
+namespace omega::ui
+{
+// Where a PatchPanel's cables are kept, and the jacks they run between: the editor's side of the
+// cables, message thread only (docs/design-plugin-family.md, "Cable layer").
+//
+// The jacks of one or more patch bays are numbered as one flat list, inputs 0 to numInputs() - 1 and
+// outputs 0 to numOutputs() - 1, each in a bay. The numbers are rebuilt whenever a bay comes or goes
+// and are never saved: what is saved is each store's own form (string jack ids).
+//
+// An input's choice has one encoding everywhere: normalled, the 0 V rail, the +5 V rail, or
+// firstOutput + a flat output number.
+class CableModel
+{
+public:
+    static constexpr int normalled = 0, zeroVolts = 1, fiveVolts = 2, firstOutput = 3;
+
+    virtual ~CableModel() = default;
+
+    // --- The jacks ---
+    virtual int numInputs() const = 0;
+    virtual int numOutputs() const = 0;
+    virtual const JackDef& input (int) const = 0;
+    virtual const JackDef& output (int) const = 0;
+    virtual int bayOfInput (int) const = 0;
+    virtual int bayOfOutput (int) const = 0;
+    // How a jack in this bay is named from another bay ("3 MOTHER-32"); empty when there is one bay.
+    virtual juce::String bayName (int) const { return {}; }
+
+    // --- Each input's cable ---
+    virtual int choice (int input) const = 0;
+    // Changes what the input reads, as one undoable user gesture where the store is a parameter.
+    virtual void setChoice (int input, int choice) = 0;
+
+    // The input this cable's far end is stacked on, as saved (valid or not); -1 for none.
+    virtual int link (int input) const = 0;
+    virtual void setLink (int input, int onInput) = 0;
+
+    // A cable's place among the plugs of a stack: higher is newer, drawn on top.
+    virtual int order (int input) const = 0;
+    virtual void setOrder (int input, int order) = 0;
+
+    // The colour the user gave the cable, if any.
+    virtual std::optional<juce::Colour> colour (int input) const = 0;
+    virtual void setColour (int input, std::optional<juce::Colour>) = 0;
+
+    // --- Telling the panel ---
+    // An input's choice changed, from the panel, a preset, automation or the host.
+    std::function<void (int input)> onChoiceChanged;
+    // A colour, link or order changed, or a whole state was loaded: redraw.
+    std::function<void()> onAppearanceChanged;
+    // The jacks themselves changed (a bay came or went): every flat number is new.
+    std::function<void()> onJacksChanged;
+
+protected:
+    void choiceChanged (int input) const { if (onChoiceChanged) onChoiceChanged (input); }
+    void appearanceChanged() const { if (onAppearanceChanged) onAppearanceChanged(); }
+    void jacksChanged() const { if (onJacksChanged) onJacksChanged(); }
+};
+} // namespace omega::ui
