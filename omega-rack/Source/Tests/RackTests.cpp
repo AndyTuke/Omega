@@ -14,6 +14,9 @@
 //   - slot changes while playing don't crash, and the instrument taken out is freed once the audio
 //     thread has moved on;
 //   - a second sample rate, and a block size of 1 or bigger than prepared;
+//   - three threads at once (audio playing, a host saving, loading and preparing from its own thread,
+//     the message thread changing slots, cables and MIDI channels): no crash or hang, the output
+//     finite, a save and load afterwards the same, every instrument taken out freed;
 //   - the rack window's one cable layer (RackCableModel, docs/design-plugin-family.md "Cable layer"):
 //     jack numbering, the one choice encoding, which store each cable, link, order and colour goes
 //     in, a colour following its cable between stores, save and restore, what refresh() announces;
@@ -21,7 +24,10 @@
 //     until the open window has caught up, with a bare window and with the real RackEditor.
 //
 // Every render is deterministic: HOST SYNC off on the rack (prepareToPlay hands the rack's setting to
-// every slot), fixed rate and block size, no wall clock. Exit code 0 = all passed, 1 = a check failed.
+// every slot), fixed rate and block size, no wall clock. The one exception is the three-thread check:
+// each thread's sequence of calls comes from a fixed seed, but how the threads interleave is up to
+// the machine, so it checks only what must hold for any interleaving. Exit code 0 = all passed, 1 = a
+// check failed, 3 = the three-thread check hung.
 
 #include "Plugin/RackProcessor.h"
 #include "UI/RackCableModel.h"
@@ -30,12 +36,18 @@
 #include "Plugin/Mother32Processor.h"
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <cmath>
+#include <condition_variable>
 #include <cstdio>
+#include <cstdlib>
 #include <functional>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace
@@ -981,9 +993,9 @@ void checkCableModelStores()
     m.setChoice (pitch, r.from (0, "vcaEg"));
     r.caughtUp();
     CHECK (r.rack->getCables().size() == 1);
-    const auto* c = r.rack->findCable (1, "vco1VOct");
-    CHECK (c != nullptr && c->fromSlot == 0 && c->fromJack == "vcaEg");
-    CHECK (c != nullptr && c->colour == red && c->order == 5);
+    auto c = r.rack->findCable (1, "vco1VOct");
+    CHECK (c != std::nullopt && c->fromSlot == 0 && c->fromJack == "vcaEg");
+    CHECK (c != std::nullopt && c->colour == red && c->order == 5);
     CHECK (cableParameter (m32, "vco1VOct") == CM::normalled);
     CHECK (m.choice (pitch) == r.from (0, "vcaEg") && m.colour (pitch) == red && m.order (pitch) == 5);
 
@@ -1001,7 +1013,7 @@ void checkCableModelStores()
     m.setChoice (pitch, r.from (0, "vcoEg"));
     CHECK (r.rack->getCables().size() == 1);
     c = r.rack->findCable (1, "vco1VOct");
-    CHECK (c != nullptr && c->fromJack == "vcoEg" && c->colour == blue);
+    CHECK (c != std::nullopt && c->fromJack == "vcoEg" && c->colour == blue);
 
     // Normalled, or a rail, takes the rack cable out; a rail goes in the instrument's parameter.
     m.setChoice (pitch, CM::normalled);
@@ -1014,9 +1026,9 @@ void checkCableModelStores()
     const int out2 = r.input (rackJacks, "out2");
     m.setChoice (out2, r.from (1, "vcoSaw"));
     c = r.rack->findCable (rackJacks, "out2");
-    CHECK (c != nullptr && c->fromSlot == 1 && c->fromJack == "vcoSaw" && r.rack->getCables().size() == 1);
+    CHECK (c != std::nullopt && c->fromSlot == 1 && c->fromJack == "vcoSaw" && r.rack->getCables().size() == 1);
     m.setChoice (out2, CM::normalled);
-    CHECK (r.rack->findCable (rackJacks, "out2") == nullptr && m.choice (out2) == CM::normalled);
+    CHECK (r.rack->findCable (rackJacks, "out2") == std::nullopt && m.choice (out2) == CM::normalled);
 
     // The same in the other slot: DFAM into DFAM is DFAM's own.
     m.setChoice (r.input (0, "vcaCv"), r.from (0, "vcfEg"));
@@ -1036,57 +1048,57 @@ void checkCableModelLinksAndLooks()
     // A cable between slots keeps its link in its RackCable, stacked in its own slot or another.
     m.setChoice (pitch, r.from (0, "vcaEg"));
     m.setLink (pitch, cutoff);
-    const auto* c = r.rack->findCable (1, "vco1VOct");
-    CHECK (c != nullptr && c->stackSlot == 1 && c->stackJack == "vcfCutoff");
+    auto c = r.rack->findCable (1, "vco1VOct");
+    CHECK (c != std::nullopt && c->stackSlot == 1 && c->stackJack == "vcfCutoff");
     CHECK (m.link (pitch) == cutoff);
-    CHECK (r.rack->findStackLink (1, "vco1VOct") == nullptr && ! m32.getState().state.hasProperty ("cableFrom.vco1VOct"));
+    CHECK (r.rack->findStackLink (1, "vco1VOct") == std::nullopt && ! m32.getState().state.hasProperty ("cableFrom.vco1VOct"));
     m.setLink (pitch, dfamExt);
     c = r.rack->findCable (1, "vco1VOct");
-    CHECK (c != nullptr && c->stackSlot == 0 && c->stackJack == "extAudio" && m.link (pitch) == dfamExt);
+    CHECK (c != std::nullopt && c->stackSlot == 0 && c->stackJack == "extAudio" && m.link (pitch) == dfamExt);
 
     // Its order and colour are in the RackCable too, and setting them keeps the link.
     m.setOrder (pitch, 4);
     m.setColour (pitch, green);
     c = r.rack->findCable (1, "vco1VOct");
-    CHECK (c != nullptr && c->order == 4 && c->colour == green);
+    CHECK (c != std::nullopt && c->order == 4 && c->colour == green);
     CHECK (m.order (pitch) == 4 && m.colour (pitch) == green && m.link (pitch) == dfamExt);
     // No colour is stored as transparent and reads back as none.
     m.setColour (pitch, std::nullopt);
     c = r.rack->findCable (1, "vco1VOct");
-    CHECK (c != nullptr && c->colour.getAlpha() == 0 && ! m.colour (pitch).has_value());
+    CHECK (c != std::nullopt && c->colour.getAlpha() == 0 && ! m.colour (pitch).has_value());
     CHECK (m.link (pitch) == dfamExt && m.order (pitch) == 4);
     m.setLink (pitch, -1);
     c = r.rack->findCable (1, "vco1VOct");
-    CHECK (c != nullptr && c->stackJack.isEmpty() && c->stackSlot == -1 && m.link (pitch) == -1);
+    CHECK (c != std::nullopt && c->stackJack.isEmpty() && c->stackSlot == -1 && m.link (pitch) == -1);
 
     // The same for a cable into an OUT jack (no instrument store at all).
     m.setChoice (out1, r.from (1, "vca"));
     m.setColour (out1, red);
     m.setLink (out1, r.input (rackJacks, "out2"));
     c = r.rack->findCable (rackJacks, "out1");
-    CHECK (c != nullptr && c->colour == red && c->stackSlot == rackJacks && c->stackJack == "out2");
+    CHECK (c != std::nullopt && c->colour == red && c->stackSlot == rackJacks && c->stackJack == "out2");
     CHECK (m.colour (out1) == red && m.link (out1) == r.input (rackJacks, "out2"));
 
     // A same-slot cable stacked in its own slot: the instrument's state tree.
     m.setChoice (cutoff, r.from (1, "vcoSaw"));
     m.setLink (cutoff, res);
     CHECK (stateProperty (m32, "cableFrom.vcfCutoff").toString() == "vcfRes");
-    CHECK (m.link (cutoff) == res && r.rack->findStackLink (1, "vcfCutoff") == nullptr);
+    CHECK (m.link (cutoff) == res && r.rack->findStackLink (1, "vcfCutoff") == std::nullopt);
 
     // Stacked on another slot's input, or an OUT jack: the rack's stack links; the instrument names none.
     m.setLink (cutoff, dfamExt);
-    const auto* l = r.rack->findStackLink (1, "vcfCutoff");
-    CHECK (l != nullptr && l->onSlot == 0 && l->onJack == "extAudio");
+    auto l = r.rack->findStackLink (1, "vcfCutoff");
+    CHECK (l != std::nullopt && l->onSlot == 0 && l->onJack == "extAudio");
     CHECK (! m32.getState().state.hasProperty ("cableFrom.vcfCutoff") && m.link (cutoff) == dfamExt);
     m.setLink (cutoff, out1);
     l = r.rack->findStackLink (1, "vcfCutoff");
-    CHECK (l != nullptr && l->onSlot == rackJacks && l->onJack == "out1" && m.link (cutoff) == out1);
+    CHECK (l != std::nullopt && l->onSlot == rackJacks && l->onJack == "out1" && m.link (cutoff) == out1);
     CHECK (linksStayInside (m32));
-    CHECK (r.rack->findCable (1, "vcfCutoff") == nullptr); // still the instrument's cable
+    CHECK (r.rack->findCable (1, "vcfCutoff") == std::nullopt); // still the instrument's cable
 
     // Back into its own slot: the rack's link goes; then no link at all.
     m.setLink (cutoff, res);
-    CHECK (r.rack->findStackLink (1, "vcfCutoff") == nullptr);
+    CHECK (r.rack->findStackLink (1, "vcfCutoff") == std::nullopt);
     CHECK (stateProperty (m32, "cableFrom.vcfCutoff").toString() == "vcfRes" && m.link (cutoff) == res);
     m.setLink (cutoff, -1);
     CHECK (! m32.getState().state.hasProperty ("cableFrom.vcfCutoff") && m.link (cutoff) == -1);
@@ -1098,7 +1110,7 @@ void checkCableModelLinksAndLooks()
     CHECK (stateProperty (m32, "cableColour.vcfCutoff").toString() == red.toString() && m.colour (cutoff) == red);
     m.setColour (cutoff, std::nullopt);
     CHECK (! m32.getState().state.hasProperty ("cableColour.vcfCutoff") && ! m.colour (cutoff).has_value());
-    CHECK (r.rack->findCable (1, "vcfCutoff") == nullptr);
+    CHECK (r.rack->findCable (1, "vcfCutoff") == std::nullopt);
 }
 
 // What the cable layer shows for one input.
@@ -1165,7 +1177,7 @@ void checkCableModelSaveRestore()
     m.setChoice (r.input (0, "vco1Cv"), r.from (0, "pitch"));
     m.setColour (r.input (0, "vco1Cv"), juce::Colour (0xffd0d020));
     r.caughtUp();
-    CHECK (r.rack->getCables().size() == 3 && r.rack->findStackLink (1, "vcfRes") != nullptr);
+    CHECK (r.rack->getCables().size() == 3 && r.rack->findStackLink (1, "vcfRes") != std::nullopt);
     const auto before = looks (m);
 
     juce::MemoryBlock saved;
@@ -1266,21 +1278,21 @@ void checkSetInstrumentDropsItsLinks()
     CHECK (rack->addCable ({ 0, "vco1", rackJacks, "out2", {} }));
 
     rack->setInstrument (1, "dfam");
-    CHECK (rack->findStackLink (1, "vcfCutoff") == nullptr);
-    CHECK (rack->findStackLink (0, "vcaCv") == nullptr);
-    CHECK (rack->findStackLink (2, "vcfCutoff") != nullptr);
-    CHECK (rack->findStackLink (2, "vcfRes") != nullptr);
+    CHECK (rack->findStackLink (1, "vcfCutoff") == std::nullopt);
+    CHECK (rack->findStackLink (0, "vcaCv") == std::nullopt);
+    CHECK (rack->findStackLink (2, "vcfCutoff") != std::nullopt);
+    CHECK (rack->findStackLink (2, "vcfRes") != std::nullopt);
     CHECK (rack->getCables().size() == 2);
-    CHECK (rack->findCable (2, "vco1VOct") == nullptr && rack->findCable (0, "extAudio") != nullptr);
+    CHECK (rack->findCable (2, "vco1VOct") == std::nullopt && rack->findCable (0, "extAudio") != std::nullopt);
 
     // Emptying slot 1 takes every link and cable that touches it.
     rack->setInstrument (0, {});
-    CHECK (rack->findStackLink (2, "vcfCutoff") == nullptr && rack->findStackLink (2, "vcfRes") != nullptr);
+    CHECK (rack->findStackLink (2, "vcfCutoff") == std::nullopt && rack->findStackLink (2, "vcfRes") != std::nullopt);
     CHECK (rack->getCables().empty());
 
     // An empty jack removes a link.
     rack->setStackLink (2, "vcfRes", 0, {});
-    CHECK (rack->findStackLink (2, "vcfRes") == nullptr);
+    CHECK (rack->findStackLink (2, "vcfRes") == std::nullopt);
 }
 
 // The rack's 4 Hz timer run by hand for half a second: long enough for it to free anything it may.
@@ -1364,15 +1376,395 @@ void checkStackLinkLeavesWithItsCable()
 
     m.setChoice (cutoff, r.from (1, "vcoSaw"));
     m.setLink (cutoff, dfamExt);
-    CHECK (r.rack->findStackLink (1, "vcfCutoff") != nullptr && m.link (cutoff) == dfamExt);
+    CHECK (r.rack->findStackLink (1, "vcfCutoff") != std::nullopt && m.link (cutoff) == dfamExt);
     m.setChoice (cutoff, r.from (0, "vcaEg"));
-    CHECK (r.rack->findStackLink (1, "vcfCutoff") == nullptr);
+    CHECK (r.rack->findStackLink (1, "vcfCutoff") == std::nullopt);
     m.setChoice (cutoff, r.from (1, "vcoSaw"));
-    CHECK (r.rack->findStackLink (1, "vcfCutoff") == nullptr && m.link (cutoff) == -1);
+    CHECK (r.rack->findStackLink (1, "vcfCutoff") == std::nullopt && m.link (cutoff) == -1);
 
     m.setLink (cutoff, dfamExt);
     m.setChoice (cutoff, CableModel::normalled);
-    CHECK (r.rack->findStackLink (1, "vcfCutoff") == nullptr && m.link (cutoff) == -1);
+    CHECK (r.rack->findStackLink (1, "vcfCutoff") == std::nullopt && m.link (cutoff) == -1);
+}
+
+// ---------------------------------------------------------------- Three threads at once
+
+// If the three-thread check has not finished within its limit, it has deadlocked: say so and end the
+// program, rather than leave a test run waiting for ctest's timeout.
+class HangWatchdog
+{
+public:
+    explicit HangWatchdog (int seconds)
+        : thread ([this, seconds]
+                  {
+                      std::unique_lock<std::mutex> lock (mutex);
+                      if (! done.wait_for (lock, std::chrono::seconds (seconds), [this] { return finished; }))
+                      {
+                          std::printf ("FAIL: the three threads have not finished after %d s: a deadlock\n", seconds);
+                          std::_Exit (3);
+                      }
+                  })
+    {
+    }
+    ~HangWatchdog()
+    {
+        {
+            const std::lock_guard<std::mutex> lock (mutex);
+            finished = true;
+        }
+        done.notify_one();
+        thread.join();
+    }
+
+private:
+    std::mutex mutex;
+    std::condition_variable done;
+    bool finished = false;
+    std::thread thread;
+};
+
+void checkWindowReadsWhileHostLoads()
+{
+    // A host may load a state on its own thread while the window reads the rack's contents on the
+    // message thread. Every reader takes contentsLock and hands back a copy, so nothing it holds is
+    // freed under it (Fred's AddressSanitizer run found the cable list read as it was rebuilt).
+    auto rack = makeRack ({ "dfam", "mother32" });
+    CHECK (rack->addCable ({ 0, "vcaEg", 1, "vco1VOct", juce::Colours::red }));
+    CHECK (rack->addCable ({ 1, "vca", 0, "extAudio", juce::Colours::green }));
+    CHECK (rack->addCable ({ 0, "vco2", rackJacks, "out3", juce::Colours::blue }));
+    juce::MemoryBlock withCables, without;
+    rack->getStateInformation (withCables);
+    makeRack ({ "mother32", "dfam" })->getStateInformation (without);
+
+    std::atomic<bool> stop { false };
+    std::atomic<int> loads { 0 };
+    std::thread host ([&]
+    {
+        for (int i = 0; ! stop.load(); ++i)
+        {
+            const auto& state = (i % 2 == 0) ? without : withCables;
+            rack->setStateInformation (state.getData(), (int) state.getSize());
+            ++loads;
+        }
+    });
+
+    long long seen = 0;
+    int reads = 0;
+    const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds (1500);
+    while (std::chrono::steady_clock::now() < until)
+    {
+        for (const auto& c : rack->getCables())
+            seen += c.toJack.length() + c.fromJack.length();
+        if (const auto c = rack->findCable (1, "vco1VOct"))
+            seen += c->fromJack.length();
+        if (const auto l = rack->findStackLink (1, "vco1VOct"))
+            seen += l->onJack.length();
+        for (int s = 0; s < numSlots; ++s)
+            seen += rack->instrumentType (s).length() + rack->midiChannel (s);
+        ++reads;
+        juce::Timer::callPendingTimersSynchronously(); // the rack frees what it took out, here only
+    }
+    stop = true;
+    host.join();
+    std::printf ("  %d reads while %d loads ran on another thread (%lld)\n", reads, loads.load(), seen);
+    CHECK (reads > 100 && loads.load() > 10);
+}
+
+void checkThreeThreadsAtOnce()
+{
+    // contentsLock under load. An audio thread plays the rack block after block while, at the same
+    // time, a host thread saves, loads and prepares (hosts do all three off the message thread) and the
+    // main thread, which is the message thread here, changes slots, cables, MIDI channels and window
+    // settings and runs the rack's timer. Afterwards: nothing crashed or hung, every sample was
+    // finite, a save and load gives the same rack, and every instrument taken out has been freed.
+    //
+    // The host model: the audio callback and prepare or release never overlap (every JUCE wrapper and
+    // host keeps them apart; a test that let them overlap would be testing a broken host). Here a
+    // test mutex stands for the host's callback lock, and the audio thread plays only while prepared.
+    auto rack = makeRack ({ "dfam", "mother32" });
+    CHECK (rack->addCable ({ 0, "vcaEg", 1, "vco1VOct", {} }));
+
+    // States the host loads: other instruments with a cable, an empty rack, the rack as it started.
+    std::vector<juce::MemoryBlock> states (3);
+    {
+        auto other = makeRack ({ "subharmonicon", "labyrinth", "", "mother32" });
+        other->setMidiChannel (3, RackProcessor::midiAllChannels);
+        other->addCable ({ 3, "vca", rackJacks, "out2", {} });
+        other->getStateInformation (states[0]);
+        makeRack()->getStateInformation (states[1]);
+        rack->getStateInformation (states[2]);
+    }
+
+    const int channels = rack->getTotalNumOutputChannels();
+    std::mutex callbackLock;   // the host's: held around each block, and around prepare and release
+    std::mutex loadGate;       // the test's own: see `capture` below
+    bool prepared = false;     // under callbackLock
+    int hostBlock = defaultBlock; // the block size prepared; under callbackLock
+    std::atomic<bool> stop { false };
+    std::atomic<int> hostWaiting { 0 }; // the host wants callbackLock: the audio thread steps aside
+    std::atomic<int> blocks { 0 }, nonFinite { 0 }, hostCalls { 0 }, messageCalls { 0 };
+
+    // Every instrument seen in a slot, held by its parameter tree (as checkSlotChangesWhilePlaying
+    // does): one reference is the test's, another the instrument's own while it lives. Reading a slot
+    // races with a host thread loading into it, so the test reads slots only while no load is running
+    // (loadGate); the rack's own calls are never held back by it.
+    std::vector<juce::ValueTree> held;
+    const auto capture = [&]
+    {
+        const std::lock_guard<std::mutex> gate (loadGate);
+        for (int s = 0; s < numSlots; ++s)
+            if (auto* p = rack->instrument (s))
+            {
+                const auto tree = p->getState().state;
+                if (std::find (held.begin(), held.end(), tree) == held.end())
+                    held.push_back (tree);
+            }
+    };
+
+    {
+        const std::lock_guard<std::mutex> lock (callbackLock);
+        prepare (*rack, defaultRate, defaultBlock);
+        prepared = true;
+    }
+    capture();
+
+    HangWatchdog watchdog (60);
+
+    // The audio thread: one block after another, mostly the size prepared, now and then a single
+    // sample or more than prepared, with notes and note-offs on changing channels.
+    std::thread audio ([&]
+    {
+        juce::Random random (11);
+        juce::AudioBuffer<float> buffer (channels, 4 * 1024 + 3);
+        juce::MidiBuffer midi;
+        midi.ensureSize (256);
+        while (! stop.load())
+        {
+            // A real audio thread leaves gaps between callbacks; this one would take the lock again at
+            // once and starve the host, so it waits while the host is asking for it.
+            while (hostWaiting.load() > 0 && ! stop.load())
+                std::this_thread::yield();
+            {
+                const std::lock_guard<std::mutex> lock (callbackLock);
+                if (prepared)
+                {
+                    const int pick = random.nextInt (10);
+                    const int size = pick == 0 ? 1 : pick == 1 ? 2 * hostBlock + 3 : hostBlock;
+                    buffer.setSize (channels, size, false, false, true);
+                    midi.clear();
+                    const int channel = 1 + random.nextInt (16), note = 36 + random.nextInt (48);
+                    if (random.nextInt (4) == 0)
+                        midi.addEvent (juce::MidiMessage::noteOn (channel, note, (juce::uint8) 100), random.nextInt (size));
+                    if (random.nextInt (4) == 0)
+                        midi.addEvent (juce::MidiMessage::noteOff (channel, note), random.nextInt (size));
+                    rack->processBlock (buffer, midi);
+
+                    // Every sample of every output, main and aux.
+                    for (int ch = 0; ch < channels; ++ch)
+                        for (int i = 0; i < size; ++i)
+                            if (! std::isfinite (buffer.getSample (ch, i)))
+                                nonFinite.fetch_add (1);
+                    blocks.fetch_add (1);
+                    continue;
+                }
+            }
+            std::this_thread::yield(); // stopped: wait for the host to prepare again
+        }
+    });
+
+    // The host thread: save, load one of the states (or its own last save), release and prepare again
+    // at another rate and size, read and write a window setting.
+    std::thread host ([&]
+    {
+        juce::Random random (23);
+        juce::MemoryBlock lastSave = states[2];
+        const double rates[] = { 44100.0, 48000.0, 96000.0 };
+        const int sizes[] = { 32, 128, 512, 1024 };
+        // Takes callbackLock as a host does to prepare or release, having asked the audio thread to
+        // step aside.
+        const auto withCallbackLock = [&] (const std::function<void()>& f)
+        {
+            hostWaiting.fetch_add (1);
+            const std::lock_guard<std::mutex> lock (callbackLock);
+            hostWaiting.fetch_sub (1);
+            f();
+        };
+        while (! stop.load())
+        {
+            switch (random.nextInt (6))
+            {
+                case 0:
+                case 1:
+                    rack->getStateInformation (lastSave);
+                    break;
+                case 2:
+                {
+                    const auto& state = random.nextInt (4) == 0 ? lastSave : states[(size_t) random.nextInt (3)];
+                    const std::lock_guard<std::mutex> gate (loadGate);
+                    rack->setStateInformation (state.getData(), (int) state.getSize());
+                    break;
+                }
+                case 3:
+                    // Release; most times prepare again straight away, else leave the rack stopped a while.
+                    withCallbackLock ([&]
+                    {
+                        prepared = false;
+                        rack->releaseResources();
+                        if (random.nextInt (3) != 0)
+                        {
+                            hostBlock = sizes[random.nextInt (4)];
+                            prepare (*rack, rates[random.nextInt (3)], hostBlock);
+                            prepared = true;
+                        }
+                    });
+                    break;
+                case 4:
+                    withCallbackLock ([&]
+                    {
+                        if (! prepared)
+                        {
+                            hostBlock = sizes[random.nextInt (4)];
+                            prepare (*rack, rates[random.nextInt (3)], hostBlock);
+                            prepared = true;
+                        }
+                    });
+                    break;
+                default:
+                    rack->setWindowSetting ("hostSide", random.nextInt (1000));
+                    (void) rack->getWindowSettings();
+                    break;
+            }
+            hostCalls.fetch_add (1);
+            std::this_thread::sleep_for (std::chrono::milliseconds (1));
+        }
+    });
+
+    // The message thread (this one): slot, cable, MIDI channel and window changes, a save now and
+    // then, the rack's timer run by hand (the message loop can run only once per program, see
+    // runMessageLoopOnce), for about three seconds.
+    {
+        juce::Random random (37);
+        const char* const types[] = { "dfam", "mother32", "subharmonicon", "labyrinth", "" };
+        const char* const outputs[] = { "vcaEg", "vca", "vco1", "vco2", "vcoSaw", "lfoTri", "pitch", "vcfEg" };
+        const char* const inputs[] = { "vco1VOct", "vcfCutoff", "vcfRes", "extAudio", "vcaCv", "vco1Cv", "mixCv", "out1", "out5" };
+        const auto until = std::chrono::steady_clock::now() + std::chrono::seconds (3);
+        for (int round = 0; std::chrono::steady_clock::now() < until; ++round)
+        {
+            const int slot = random.nextInt (numSlots);
+            switch (random.nextInt (6))
+            {
+                case 0:
+                    rack->setInstrument (slot, types[random.nextInt (5)]);
+                    break;
+                case 1:
+                case 2:
+                {
+                    // Any pair of jack names: many are refused (not on that instrument, or the slot is
+                    // empty), which exercises the lookup as much as the hand-over. An "out" input is
+                    // one of the rack's OUT jacks.
+                    const juce::String input = inputs[random.nextInt (9)];
+                    const int to = input.startsWith ("out") ? rackJacks : random.nextInt (numSlots);
+                    if (random.nextBool())
+                        rack->addCable ({ slot, outputs[random.nextInt (8)], to, input, {} });
+                    else
+                        rack->removeCable (to, input);
+                    break;
+                }
+                case 3:
+                    rack->setMidiChannel (slot, random.nextInt (17));
+                    break;
+                case 4:
+                {
+                    rack->setWindowSetting ("zoom", round);
+                    juce::MemoryBlock saved;
+                    rack->getStateInformation (saved);
+                    CHECK (saved.getSize() > 0);
+                    break;
+                }
+                default:
+                    CHECK ((int) rack->getWindowSettings().getProperty ("zoom", -1) <= round);
+                    break;
+            }
+            messageCalls.fetch_add (1);
+
+            // Every few rounds: run due timers (the rack's frees what the audio thread has left) and
+            // note any new instruments.
+            if (round % 4 == 0)
+            {
+                juce::Timer::callPendingTimersSynchronously();
+                capture();
+            }
+        }
+    }
+
+    stop.store (true);
+    audio.join();
+    host.join();
+    capture();
+
+    std::printf ("  %d blocks played, %d host calls, %d message-thread calls, %d instruments seen\n", blocks.load(),
+                 hostCalls.load(), messageCalls.load(), (int) held.size());
+    CHECK (nonFinite.load() == 0);
+    CHECK (blocks.load() > 50 && hostCalls.load() > 50 && messageCalls.load() > 50); // all three really ran
+
+    // Play on a little (the audio thread's place, now that it has stopped), so the audio side has
+    // taken the newest contents, then let the rack's timer free everything taken out.
+    if (! prepared)
+    {
+        hostBlock = defaultBlock;
+        prepare (*rack, defaultRate, hostBlock);
+    }
+    Channels after;
+    process (*rack, hostBlock, 4, after);
+    for (const auto& ch : after)
+        CHECK (allFinite (ch));
+
+    const auto inRack = [&rack] (const juce::ValueTree& tree)
+    {
+        for (int s = 0; s < numSlots; ++s)
+            if (auto* p = rack->instrument (s); p != nullptr && p->getState().state == tree)
+                return true;
+        return false;
+    };
+    const auto leftOver = [&]
+    {
+        int alive = 0;
+        for (const auto& tree : held)
+            if (! inRack (tree) && tree.getReferenceCount() > 1)
+                ++alive;
+        return alive;
+    };
+    // Up to two seconds of the 4 Hz timer, as waitForRackTimer gives one instrument.
+    for (int wait = 0; wait < 40 && leftOver() > 0; ++wait)
+    {
+        juce::Thread::sleep (50);
+        juce::Timer::callPendingTimersSynchronously();
+    }
+    std::printf ("  instruments taken out and not yet freed: %d\n", leftOver());
+    CHECK (leftOver() == 0);
+
+    // A save and load afterwards: the loaded rack holds the same, and saves the same again.
+    rack->releaseResources();
+    juce::MemoryBlock saved, savedAgain;
+    rack->getStateInformation (saved);
+    auto loaded = makeRack();
+    loaded->setStateInformation (saved.getData(), (int) saved.getSize());
+    loaded->getStateInformation (savedAgain);
+    for (int s = 0; s < numSlots; ++s)
+    {
+        CHECK (loaded->instrumentType (s) == rack->instrumentType (s));
+        CHECK (loaded->midiChannel (s) == rack->midiChannel (s));
+    }
+    CHECK (loaded->getCables().size() == rack->getCables().size());
+    for (size_t c = 0; c < std::min (loaded->getCables().size(), rack->getCables().size()); ++c)
+    {
+        const auto a = rack->getCables()[c], b = loaded->getCables()[c];
+        CHECK (a.fromSlot == b.fromSlot && a.fromJack == b.fromJack && a.toSlot == b.toSlot && a.toJack == b.toJack);
+    }
+    CHECK (loaded->getWindowSettings().isEquivalentTo (rack->getWindowSettings()));
+    const auto x1 = juce::AudioProcessor::getXmlFromBinary (saved.getData(), (int) saved.getSize());
+    const auto x2 = juce::AudioProcessor::getXmlFromBinary (savedAgain.getData(), (int) savedAgain.getSize());
+    CHECK (x1 != nullptr && x2 != nullptr && x1->isEquivalentTo (x2.get(), false));
 }
 
 void checkRealWindowCatchesUp()
@@ -1436,6 +1828,8 @@ int main()
         { "a slot change drops its stack links and cables", checkSetInstrumentDropsItsLinks },
         { "an instrument taken out waits for the window", checkRetiredWaitsForTheWindow },
         { "a stack link leaves with its cable", checkStackLinkLeavesWithItsCable },
+        { "the window reads while a host loads", checkWindowReadsWhileHostLoads },
+        { "three threads at once", checkThreeThreadsAtOnce },
         { "the real rack window catches up", checkRealWindowCatchesUp },
     };
     for (const auto& [name, test] : tests)

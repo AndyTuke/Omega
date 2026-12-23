@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include "Audio/RackMixer.h"
 #include "Modulation/RackCables.h"
 
@@ -52,25 +53,41 @@ public:
     // Put an instrument (by type id) in a slot, or empty it with "". The new instrument starts from its
     // Init state. Cables to and from the slot are removed.
     void setInstrument (int slot, const juce::String& typeId);
-    omega::SynthProcessor* instrument (int slot) const noexcept { return slots[(size_t) slot].instance.get(); }
+    // Readers take contentsLock like the writers, because a host may load a state on its own thread
+    // while the window reads. A pointer handed out stays valid on the message thread: instruments are
+    // freed only there (freeWhatAudioHasLeft). Never called on the audio thread.
+    omega::SynthProcessor* instrument (int slot) const
+    {
+        const juce::ScopedLock sl (contentsLock);
+        return slots[(size_t) slot].instance.get();
+    }
     juce::String instrumentType (int slot) const;
 
     // 0 for every channel, else 1 to 16.
     void setMidiChannel (int slot, int channel);
-    int midiChannel (int slot) const noexcept { return slots[(size_t) slot].midiChannel; }
+    int midiChannel (int slot) const
+    {
+        const juce::ScopedLock sl (contentsLock);
+        return slots[(size_t) slot].midiChannel;
+    }
 
     // A cable between instruments, or from an instrument to one of the rack's OUT jacks. Replaces any
     // rack cable already in that input, and unplugs the instrument's own cable there (one jack, one
     // cable). False if either jack does not exist.
     bool addCable (const RackCable&);
     void removeCable (int toSlot, const juce::String& toJack);
-    const std::vector<RackCable>& getCables() const noexcept { return cables; }
-    const RackCable* findCable (int toSlot, const juce::String& toJack) const;
+    // Copies, taken under contentsLock: a host thread's load may rebuild the lists at any moment.
+    std::vector<RackCable> getCables() const
+    {
+        const juce::ScopedLock sl (contentsLock);
+        return cables;
+    }
+    std::optional<RackCable> findCable (int toSlot, const juce::String& toJack) const;
     // Changes only how a cable is drawn (colour, stack link, order): nothing reaches the audio thread.
     void setCableLook (int toSlot, const juce::String& toJack, juce::Colour, int stackSlot, const juce::String& stackJack, int order);
 
     // Same-slot cables stacked on another slot's input. An empty onJack removes the link.
-    const RackStackLink* findStackLink (int toSlot, const juce::String& toJack) const;
+    std::optional<RackStackLink> findStackLink (int toSlot, const juce::String& toJack) const;
     void setStackLink (int toSlot, const juce::String& toJack, int onSlot, const juce::String& onJack);
 
     // The rack's own jacks: OUT 1 to 8 (inputs, ids "out1".."out8"), each normalled to its slot's main output.

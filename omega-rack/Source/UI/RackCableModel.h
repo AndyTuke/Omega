@@ -63,7 +63,7 @@ private:
     int findOutput (int slot, const juce::String& id) const;
     bool isCrossSlot (int input) const; // its cable is in the rack's list
     omega::ui::ParameterCableModel* slotModel (int input) const;
-    const RackCable* rackCable (int input) const;
+    std::optional<RackCable> rackCable (int input) const; // a copy: the rack's list may change under us
     void writeLook (int input, std::optional<juce::Colour>, int linkTo, int order);
 
     RackProcessor& rack;

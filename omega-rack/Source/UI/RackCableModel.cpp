@@ -150,13 +150,13 @@ int RackCableModel::findOutput (int slot, const juce::String& id) const
     return -1;
 }
 
-const RackCable* RackCableModel::rackCable (int input) const
+std::optional<RackCable> RackCableModel::rackCable (int input) const
 {
     const auto& j = inputs[(size_t) input];
     return rack.findCable (j.slot, juce::String (j.def.id));
 }
 
-bool RackCableModel::isCrossSlot (int input) const { return rackCable (input) != nullptr; }
+bool RackCableModel::isCrossSlot (int input) const { return rackCable (input).has_value(); }
 
 omega::ui::ParameterCableModel* RackCableModel::slotModel (int input) const
 {
@@ -168,7 +168,7 @@ omega::ui::ParameterCableModel* RackCableModel::slotModel (int input) const
 
 int RackCableModel::choice (int input) const
 {
-    if (const auto* c = rackCable (input))
+    if (const auto c = rackCable (input))
     {
         const int o = findOutput (c->fromSlot, c->fromJack);
         return o >= 0 ? firstOutput + o : normalled;
@@ -239,9 +239,9 @@ void RackCableModel::setChoice (int input, int choice)
 int RackCableModel::link (int input) const
 {
     const auto& j = inputs[(size_t) input];
-    if (const auto* c = rackCable (input))
+    if (const auto c = rackCable (input))
         return c->stackJack.isEmpty() ? -1 : findInput (c->stackSlot, c->stackJack);
-    if (const auto* l = rack.findStackLink (j.slot, juce::String (j.def.id)))
+    if (const auto l = rack.findStackLink (j.slot, juce::String (j.def.id)))
         return findInput (l->onSlot, l->onJack);
     if (auto* own = slotModel (input))
     {
@@ -289,7 +289,7 @@ void RackCableModel::setLink (int input, int onInput)
 
 int RackCableModel::order (int input) const
 {
-    if (const auto* c = rackCable (input))
+    if (const auto c = rackCable (input))
         return c->order;
     if (auto* own = slotModel (input))
         return own->order (inputs[(size_t) input].local);
@@ -306,7 +306,7 @@ void RackCableModel::setOrder (int input, int newOrder)
 
 std::optional<juce::Colour> RackCableModel::colour (int input) const
 {
-    if (const auto* c = rackCable (input))
+    if (const auto c = rackCable (input))
         return c->colour.getAlpha() == 0 ? std::nullopt : std::optional<juce::Colour> (c->colour);
     if (auto* own = slotModel (input))
         return own->colour (inputs[(size_t) input].local);

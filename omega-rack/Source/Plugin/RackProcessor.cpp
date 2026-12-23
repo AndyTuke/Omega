@@ -236,12 +236,13 @@ void RackProcessor::removeCable (int toSlot, const juce::String& toJack)
         contentsChanged.sendSynchronousChangeMessage();
 }
 
-const RackCable* RackProcessor::findCable (int toSlot, const juce::String& toJack) const
+std::optional<RackCable> RackProcessor::findCable (int toSlot, const juce::String& toJack) const
 {
+    const juce::ScopedLock sl (contentsLock);
     for (const auto& c : cables)
         if (c.toSlot == toSlot && c.toJack == toJack)
-            return &c;
-    return nullptr;
+            return c;
+    return std::nullopt;
 }
 
 void RackProcessor::setCableLook (int toSlot, const juce::String& toJack, juce::Colour colour, int stackSlot,
@@ -258,12 +259,13 @@ void RackProcessor::setCableLook (int toSlot, const juce::String& toJack, juce::
         }
 }
 
-const RackStackLink* RackProcessor::findStackLink (int toSlot, const juce::String& toJack) const
+std::optional<RackStackLink> RackProcessor::findStackLink (int toSlot, const juce::String& toJack) const
 {
+    const juce::ScopedLock sl (contentsLock);
     for (const auto& l : stackLinks)
         if (l.toSlot == toSlot && l.toJack == toJack)
-            return &l;
-    return nullptr;
+            return l;
+    return std::nullopt;
 }
 
 void RackProcessor::setStackLink (int toSlot, const juce::String& toJack, int onSlot, const juce::String& onJack)
