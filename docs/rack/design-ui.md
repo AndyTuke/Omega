@@ -84,6 +84,7 @@ The rack's own panel, 1500 x 200, drawn by the shared panel backdrop exactly as 
 |---|---|---|
 | 30 | `OUT n` | the shared jack's own label (10 bold, as on every panel) |
 | 56 | the OUT n jack (an input on the rack's patch bay) | the shared jack |
+| 56 | `OWN OUT` at x + 60, halfway to the next jack (plugin only; not in the Standalone, which has only the main out) | `LedButton`, black look, diameter 16, width 50; lit `colour::ownOutLit` |
 | 84 | `LEVEL` at x - 28, `PAN` at x + 28, 11 bold | printed |
 | 112 | level knob at x - 28, pan knob at x + 28, each 40 drawn (ring included) | `PanelKnob` |
 | 160 | `MUTE` at x - 28, `SOLO` at x + 28 | `LedButton`, black look, diameter 16, width 50; lit `colour::muteLit` / `colour::soloLit` |
@@ -93,7 +94,7 @@ The rack's own panel, 1500 x 200, drawn by the shared panel backdrop exactly as 
 
 **Macro area**, x 1140 to 1456: reserved for the sixteen macro knobs (R5: two rows of eight, 40 apart, 30 drawn, at y 70 and y 140). Until then it holds the panel title, printed by the shared title drawing (the one the instruments use, never a copy of it): `OMEGA RACK`, the rule, then `EIGHT-SLOT` over `INSTRUMENT RACK`, the title's top-left at (1160, 56); the `omega` mark on a row of its own under it, centred on x 1298 with its top at y 104 (the instruments put the mark on the title's row; the macro area is too narrow for that). The title moves out when the macros arrive.
 
-**Status bar:** the knobs report the parameter's name and value exactly as every instrument knob does (`Channel 3 Level:  -6.0 dB`, `Channel 3 Pan:  L30`, `Master Level:  0.0 dB`). MUTE and SOLO report name, value and what a click does, on hover and again straight after every click, so the new value shows at once: `Channel 3 Mute:  On  |  click to switch`, `Channel 3 Solo:  Off  |  click to switch`. The OUT jacks report as patch-bay jacks, with the rack's own wording for an unpatched OUT (family doc, "Across panels").
+**Status bar:** the knobs report the parameter's name and value exactly as every instrument knob does (`Channel 3 Level:  -6.0 dB`, `Channel 3 Pan:  L30`, `Master Level:  0.0 dB`). MUTE and SOLO report name, value and what a click does, on hover and again straight after every click, so the new value shows at once: `Channel 3 Mute:  On  |  click to switch`, `Channel 3 Solo:  Off  |  click to switch`. OWN OUT adds what the setting does: `Channel 3 Own Out:  Off, plays in the main out  |  click to switch`; `On, plays on output 3 only, not in the main out`; and when the host has output 3 off, `On, but output 3 is off in the host, so channel 3 plays in the main out`. The OUT jacks report as patch-bay jacks, with the rack's own wording for an unpatched OUT (family doc, "Across panels").
 
 ## Order of building
 

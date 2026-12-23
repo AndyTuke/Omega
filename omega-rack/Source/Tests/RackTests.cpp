@@ -1,13 +1,15 @@
 // Omega Rack's engine, driven offline through processBlock as a host would, with no window.
 //
 // What it checks (docs/rack/design.md, "Behaviour", and stage R2's "done when"):
-//   - instruments in slots sound, each slot on its own aux output, the main out is the mixer;
-//     the aux outputs are before the mixer and may be stereo, mono or off;
+//   - instruments in slots sound; the main out is the mixer; a channel with OWN OUT on plays on its
+//     own aux output instead (after its level, pan, mute and solo, not the master), and in the main
+//     out if the host has that output off; switching crossfades; the aux outputs may be stereo,
+//     mono or off;
 //   - cables between instruments: refused when a jack does not exist (or is hidden, or the slot is
 //     empty), change the sound of the instrument they land on and of nothing else, unplug that
 //     input's own cable, replace an earlier rack cable in the same input; a feedback loop between two
 //     slots stays finite; a DFAM trigger clocks the Mother-32's sequencer;
-//   - the rack's OUT jacks: a cable into OUT n replaces slot n's output on aux n (it is not added);
+//   - the rack's OUT jacks: a cable into OUT n replaces slot n's output on channel n (it is not added);
 //   - MIDI: a channel message reaches only the slots listening on its channel (or on All); MIDI
 //     clock reaches every slot;
 //   - save and load: slots, MIDI channels, cables, mixer and each instrument's whole state come back,
@@ -209,6 +211,15 @@ void setPlainValue (juce::AudioProcessor& p, const juce::String& id, float value
             ranged->setValueNotifyingHost (ranged->convertTo0to1 (value));
 }
 
+// Every mixer channel on its own output (OWN OUT on): aux n is then mixer channel n alone (at the
+// defaults, slot n's OUT jack at 0 dB, centred) and the main out is silent. The checks that listen
+// to one slot at a time do it this way.
+void ownOutputs (juce::AudioProcessor& rack, bool on = true)
+{
+    for (int n = 1; n <= numSlots; ++n)
+        setParameter (rack, "mix." + juce::String (n) + ".ownOut", on ? 1.0f : 0.0f);
+}
+
 // ---------------------------------------------------------------- Slots and outputs
 
 void checkSlotsSoundOnTheirOwnOutputs()
@@ -217,16 +228,25 @@ void checkSlotsSoundOnTheirOwnOutputs()
     CHECK (rack->getTotalNumOutputChannels() == 2 + 2 * numSlots);
     CHECK (rack->instrumentType (0) == "dfam" && rack->instrumentType (1) == "mother32" && rack->instrument (2) == nullptr);
     CHECK (rack->getCables().empty());
-    const auto out = render (*rack);
+    const auto mixed = render (*rack);
 
-    for (const auto& ch : out)
+    // OWN OUT off (the default): every slot in the main out, every aux output silent.
+    for (const auto& ch : mixed)
         CHECK (allFinite (ch));
-    std::printf ("  main peak %.3f, OUT 1 %.3f, OUT 2 %.3f\n", (double) peak (out[mainLeft]),
+    CHECK (peak (mixed[mainLeft]) > silenceThreshold);
+    for (int n = 1; n <= numSlots; ++n)
+        CHECK (peak (mixed[(size_t) auxChannel (n)]) == 0.0f && peak (mixed[(size_t) auxChannel (n) + 1]) == 0.0f);
+
+    // OWN OUT on: each slot on its own aux output instead, and nothing in the main out.
+    auto apart = makeRack ({ "dfam", "mother32" });
+    ownOutputs (*apart);
+    const auto out = render (*apart);
+    std::printf ("  OWN OUT on: main peak %.3f, OUT 1 %.3f, OUT 2 %.3f\n", (double) peak (out[mainLeft]),
                  (double) peak (out[auxChannel (1)]), (double) peak (out[auxChannel (2)]));
-    CHECK (peak (out[mainLeft]) > silenceThreshold);
+    CHECK (peak (out[mainLeft]) == 0.0f && peak (out[mainRight]) == 0.0f);
     CHECK (peak (out[auxChannel (1)]) > silenceThreshold);
     CHECK (peak (out[auxChannel (2)]) > silenceThreshold);
-    // Empty slots are silent on their aux outputs; each aux carries the mono signal on both sides.
+    // Empty slots are silent on their aux outputs; a centred channel is the same on both sides.
     for (int n = 3; n <= numSlots; ++n)
         CHECK (peak (out[(size_t) auxChannel (n)]) == 0.0f);
     for (int n = 1; n <= numSlots; ++n)
@@ -236,43 +256,52 @@ void checkSlotsSoundOnTheirOwnOutputs()
     auto dfamOnly = makeRack ({ "dfam" });
     auto m32Only = makeRack();
     m32Only->setInstrument (1, "mother32");
+    ownOutputs (*dfamOnly);
+    ownOutputs (*m32Only);
     CHECK (maxDifference (out[auxChannel (1)], render (*dfamOnly)[auxChannel (1)]) == 0.0f);
     CHECK (maxDifference (out[auxChannel (2)], render (*m32Only)[auxChannel (2)]) == 0.0f);
 
     // The same render twice from a fresh rack: the comparisons in this file mean something.
     auto again = makeRack ({ "dfam", "mother32" });
-    CHECK (maxDifference (out[mainLeft], render (*again)[mainLeft]) == 0.0f);
+    CHECK (maxDifference (mixed[mainLeft], render (*again)[mainLeft]) == 0.0f);
 }
 
 void checkMixer()
 {
-    // At default settings (0 dB, centre, master 0 dB) each side of the main out is the sum of the OUTs.
-    auto rack = makeRack ({ "dfam", "mother32" });
+    // A twin rack with every channel on its own output, played in step with this one, gives each
+    // channel alone. At default settings (0 dB, centre, master 0 dB) each side of the main out is
+    // their sum.
+    auto rack = makeRack ({ "dfam", "mother32" }), twin = makeRack ({ "dfam", "mother32" });
+    ownOutputs (*twin);
     auto out = render (*rack);
+    auto alone = render (*twin);
     std::vector<float> sum (out[mainLeft].size());
     for (size_t i = 0; i < sum.size(); ++i)
-        sum[i] = out[auxChannel (1)][i] + out[auxChannel (2)][i];
+        sum[i] = alone[auxChannel (1)][i] + alone[auxChannel (2)][i];
+    CHECK (peak (sum) > silenceThreshold);
     CHECK (maxDifference (out[mainLeft], sum) < 1.0e-5f);
     CHECK (maxDifference (out[mainRight], sum) < 1.0e-5f);
 
-    // Each render below plays on from where the last stopped, so it is compared with its own aux outputs.
-    // Mute channel 1: the main out is channel 2 alone; the aux outputs are before the mixer, so still sound.
+    // Each render below plays on from where the last stopped, in step with the twin.
+    // Mute channel 1: the main out is channel 2 alone.
     setParameter (*rack, "mix.1.mute", 1.0f);
     auto muted = render (*rack);
-    CHECK (maxDifference (muted[mainLeft], muted[auxChannel (2)]) < 1.0e-5f);
-    CHECK (peak (muted[auxChannel (1)]) > silenceThreshold);
+    alone = render (*twin);
+    CHECK (maxDifference (muted[mainLeft], alone[auxChannel (2)]) < 1.0e-5f);
 
     // Solo channel 1 (still muted) and 2: a muted channel stays out even when soloed.
     setParameter (*rack, "mix.1.solo", 1.0f);
     setParameter (*rack, "mix.2.solo", 1.0f);
     auto mutedSolo = render (*rack);
-    CHECK (maxDifference (mutedSolo[mainLeft], mutedSolo[auxChannel (2)]) < 1.0e-5f);
+    alone = render (*twin);
+    CHECK (maxDifference (mutedSolo[mainLeft], alone[auxChannel (2)]) < 1.0e-5f);
 
     // Solo channel 1 only, unmuted: channel 2 drops out.
     setParameter (*rack, "mix.1.mute", 0.0f);
     setParameter (*rack, "mix.2.solo", 0.0f);
     auto solo = render (*rack);
-    CHECK (maxDifference (solo[mainLeft], solo[auxChannel (1)]) < 1.0e-5f);
+    alone = render (*twin);
+    CHECK (maxDifference (solo[mainLeft], alone[auxChannel (1)]) < 1.0e-5f);
 
     // Hard left: nothing on the right. Master at its minimum (-inf dB): silence.
     setParameter (*rack, "mix.1.solo", 0.0f);
@@ -390,11 +419,14 @@ void checkAuxBusLayouts()
         CHECK (! rack->checkBusesLayoutSupported (monoMain));
     }
 
-    // OUT 1 mono, OUT 2 off, OUT 3 stereo, the rest off; compared with the same three instruments
-    // and every bus stereo. The main out is the same (turning an output off does not take its slot
-    // out of the mixer), a mono OUT carries the slot's signal, a stereo OUT the same on both sides.
+    // OUT 1 mono, OUT 2 off, OUT 3 stereo, the rest off, every channel's OWN OUT on; compared with
+    // the same three instruments and every bus stereo. A mono OUT carries the channel's signal, a
+    // stereo OUT the same on both sides; channel 2, whose output is off, plays in the main out
+    // instead of going silent, so the main out is the Mother-32 alone.
     auto reference = makeRack ({ "dfam", "mother32", "dfam" });
     auto mixed = makeRack ({ "dfam", "mother32", "dfam" });
+    ownOutputs (*reference);
+    ownOutputs (*mixed);
     auto layout = mixed->getBusesLayout();
     for (int b = 1; b <= numSlots; ++b)
         layout.outputBuses.getReference (b) = juce::AudioChannelSet::disabled();
@@ -407,44 +439,112 @@ void checkAuxBusLayouts()
     const auto ref = render (*reference, 2.0);
     const auto out = render (*mixed, 2.0);
     CHECK (out.size() == 5);
-    CHECK (peak (ref[mainLeft]) > silenceThreshold);
-    CHECK (maxDifference (out[mainLeft], ref[mainLeft]) == 0.0f);
-    CHECK (maxDifference (out[mainRight], ref[mainRight]) == 0.0f);
+    CHECK (peak (ref[mainLeft]) == 0.0f);
+    auto m32Alone = makeRack();
+    m32Alone->setInstrument (1, "mother32");
+    const auto alone = render (*m32Alone, 2.0);
+    CHECK (peak (alone[mainLeft]) > silenceThreshold);
+    CHECK (maxDifference (out[mainLeft], alone[mainLeft]) == 0.0f);
+    CHECK (maxDifference (out[mainRight], alone[mainRight]) == 0.0f);
     const int one = busChannel (*mixed, 1), three = busChannel (*mixed, 3);
     CHECK (peak (ref[auxChannel (1)]) > silenceThreshold && peak (ref[auxChannel (3)]) > silenceThreshold);
     CHECK (maxDifference (out[(size_t) one], ref[auxChannel (1)]) == 0.0f);
     CHECK (maxDifference (out[(size_t) three], ref[auxChannel (3)]) == 0.0f);
     CHECK (maxDifference (out[(size_t) three + 1], ref[auxChannel (3)]) == 0.0f);
 
-    // Every OUT off: the main out alone, still the same mix.
+    // Every OUT off, every OWN OUT still on: the main out alone, the whole mix, the same as a rack
+    // with OWN OUT off.
     auto mainOnly = makeRack ({ "dfam", "mother32", "dfam" });
+    ownOutputs (*mainOnly);
     auto off = mainOnly->getBusesLayout();
     for (int b = 1; b <= numSlots; ++b)
         off.outputBuses.getReference (b) = juce::AudioChannelSet::disabled();
     CHECK (mainOnly->setBusesLayout (off));
     const auto mainOut = render (*mainOnly, 2.0);
+    auto plainMix = makeRack ({ "dfam", "mother32", "dfam" });
+    const auto plain = render (*plainMix, 2.0);
     CHECK (mainOut.size() == 2);
-    CHECK (maxDifference (mainOut[mainLeft], ref[mainLeft]) == 0.0f);
+    CHECK (peak (plain[mainLeft]) > silenceThreshold);
+    CHECK (maxDifference (mainOut[mainLeft], plain[mainLeft]) == 0.0f);
 }
 
-void checkAuxOutputsAreBeforeTheMixer()
+void checkOwnOutputsAreAfterTheFader()
 {
-    // Channel level at its minimum, hard-left pan and the master at -inf leave every OUT exactly as
-    // at the mixer's defaults; only the main out changes (silent with the master at -inf).
-    auto plain = makeRack ({ "dfam", "mother32" });
-    auto mixedDown = makeRack ({ "dfam", "mother32" });
-    setParameter (*mixedDown, "mix.1.level", 0.0f);
-    setParameter (*mixedDown, "mix.2.pan", 0.0f);
-    setParameter (*mixedDown, "master.level", 0.0f);
-    const auto a = render (*plain, 2.0), b = render (*mixedDown, 2.0);
-    CHECK (peak (a[mainLeft]) > silenceThreshold);
-    CHECK (peak (b[mainLeft]) == 0.0f && peak (b[mainRight]) == 0.0f);
-    for (int n = 1; n <= 2; ++n)
+    // On its own output a channel keeps its level, pan, mute and solo; the master does not touch it.
+    const auto make = [] (std::function<void (RackProcessor&)> settings)
     {
-        CHECK (peak (b[(size_t) auxChannel (n)]) > silenceThreshold);
-        CHECK (maxDifference (a[(size_t) auxChannel (n)], b[(size_t) auxChannel (n)]) == 0.0f);
-        CHECK (maxDifference (a[(size_t) auxChannel (n) + 1], b[(size_t) auxChannel (n) + 1]) == 0.0f);
+        auto rack = makeRack ({ "dfam", "mother32" });
+        ownOutputs (*rack);
+        settings (*rack);
+        return render (*rack, 2.0);
+    };
+    const auto plain = make ([] (RackProcessor&) {});
+    for (int n = 1; n <= 2; ++n)
+        CHECK (peak (plain[(size_t) auxChannel (n)]) > silenceThreshold);
+
+    // The master at -inf: every own output unchanged.
+    const auto masterDown = make ([] (RackProcessor& r) { setParameter (r, "master.level", 0.0f); });
+    for (int n = 1; n <= 2; ++n)
+        CHECK (maxDifference (plain[(size_t) auxChannel (n)], masterDown[(size_t) auxChannel (n)]) == 0.0f);
+
+    // Channel 1's level at its minimum, channel 2 panned hard left: OUT 1 silent, OUT 2 only on
+    // the left, louder there (constant-power pan, scaled to unity at the centre).
+    const auto mixedDown = make ([] (RackProcessor& r)
+    {
+        setParameter (r, "mix.1.level", 0.0f);
+        setParameter (r, "mix.2.pan", 0.0f);
+    });
+    CHECK (peak (mixedDown[auxChannel (1)]) == 0.0f && peak (mixedDown[auxChannel (1) + 1]) == 0.0f);
+    CHECK (peak (mixedDown[auxChannel (2) + 1]) < 1.0e-6f);
+    CHECK (std::abs (peak (mixedDown[auxChannel (2)]) / peak (plain[auxChannel (2)]) - std::sqrt (2.0f)) < 0.01f);
+
+    // Channel 2 muted, then channel 1 soloed: OUT 2 silent each time, OUT 1 as it was.
+    for (const auto* id : { "mix.2.mute", "mix.1.solo" })
+    {
+        const auto out = make ([id] (RackProcessor& r) { setParameter (r, id, 1.0f); });
+        CHECK (peak (out[auxChannel (2)]) == 0.0f);
+        CHECK (maxDifference (out[auxChannel (1)], plain[auxChannel (1)]) == 0.0f);
     }
+}
+
+void checkOwnOutSwitchCrossfades()
+{
+    // Switching a channel between the main out and its own output fades it across over 20 ms: no
+    // step, never in both at full level, and all of it where it was sent once the fade is over.
+    constexpr double rate = 48000.0;
+    constexpr int fade = 960, length = 2000;
+    omega::rack::RackMixer mixer;
+    mixer.prepare (rate);
+    std::array<omega::rack::RackMixer::ChannelSettings, numSlots> settings {};
+    mixer.setSettings (settings, 0.0f);
+    mixer.skipGlides();
+    std::vector<float> one ((size_t) length, 1.0f), zero ((size_t) length, 0.0f), left ((size_t) length), right ((size_t) length),
+        ownLeft ((size_t) length), ownRight ((size_t) length);
+    std::array<const float*, numSlots> channels {};
+    for (auto& c : channels)
+        c = zero.data();
+    channels[0] = one.data();
+    std::array<omega::rack::RackMixer::OwnOutput, numSlots> own {};
+    own[0] = { ownLeft.data(), ownRight.data() };
+
+    std::array<bool, numSlots> routes {};
+    mixer.setRoutes (routes);
+    mixer.process (channels, left.data(), right.data(), own, 100);
+    CHECK (std::abs (left[99] - 1.0f) < 1.0e-5f && ownLeft[99] == 0.0f); // in the main out, from the start
+
+    routes[0] = true;
+    mixer.setRoutes (routes);
+    mixer.process (channels, left.data(), right.data(), own, length);
+    float biggestStep = 0.0f;
+    for (int n = 1; n < length; ++n)
+    {
+        biggestStep = std::max ({ biggestStep, std::abs (left[(size_t) n] - left[(size_t) n - 1]), std::abs (ownLeft[(size_t) n] - ownLeft[(size_t) n - 1]) });
+        CHECK (std::abs (left[(size_t) n] + ownLeft[(size_t) n] - 1.0f) < 1.0e-4f); // the two always add up to the channel
+    }
+    CHECK (left[0] > 0.99f && ownLeft[0] < 0.01f);
+    CHECK (left[fade / 2] > 0.3f && left[fade / 2] < 0.7f);
+    CHECK (left[length - 1] == 0.0f && std::abs (ownLeft[length - 1] - 1.0f) < 1.0e-5f);
+    CHECK (biggestStep < 2.0f / (float) fade);
 }
 
 // ---------------------------------------------------------------- Cables
@@ -525,11 +625,13 @@ void checkCablesRefused()
 void checkCableChangesOnlyItsDestination()
 {
     auto plainRack = makeRack ({ "dfam", "mother32" });
+    ownOutputs (*plainRack);
     const auto plain = render (*plainRack);
 
     // DFAM's VCA envelope into the Mother-32's pitch (at default knobs EXT AUDIO and GATE are inaudible
     // on the Mother-32, so a pitch input it is).
     auto rack = makeRack ({ "dfam", "mother32" });
+    ownOutputs (*rack);
     CHECK (rack->addCable ({ 0, "vcaEg", 1, "vco1VOct", juce::Colours::red }));
     CHECK (rack->getCables().size() == 1);
     const auto patched = render (*rack);
@@ -544,7 +646,10 @@ void checkCableChangesOnlyItsDestination()
     CHECK (pulled->addCable ({ 0, "vcaEg", 1, "vco1VOct", {} }));
     pulled->removeCable (1, "vco1VOct");
     CHECK (pulled->getCables().empty());
-    CHECK (maxDifference (plain[mainLeft], render (*pulled)[mainLeft]) == 0.0f);
+    ownOutputs (*pulled);
+    const auto pulledOut = render (*pulled);
+    CHECK (maxDifference (plain[auxChannel (1)], pulledOut[auxChannel (1)]) == 0.0f);
+    CHECK (maxDifference (plain[auxChannel (2)], pulledOut[auxChannel (2)]) == 0.0f);
 }
 
 void checkCableUnplugsOwnCable()
@@ -596,6 +701,7 @@ void checkDfamClocksMother32()
     const auto setUp = [] (bool clocked)
     {
         auto rack = makeRack ({ "dfam", "mother32" });
+        ownOutputs (*rack);
         auto& m32 = *rack->instrument (1);
         setParameter (m32, "tempo", 0.0f);                // 40 BPM, 2.7 steps a second
         setPlainValue (*rack->instrument (0), "tempo", 10.0f); // DFAM: 10 steps a second
@@ -628,16 +734,21 @@ void checkOutJacks()
     // it is the same whether slot 2 holds a Mother-32 or nothing.
     auto withM32 = makeRack ({ "dfam", "mother32" });
     auto withEmpty = makeRack ({ "dfam" });
-    for (auto* rack : { withM32.get(), withEmpty.get() })
+    auto mixM32 = makeRack ({ "dfam", "mother32" });
+    auto mixEmpty = makeRack ({ "dfam" });
+    for (auto* rack : { withM32.get(), withEmpty.get(), mixM32.get(), mixEmpty.get() })
         CHECK (rack->addCable ({ 0, "vco1", rackJacks, "out2", {} }));
+    ownOutputs (*withM32);
+    ownOutputs (*withEmpty);
     const auto a = render (*withM32), b = render (*withEmpty);
     CHECK (peak (a[auxChannel (2)]) > silenceThreshold);
     CHECK (maxDifference (a[auxChannel (2)], b[auxChannel (2)]) == 0.0f);
-    CHECK (maxDifference (a[mainLeft], b[mainLeft]) < 1.0e-5f); // and on mixer channel 2
     CHECK (maxDifference (a[auxChannel (1)], b[auxChannel (1)]) == 0.0f);
+    CHECK (maxDifference (render (*mixM32)[mainLeft], render (*mixEmpty)[mainLeft]) < 1.0e-5f); // and in the main out
 
     // OUT 2 differs from the Mother-32's own output.
     auto plain = makeRack ({ "dfam", "mother32" });
+    ownOutputs (*plain);
     CHECK (maxDifference (render (*plain)[auxChannel (2)], a[auxChannel (2)]) > 0.01f);
 
     // Emptying slot 2 drops every cable to and from it; DFAM -> OUT 2 is DFAM's and stays.
@@ -651,7 +762,8 @@ void checkOutJacks()
     // Emptying slot 1 drops that last one too, and the rack falls silent.
     withM32->setInstrument (0, "");
     CHECK (withM32->getCables().empty());
-    CHECK (peak (render (*withM32)[mainLeft]) == 0.0f);
+    for (const auto& ch : render (*withM32)) // every output, own outputs included
+        CHECK (peak (ch) == 0.0f);
 }
 
 // ---------------------------------------------------------------- MIDI
@@ -669,37 +781,41 @@ void checkMidiByChannel()
         };
     };
 
+    const auto apart = [] (RackProcessor& rack) -> RackProcessor& { ownOutputs (rack); return rack; };
     auto quiet = makeRack ({ "mother32", "mother32" });
+    apart (*quiet);
     CHECK (quiet->midiChannel (0) == 1 && quiet->midiChannel (1) == 2);
     const auto reference = render (*quiet);
     CHECK (maxDifference (reference[auxChannel (1)], reference[auxChannel (2)]) == 0.0f);
 
     auto onTwo = makeRack ({ "mother32", "mother32" });
-    const auto two = render (*onTwo, 3.0, noteOn (2));
+    const auto two = render (apart (*onTwo), 3.0, noteOn (2));
     CHECK (maxDifference (two[auxChannel (1)], reference[auxChannel (1)]) == 0.0f);
     CHECK (maxDifference (two[auxChannel (2)], reference[auxChannel (2)]) > 0.01f);
 
     // Slot 1 on All: both hear channel 2, and play it the same.
     auto all = makeRack ({ "mother32", "mother32" });
     all->setMidiChannel (0, RackProcessor::midiAllChannels);
-    const auto both = render (*all, 3.0, noteOn (2));
+    const auto both = render (apart (*all), 3.0, noteOn (2));
     CHECK (maxDifference (both[auxChannel (1)], reference[auxChannel (1)]) > 0.01f);
     CHECK (maxDifference (both[auxChannel (1)], both[auxChannel (2)]) == 0.0f);
 
     // Channel 5: nobody listens.
     auto onFive = makeRack ({ "mother32", "mother32" });
-    const auto five = render (*onFive, 3.0, noteOn (5));
-    CHECK (maxDifference (five[mainLeft], reference[mainLeft]) == 0.0f);
+    const auto five = render (apart (*onFive), 3.0, noteOn (5));
+    CHECK (maxDifference (five[auxChannel (1)], reference[auxChannel (1)]) == 0.0f);
+    CHECK (maxDifference (five[auxChannel (2)], reference[auxChannel (2)]) == 0.0f);
 
     // SysEx carries no channel either, but it is no clock: no slot is handed it, nothing changes.
     auto sysex = makeRack ({ "mother32", "mother32" });
     const juce::uint8 bytes[] = { 0x7d, 0x01, 0x02, 0x03 };
-    const auto withSysex = render (*sysex, 3.0, [&bytes] (int block, juce::MidiBuffer& m)
+    const auto withSysex = render (apart (*sysex), 3.0, [&bytes] (int block, juce::MidiBuffer& m)
     {
         if (block == 20)
             m.addEvent (juce::MidiMessage::createSysExMessage (bytes, (int) sizeof (bytes)), 100);
     });
-    CHECK (maxDifference (withSysex[mainLeft], reference[mainLeft]) == 0.0f);
+    CHECK (maxDifference (withSysex[auxChannel (1)], reference[auxChannel (1)]) == 0.0f);
+    CHECK (maxDifference (withSysex[auxChannel (2)], reference[auxChannel (2)]) == 0.0f);
 
     // Out of range is clamped to All .. 16.
     onFive->setMidiChannel (0, 17);
@@ -878,6 +994,7 @@ void checkSlotChangesWhilePlaying()
 
     Channels after;
     rack->setInstrument (0, "dfam");
+    ownOutputs (*rack);
     process (*rack, defaultBlock, 100, after);
     CHECK (peak (after[auxChannel (1)]) > silenceThreshold);
 
@@ -946,6 +1063,7 @@ void checkSecondSampleRate()
     };
 
     auto at48 = makeRack ({ "mother32" });
+    ownOutputs (*at48);
     const double reference = pitch (render (*at48, 3.0, holdNote, 48000.0, 512), 48000.0);
 
     // The same rack prepared again at 96 kHz and 44.1 kHz, with another block size.
@@ -954,6 +1072,7 @@ void checkSecondSampleRate()
 
     // An instrument put in while the rack is already prepared at 96 kHz.
     auto late = makeRack();
+    ownOutputs (*late);
     prepare (*late, 96000.0, 480);
     late->setInstrument (0, "mother32");
     Channels lateOut;
@@ -2400,7 +2519,8 @@ int main()
         { "mixer", checkMixer },
         { "block sizes", checkBlockSizes },
         { "aux bus layouts: mono, stereo and off", checkAuxBusLayouts },
-        { "aux outputs are before the mixer", checkAuxOutputsAreBeforeTheMixer },
+        { "own outputs are after the fader", checkOwnOutputsAreAfterTheFader },
+        { "OWN OUT switches with a crossfade", checkOwnOutSwitchCrossfades },
         { "cables refused", checkCablesRefused },
         { "a cable changes only its destination", checkCableChangesOnlyItsDestination },
         { "a rack cable unplugs the input's own cable", checkCableUnplugsOwnCable },

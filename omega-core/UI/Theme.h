@@ -54,6 +54,7 @@ inline const juce::Colour railEdge       { 0xff3c3d42 };
 // Omega Rack's mixer buttons, lit.
 inline const juce::Colour muteLit { 0xffe5534b };
 inline const juce::Colour soloLit { 0xffe8a33d };
+inline const juce::Colour ownOutLit { 0xff4fb3c8 }; // a rack channel on its own output
 } // namespace colour
 
 namespace size

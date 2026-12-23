@@ -25,8 +25,8 @@ namespace omega::rack
 // sample it first copies each cable between instruments into its destination's external input (the
 // value its source had at the end of the previous sample, so slot order never matters and feedback
 // works), then ticks every slot, then reads the rack's own jacks OUT 1 to 8, which are normalled to
-// each slot's main output. Each OUT is decimated to the host rate and goes both to the mixer
-// (main stereo out) and to its own aux output.
+// each slot's main output. Each OUT is decimated to the host rate and goes to the mixer: channel n
+// plays in the main stereo out, or with its OWN OUT on, on aux output n instead.
 //
 // Slots and cables are changed on the message thread. Each change builds a new Snapshot (which
 // instrument is in each slot, the cables, the MIDI channels) and hands it to the audio thread
@@ -93,6 +93,16 @@ public:
 
     // The rack's own jacks: OUT 1 to 8 (inputs, ids "out1".."out8"), each normalled to its slot's main output.
     const omega::PatchBay& rackJackLayout() const noexcept { return jackLayout; }
+
+    // Channel OWN OUT buttons are for a plugin, which has an aux output per channel; the Standalone
+    // has only the main out.
+    bool hasOwnOutputs() const noexcept { return wrapperType != wrapperType_Standalone; }
+    // Whether the host has aux output `slot + 1` on (message thread; a host changes its layout there).
+    bool ownOutputOn (int slot) const
+    {
+        const auto* bus = getBus (false, slot + 1);
+        return bus != nullptr && bus->isEnabled();
+    }
 
     // Something in the rack changed (slots, cables, a loaded state): the editor rebuilds from here.
     juce::ChangeBroadcaster contentsChanged;
@@ -189,7 +199,7 @@ private:
     juce::AudioBuffer<float> silence, outs;
     RackMixer mixer;
 
-    struct MixerParameters { std::atomic<float>*level, *pan, *mute, *solo; };
+    struct MixerParameters { std::atomic<float>*level, *pan, *mute, *solo, *ownOut; };
     std::array<MixerParameters, numSlots> mixerParameters {};
     std::atomic<float>* masterLevel = nullptr;
 };

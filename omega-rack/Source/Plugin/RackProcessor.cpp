@@ -67,6 +67,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout RackProcessor::createLayout(
             juce::AudioParameterFloatAttributes().withStringFromValueFunction (panText).withValueFromStringFunction (panValue)));
         layout.add (std::make_unique<omega::ToggleParameter> (juce::ParameterID { slotParameter (s, "mute"), 1 }, "Channel " + n + " Mute", false));
         layout.add (std::make_unique<omega::ToggleParameter> (juce::ParameterID { slotParameter (s, "solo"), 1 }, "Channel " + n + " Solo", false));
+        layout.add (std::make_unique<omega::ToggleParameter> (juce::ParameterID { slotParameter (s, "ownOut"), 1 }, "Channel " + n + " Own Out", false));
     }
     level ("master.level", "Master Level");
 
@@ -106,7 +107,8 @@ RackProcessor::RackProcessor()
 {
     for (int s = 0; s < numSlots; ++s)
         mixerParameters[(size_t) s] = { parameterPointer (slotParameter (s, "level")), parameterPointer (slotParameter (s, "pan")),
-                                        parameterPointer (slotParameter (s, "mute")), parameterPointer (slotParameter (s, "solo")) };
+                                        parameterPointer (slotParameter (s, "mute")), parameterPointer (slotParameter (s, "solo")),
+                                        parameterPointer (slotParameter (s, "ownOut")) };
     masterLevel = parameterPointer ("master.level");
 
     for (int s = 0; s < numSlots; ++s)
@@ -599,18 +601,25 @@ void RackProcessor::processChunk (juce::AudioBuffer<float>& buffer, int start, i
         channels[(size_t) out] = outs.getReadPointer (out);
     }
 
-    // Main out: the mixer. Aux outs: OUT 1 to 8 before the mixer, the mono signal on every channel
-    // (a disabled bus gives a buffer with no channels).
-    auto main = getBusBuffer (buffer, false, 0);
-    if (main.getNumChannels() >= 2)
-        mixer.process (channels, main.getWritePointer (0, start), main.getWritePointer (1, start), numSamples);
-
+    // Main out: the mixer. Aux out n: channel n alone, after its level, pan, mute and solo, when its
+    // OWN OUT is on, and then it is not in the main out; silent otherwise. A channel whose aux output
+    // the host has off stays in the main out whatever OWN OUT says (a disabled bus gives a buffer
+    // with no channels).
+    std::array<RackMixer::OwnOutput, numSlots> own {};
+    std::array<bool, numSlots> ownOut {};
     for (int out = 0; out < numSlots && out + 1 < getBusCount (false); ++out)
     {
         auto aux = getBusBuffer (buffer, false, out + 1);
-        for (int ch = 0; ch < aux.getNumChannels(); ++ch)
-            aux.copyFrom (ch, start, outs, out, 0, numSamples);
+        if (aux.getNumChannels() == 0)
+            continue;
+        own[(size_t) out] = { aux.getWritePointer (0, start), aux.getNumChannels() > 1 ? aux.getWritePointer (1, start) : nullptr };
+        ownOut[(size_t) out] = mixerParameters[(size_t) out].ownOut->load() > 0.5f;
     }
+    mixer.setRoutes (ownOut);
+    auto main = getBusBuffer (buffer, false, 0);
+    const bool hasMain = main.getNumChannels() >= 2;
+    mixer.process (channels, hasMain ? main.getWritePointer (0, start) : nullptr, hasMain ? main.getWritePointer (1, start) : nullptr,
+                   own, numSamples);
 }
 
 juce::AudioProcessorEditor* RackProcessor::createEditor()

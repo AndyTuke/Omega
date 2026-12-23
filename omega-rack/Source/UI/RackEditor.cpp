@@ -115,11 +115,22 @@ public:
             knob (prefix + "pan", stripX (n) + 28, 112, 40);
             toggle (prefix + "mute", "MUTE", colour::muteLit, stripX (n) - 28, 160);
             toggle (prefix + "solo", "SOLO", colour::soloLit, stripX (n) + 28, 160);
+            // Beside its OUT jack, clear of the plugs that fan out down-right from it.
+            if (rack.hasOwnOutputs())
+                toggle (prefix + "ownOut", "OWN OUT", colour::ownOutLit, stripX (n) + ownOutDx, 56, [this, n] (bool on) -> juce::String
+                {
+                    const auto c = juce::String (n + 1);
+                    if (! on)
+                        return juce::String ("plays in the main out");
+                    return rack.ownOutputOn (n) ? "plays on output " + c + " only, not in the main out"
+                                                : "but output " + c + " is off in the host, so channel " + c + " plays in the main out";
+                });
         }
         knob ("master.level", masterX, 100, 56);
     }
 
     static int stripX (int n) { return 100 + 120 * n; }
+    static constexpr int ownOutDx = 60; // OWN OUT halfway between its jack and the next
     PatchPanel& jackPanel() noexcept { return jacks; }
 
     void paint (juce::Graphics& g) override
@@ -158,14 +169,21 @@ private:
         knobs.push_back (std::move (k));
     }
 
-    void toggle (const juce::String& id, const juce::String& label, juce::Colour lit, int x, int y)
+    // `means` adds what the current value does to the status text.
+    void toggle (const juce::String& id, const juce::String& label, juce::Colour lit, int x, int y,
+                 std::function<juce::String (bool on)> means = {})
     {
         constexpr int diameter = 16, buttonWidth = 50;
         auto b = std::make_unique<LedButton> (label, lit, LedButton::Look::black, diameter);
         b->setBounds (LedButton::boundsFor ({ x, y }, diameter, buttonWidth, false));
         auto* p = rack.getState().getParameter (id);
         jassert (p != nullptr);
-        b->setHint ([p] { return p->getName (60) + ":  " + p->getCurrentValueAsText() + "  |  click to switch"; }, &status);
+        b->setHint ([p, means] {
+            auto text = p->getName (60) + ":  " + p->getCurrentValueAsText();
+            if (means)
+                text << ", " << means (p->getValue() > 0.5f);
+            return text + "  |  click to switch";
+        }, &status);
         b->onDown = [p] (bool)
         {
             p->beginChangeGesture();
