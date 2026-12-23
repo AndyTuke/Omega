@@ -351,6 +351,32 @@ void checkInstrumentsPlayBigHostBlocks()
                == peak (std::vector<float> (piecesOut[0].begin(), piecesOut[0].begin() + 2 * prepared)));
         for (auto* p : { big.get(), pieces.get() })
             p->releaseResources();
+
+        // Two and a half prepared blocks (a short last piece), and a zero-length block that only
+        // carries a note-off: the note stops, as it does when the note-off comes in a normal block.
+        auto odd = type.create(), whole = type.create();
+        Channels oddOut, wholeOut;
+        for (auto* p : { odd.get(), whole.get() })
+        {
+            p->setCanSyncToHost (false);
+            prepare (*p, defaultRate, prepared);
+        }
+        const int oddBlock = 5 * prepared / 2;
+        process (*odd, oddBlock, 1, oddOut, [&] (int, juce::MidiBuffer& m) { m.addEvent (note, oddBlock - 3); });
+        process (*whole, oddBlock, 1, wholeOut, [&] (int, juce::MidiBuffer& m) { m.addEvent (note, oddBlock - 3); });
+        CHECK (maxDifference (oddOut[0], wholeOut[0]) == 0.0f);
+        const auto off = juce::MidiMessage::noteOff (1, 60);
+        juce::AudioBuffer<float> empty (odd->getTotalNumOutputChannels(), 0);
+        juce::MidiBuffer flush;
+        flush.addEvent (off, 0);
+        odd->processBlock (empty, flush);
+        process (*whole, prepared, 1, wholeOut, [&] (int, juce::MidiBuffer& m) { m.addEvent (off, 0); });
+        process (*odd, prepared, 1, oddOut);
+        process (*odd, prepared, 400, oddOut);
+        process (*whole, prepared, 400, wholeOut);
+        CHECK (maxDifference (oddOut[0], wholeOut[0]) == 0.0f);
+        for (auto* p : { odd.get(), whole.get() })
+            p->releaseResources();
     }
 }
 

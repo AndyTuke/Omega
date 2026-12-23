@@ -147,6 +147,7 @@ void SynthProcessor::prepareLockstep (double hostSampleRate, int maxBlockSize)
 
 void SynthProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
 {
+    maxBlockSize = std::max (1, maxBlockSize); // a block of pieces 0 long would never end
     prepareLockstep (sampleRate, maxBlockSize);
 
     // A 2x half-band oversampler: the factor 2^1 must match kEngineOversampling.
@@ -176,6 +177,10 @@ void SynthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiB
     // may send more samples than it promised at prepare (offline renders, some hosts): play them in
     // pieces no longer than the buffers, as Omega Rack does, rather than dropping the block and its MIDI.
     beginBlock (numSamples);
+    if (numSamples == 0) // a host flushing MIDI: a note-off here must still arrive
+        for (const auto metadata : midi)
+            if (metadata.numBytes <= 3)
+                handleMidi (metadata.getMessage());
     const int piece = silence.getNumSamples();
     for (int start = 0; start < numSamples; start += piece)
         processChunk (buffer, start, std::min (piece, numSamples - start), midi);

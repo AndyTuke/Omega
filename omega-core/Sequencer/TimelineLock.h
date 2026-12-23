@@ -19,6 +19,8 @@ public:
     // locked = the sequencer's clock really comes from the host (host sync on, no MIDI clock).
     void observe (double ppq, bool playing, bool locked, double pulsesPerQuarter, double expectedPpq) noexcept
     {
+        if (! std::isfinite (ppq) || ! std::isfinite (expectedPpq))
+            return; // a host never sends this; the cast below would be undefined
         const bool active = locked && playing;
         const bool jumped = std::abs (ppq - expectedPpq) > jumpToleranceQuarters;
         if (active && (! wasActive || jumped || pulsesPerQuarter != lastRate))

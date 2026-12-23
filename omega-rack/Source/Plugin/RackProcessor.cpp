@@ -407,6 +407,7 @@ void RackProcessor::freeWhatAudioHasLeft()
 
 void RackProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
 {
+    maxBlockSize = std::max (1, maxBlockSize); // a block of pieces 0 long would never end
     const juce::ScopedLock sl (contentsLock);
     audioActive.store (false);
     hostRate = sampleRate;
@@ -548,6 +549,10 @@ void RackProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBu
     // A host may send more samples than it promised at prepare (offline renders, some hosts): play
     // them in pieces no longer than the buffers, rather than dropping the block and its MIDI.
     readMixer();
+    if (numSamples == 0) // a host flushing MIDI: a note-off here must still arrive
+        for (const auto metadata : midi)
+            if (metadata.numBytes <= 3)
+                sendMidi (metadata.getMessage());
     for (int start = 0; start < numSamples; start += maxBlock)
         processChunk (buffer, start, std::min (maxBlock, numSamples - start), midi);
     midi.clear();
