@@ -332,6 +332,62 @@ void timelineLockTakesATempoChangeForATempoChange()
     lock.observe (std::nan (""), 160.0, true, true, pulses, 9.0);
     CHECK (! lock.take (lastPulse));
 }
+
+void transportClockTakesATempoStepForATempoChange()
+{
+    // The same tempo step, through the clock the three synths use: it counts the block at its
+    // starting tempo and must hand the host's new tempo to its lock, or the step reads as a jump.
+    constexpr double rate = 48000.0;
+    constexpr int block = 8192;
+    const double seconds = block / rate;
+    omega::TransportClock clock;
+    clock.prepare (rate);
+    clock.setHostSync (true, 4.0);
+    std::int64_t lastPulse = 0;
+
+    clock.setHostTransport (0.0, 120.0, true);
+    CHECK (clock.takeTimelineLock (lastPulse) && lastPulse == -1); // started at bar 1, no pulse played yet
+    for (int i = 0; i < block; ++i)
+        clock.next();
+
+    // 120 bpm, stepping to 160 halfway through the block.
+    const double host = seconds / 2 * 120.0 / 60.0 + seconds / 2 * 160.0 / 60.0;
+    clock.setHostTransport (host, 160.0, true);
+    CHECK (! clock.takeTimelineLock (lastPulse));
+
+    // A real jump, to bar 5, is still taken: quarter 16 at 4 pulses a quarter is pulse 64.
+    for (int i = 0; i < block; ++i)
+        clock.next();
+    clock.setHostTransport (16.0, 160.0, true);
+    CHECK (clock.takeTimelineLock (lastPulse) && lastPulse == 63);
+}
+
+void transportClockLeavesTheTimelineAloneUnderMidiClock()
+{
+    // While MIDI clock is running, or host sync is off, the host's position does not place the
+    // sequencer, even when it jumps. Once MIDI clock falls silent the host's timeline takes over.
+    omega::TransportClock clock;
+    clock.prepare (48000.0);
+    clock.setHostSync (true, 4.0);
+    std::int64_t lastPulse = 0;
+    clock.midiClockPulse();
+    clock.setHostTransport (0.0, 120.0, true);
+    CHECK (! clock.takeTimelineLock (lastPulse));
+    clock.setHostTransport (8.0, 120.0, true);
+    CHECK (! clock.takeTimelineLock (lastPulse));
+
+    // A quarter of a second with no pulse (silenceAfter) ends MIDI clock.
+    for (int i = 0; i < 13000; ++i)
+        clock.next();
+    clock.setHostTransport (8.0, 120.0, true);
+    CHECK (clock.takeTimelineLock (lastPulse) && lastPulse == 31);
+
+    omega::TransportClock unsynced;
+    unsynced.prepare (48000.0);
+    unsynced.setHostSync (false, 4.0);
+    unsynced.setHostTransport (8.0, 120.0, true);
+    CHECK (! unsynced.takeTimelineLock (lastPulse));
+}
 } // namespace
 
 int main()
@@ -358,6 +414,8 @@ int main()
     transportClockFollowsTheHostWhenSynced();
     transportClockMidiClockOverridesAndStops();
     timelineLockTakesATempoChangeForATempoChange();
+    transportClockTakesATempoStepForATempoChange();
+    transportClockLeavesTheTimelineAloneUnderMidiClock();
 
     std::printf (failures == 0 ? "All sequencer core tests passed\n" : "%d check(s) failed\n", failures);
     return failures == 0 ? 0 : 1;

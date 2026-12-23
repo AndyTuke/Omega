@@ -2,6 +2,7 @@
 //
 // What it checks (docs/rack/design.md, "Behaviour", and stage R2's "done when"):
 //   - instruments in slots sound, each slot on its own aux output, the main out is the mixer;
+//     the aux outputs are before the mixer and may be stereo, mono or off;
 //   - cables between instruments: refused when a jack does not exist (or is hidden, or the slot is
 //     empty), change the sound of the instrument they land on and of nothing else, unplug that
 //     input's own cable, replace an earlier rack cable in the same input; a feedback loop between two
@@ -13,7 +14,8 @@
 //     and the loaded rack renders bit-identical samples;
 //   - slot changes while playing don't crash, and the instrument taken out is freed once the audio
 //     thread has moved on;
-//   - a second sample rate, and a block size of 1 or bigger than prepared;
+//   - a second sample rate, a block size of 1, 0 (a note-off flushed) or bigger than prepared, and a
+//     maximum block of 0 at prepare;
 //   - three threads at once (audio playing, a host saving, loading and preparing from its own thread,
 //     the message thread changing slots, cables and MIDI channels and reading what the window
 //     reads): no crash or hang, the output finite, a save and load afterwards the same, every
@@ -319,6 +321,125 @@ void checkBlockSizes()
     CHECK (maxDifference (bigOut[mainLeft], piecesOut[mainLeft]) == 0.0f);
     for (auto* rack : { big.get(), pieces.get(), quiet.get() })
         rack->releaseResources();
+
+    // A zero-sample host block that carries only a note-off (some hosts flush MIDI this way): the
+    // note stops exactly as when the note-off comes at the start of a normal block. A third rack
+    // that never gets the note-off shows the note-off is audible, so the comparison means something.
+    auto flushed = makeRack ({ "mother32" }), normal = makeRack ({ "mother32" }), held = makeRack ({ "mother32" });
+    Channels flushedOut, normalOut, heldOut;
+    const auto off = juce::MidiMessage::noteOff (1, 84);
+    for (auto* rack : { flushed.get(), normal.get(), held.get() })
+    {
+        prepare (*rack, defaultRate, prepared);
+        Channels discard;
+        process (*rack, prepared, 1, discard, [&] (int, juce::MidiBuffer& m) { m.addEvent (note, 10); });
+        process (*rack, prepared, 20, discard);
+    }
+    juce::AudioBuffer<float> empty (flushed->getTotalNumOutputChannels(), 0);
+    juce::MidiBuffer flush;
+    flush.addEvent (off, 0);
+    flushed->processBlock (empty, flush);
+    process (*flushed, prepared, 200, flushedOut);
+    process (*normal, prepared, 200, normalOut, [&] (int b, juce::MidiBuffer& m) { if (b == 0) m.addEvent (off, 0); });
+    process (*held, prepared, 200, heldOut);
+    CHECK (maxDifference (normalOut[mainLeft], heldOut[mainLeft]) > 0.01f);
+    CHECK (maxDifference (flushedOut[mainLeft], normalOut[mainLeft]) == 0.0f);
+    for (auto* rack : { flushed.get(), normal.get(), held.get() })
+        rack->releaseResources();
+
+    // Prepared with a maximum block of 0 (a host's mistake): a block still plays and returns, rather
+    // than playing pieces 0 samples long for ever on the audio thread.
+    auto zero = makeRack ({ "mother32" });
+    prepare (*zero, defaultRate, 0);
+    Channels zeroOut;
+    process (*zero, 64, 2, zeroOut, [&] (int b, juce::MidiBuffer& m) { if (b == 0) m.addEvent (note, 0); });
+    CHECK (zeroOut[mainLeft].size() == 128 && allFinite (zeroOut[mainLeft]));
+    zero->releaseResources();
+}
+
+// ---------------------------------------------------------------- Aux bus layouts
+
+// Where a bus's first channel sits in processBlock's buffer, for the rack's current layout.
+int busChannel (RackProcessor& rack, int bus)
+{
+    return rack.getChannelIndexInProcessBlockBuffer (false, bus, 0);
+}
+
+void checkAuxBusLayouts()
+{
+    // What a host may ask for: main stereo; each OUT stereo, mono or off. Nothing else.
+    {
+        auto rack = makeRack();
+        auto layout = rack->getBusesLayout();
+        CHECK (layout.outputBuses.size() == 1 + numSlots);
+        for (int b = 1; b <= numSlots; ++b)
+            layout.outputBuses.getReference (b) = b % 3 == 0   ? juce::AudioChannelSet::disabled()
+                                                  : b % 3 == 1 ? juce::AudioChannelSet::mono()
+                                                               : juce::AudioChannelSet::stereo();
+        CHECK (rack->checkBusesLayoutSupported (layout));
+        auto quad = layout;
+        quad.outputBuses.getReference (2) = juce::AudioChannelSet::quadraphonic();
+        CHECK (! rack->checkBusesLayoutSupported (quad));
+        auto monoMain = layout;
+        monoMain.outputBuses.getReference (0) = juce::AudioChannelSet::mono();
+        CHECK (! rack->checkBusesLayoutSupported (monoMain));
+    }
+
+    // OUT 1 mono, OUT 2 off, OUT 3 stereo, the rest off; compared with the same three instruments
+    // and every bus stereo. The main out is the same (turning an output off does not take its slot
+    // out of the mixer), a mono OUT carries the slot's signal, a stereo OUT the same on both sides.
+    auto reference = makeRack ({ "dfam", "mother32", "dfam" });
+    auto mixed = makeRack ({ "dfam", "mother32", "dfam" });
+    auto layout = mixed->getBusesLayout();
+    for (int b = 1; b <= numSlots; ++b)
+        layout.outputBuses.getReference (b) = juce::AudioChannelSet::disabled();
+    layout.outputBuses.getReference (1) = juce::AudioChannelSet::mono();
+    layout.outputBuses.getReference (3) = juce::AudioChannelSet::stereo();
+    CHECK (mixed->setBusesLayout (layout));
+    CHECK (mixed->getTotalNumOutputChannels() == 2 + 1 + 2);
+    CHECK (mixed->getBus (false, 2)->getNumberOfChannels() == 0);
+
+    const auto ref = render (*reference, 2.0);
+    const auto out = render (*mixed, 2.0);
+    CHECK (out.size() == 5);
+    CHECK (peak (ref[mainLeft]) > silenceThreshold);
+    CHECK (maxDifference (out[mainLeft], ref[mainLeft]) == 0.0f);
+    CHECK (maxDifference (out[mainRight], ref[mainRight]) == 0.0f);
+    const int one = busChannel (*mixed, 1), three = busChannel (*mixed, 3);
+    CHECK (peak (ref[auxChannel (1)]) > silenceThreshold && peak (ref[auxChannel (3)]) > silenceThreshold);
+    CHECK (maxDifference (out[(size_t) one], ref[auxChannel (1)]) == 0.0f);
+    CHECK (maxDifference (out[(size_t) three], ref[auxChannel (3)]) == 0.0f);
+    CHECK (maxDifference (out[(size_t) three + 1], ref[auxChannel (3)]) == 0.0f);
+
+    // Every OUT off: the main out alone, still the same mix.
+    auto mainOnly = makeRack ({ "dfam", "mother32", "dfam" });
+    auto off = mainOnly->getBusesLayout();
+    for (int b = 1; b <= numSlots; ++b)
+        off.outputBuses.getReference (b) = juce::AudioChannelSet::disabled();
+    CHECK (mainOnly->setBusesLayout (off));
+    const auto mainOut = render (*mainOnly, 2.0);
+    CHECK (mainOut.size() == 2);
+    CHECK (maxDifference (mainOut[mainLeft], ref[mainLeft]) == 0.0f);
+}
+
+void checkAuxOutputsAreBeforeTheMixer()
+{
+    // Channel level at its minimum, hard-left pan and the master at -inf leave every OUT exactly as
+    // at the mixer's defaults; only the main out changes (silent with the master at -inf).
+    auto plain = makeRack ({ "dfam", "mother32" });
+    auto mixedDown = makeRack ({ "dfam", "mother32" });
+    setParameter (*mixedDown, "mix.1.level", 0.0f);
+    setParameter (*mixedDown, "mix.2.pan", 0.0f);
+    setParameter (*mixedDown, "master.level", 0.0f);
+    const auto a = render (*plain, 2.0), b = render (*mixedDown, 2.0);
+    CHECK (peak (a[mainLeft]) > silenceThreshold);
+    CHECK (peak (b[mainLeft]) == 0.0f && peak (b[mainRight]) == 0.0f);
+    for (int n = 1; n <= 2; ++n)
+    {
+        CHECK (peak (b[(size_t) auxChannel (n)]) > silenceThreshold);
+        CHECK (maxDifference (a[(size_t) auxChannel (n)], b[(size_t) auxChannel (n)]) == 0.0f);
+        CHECK (maxDifference (a[(size_t) auxChannel (n) + 1], b[(size_t) auxChannel (n) + 1]) == 0.0f);
+    }
 }
 
 // ---------------------------------------------------------------- Cables
@@ -2192,6 +2313,8 @@ int main()
         { "slots sound on their own outputs", checkSlotsSoundOnTheirOwnOutputs },
         { "mixer", checkMixer },
         { "block sizes", checkBlockSizes },
+        { "aux bus layouts: mono, stereo and off", checkAuxBusLayouts },
+        { "aux outputs are before the mixer", checkAuxOutputsAreBeforeTheMixer },
         { "cables refused", checkCablesRefused },
         { "a cable changes only its destination", checkCableChangesOnlyItsDestination },
         { "a rack cable unplugs the input's own cable", checkCableUnplugsOwnCable },
