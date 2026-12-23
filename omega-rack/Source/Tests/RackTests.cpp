@@ -1532,7 +1532,7 @@ void checkPresetLoadWhileHostSaves()
 
     // The last preset loaded is what the instrument and the rack's cable layer now say.
     r.caughtUp();
-    const int last = (loads - 1) % 2 == 0 ? 3 : 0; // presetB plugs in the first output
+    const int last = (loads - 1) % 2 == 0 ? CableModel::firstOutput : 0; // presetB plugs in the first output
     CHECK (cableParameter (dfam, bay.input (0).id) == last);
     CHECK (r.model->choice (r.model->flatInput (0, 0)) == (last == 0 ? CableModel::normalled : CableModel::firstOutput + r.model->flatOutput (0, 0)));
 }
@@ -1545,7 +1545,7 @@ void checkSaveThreadDoesNotRedrawCables()
     // from there.
     ModelRack r ({ "dfam" });
     auto& dfam = *r.rack->instrument (0);
-    omega::ui::ParameterCableModel own (dfam.getState(), dfam.patchBay(), "cable.");
+    omega::ui::ParameterCableModel own (dfam, dfam.patchBay(), "cable.");
     const auto messageThread = std::this_thread::get_id();
     std::atomic<int> onMessageThread { 0 }, elsewhere { 0 };
     // Two projects whose first cable differs in colour, for the host to load.
@@ -1556,9 +1556,11 @@ void checkSaveThreadDoesNotRedrawCables()
     dfam.getStateInformation (projectB);
     own.onAppearanceChanged = [&] { ++(std::this_thread::get_id() == messageThread ? onMessageThread : elsewhere); };
 
+    // Without a knob the host would do nothing and the check below would pass on no work at all.
+    auto* knob = dfam.getParameters().isEmpty() ? nullptr : dfam.getParameters()[0];
+    CHECK (knob != nullptr);
     std::thread host ([&]
     {
-        auto* knob = dfam.getParameters().isEmpty() ? nullptr : dfam.getParameters()[0];
         for (int i = 0; i < 20 && knob != nullptr; ++i)
         {
             knob->setValueNotifyingHost ((i % 2) == 0 ? 0.25f : 0.75f); // a host automating a knob
@@ -1570,6 +1572,9 @@ void checkSaveThreadDoesNotRedrawCables()
     });
     host.join();
     CHECK (elsewhere == 0);
+    // The host's loads did reach the tree the model listens to (the last one was projectB), so the
+    // check above saw real off-thread changes rather than none.
+    CHECK (own.colour (0) == juce::Colours::blue);
 
     // On the message thread a change is still announced at once.
     own.setColour (0, juce::Colours::orange);
@@ -1585,7 +1590,7 @@ void checkCableLooksWhileHostSavesAndLoads()
     // a read: AddressSanitizer reports that. A watchdog ends a hang with exit code 5.
     ModelRack r ({ "dfam" });
     auto& dfam = *r.rack->instrument (0);
-    omega::ui::ParameterCableModel own (dfam.getState(), dfam.patchBay(), "cable.");
+    omega::ui::ParameterCableModel own (dfam, dfam.patchBay(), "cable.");
     const int inputs = own.numInputs();
     CHECK (inputs >= 2);
     juce::MemoryBlock stateA, stateB;
@@ -1677,8 +1682,13 @@ void checkTogglesHoldExactValues()
             }
         juce::MemoryBlock saved;
         p->getStateInformation (saved);
+        // Load from the other side first: the toggles must move back, so a load that did nothing fails.
         for (auto& [parameter, value] : set)
             parameter->setValueNotifyingHost (value >= 0.5f ? 0.3f : 0.7f); // the other side
+        p->setStateInformation (saved.getData(), (int) saved.getSize());
+        for (auto& [parameter, value] : set)
+            CHECK (parameter->getValue() == value);
+        // Then from an inexact value on the same side, as pluginval's state restoration check does.
         for (auto& [parameter, value] : set)
             parameter->setValueNotifyingHost (value >= 0.5f ? 0.9f : 0.1f); // back to the same side
         p->setStateInformation (saved.getData(), (int) saved.getSize());
