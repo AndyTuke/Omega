@@ -10,9 +10,13 @@ namespace omega::subharmonicon
 class SubharmoniconProcessor : public omega::SynthProcessor
 {
 public:
+    // Who this product is; passed to the base instead of read from the JucePlugin_* macros (Omega Rack holds every instrument).
+    static constexpr omega::ProductInfo product { "Omega Subharmonicon", "subharmonicon" };
+
     SubharmoniconProcessor();
 
     juce::AudioProcessorEditor* createEditor() override;
+    omega::PatchBay& patchBay() noexcept override { return engine.patchBay(); }
 
     // What the panel's lights show, published by the audio thread each block: bits 0-3 are
     // sequencer 1's step, bits 4-7 sequencer 2's.

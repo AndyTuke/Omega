@@ -145,8 +145,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout LabyrinthProcessor::createLa
 }
 
 LabyrinthProcessor::LabyrinthProcessor()
-    : ProcessorBase (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true),
-                     stateType, createLayout())
+    : SynthProcessor (product, stateType, createLayout())
 {
     for (const auto& spec : knobSpecs)
         knobParameters.push_back (parameterPointer (spec.id));
@@ -163,43 +162,20 @@ LabyrinthProcessor::LabyrinthProcessor()
     resetRecallsParameter = parameterPointer ("resetRecalls");
     driftParameter = parameterPointer ("drift");
 
-    for (int i = 0; i < numButtons; ++i)
-        buttonParameters[(size_t) i] = parameterPointer (buttonSpecs[i].id);
+    // In the order of buttonSpecs, so a press's index names its button.
+    for (const auto& spec : buttonSpecs)
+        cacheButton (spec.id);
 
-    for (int i = 0; i < engine.patchBay().numInputs(); ++i)
-        cableParameters.push_back (parameterPointer (cableId (engine.patchBay().input (i))));
+    cacheCableParameters (engine.patchBay());
 
     publishedState = engine.sequencerState();
     publishPanelView(); // so the lights show the starting pattern before the first block
     captureDefaultState();
 }
 
-bool LabyrinthProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
-{
-    const auto out = layouts.getMainOutputChannelSet();
-    return out == juce::AudioChannelSet::stereo() || out == juce::AudioChannelSet::mono();
-}
-
 juce::AudioProcessorEditor* LabyrinthProcessor::createEditor()
 {
     return new LabyrinthEditor (*this);
-}
-
-void LabyrinthProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
-{
-    engine.prepare (sampleRate * 2.0);
-
-    oversampling = std::make_unique<juce::dsp::Oversampling<float>> (
-        1, 1, juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true, false);
-    oversampling->initProcessing ((size_t) maxBlockSize);
-
-    silence.setSize (1, maxBlockSize);
-    silence.clear();
-    mono.setSize (1, maxBlockSize);
-
-    // A button that is already on when playback starts is not a new press.
-    for (int i = 0; i < numButtons; ++i)
-        buttonWasOn[(size_t) i] = buttonParameters[(size_t) i]->load() > 0.5f;
 }
 
 Settings LabyrinthProcessor::readSettings() const
@@ -220,17 +196,6 @@ Settings LabyrinthProcessor::readSettings() const
     s.drift = driftParameter->load() > 0.5f;
     s.hostPulsesPerQuarter = hostStepChoices[juce::jlimit (0, 3, (int) hostStepsParameter->load())];
     return s;
-}
-
-void LabyrinthProcessor::pressButtonsThatWerePushed()
-{
-    for (int i = 0; i < numButtons; ++i)
-    {
-        const bool on = buttonParameters[(size_t) i]->load() > 0.5f;
-        if (on && ! buttonWasOn[(size_t) i])
-            engine.press (buttonSpecs[i].button);
-        buttonWasOn[(size_t) i] = on;
-    }
 }
 
 // Hand a loaded pattern to the engine and publish the current one for saving, without ever waiting.
@@ -279,6 +244,13 @@ void LabyrinthProcessor::loadSequencerState (const SequencerState& state)
     incomingState = state;
     publishedState = state;
     hasIncomingState = true;
+}
+
+// The shared table is not used: the Labyrinth's presets carry a pattern (see applyFactoryPreset).
+const std::vector<omega::FactoryPreset>& LabyrinthProcessor::presetTable() const
+{
+    static const std::vector<omega::FactoryPreset> none;
+    return none;
 }
 
 juce::StringArray LabyrinthProcessor::getFactoryPresetNames() const
@@ -337,74 +309,31 @@ void LabyrinthProcessor::applyFactoryPreset (int index)
     loadSequencerState (pattern);
 }
 
-void LabyrinthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
+void LabyrinthProcessor::beginBlock (int)
 {
-    juce::ScopedNoDenormals noDenormals;
-    const int numSamples = buffer.getNumSamples();
-
-    // Buffers are sized once in prepareToPlay; a host that hands over a bigger one gets silence, not a crash.
-    if (numSamples > silence.getNumSamples())
-    {
-        buffer.clear();
-        midi.clear();
-        return;
-    }
-
     exchangeSequencerState();
 
     engine.setSettings (readSettings());
-    for (size_t i = 0; i < cableParameters.size(); ++i)
-        engine.setCable ((int) i, (int) cableParameters[i]->load());
-    engine.endCableChanges();
-    pressButtonsThatWerePushed();
+    applyCables (engine.patchBay());
+    pollPresses ([this] (int i) { engine.press (buttonSpecs[i].button); });
 
-    if (auto* hostPlayHead = getPlayHead())
-        if (const auto position = hostPlayHead->getPosition())
-            engine.setHostTransport (position->getPpqPosition().orFallback (0.0),
-                                     position->getBpm().orFallback (120.0),
-                                     position->getIsPlaying());
+    double ppq = 0.0, bpm = 120.0;
+    bool playing = false;
+    if (getHostTransport (ppq, bpm, playing))
+        engine.setHostTransport (ppq, bpm, playing);
+}
 
-    // Generate the engine's samples at double rate into the oversampler's high-rate buffer.
-    juce::dsp::AudioBlock<float> input (silence);
-    auto high = oversampling->processSamplesUp (input.getSubBlock (0, (size_t) numSamples));
-    auto* highData = high.getChannelPointer (0);
+void LabyrinthProcessor::handleMidi (const juce::MidiMessage& message)
+{
+    if (message.isNoteOn())            engine.noteOn (message.getNoteNumber());
+    else if (message.isMidiClock())    engine.midiClockPulse();
+    else if (message.isMidiStart())    engine.midiStart();
+    else if (message.isMidiContinue()) engine.midiContinue();
+    else if (message.isMidiStop())     engine.midiStop();
+}
 
-    int position = 0;
-    const auto generateUpTo = [&] (int end)
-    {
-        for (int i = position * 2; i < end * 2; ++i)
-            highData[i] = engine.tick();
-        position = end;
-    };
-
-    // Split the block at each note-on so a note acts at its exact sample.
-    for (const auto metadata : midi)
-    {
-        const auto message = metadata.getMessage();
-        if (message.isNoteOn())
-        {
-            generateUpTo (std::min (metadata.samplePosition, numSamples));
-            engine.noteOn (message.getNoteNumber());
-        }
-        else if (message.isMidiClock() || message.isMidiStart() || message.isMidiContinue() || message.isMidiStop())
-        {
-            generateUpTo (std::min (metadata.samplePosition, numSamples));
-            if (message.isMidiClock())         engine.midiClockPulse();
-            else if (message.isMidiStart())    engine.midiStart();
-            else if (message.isMidiContinue()) engine.midiContinue();
-            else                               engine.midiStop();
-        }
-    }
-    generateUpTo (numSamples);
-    midi.clear();
-
-    juce::dsp::AudioBlock<float> output (mono);
-    auto outBlock = output.getSubBlock (0, (size_t) numSamples);
-    oversampling->processSamplesDown (outBlock);
-
-    for (int channel = 0; channel < buffer.getNumChannels(); ++channel)
-        buffer.copyFrom (channel, 0, mono, 0, 0, numSamples);
-
+void LabyrinthProcessor::endBlock()
+{
     exchangeSequencerState();
     publishPanelView();
 }
@@ -440,9 +369,3 @@ void LabyrinthProcessor::publishPanelView() noexcept
     midiClockView.store (engine.isMidiClockActive(), std::memory_order_relaxed);
 }
 } // namespace omega::labyrinth
-
-// The host's entry point for the plugin.
-juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
-{
-    return new omega::labyrinth::LabyrinthProcessor();
-}

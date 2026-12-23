@@ -2,7 +2,7 @@
 omega_add_plugin(omega-mother32
     PRODUCT_NAME "Omega Mother-32"   PLUGIN_CODE Omot
     CLAP_ID "com.transwarp.omega-mother32"   CLAP_FEATURES instrument synthesizer mono
-    IS_SYNTH TRUE   NEEDS_MIDI_INPUT TRUE)
+    IS_SYNTH TRUE   NEEDS_MIDI_INPUT TRUE   INSTRUMENT)
 
 # Unit tests for the engine and the sequencer's panel logic: JUCE-free, so a plain executable (run with ctest).
 add_executable(omega-mother32-tests Source/Tests/EngineTests.cpp Source/Audio/Mother32Engine.cpp

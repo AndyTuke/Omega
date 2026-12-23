@@ -68,7 +68,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout Mother32Processor::createLay
     return layout;
 }
 
-Mother32Processor::Mother32Processor() : SynthProcessor (stateType, createLayout())
+Mother32Processor::Mother32Processor() : SynthProcessor (product, stateType, createLayout())
 {
     for (const auto& spec : knobSpecs)
         knobParameters.push_back (parameterPointer (spec.id));
@@ -227,9 +227,3 @@ void Mother32Processor::readExtraState (const juce::ValueTree& state)
     hasIncomingState = true;
 }
 } // namespace omega::mother32
-
-// The host's entry point for the plugin.
-juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
-{
-    return new omega::mother32::Mother32Processor();
-}

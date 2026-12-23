@@ -2,7 +2,7 @@
 omega_add_plugin(omega-subharmonicon
     PRODUCT_NAME "Omega Subharmonicon"   PLUGIN_CODE Osub
     CLAP_ID "com.transwarp.omega-subharmonicon"   CLAP_FEATURES instrument synthesizer stereo
-    IS_SYNTH TRUE   NEEDS_MIDI_INPUT TRUE)
+    IS_SYNTH TRUE   NEEDS_MIDI_INPUT TRUE   INSTRUMENT)
 
 # Unit tests for the engine: JUCE-free, so a plain executable (run with ctest).
 add_executable(omega-subharmonicon-tests Source/Tests/EngineTests.cpp Source/Audio/SubharmoniconEngine.cpp)

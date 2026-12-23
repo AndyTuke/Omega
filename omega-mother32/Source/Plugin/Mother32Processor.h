@@ -16,9 +16,13 @@ const char* buttonId (PanelButton) noexcept;
 class Mother32Processor : public omega::SynthProcessor
 {
 public:
+    // Who this product is; passed to the base instead of read from the JucePlugin_* macros (Omega Rack holds every instrument).
+    static constexpr omega::ProductInfo product { "Omega Mother-32", "mother32" };
+
     Mother32Processor();
 
     juce::AudioProcessorEditor* createEditor() override;
+    omega::PatchBay& patchBay() noexcept override { return engine.patchBay(); }
     void writeExtraState (juce::ValueTree&) const override;
     void readExtraState (const juce::ValueTree&) override;
 

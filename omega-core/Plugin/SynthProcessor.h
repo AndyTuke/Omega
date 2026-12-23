@@ -23,7 +23,7 @@ namespace omega
 class SynthProcessor : public ProcessorBase
 {
 public:
-    SynthProcessor (const juce::Identifier& stateType, juce::AudioProcessorValueTreeState::ParameterLayout layout);
+    SynthProcessor (const ProductInfo&, const juce::Identifier& stateType, juce::AudioProcessorValueTreeState::ParameterLayout layout);
 
     void prepareToPlay (double sampleRate, int maxBlockSize) override;
     void releaseResources() override {}
@@ -41,14 +41,25 @@ public:
     // One "cable.<id>" choice per patchable input.
     static void addCableParameters (juce::AudioProcessorValueTreeState::ParameterLayout&, const PatchBay&);
 
-protected:
-    // Called when the sample rate is known: the engine runs at twice the host rate.
-    virtual void prepareEngine (double engineSampleRate) = 0;
+    // --- Engine interface: how processBlock drives the engine, and how Omega Rack drives it instead ---
+    // Every Omega engine runs at this multiple of the host rate (a family rule: the rack runs all of
+    // its instruments in lockstep at one rate).
+    static constexpr int kEngineOversampling = 2;
+
+    // Everything prepareToPlay does except the oversampler and buffers, which belong to whoever
+    // decimates: this plugin's processBlock, or the rack. Off the audio thread.
+    void prepareLockstep (double hostSampleRate, int maxBlockSize);
+
     // Once per block, before any sample: read parameters into the engine, apply cables, read the host's transport.
     virtual void beginBlock (int numSamples) = 0;
     virtual float tickEngine() noexcept = 0;                 // one engine-rate sample
     virtual void handleMidi (const juce::MidiMessage&) = 0;  // at its sample position
     virtual void endBlock() {}                               // publish what the panel shows
+    virtual PatchBay& patchBay() noexcept = 0;               // the engine's jacks, for cables from outside
+
+protected:
+    // Called when the sample rate is known: the engine runs at kEngineOversampling times the host rate.
+    virtual void prepareEngine (double engineSampleRate) = 0;
 
     virtual const std::vector<FactoryPreset>& presetTable() const = 0;
     virtual void applyPresetExtras (const FactoryPreset&) {} // pattern data and the like

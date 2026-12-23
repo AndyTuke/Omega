@@ -5,9 +5,14 @@
 #   omega_add_plugin(omega-foo
 #       PRODUCT_NAME "Omega Foo"   PLUGIN_CODE Ofoo
 #       CLAP_ID "com.transwarp.omega-foo"   CLAP_FEATURES instrument synthesizer stereo
-#       IS_SYNTH TRUE   NEEDS_MIDI_INPUT TRUE)
+#       IS_SYNTH TRUE   NEEDS_MIDI_INPUT TRUE   INSTRUMENT)
+#
+# INSTRUMENT: the product is an instrument Omega Rack can hold. Everything under Source/ except
+# Source/Tests/ and Source/Plugin/PluginEntry.cpp goes into an INTERFACE library <target>-instrument
+# (Source/ as its include root, omega-core linked), which the plugin and omega-rack both link. CMake
+# adds an INTERFACE library's sources once per consuming target, so nothing compiles twice.
 function(omega_add_plugin target)
-    cmake_parse_arguments(P "" "PRODUCT_NAME;PLUGIN_CODE;CLAP_ID;IS_SYNTH;NEEDS_MIDI_INPUT;NEEDS_MIDI_OUTPUT;IS_MIDI_EFFECT"
+    cmake_parse_arguments(P "INSTRUMENT" "PRODUCT_NAME;PLUGIN_CODE;CLAP_ID;IS_SYNTH;NEEDS_MIDI_INPUT;NEEDS_MIDI_OUTPUT;IS_MIDI_EFFECT"
                           "CLAP_FEATURES" ${ARGN})
     foreach(_req PRODUCT_NAME PLUGIN_CODE CLAP_ID CLAP_FEATURES)
         if(NOT P_${_req})
@@ -44,8 +49,23 @@ function(omega_add_plugin target)
         "${CMAKE_CURRENT_SOURCE_DIR}/Source/*.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/Source/*.h")
     list(FILTER _sources EXCLUDE REGEX "/Source/Tests/")
-    target_sources(${target} PRIVATE ${_sources})
-    target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source")
+
+    if(P_INSTRUMENT)
+        set(_entry "${CMAKE_CURRENT_SOURCE_DIR}/Source/Plugin/PluginEntry.cpp")
+        if(NOT EXISTS "${_entry}")
+            message(FATAL_ERROR "omega_add_plugin(${target} INSTRUMENT): Source/Plugin/PluginEntry.cpp is required")
+        endif()
+        list(REMOVE_ITEM _sources "${_entry}")
+        add_library(${target}-instrument INTERFACE)
+        target_sources(${target}-instrument INTERFACE ${_sources})
+        target_include_directories(${target}-instrument INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/Source")
+        target_link_libraries(${target}-instrument INTERFACE omega-core)
+        target_sources(${target} PRIVATE "${_entry}")
+        target_link_libraries(${target} PRIVATE ${target}-instrument)
+    else()
+        target_sources(${target} PRIVATE ${_sources})
+        target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source")
+    endif()
 
     target_compile_definitions(${target} PUBLIC
         JUCE_WEB_BROWSER=0

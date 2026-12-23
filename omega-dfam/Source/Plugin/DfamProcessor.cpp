@@ -31,7 +31,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout DfamProcessor::createLayout(
     return layout;
 }
 
-DfamProcessor::DfamProcessor() : SynthProcessor (stateType, createLayout())
+DfamProcessor::DfamProcessor() : SynthProcessor (product, stateType, createLayout())
 {
     for (const auto& spec : knobSpecs)
         knobParameters.push_back (parameterPointer (spec.id));
@@ -111,9 +111,3 @@ void DfamProcessor::endBlock()
     midiClockView.store (engine.isMidiClockActive(), std::memory_order_relaxed);
 }
 } // namespace omega::dfam
-
-// The host's entry point for the plugin.
-juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
-{
-    return new omega::dfam::DfamProcessor();
-}

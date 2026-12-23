@@ -2,12 +2,16 @@
 
 namespace omega
 {
-ProcessorBase::ProcessorBase (const BusesProperties& buses,
+ProcessorBase::ProcessorBase (const ProductInfo& product,
+                              const BusesProperties& buses,
                               const juce::Identifier& stateType,
                               juce::AudioProcessorValueTreeState::ParameterLayout layout)
     : AudioProcessor (buses),
-      apvts (*this, nullptr, stateType, std::move (layout))
+      apvts (*this, nullptr, stateType, std::move (layout)),
+      productInfo (product)
 {
+    // wrapperType is already set here: JUCE assigns it in the AudioProcessor constructor.
+    setCanSyncToHost (wrapperType != wrapperType_Standalone);
 }
 
 std::atomic<float>* ProcessorBase::parameterPointer (const juce::String& id) const

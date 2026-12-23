@@ -1,9 +1,11 @@
 #pragma once
 
 #include "Persistence/PresetManager.h"
+#include "Plugin/ProductInfo.h"
 
 #include <juce_audio_utils/juce_audio_utils.h>
 
+#include <atomic>
 #include <limits>
 #include <memory>
 
@@ -14,23 +16,27 @@ namespace omega
 class ProcessorBase : public juce::AudioProcessor
 {
 public:
-    ProcessorBase (const BusesProperties& buses,
+    ProcessorBase (const ProductInfo& product,
+                   const BusesProperties& buses,
                    const juce::Identifier& stateType,
                    juce::AudioProcessorValueTreeState::ParameterLayout layout);
     ~ProcessorBase() override = default;
 
     bool hasEditor() const override { return true; }
-    const juce::String getName() const override { return JucePlugin_Name; }
-    bool acceptsMidi() const override { return JucePlugin_WantsMidiInput; }
-    bool producesMidi() const override { return JucePlugin_ProducesMidiOutput; }
-    bool isMidiEffect() const override { return JucePlugin_IsMidiEffect; }
+    const ProductInfo& getProductInfo() const noexcept { return productInfo; }
+    const juce::String getName() const override { return productInfo.name; }
+    bool acceptsMidi() const override { return productInfo.acceptsMidi; }
+    bool producesMidi() const override { return productInfo.producesMidi; }
+    bool isMidiEffect() const override { return productInfo.isMidiEffect; }
     // Infinite: these instruments run their own clock from the host transport, so a host must never put
     // them to sleep for being silent between steps (Bitwig did, until the track was selected).
     double getTailLengthSeconds() const override { return std::numeric_limits<double>::infinity(); }
 
     // The Standalone app has no host transport, so HOST SYNC (on by default) would leave the sequencer
-    // waiting forever; there it always runs from the instrument's own clock.
-    bool canSyncToHost() const noexcept { return wrapperType != wrapperType_Standalone; }
+    // waiting forever; there it always runs from the instrument's own clock. Set from this instance's
+    // wrapper at construction; Omega Rack sets it on the instruments it holds from its own wrapper.
+    bool canSyncToHost() const noexcept { return hostSyncAllowed.load (std::memory_order_relaxed); }
+    void setCanSyncToHost (bool allowed) noexcept { hostSyncAllowed.store (allowed, std::memory_order_relaxed); }
 
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
@@ -73,6 +79,8 @@ protected:
     juce::AudioProcessorValueTreeState apvts;
 
 private:
+    const ProductInfo productInfo;
+    std::atomic<bool> hostSyncAllowed { true };
     std::unique_ptr<juce::XmlElement> defaultState;
     PresetManager presets { *this };
 

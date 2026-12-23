@@ -2,27 +2,26 @@
 
 #include "Audio/LabyrinthEngine.h"
 
-#include <Plugin/ProcessorBase.h>
-#include <juce_dsp/juce_dsp.h>
+#include <Plugin/SynthProcessor.h>
 
 #include <array>
-#include <memory>
 #include <vector>
 
 namespace omega::labyrinth
 {
-// The plugin shell: host parameters in, the engine's sound out. The engine runs at twice the
-// host rate (folding, saturation and audio-rate patching all make aliasing), then is decimated.
-class LabyrinthProcessor : public omega::ProcessorBase
+// The plugin shell: host parameters in, the engine's sound out. The shared SynthProcessor runs the
+// engine at twice the host rate, splits the block at MIDI events and feeds the cables; this class
+// supplies the engine, its parameters, its sequencer pattern and its factory presets.
+class LabyrinthProcessor : public omega::SynthProcessor
 {
 public:
+    // Who this product is; passed to the base instead of read from the JucePlugin_* macros (Omega Rack holds every instrument).
+    static constexpr omega::ProductInfo product { "Omega Labyrinth", "labyrinth" };
+
     LabyrinthProcessor();
 
-    void prepareToPlay (double sampleRate, int maxBlockSize) override;
-    void releaseResources() override {}
-    void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
-    bool isBusesLayoutSupported (const BusesLayout&) const override;
     juce::AudioProcessorEditor* createEditor() override;
+    omega::PatchBay& patchBay() noexcept override { return engine.patchBay(); }
 
     // What the panel's LEDs show, published by the audio thread and read by the editor. One word per
     // bank (a row of eight LEDs): bits 0-7 step on, 8-15 a play head is here, 16-23 a write head is
@@ -34,41 +33,39 @@ public:
     bool isRunning() const noexcept { return runningView.load (std::memory_order_relaxed); }
     bool isMidiClockActive() const noexcept { return midiClockView.load (std::memory_order_relaxed); }
 
-    // The manual's example patches (LabyrinthFactoryPresets.h).
+    // The manual's example patches (LabyrinthFactoryPresets.h). They carry a pattern and knob travel
+    // rather than the shared table's parameter values, so the Labyrinth applies them itself.
     juce::StringArray getFactoryPresetNames() const override;
     void applyFactoryPreset (int index) override;
 
 protected:
+    void prepareEngine (double engineSampleRate) override { engine.prepare (engineSampleRate); }
+    void beginBlock (int numSamples) override;
+    float tickEngine() noexcept override { return engine.tick(); }
+    void handleMidi (const juce::MidiMessage&) override;
+    void endBlock() override;
+    const std::vector<omega::FactoryPreset>& presetTable() const override;
     void writeExtraState (juce::ValueTree&) const override;
     void readExtraState (const juce::ValueTree&) override;
 
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
     Settings readSettings() const;
-    void pressButtonsThatWerePushed();
     void exchangeSequencerState();
     void loadSequencerState (const SequencerState&);
 
     LabyrinthEngine engine;
 
     // Parameter pointers, cached once at construction (never looked up per block).
-    std::vector<std::atomic<float>*> knobParameters, cableParameters;
+    std::vector<std::atomic<float>*> knobParameters;
     std::atomic<float>*orderParameter = nullptr, *scaleParameter = nullptr, *runParameter = nullptr,
         *chainParameter = nullptr, *triggerParameter = nullptr, *unipolarParameter = nullptr,
         *hostSyncParameter = nullptr, *hostStepsParameter = nullptr, *resetRecallsParameter = nullptr, *driftParameter = nullptr;
     std::array<std::atomic<float>*, 2> bitFlipParameters {};
 
-    // Momentary buttons: a press is a parameter going from off to on.
-    static constexpr int numButtons = 9;
-    std::array<std::atomic<float>*, numButtons> buttonParameters {};
-    std::array<bool, numButtons> buttonWasOn {};
-
     void publishPanelView() noexcept;
     std::array<std::atomic<std::uint32_t>, 2> bankViews {};
     std::atomic<bool> runningView { true }, midiClockView { false };
-
-    std::unique_ptr<juce::dsp::Oversampling<float>> oversampling;
-    juce::AudioBuffer<float> silence, mono;
 
     // The sequencers' pattern crosses between the audio thread and the host's save and load. Neither
     // side ever waits: the audio thread only tries the lock and skips a block's exchange if it is held.

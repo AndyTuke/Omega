@@ -10,9 +10,13 @@ namespace omega::dfam
 class DfamProcessor : public omega::SynthProcessor
 {
 public:
+    // Who this product is; passed to the base instead of read from the JucePlugin_* macros (Omega Rack holds every instrument).
+    static constexpr omega::ProductInfo product { "Omega DFAM", "dfam" };
+
     DfamProcessor();
 
     juce::AudioProcessorEditor* createEditor() override;
+    omega::PatchBay& patchBay() noexcept override { return engine.patchBay(); }
 
     // What the panel's lights show, published by the audio thread each block.
     int currentStep() const noexcept { return stepView.load (std::memory_order_relaxed); }

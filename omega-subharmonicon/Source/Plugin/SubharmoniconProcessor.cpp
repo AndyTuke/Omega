@@ -53,7 +53,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout SubharmoniconProcessor::crea
     return layout;
 }
 
-SubharmoniconProcessor::SubharmoniconProcessor() : SynthProcessor (stateType, createLayout())
+SubharmoniconProcessor::SubharmoniconProcessor() : SynthProcessor (product, stateType, createLayout())
 {
     for (const auto& spec : knobSpecs)
         knobParameters.push_back (parameterPointer (spec.id));
@@ -150,9 +150,3 @@ void SubharmoniconProcessor::endBlock()
     midiClockView.store (engine.isMidiClockActive(), std::memory_order_relaxed);
 }
 } // namespace omega::subharmonicon
-
-// The host's entry point for the plugin.
-juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
-{
-    return new omega::subharmonicon::SubharmoniconProcessor();
-}

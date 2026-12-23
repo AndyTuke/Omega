@@ -15,7 +15,7 @@ juce::File PresetManager::folder() const
     if (folderOverride != juce::File())
         return folderOverride;
     return juce::File::getSpecialLocation (juce::File::userDocumentsDirectory)
-        .getChildFile ("Omega").getChildFile ("Presets").getChildFile (JucePlugin_Name);
+        .getChildFile ("Omega").getChildFile ("Presets").getChildFile (processor.getProductInfo().name);
 }
 
 juce::File PresetManager::fileFor (const juce::String& name) const

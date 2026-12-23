@@ -41,8 +41,9 @@ float valueFromText (Display display, const juce::String& text)
 }
 } // namespace
 
-SynthProcessor::SynthProcessor (const juce::Identifier& stateType, juce::AudioProcessorValueTreeState::ParameterLayout layout)
-    : ProcessorBase (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true), stateType, std::move (layout))
+SynthProcessor::SynthProcessor (const ProductInfo& product, const juce::Identifier& stateType,
+                                juce::AudioProcessorValueTreeState::ParameterLayout layout)
+    : ProcessorBase (product, BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true), stateType, std::move (layout))
 {
 }
 
@@ -135,10 +136,19 @@ bool SynthProcessor::getHostTransport (double& ppq, double& bpm, bool& playing) 
     return false;
 }
 
+void SynthProcessor::prepareLockstep (double hostSampleRate, int maxBlockSize)
+{
+    setRateAndBufferSizeDetails (hostSampleRate, maxBlockSize);
+    prepareEngine (hostSampleRate * kEngineOversampling);
+    syncButtons();
+}
+
 void SynthProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
 {
-    prepareEngine (sampleRate * 2.0);
+    prepareLockstep (sampleRate, maxBlockSize);
 
+    // A 2x half-band oversampler: the factor 2^1 must match kEngineOversampling.
+    static_assert (kEngineOversampling == 2);
     oversampling = std::make_unique<juce::dsp::Oversampling<float>> (
         1, 1, juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true, false);
     oversampling->initProcessing ((size_t) maxBlockSize);
@@ -146,7 +156,6 @@ void SynthProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
     silence.setSize (1, maxBlockSize);
     silence.clear();
     mono.setSize (1, maxBlockSize);
-    syncButtons();
 }
 
 void SynthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
@@ -171,7 +180,7 @@ void SynthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiB
     int position = 0;
     const auto generateUpTo = [&] (int end)
     {
-        for (int i = position * 2; i < end * 2; ++i)
+        for (int i = position * kEngineOversampling; i < end * kEngineOversampling; ++i)
             highData[i] = tickEngine();
         position = end;
     };

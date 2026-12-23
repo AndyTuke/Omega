@@ -2,7 +2,7 @@
 omega_add_plugin(omega-dfam
     PRODUCT_NAME "Omega DFAM"   PLUGIN_CODE Odfa
     CLAP_ID "com.transwarp.omega-dfam"   CLAP_FEATURES instrument synthesizer drum stereo
-    IS_SYNTH TRUE   NEEDS_MIDI_INPUT TRUE)
+    IS_SYNTH TRUE   NEEDS_MIDI_INPUT TRUE   INSTRUMENT)
 
 # Unit tests for the engine: JUCE-free, so a plain executable (run with ctest).
 add_executable(omega-dfam-tests Source/Tests/EngineTests.cpp Source/Audio/DfamEngine.cpp)
