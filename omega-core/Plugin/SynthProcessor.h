@@ -86,6 +86,9 @@ protected:
 private:
     std::unique_ptr<juce::dsp::Oversampling<float>> oversampling;
     juce::AudioBuffer<float> silence, mono;
+
+    // One piece of a host block, at most the prepared block size long, starting at `start`.
+    void processChunk (juce::AudioBuffer<float>&, int start, int numSamples, const juce::MidiBuffer&) noexcept;
     std::vector<std::atomic<float>*> cables, buttons;
     std::vector<bool> buttonWasOn;
 };

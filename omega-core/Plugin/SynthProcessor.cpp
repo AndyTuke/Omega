@@ -165,16 +165,26 @@ void SynthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiB
     juce::ScopedNoDenormals noDenormals;
     const int numSamples = buffer.getNumSamples();
 
-    // Buffers are sized once in prepareToPlay; a host that hands over a bigger one gets silence, not a crash.
-    if (oversampling == nullptr || numSamples > silence.getNumSamples())
+    if (oversampling == nullptr)
     {
         buffer.clear();
         midi.clear();
         return;
     }
 
+    // Once per host block, so the engine reads the host's transport for this block's start. A host
+    // may send more samples than it promised at prepare (offline renders, some hosts): play them in
+    // pieces no longer than the buffers, as Omega Rack does, rather than dropping the block and its MIDI.
     beginBlock (numSamples);
+    const int piece = silence.getNumSamples();
+    for (int start = 0; start < numSamples; start += piece)
+        processChunk (buffer, start, std::min (piece, numSamples - start), midi);
+    midi.clear();
+    endBlock();
+}
 
+void SynthProcessor::processChunk (juce::AudioBuffer<float>& buffer, int start, int numSamples, const juce::MidiBuffer& midi) noexcept
+{
     juce::dsp::AudioBlock<float> input (silence);
     auto high = oversampling->processSamplesUp (input.getSubBlock (0, (size_t) numSamples));
     auto* highData = high.getChannelPointer (0);
@@ -188,24 +198,25 @@ void SynthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiB
         position = end;
     };
 
-    for (const auto metadata : midi)
+    const bool lastChunk = start + numSamples >= buffer.getNumSamples();
+    for (auto it = midi.findNextSamplePosition (start); it != midi.cend(); ++it)
     {
-        generateUpTo (std::min (metadata.samplePosition, numSamples));
+        const auto metadata = *it;
+        if (metadata.samplePosition >= start + numSamples && ! lastChunk)
+            break; // the next piece plays it; an event at or past the block's end plays at the end
+        generateUpTo (std::min (metadata.samplePosition - start, numSamples));
         // Only short messages matter to the instruments; a longer one (SysEx) would allocate here.
         if (metadata.numBytes <= 3)
             handleMidi (metadata.getMessage());
     }
     generateUpTo (numSamples);
-    midi.clear();
 
     juce::dsp::AudioBlock<float> output (mono);
     auto outBlock = output.getSubBlock (0, (size_t) numSamples);
     oversampling->processSamplesDown (outBlock);
 
     for (int channel = 0; channel < buffer.getNumChannels(); ++channel)
-        buffer.copyFrom (channel, 0, mono, 0, 0, numSamples);
-
-    endBlock();
+        buffer.copyFrom (channel, start, mono, 0, 0, numSamples);
 }
 
 juce::StringArray SynthProcessor::getFactoryPresetNames() const

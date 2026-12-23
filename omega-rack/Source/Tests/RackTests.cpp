@@ -41,6 +41,7 @@
 // check failed, 3 = the three-thread check hung, 4 = the preset-load check hung, 5 = the cable-look
 // check hung.
 
+#include "Plugin/InstrumentRegistry.h"
 #include "Plugin/RackProcessor.h"
 #include "UI/RackCableModel.h"
 
@@ -110,14 +111,14 @@ using Channels = std::vector<std::vector<float>>;
 // MIDI to add to one block: (block index, buffer to fill).
 using MidiSource = std::function<void (int, juce::MidiBuffer&)>;
 
-void prepare (RackProcessor& rack, double rate, int block)
+void prepare (juce::AudioProcessor& rack, double rate, int block)
 {
     rack.setRateAndBufferSizeDetails (rate, block);
     rack.prepareToPlay (rate, block);
 }
 
-// Run numBlocks blocks through a rack already prepared, appending to out.
-void process (RackProcessor& rack, int block, int numBlocks, Channels& out, const MidiSource& midi = {})
+// Run numBlocks blocks through a rack (or an instrument) already prepared, appending to out.
+void process (juce::AudioProcessor& rack, int block, int numBlocks, Channels& out, const MidiSource& midi = {})
 {
     const int channels = rack.getTotalNumOutputChannels();
     out.resize ((size_t) channels);
@@ -321,6 +322,37 @@ void checkBlockSizes()
 }
 
 // ---------------------------------------------------------------- Cables
+
+void checkInstrumentsPlayBigHostBlocks()
+{
+    // Each instrument on its own, as a plugin: a host block of twice the prepared size, with a note
+    // at prepared + 10, plays the same samples as two prepared-size blocks with the note at sample 10
+    // of the second (it used to give silence and drop the block's MIDI).
+    constexpr int prepared = 256;
+    const auto note = juce::MidiMessage::noteOn (1, 60, (juce::uint8) 100);
+    for (const auto& type : omega::rack::instrumentTypes())
+    {
+        auto big = type.create(), pieces = type.create();
+        Channels bigOut, piecesOut;
+        for (auto* p : { big.get(), pieces.get() })
+        {
+            p->setCanSyncToHost (false);
+            prepare (*p, defaultRate, prepared);
+        }
+        process (*big, 2 * prepared, 1, bigOut, [&] (int, juce::MidiBuffer& m) { m.addEvent (note, prepared + 10); });
+        process (*pieces, prepared, 2, piecesOut, [&] (int b, juce::MidiBuffer& m) { if (b == 1) m.addEvent (note, 10); });
+        process (*big, prepared, 200, bigOut);
+        process (*pieces, prepared, 200, piecesOut);
+        CHECK (allFinite (bigOut[0]));
+        CHECK (peak (bigOut[0]) > silenceThreshold);
+        CHECK (maxDifference (bigOut[0], piecesOut[0]) == 0.0f);
+        // The big block itself was played, not left silent.
+        CHECK (peak (std::vector<float> (bigOut[0].begin(), bigOut[0].begin() + 2 * prepared))
+               == peak (std::vector<float> (piecesOut[0].begin(), piecesOut[0].begin() + 2 * prepared)));
+        for (auto* p : { big.get(), pieces.get() })
+            p->releaseResources();
+    }
+}
 
 void checkCablesRefused()
 {
@@ -2158,6 +2190,7 @@ int main()
         { "a load during a window rebuild waits for the next", checkLoadDuringRebuildWaits },
         { "the window reads while a host loads", checkWindowReadsWhileHostLoads },
         { "three threads at once", checkThreeThreadsAtOnce },
+        { "each instrument plays a host block bigger than prepared", checkInstrumentsPlayBigHostBlocks },
         { "a preset load while a host saves does not deadlock", checkPresetLoadWhileHostSaves },
         { "a host's save thread does not redraw cables", checkSaveThreadDoesNotRedrawCables },
         { "cable looks edited while a host saves and loads", checkCableLooksWhileHostSavesAndLoads },
