@@ -7,6 +7,7 @@ Family-wide guidance for Claude Code working in the Omega monorepo: a family of 
 ```
 omega-core/     Shared platform every plugin links: ProcessorBase, EditorBase, and the shared DSP, modulation, persistence and UI as they are written
 <product>/      One folder per plugin, with its own CMakeLists.txt, CLAUDE.md and Source/
+omega-rack/     Omega Rack: hosts several instruments, cables between them, mixer (docs/rack/design.md)
 cmake/          Build helpers: IncrementBuildNumber.cmake, OmegaPlugin.cmake (omega_add_plugin)
 docs/           Family design docs; product docs under docs/<product>/
 tests/          Test pipeline; static checks in tests/scripts/
@@ -14,7 +15,7 @@ ThirdParty/     Vendored code and submodules (clap-juce-extensions)
 .claude/        Steward agents, slash commands, hooks and settings
 ```
 
-No plugin exists yet. **A new plugin** is a folder `<product>/` with a `CMakeLists.txt` that calls `omega_add_plugin(...)` (see [cmake/OmegaPlugin.cmake](cmake/OmegaPlugin.cmake)), a `CLAUDE.md`, and `Source/` with the eight standard folders; add one `add_subdirectory(<product>)` line to the root CMakeLists.txt. Its processor derives from `omega::ProcessorBase` and its editor from `omega::EditorBase`. The `architecture-steward` rules on its name and shape first.
+**A new plugin** is a folder `<product>/` with a `CMakeLists.txt` that calls `omega_add_plugin(...)` (with `INSTRUMENT` for an instrument the rack can hold; see [cmake/OmegaPlugin.cmake](cmake/OmegaPlugin.cmake)), a `CLAUDE.md`, and `Source/` with the eight standard folders and `Source/Plugin/PluginEntry.cpp` (the host entry point, alone); add one `add_subdirectory(<product>)` line to the root CMakeLists.txt. Its processor derives from `omega::ProcessorBase` and its editor from `omega::EditorBase`. The `architecture-steward` rules on its name and shape first.
 
 ## Prerequisites
 
@@ -133,6 +134,7 @@ Product design docs live under `docs/<product>/` and are linked from the product
 - **Parameter pointers are cached** (`ProcessorBase::parameterPointer`) once at construction or bind time, never looked up per block.
 - **omega-core never depends on a plugin**: plugins link omega-core, never the reverse. An `omega-core/**` file must not include a product header or name a product symbol. **When adding a file, decide its side first:** generic with no product-specific parameter IDs or meaning → `omega-core`; product-specific → that product's `Source/`, under the product's namespace (`omega::<product>::`).
 - **A second product needing a behaviour moves it into omega-core** before the second copy is written.
+- **Instruments stay independent**: an instrument never depends on another instrument or on omega-rack (the rack depends on the instruments, never the reverse), and `JucePlugin_*` macros appear only in a product's `PluginEntry.cpp` and in omega-rack: one rack binary holds every instrument, so product identity comes from `ProductInfo`.
 - **All colours and sizes in the shared LookAndFeel only**: no hardcoded values in component drawing code.
 - **Never build a one-off version of a standard control**: extend the shared component set in `omega-core/UI` instead.
 - **Family consistency rule**: all structure (Source layout, docs layout, file extensions, naming, ProcessorBase hooks) mirrors across the Omega plugins. Before adding a folder or picking a convention for one plugin, mirror what the existing plugins do; before introducing a new convention for one, propagate it to the others. Every product's `Source/` has the same eight folders, empty ones kept with a `.gitkeep`: `{Audio, License, Modulation, Persistence, Plugin, Sequencer, Tests, UI}`.
