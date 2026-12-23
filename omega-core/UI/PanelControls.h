@@ -24,6 +24,7 @@ class StatusBar : public juce::Component
 {
 public:
     void show (const juce::String& text);
+    const juce::String& text() const noexcept { return message; }
     void paint (juce::Graphics&) override;
     // Every message also goes to another bar (a panel shown inside a window with one status bar).
     void forwardTo (StatusBar* other) { forward = other; }

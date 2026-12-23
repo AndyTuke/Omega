@@ -140,6 +140,9 @@ private:
     juce::String describeInput (int input) const;
     juce::String describeOutput (int output) const;
     juce::String describeDrop (juce::Point<int>) const;
+    // Why the plug being dragged can't go in this jack (an output into an output, an input into an
+    // unpatched input), or empty if it can, or if dropping there would do nothing anyway.
+    juce::String refusalAt (const JackView* target) const;
     // A jack's name as seen from a jack in bay `seenFrom`: bare in its own bay, else with its bay's name.
     juce::String outputLabel (int output, int seenFrom) const;
     juce::String inputLabel (int input, int seenFrom) const;

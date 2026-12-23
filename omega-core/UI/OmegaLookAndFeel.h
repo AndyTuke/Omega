@@ -20,6 +20,9 @@ public:
     // The black panel between its walnut cheeks (cheek wide each side), filling width x height from
     // the top left. Every Omega panel and plate, at any height.
     static void drawPanelBackdrop (juce::Graphics& g, int width, int height, int cheek, bool withScrews = true);
+    // One walnut cheek in r. yOrigin is r's height on the window above this component's top, so
+    // cheeks drawn by different components one under another (the rack's slots) join up.
+    static void drawWoodCheek (juce::Graphics& g, juce::Rectangle<float> r, bool leftSide, float yOrigin);
     // The title, its rule and two subtitle lines from titleTopLeft, and the mark centred on markX
     // (its box from markY - 8, 46 high).
     static void drawPanelTitle (juce::Graphics& g, const juce::String& title, const juce::String& subTop,

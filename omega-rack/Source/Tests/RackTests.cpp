@@ -29,6 +29,9 @@
 //     window only on the message thread;
 //   - cable looks and the preset name edited on the message thread while a host saves and loads an
 //     instrument on its own thread: no deadlock, nothing read freed (seen under AddressSanitizer);
+//   - dragging cables on a real patch panel with the mouse: an output dropped on an output, an
+//     input on an unpatched input, or a cable's input plug on an output changes nothing, says why,
+//     and a lifted cable stays where it was;
 //   - the rack window's one cable layer (RackCableModel, docs/design-plugin-family.md "Cable layer"):
 //     jack numbering, the one choice encoding, which store each cable, link, order and colour goes
 //     in, a colour following its cable between stores, save and restore, what refresh() announces;
@@ -46,6 +49,8 @@
 #include "Plugin/InstrumentRegistry.h"
 #include "Plugin/RackProcessor.h"
 #include "UI/RackCableModel.h"
+#include "UI/PanelControls.h"
+#include "UI/PatchPanel.h"
 
 #include "Plugin/DfamProcessor.h"
 #include "Plugin/Mother32Processor.h"
@@ -1837,6 +1842,87 @@ void checkCableLooksWhileHostSavesAndLoads()
     CHECK (edits > 1000 && hostCalls >= 40);
 }
 
+// Drags a plug from one jack of the panel to another with the mouse, as the user would: pressed on
+// the jack at `from`, dragged in steps, let go at `to` (the panel's coordinates).
+void dragOnPanel (omega::ui::PatchPanel& panel, juce::Point<int> from, juce::Point<int> to)
+{
+    auto* jack = panel.getComponentAt (from);
+    CHECK (jack != nullptr && jack != &panel);
+    if (jack == nullptr || jack == &panel)
+        return;
+    auto source = juce::Desktop::getInstance().getMainMouseSource();
+    const auto start = jack->getLocalPoint (&panel, from).toFloat();
+    const auto now = juce::Time::getCurrentTime();
+    const auto event = [&] (juce::Point<int> inPanel, bool dragged)
+    {
+        return juce::MouseEvent (source, jack->getLocalPoint (&panel, inPanel).toFloat(), juce::ModifierKeys (juce::ModifierKeys::leftButtonModifier),
+                                 juce::MouseInputSource::defaultPressure, juce::MouseInputSource::defaultOrientation,
+                                 juce::MouseInputSource::defaultRotation, juce::MouseInputSource::defaultTiltX,
+                                 juce::MouseInputSource::defaultTiltY, jack, jack, now, start, now, 1, dragged);
+    };
+    jack->mouseDown (event (from, false));
+    for (int step = 1; step <= 4; ++step)
+        jack->mouseDrag (event (from + (to - from) * step / 4, true));
+    jack->mouseUp (event (to, true));
+}
+
+void checkCablesOnlyJoinOutputsToInputs()
+{
+    ModelRack r ({ "dfam" });
+    auto& dfam = *r.rack->instrument (0);
+    omega::ui::ParameterCableModel model (dfam, dfam.patchBay(), "cable.");
+    omega::ui::StatusBar status;
+    omega::ui::PatchPanel panel (model, status);
+    // Outputs along the top, inputs along the bottom, far enough apart that each drop finds one jack.
+    for (int o = 0; o < model.numOutputs(); ++o)
+        panel.placeOutput (o, { 60 + 80 * o, 60 });
+    for (int i = 0; i < model.numInputs(); ++i)
+        panel.placeInput (i, { 60 + 80 * i, 220 });
+    panel.setSize (80 * juce::jmax (model.numOutputs(), model.numInputs()) + 120, 300);
+    panel.resized();
+    panel.setVisible (true); // a hidden component finds nothing under the mouse
+
+    std::vector<int> outs; // the outputs shown on the panel
+    for (int o = 0; o < model.numOutputs(); ++o)
+        if (panel.outputCentre (o) != juce::Point<int>())
+            outs.push_back (o);
+    CHECK (outs.size() >= 2 && model.numInputs() >= 3);
+    if (outs.size() < 2 || model.numInputs() < 3)
+        return;
+    const auto choices = [&]
+    {
+        std::vector<int> c;
+        for (int i = 0; i < model.numInputs(); ++i)
+            c.push_back (model.choice (i));
+        return c;
+    };
+    const auto refused = [&] { return status.text().startsWith ("Can't patch"); };
+    const auto out = [&] (int o) { return panel.outputCentre (outs[(size_t) o]); };
+    const auto in = [&] (int i) { return panel.inputCentre (i); };
+    const auto empty = choices();
+
+    // An output on an output: no cable anywhere, and the status bar says why.
+    dragOnPanel (panel, out (0), out (1));
+    CHECK (choices() == empty && refused());
+
+    // An unpatched input on another unpatched input: the same.
+    dragOnPanel (panel, in (1), in (2));
+    CHECK (choices() == empty && refused());
+
+    // The right way round still patches (so the drags above were real drags that found jacks).
+    dragOnPanel (panel, out (0), in (0));
+    CHECK (model.choice (0) == CableModel::firstOutput + outs[0]);
+    const auto patched = choices();
+
+    // That cable's input plug picked up and let go on an output: it stays where it was, not unplugged.
+    dragOnPanel (panel, in (0), out (1));
+    CHECK (choices() == patched && refused());
+
+    // An input dropped on an output is still the right way round.
+    dragOnPanel (panel, in (1), out (1));
+    CHECK (model.choice (1) == CableModel::firstOutput + outs[1]);
+}
+
 void checkTogglesHoldExactValues()
 {
     // An on/off parameter holds exactly 0 or 1, whatever a host sets, so a project load gives back
@@ -2344,6 +2430,7 @@ int main()
         { "a host's save thread does not redraw cables", checkSaveThreadDoesNotRedrawCables },
         { "cable looks edited while a host saves and loads", checkCableLooksWhileHostSavesAndLoads },
         { "on/off parameters hold exactly 0 or 1", checkTogglesHoldExactValues },
+        { "cables only join an output to an input", checkCablesOnlyJoinOutputsToInputs },
         { "the real rack window catches up", checkRealWindowCatchesUp },
     };
     for (const auto& [name, test] : tests)

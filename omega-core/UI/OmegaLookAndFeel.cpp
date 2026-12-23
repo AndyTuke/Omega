@@ -175,6 +175,78 @@ void OmegaLookAndFeel::drawToggleSwitch (juce::Graphics& g, juce::Point<float> c
     drawTip (tip, size::switchTipRadius);
 }
 
+void OmegaLookAndFeel::drawWoodCheek (juce::Graphics& g, juce::Rectangle<float> r, bool leftSide, float yOrigin)
+{
+    juce::Graphics::ScopedSaveState saved (g);
+    g.reduceClipRegion (r.toNearestIntEdges());
+
+    // A rounded end: darker at both edges, lightest a little in from the outside, where the light
+    // (up and left) catches it.
+    const float outer = leftSide ? r.getX() : r.getRight(), inner = leftSide ? r.getRight() : r.getX();
+    juce::ColourGradient body (colour::woodDeep, outer, 0.0f, colour::woodDeep.darker (0.3f), inner, 0.0f, false);
+    body.addColour (0.18, colour::woodLight.brighter (leftSide ? 0.12f : 0.0f));
+    body.addColour (0.55, colour::woodLight.interpolatedWith (colour::woodDark, 0.45f));
+    body.addColour (0.85, colour::woodDark);
+    g.setGradientFill (body);
+    g.fillRect (r);
+
+    // Grain: long lines that wander a little, the same for a given side whatever is drawn where, and
+    // placed by the height on the window (yOrigin + y), so cheeks stacked one under another join up.
+    const int side = leftSide ? 0 : 1;
+    const float top = r.getY(), bottom = r.getBottom(), w = r.getWidth();
+    constexpr float step = 8.0f;
+    // Broad soft bands first (the figure), then the fine grain over them.
+    // One generator per side, read in turn: generators seeded with nearby numbers start out alike,
+    // which piled every line into the same place.
+    juce::Random line (0x5a17 + 7919 * side);
+    for (int i = 0; i < 30; ++i)
+    {
+        const bool band = i < 5;
+        const float across = 0.04f + 0.92f * line.nextFloat();
+        const float phase = line.nextFloat() * juce::MathConstants<float>::twoPi;
+        const float wave = 0.003f + 0.012f * line.nextFloat();
+        const float sway = band ? 1.5f + 2.0f * line.nextFloat() : 0.4f + 1.6f * line.nextFloat();
+        const bool light = ! band && i % 4 == 0;
+        juce::Colour ink;
+        float thickness;
+        if (band)
+        {
+            ink = (i % 2 == 0 ? colour::woodDeep : colour::woodLight.brighter (0.2f)).withAlpha (0.18f + 0.1f * line.nextFloat());
+            thickness = 2.5f + 3.0f * line.nextFloat();
+        }
+        else if (light)
+        {
+            ink = colour::woodLight.brighter (0.5f).withAlpha (0.18f + 0.12f * line.nextFloat());
+            thickness = 0.5f + 0.4f * line.nextFloat();
+        }
+        else
+        {
+            ink = colour::woodDeep.darker (0.4f).withAlpha (0.35f + 0.4f * line.nextFloat());
+            thickness = 0.5f + 1.4f * line.nextFloat();
+        }
+        g.setColour (ink);
+
+        juce::Path path;
+        const float startY = std::floor ((top + yOrigin) / step) * step - yOrigin;
+        for (float y = startY; y <= bottom + step; y += step)
+        {
+            const float a = (y + yOrigin) * wave + phase;
+            const float x = r.getX() + across * w + sway * std::sin (a) + 0.5f * std::sin (a * 2.7f + 1.3f);
+            if (y == startY)
+                path.startNewSubPath (x, y);
+            else
+                path.lineTo (x, y);
+        }
+        g.strokePath (path, juce::PathStrokeType (thickness, juce::PathStrokeType::curved));
+    }
+
+    // The edge against the panel in shadow, the outer edge just catching the light.
+    g.setColour (juce::Colours::black.withAlpha (0.55f));
+    g.fillRect (juce::Rectangle<float> (leftSide ? r.getRight() - 1.0f : r.getX(), top, 1.0f, r.getHeight()));
+    g.setColour (juce::Colours::white.withAlpha (0.08f));
+    g.fillRect (juce::Rectangle<float> (leftSide ? r.getX() : r.getRight() - 1.0f, top, 1.0f, r.getHeight()));
+}
+
 void OmegaLookAndFeel::drawPanelBackdrop (juce::Graphics& g, int width, int height, int cheek, bool withScrews)
 {
     const auto h = (float) height;
@@ -184,20 +256,9 @@ void OmegaLookAndFeel::drawPanelBackdrop (juce::Graphics& g, int width, int heig
     g.setColour (juce::Colours::white.withAlpha (strength::panelEdge));
     g.drawRect (body, 1.0f);
 
-    // Walnut cheeks; the same grain on every panel (a fixed seed).
-    juce::Random grain (7);
-    for (const int x : { 0, width - cheek })
-    {
-        const juce::Rectangle<float> r ((float) x, 0.0f, (float) cheek, h);
-        g.setGradientFill (juce::ColourGradient (colour::woodLight, r.getX(), 0.0f, colour::woodDark, r.getRight(), 0.0f, false));
-        g.fillRect (r);
-        for (int i = 0; i < 16; ++i)
-        {
-            g.setColour (juce::Colours::black.withAlpha (0.10f + grain.nextFloat() * 0.12f));
-            const float gx = r.getX() + 1.0f + grain.nextFloat() * (r.getWidth() - 2.0f);
-            g.drawLine (gx, 0.0f, gx + (grain.nextFloat() - 0.5f) * 4.0f, h, 0.6f + grain.nextFloat());
-        }
-    }
+    // Walnut cheeks.
+    drawWoodCheek (g, { 0.0f, 0.0f, (float) cheek, h }, true, 0.0f);
+    drawWoodCheek (g, { (float) (width - cheek), 0.0f, (float) cheek, h }, false, 0.0f);
 
     // Four screws on a full panel, two on the centre line of a low one.
     if (! withScrews)

@@ -13,6 +13,7 @@ inline const juce::Colour panelTop    { 0xff1a1a1c };
 inline const juce::Colour panelBottom { 0xff0d0d0e };
 inline const juce::Colour woodLight   { 0xff8a5a36 };
 inline const juce::Colour woodDark    { 0xff5a3820 };
+inline const juce::Colour woodDeep    { 0xff3a2414 }; // the grain's dark lines and the cheek's rounded edges
 inline const juce::Colour text        { 0xffecece8 };
 inline const juce::Colour textDim     { 0xff9a9ca2 };
 inline const juce::Colour knobBody    { 0xff0a0a0b };
@@ -36,7 +37,7 @@ inline const juce::Colour padRed      { 0xffe03030 };
 inline const juce::Colour padGrey     { 0xffb4b4b2 };
 
 // A new cable is red; each cable's colour can be changed from its menu.
-inline const juce::Colour cableDefault { 0xffd8352a };
+inline const juce::Colour cableDefault { 0xffb83a30 };
 
 // Panel screws.
 inline const juce::Colour screwHead { 0xff050506 };
@@ -105,9 +106,12 @@ inline constexpr int switchLegendGap = 22;        // switch centre to the near e
 inline constexpr float switchLegendFont = 9.5f;
 
 // Cable plugs, seen from above, and how a stack of them on one jack fans out (design doc, "Patch cables").
-inline constexpr float plugRadius = 7.0f;       // the dark rim
-inline constexpr float plugBodyRadius = 5.0f;   // the cable's colour
+inline constexpr float plugRadius = 10.0f;      // the metal collar
+inline constexpr float plugBodyRadius = 7.0f;   // the cable's colour
 inline constexpr float plugSocketRadius = 2.0f; // the socket in its back another lead can go in
+inline constexpr float cableWidth = 6.0f;       // a patch cable's body
+inline constexpr float cableShadowDx = 1.5f;    // its shadow on the panel, the light being up and left
+inline constexpr float cableShadowDy = 3.5f;
 inline constexpr float plugStackDx = 3.0f;
 inline constexpr float plugStackDy = 4.0f;
 inline constexpr int plugStackMaxSteps = 3;

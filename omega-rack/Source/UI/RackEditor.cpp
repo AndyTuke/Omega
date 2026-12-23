@@ -203,7 +203,7 @@ public:
             const int x = 510 + 160 * (int) i;
             auto b = std::make_unique<LedButton> (panelName (*type.info), colour::accent, LedButton::Look::black, diameter);
             b->setBounds (LedButton::boundsFor ({ x, y }, diameter, buttonWidth, false));
-            b->setHint ("SLOT " + juce::String (slot + 1) + ":  empty  |  click to load " + aName (*type.info), &status);
+            b->setHint ("ADD DEVICE:  click to load " + aName (*type.info) + " into slot " + juce::String (slot + 1), &status);
             const juce::String typeId (type.info->typeId);
             // After the click has finished: loading rebuilds the window.
             const auto loaded = "Slot " + juce::String (slot + 1) + ": " + panelName (*type.info) + " loaded";
@@ -280,7 +280,7 @@ public:
         change.onClick = [this] { showChangeMenu(); };
         change.setHint ([this] { return prefix() + currentName() + "  |  click to put another instrument here (asks first)"; });
         remove.onClick = [this] { confirm ({}); };
-        remove.setHint ([this] { return prefix() + currentName() + "  |  click to empty the slot (asks first)"; });
+        remove.setHint ([this] { return prefix() + currentName() + "  |  click to take it out of the rack (asks first)"; });
 
         refresh();
     }
@@ -315,7 +315,7 @@ public:
         midi.setText (channel == 0 ? juce::String ("MIDI ALL") : "MIDI " + juce::String (channel));
         const bool loaded = p != nullptr;
         fold.setVisible (loaded);
-        midi.setVisible (true);
+        midi.setVisible (loaded); // the channel is chosen once something is loaded
         change.setVisible (loaded);
         remove.setVisible (loaded);
         resized();
@@ -330,6 +330,7 @@ public:
     }
 
     bool isFolded() const noexcept { return folded; }
+    bool isLoaded() const noexcept { return shownFor != nullptr; }
     void setFolded (bool f)
     {
         if (f == folded)
@@ -374,7 +375,7 @@ public:
 
 private:
     juce::String prefix() const { return "SLOT " + juce::String (slot + 1) + ":  "; }
-    juce::String currentName() const { return shownFor != nullptr ? panelName (shownFor->getProductInfo()) : juce::String ("EMPTY"); }
+    juce::String currentName() const { return shownFor != nullptr ? panelName (shownFor->getProductInfo()) : juce::String ("ADD DEVICE"); }
 
     void showMidiMenu()
     {
@@ -479,6 +480,15 @@ public:
         g.fillAll (colour::window);
         drawRail (g, { 0.0f, (float) (getHeight() - bottomRailHeight), (float) width, (float) bottomRailHeight });
     }
+
+    // One walnut strip down each side of the whole column, over the slots' rails, panels and the
+    // ADD DEVICE plate: a rack's cheeks run unbroken, whatever is in it.
+    void paintOverChildren (juce::Graphics& g) override
+    {
+        const float h = (float) getHeight();
+        OmegaLookAndFeel::drawWoodCheek (g, { 0.0f, 0.0f, (float) cheek, h }, true, 0.0f);
+        OmegaLookAndFeel::drawWoodCheek (g, { (float) (width - cheek), 0.0f, (float) cheek, h }, false, 0.0f);
+    }
 };
 
 // The slots' viewport: the wheel scrolls, Ctrl and the wheel zooms, and every scroll is reported.
@@ -523,7 +533,7 @@ public:
         {
             slots[(size_t) s] = std::make_unique<SlotView> (rack, s, status, [this] { layoutStack(); });
             slots[(size_t) s]->setFolded (settings.getProperty (foldProperty (s), false));
-            stack.addAndMakeVisible (*slots[(size_t) s]);
+            stack.addChildComponent (*slots[(size_t) s]); // layoutStack shows the ones in use
         }
 
         viewport.setViewedComponent (&stack, false);
@@ -655,7 +665,7 @@ private:
             for (int s = 0; s < numSlots; ++s)
             {
                 const auto& view = *slots[(size_t) s];
-                if (view.isFolded() && view.getBounds().withHeight (railHeight).contains (inStack))
+                if (view.isVisible() && view.isFolded() && view.getBounds().withHeight (railHeight).contains (inStack))
                     railUnder = s;
             }
         if (railUnder != restingOn)
@@ -670,15 +680,35 @@ private:
         }
     }
 
+    // The loaded slots in slot order, then one ADD DEVICE plate for the lowest empty slot (none when
+    // all eight are full): never a column of empty slots (owner 2026-12-23).
     void layoutStack()
     {
-        int y = 0;
         for (auto& s : slots)
-        {
             if (s == nullptr)
                 return; // still being built
-            s->setBounds (0, y, width, s->wantedHeight());
-            y += s->wantedHeight();
+        int y = 0;
+        int addSlot = -1;
+        for (int i = 0; i < numSlots; ++i)
+        {
+            auto& view = *slots[(size_t) i];
+            if (! view.isLoaded())
+            {
+                if (addSlot < 0)
+                    addSlot = i;
+                view.setVisible (false);
+                continue;
+            }
+            view.setVisible (true);
+            view.setBounds (0, y, width, view.wantedHeight());
+            y += view.wantedHeight();
+        }
+        if (addSlot >= 0)
+        {
+            auto& add = *slots[(size_t) addSlot];
+            add.setVisible (true);
+            add.setBounds (0, y, width, add.wantedHeight());
+            y += add.wantedHeight();
         }
         stack.setSize (width, y + bottomRailHeight);
         placeJacks();

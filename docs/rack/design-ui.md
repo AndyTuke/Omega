@@ -48,8 +48,8 @@ Every slot starts with a header rail, 32 high and 1500 wide (cheeks included), d
 |---|---|---|
 | 52 | fold arrow (loaded slots only): pointing down when shown, right when folded | bar button 22 x 22, drawn as a triangle in `colour::textDim` |
 | 76 | slot number `3`, 15 bold, `colour::text` | printed |
-| 96 | instrument name `DFAM` (the product's panel title), 13 bold, `colour::text`; `EMPTY` in `colour::textDim` | printed |
-| 260 | `MIDI 3` (or `MIDI ALL`) | bar button 90 wide: click for a menu of All and 1 to 16 (in two columns), wheel steps through them |
+| 96 | instrument name `DFAM` (the product's panel title), 13 bold, `colour::text`; `ADD DEVICE` on the add plate's rail | printed |
+| 260 | `MIDI 3` (or `MIDI ALL`) (loaded slots only) | bar button 90 wide: click for a menu of All and 1 to 16 (in two columns), wheel steps through them |
 | 360 | `CHANGE` (loaded slots only) | bar button 80 wide: a menu of the four instruments, the current one ticked and disabled |
 | 450 | `REMOVE` (loaded slots only) | bar button 80 wide |
 
@@ -61,7 +61,8 @@ x is a part's left edge; bar buttons are 22 high. **The rail from x 600 to the r
 
 - **Loaded:** the header rail, then the instrument's panel at 1500 x 640: exactly its own panel, with its own preset bar, without its status strip or version text (see "Panels inside the rack" in the family doc).
 - **Folded:** the header rail only. Folding hides the panel, nothing else: the instrument keeps playing and its cables stay. While a cable is dragged, resting on a folded slot's rail for 600 ms unfolds it.
-- **Empty:** the header rail, then a blank plate 1500 x 64: the black panel, walnut cheeks and screws, with four LED buttons (`LedButton`, black look, `colour::accent` light, diameter 20, width 120, label above) centred in a row 160 apart: `DFAM`, `MOTHER-32`, `SUBHARMONICON`, `LABYRINTH`. One click loads that instrument at its Init state; the slot is then shown unfolded and the status bar says `Slot 3: DFAM loaded` (as a remove says `Slot 3 emptied`). Status on hover: `SLOT 3:  empty  |  click to load a DFAM`. The plate, under 100 high, takes two screws on its centre line, 44 in from the ends (the shared backdrop's rule, family doc). No printed caption: the four names and the status bar say what the buttons do.
+- **Only what is loaded, and one way to add.** The stack shows the loaded slots in slot order, then one ADD DEVICE plate for the lowest empty slot (none when all eight are full); other empty slots are not shown. Owner's request 2026-12-23: never more than one empty row. Walnut runs unbroken down both sides of the whole column, rails and the ADD DEVICE plate included.
+- **The ADD DEVICE plate:** the header rail, then a blank plate 1500 x 64: the black panel, walnut cheeks and screws, with four LED buttons (`LedButton`, black look, `colour::accent` light, diameter 20, width 120, label above) centred in a row 160 apart: `DFAM`, `MOTHER-32`, `SUBHARMONICON`, `LABYRINTH`. One click loads that instrument at its Init state; the slot is then shown unfolded and the status bar says `Slot 3: DFAM loaded` (as a remove says `Slot 3 emptied`). Status on hover: `ADD DEVICE:  click to load a DFAM into slot 3`. The plate, under 100 high, takes two screws on its centre line, 44 in from the ends (the shared backdrop's rule, family doc). No printed caption: the four names and the status bar say what the buttons do.
 - **Bottom rail:** a 16-high rail after slot 8, so the last panel never touches the rack panel.
 
 ## Changing and removing
