@@ -1,5 +1,4 @@
 #include "Plugin/LabyrinthProcessor.h"
-#include <Plugin/ToggleParameter.h>
 #include "Plugin/LabyrinthFactoryPresets.h"
 #include "UI/LabyrinthEditor.h"
 
@@ -104,32 +103,26 @@ juce::AudioProcessorValueTreeState::ParameterLayout LabyrinthProcessor::createLa
     juce::StringArray orders;
     for (auto* name : orderNames)
         orders.add (name);
-    layout.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "order", 1 }, "Order", orders, 0));
+    addChoice (layout, "order", "Order", orders, 0);
 
     juce::StringArray scales;
     for (const auto& scale : scaleTable)
         scales.add (scale.name);
-    layout.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "scale", 1 }, "Quantizer Scale",
-                                                              scales, (int) Scale::major));
+    addChoice (layout, "scale", "Quantizer Scale", scales, (int) Scale::major);
 
-    const auto addToggle = [&layout] (const char* id, const char* name, bool defaultOn)
-    {
-        layout.add (std::make_unique<omega::ToggleParameter> (juce::ParameterID { id, 1 }, name, defaultOn));
-    };
-    addToggle ("run", "Run / Stop", true);
-    addToggle ("chain", "Chain Seq", false);
-    addToggle ("trigger", "Trigger (hold)", false);
-    addToggle ("bitFlip1", "SEQ1 Bit Flip (hold)", false);
-    addToggle ("bitFlip2", "SEQ2 Bit Flip (hold)", false);
-    addToggle ("unipolar", "CV Out Unipolar", false);
-    addToggle ("hostSync", "Sync To Host", true);
-    addToggle ("resetRecalls", "Reset Jack Recalls Buffer", false);
-    addToggle ("drift", "Oscillator Drift", true);
-    layout.add (std::make_unique<juce::AudioParameterChoice> (
-        juce::ParameterID { "hostSteps", 1 }, "Host Steps Per Quarter", juce::StringArray { "1", "2", "4", "8" }, 2));
+    addToggle (layout, "run", "Run / Stop", true);
+    addToggle (layout, "chain", "Chain Seq", false);
+    addToggle (layout, "trigger", "Trigger (hold)", false);
+    addToggle (layout, "bitFlip1", "SEQ1 Bit Flip (hold)", false);
+    addToggle (layout, "bitFlip2", "SEQ2 Bit Flip (hold)", false);
+    addToggle (layout, "unipolar", "CV Out Unipolar", false);
+    addToggle (layout, "hostSync", "Sync To Host", true);
+    addToggle (layout, "resetRecalls", "Reset Jack Recalls Buffer", false);
+    addToggle (layout, "drift", "Oscillator Drift", true);
+    addChoice (layout, "hostSteps", "Host Steps Per Quarter", juce::StringArray { "1", "2", "4", "8" }, 2);
 
     for (const auto& spec : buttonSpecs)
-        addToggle (spec.id, spec.name, false);
+        addToggle (layout, spec.id, spec.name, false);
 
     // One cable per patchable input: "Normalled" or any output jack.
     LabyrinthEngine probe;

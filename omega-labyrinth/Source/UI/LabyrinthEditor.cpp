@@ -488,7 +488,7 @@ void LabyrinthEditor::addSequencerRows()
 
 void LabyrinthEditor::addPatchBay()
 {
-    patchArea = std::make_unique<PatchPanel> (processor.getState(), LabyrinthEngine::makePatchBay(), "cable.", status);
+    patchArea = std::make_unique<PatchPanel> (processor, LabyrinthEngine::makePatchBay(), "cable.", status);
     patchArea->setBounds (0, 0, referenceWidth, referenceHeight);
 
     const auto layout = LabyrinthEngine::makePatchBay();

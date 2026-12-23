@@ -46,7 +46,7 @@ void RackCableModel::rebuild()
             for (int o = 0; o < bay.numOutputs(); ++o)
                 outputs.push_back ({ s, o, bay.output (o) });
 
-            auto model = std::make_unique<omega::ui::ParameterCableModel> (p->getState(), bay, "cable.");
+            auto model = std::make_unique<omega::ui::ParameterCableModel> (*p, bay, "cable.");
             const int base = inputBase[(size_t) s];
             model->onChoiceChanged = [this, base] (int local)
             {

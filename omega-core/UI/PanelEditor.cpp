@@ -398,7 +398,7 @@ void PanelEditor::patchBay (const PatchBay& layout, std::initializer_list<JackPl
 {
     if (patchArea == nullptr)
     {
-        patchArea = std::make_unique<PatchPanel> (state(), layout, "cable.", status);
+        patchArea = std::make_unique<PatchPanel> (base, layout, "cable.", status);
         patchArea->setBounds (0, 0, referenceWidth, referenceHeight);
     }
     for (const auto& j : jacks)

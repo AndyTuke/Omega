@@ -12,16 +12,11 @@ juce::String colourProperty (const std::string& inputId) { return "cableColour."
 juce::String linkProperty (const std::string& inputId) { return "cableFrom." + juce::String (inputId); }
 juce::String orderProperty (const std::string& inputId) { return "cableOrder." + juce::String (inputId); }
 
-const juce::CriticalSection* treeLockOf (juce::AudioProcessorValueTreeState& s)
-{
-    auto* base = dynamic_cast<omega::ProcessorBase*> (&s.processor);
-    return base != nullptr ? &base->stateTreeLock() : nullptr;
-}
 } // namespace
 
-ParameterCableModel::ParameterCableModel (juce::AudioProcessorValueTreeState& s, const PatchBay& jackLayout,
+ParameterCableModel::ParameterCableModel (omega::ProcessorBase& processor, const PatchBay& jackLayout,
                                           const juce::String& prefix)
-    : state (s), treeLock (treeLockOf (s) != nullptr ? *treeLockOf (s) : noProcessorBase), layout (jackLayout)
+    : state (processor.getState()), treeLock (processor.stateTreeLock()), layout (jackLayout)
 {
     for (int i = 0; i < layout.numInputs(); ++i)
     {

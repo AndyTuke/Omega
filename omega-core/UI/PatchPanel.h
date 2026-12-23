@@ -11,6 +11,11 @@
 #include <memory>
 #include <vector>
 
+namespace omega
+{
+class ProcessorBase;
+}
+
 namespace omega::ui
 {
 // A hanging cable: a chain of points pulled down by gravity, held at both ends. Verlet integration,
@@ -48,7 +53,7 @@ class PatchPanel : public juce::Component, private juce::Timer
 {
 public:
     // An instrument's own cables: each input's parameter is `<cableIdPrefix><id>` in the state.
-    PatchPanel (juce::AudioProcessorValueTreeState&, const PatchBay& jackLayout, const juce::String& cableIdPrefix,
+    PatchPanel (omega::ProcessorBase&, const PatchBay& jackLayout, const juce::String& cableIdPrefix,
                 StatusBar&);
     // Cables kept by another model, which must outlive the panel.
     PatchPanel (CableModel&, StatusBar&);

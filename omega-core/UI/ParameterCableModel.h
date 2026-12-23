@@ -7,6 +7,11 @@
 #include <memory>
 #include <vector>
 
+namespace omega
+{
+class ProcessorBase;
+}
+
 namespace omega::ui
 {
 // The cables of one instrument, one bay: every cable is its input's parameter (`<prefix><id>`), so
@@ -20,7 +25,8 @@ namespace omega::ui
 class ParameterCableModel : public CableModel, private juce::ValueTree::Listener, private juce::AsyncUpdater
 {
 public:
-    ParameterCableModel (juce::AudioProcessorValueTreeState&, const PatchBay& jackLayout, const juce::String& cableIdPrefix);
+    // The processor whose state holds the cables; its stateTreeLock guards every read and write here.
+    ParameterCableModel (omega::ProcessorBase&, const PatchBay& jackLayout, const juce::String& cableIdPrefix);
     ~ParameterCableModel() override;
 
     int numInputs() const override { return layout.numInputs(); }
@@ -55,7 +61,6 @@ private:
 
     juce::AudioProcessorValueTreeState& state;
     const juce::CriticalSection& treeLock; // its ProcessorBase's stateTreeLock
-    juce::CriticalSection noProcessorBase;   // for a state not owned by a ProcessorBase
     const PatchBay layout;
     std::vector<juce::RangedAudioParameter*> parameters;
     std::vector<std::unique_ptr<juce::ParameterAttachment>> attachments;

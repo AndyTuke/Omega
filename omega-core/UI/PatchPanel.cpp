@@ -177,7 +177,7 @@ public:
 
 // ---------------------------------------------------------------- PatchPanel
 
-PatchPanel::PatchPanel (juce::AudioProcessorValueTreeState& s, const PatchBay& jackLayout, const juce::String& prefix,
+PatchPanel::PatchPanel (omega::ProcessorBase& s, const PatchBay& jackLayout, const juce::String& prefix,
                         StatusBar& bar)
     : ownedModel (std::make_unique<ParameterCableModel> (s, jackLayout, prefix)), model (*ownedModel), status (bar)
 {
