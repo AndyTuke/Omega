@@ -19,7 +19,11 @@ public:
 
     // The black panel between its walnut cheeks (cheek wide each side), filling width x height from
     // the top left. Every Omega panel and plate, at any height.
-    static void drawPanelBackdrop (juce::Graphics&, int width, int height, int cheek);
+    static void drawPanelBackdrop (juce::Graphics& g, int width, int height, int cheek, bool withScrews = true);
+    // The title, its rule and two subtitle lines from titleTopLeft, and the mark centred on markX
+    // (its box from markY - 8, 46 high).
+    static void drawPanelTitle (juce::Graphics& g, const juce::String& title, const juce::String& subTop,
+                                const juce::String& subBottom, juce::Point<int> titleTopLeft, int markX, int markY);
     // A panel screw: a black head with a cross slot.
     static void drawScrew (juce::Graphics&, juce::Point<float> centre, float radius);
 };

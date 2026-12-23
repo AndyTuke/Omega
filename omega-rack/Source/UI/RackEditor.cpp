@@ -57,8 +57,8 @@ void drawRail (juce::Graphics& g, juce::Rectangle<float> r)
     g.setColour (colour::railEdge);
     g.drawHorizontalLine ((int) r.getY(), r.getX(), r.getRight());
     if (r.getHeight() >= 20.0f)
-        for (const float x : { r.getX() + 30.0f, r.getRight() - 30.0f })
-            OmegaLookAndFeel::drawScrew (g, { x, r.getCentreY() }, 6.0f);
+        for (const float x : { r.getX() + size::railScrewInset, r.getRight() - size::railScrewInset })
+            OmegaLookAndFeel::drawScrew (g, { x, r.getCentreY() }, size::railScrewRadius);
 }
 
 void printText (juce::Graphics& g, const juce::String& text, int x, int y, float size, bool bold = true)
@@ -124,32 +124,26 @@ public:
     void paint (juce::Graphics& g) override
     {
         OmegaLookAndFeel::drawPanelBackdrop (g, width, rackPanelHeight, cheek);
-        for (const auto p : { juce::Point<float> (44, 14), { width - 44.0f, 14 }, { 44, rackPanelHeight - 14.0f },
-                              { width - 44.0f, rackPanelHeight - 14.0f } })
-            OmegaLookAndFeel::drawScrew (g, p, 8.0f);
 
         for (int n = 0; n < numSlots; ++n)
         {
             const int x = stripX (n);
             g.setColour (colour::text);
-            printText (g, "LEVEL", x - 28, 84, 11.0f);
-            printText (g, "PAN", x + 28, 84, 11.0f);
+            printText (g, "LEVEL", x - 28, 84, size::mixerLabelFont);
+            printText (g, "PAN", x + 28, 84, size::mixerLabelFont);
             const auto* p = rack.instrument (n);
             g.setColour (colour::textDim);
-            printText (g, p != nullptr ? panelName (p->getProductInfo()) : juce::String ("-"), x, 186, 9.5f, false);
+            printText (g, p != nullptr ? panelName (p->getProductInfo()) : juce::String ("-"), x, 186, size::switchLegendFont, false);
         }
 
         g.setColour (colour::text);
-        printText (g, "MASTER", masterX, 30, 11.5f);
-        printText (g, "LEVEL", masterX, 64, 11.0f);
+        printText (g, "MASTER", masterX, 30, size::labelFont);
+        printText (g, "LEVEL", masterX, 64, size::mixerLabelFont);
         for (const float x : { 1000.0f, 1120.0f })
-            g.drawLine (x, 24.0f, x, 176.0f, 1.2f);
+            g.drawLine (x, 24.0f, x, 176.0f, size::dividerWidth);
 
         // The macro area holds the panel's title until the macros arrive (R5).
-        g.setFont (panelFont (24.0f));
-        g.drawText ("RACK", 1140, 70, 150, 30, juce::Justification::centredLeft, false);
-        g.setFont (juce::Font (juce::FontOptions ("Segoe UI", 40.0f, juce::Font::plain)));
-        g.drawText ("omega", 1260, 62, 190, 46, juce::Justification::centred, false);
+        OmegaLookAndFeel::drawPanelTitle (g, "OMEGA RACK", "EIGHT-SLOT", "INSTRUMENT RACK", { 1160, 56 }, 1298, 104);
     }
 
 private:
@@ -171,7 +165,7 @@ private:
                       LedButton::labelSpace + diameter + 2);
         auto* p = rack.getState().getParameter (id);
         jassert (p != nullptr);
-        b->setHint (p->getName (60).toUpperCase() + ": click to switch", &status);
+        b->setHint ([p] { return p->getName (60) + ":  " + p->getCurrentValueAsText() + "  |  click to switch"; }, &status);
         b->onDown = [p] (bool)
         {
             p->beginChangeGesture();
@@ -213,9 +207,16 @@ public:
             b->setHint ("SLOT " + juce::String (slot + 1) + ":  empty  |  click to load " + aName (*type.info), &status);
             const juce::String typeId (type.info->typeId);
             // After the click has finished: loading rebuilds the window.
-            b->onDown = [&rack, slot, typeId] (bool)
+            const auto loaded = "Slot " + juce::String (slot + 1) + ": " + panelName (*type.info) + " loaded";
+            juce::Component::SafePointer<StatusBar> bar (&status);
+            b->onDown = [&rack, bar, slot, typeId, loaded] (bool)
             {
-                juce::MessageManager::callAsync ([&rack, slot, typeId] { rack.setInstrument (slot, typeId); });
+                juce::MessageManager::callAsync ([&rack, bar, slot, typeId, loaded]
+                {
+                    rack.setInstrument (slot, typeId);
+                    if (bar != nullptr)
+                        bar->show (loaded);
+                });
             };
             addAndMakeVisible (*b);
             buttons.push_back (std::move (b));
@@ -225,8 +226,6 @@ public:
     void paint (juce::Graphics& g) override
     {
         OmegaLookAndFeel::drawPanelBackdrop (g, width, plateHeight, cheek);
-        for (const float x : { 44.0f, width - 44.0f })
-            OmegaLookAndFeel::drawScrew (g, { x, plateHeight * 0.5f }, 8.0f);
     }
 
 private:
@@ -252,11 +251,12 @@ public:
         {
             // A triangle: pointing down while the panel shows, right while folded.
             const auto c = r.getCentre();
+            const float a = size::foldArrow;
             juce::Path t;
             if (folded)
-                t.addTriangle (c.x - 3.5f, c.y - 5.0f, c.x - 3.5f, c.y + 5.0f, c.x + 4.5f, c.y);
+                t.addTriangle (c.x - 3.5f * a, c.y - 5.0f * a, c.x - 3.5f * a, c.y + 5.0f * a, c.x + 4.5f * a, c.y);
             else
-                t.addTriangle (c.x - 5.0f, c.y - 3.5f, c.x + 5.0f, c.y - 3.5f, c.x, c.y + 4.5f);
+                t.addTriangle (c.x - 5.0f * a, c.y - 3.5f * a, c.x + 5.0f * a, c.y - 3.5f * a, c.x, c.y + 4.5f * a);
             g.setColour (colour::textDim);
             g.fillPath (t);
         };
@@ -352,9 +352,10 @@ public:
     void resized() override
     {
         fold.setBounds (52, 5, 22, 22);
-        midi.setBounds (1110, 5, 90, 22);
-        change.setBounds (1210, 5, 80, 22);
-        remove.setBounds (1300, 5, 80, 22);
+        // Left of x 600: a folded slot's plugs sit on the rail from there on (docs/rack/design-ui.md).
+        midi.setBounds (260, 5, 90, 22);
+        change.setBounds (360, 5, 80, 22);
+        remove.setBounds (450, 5, 80, 22);
         holder.setBounds (0, railHeight, width, panelHeight);
         holder.setVisible (shownFor != nullptr && ! folded);
         plate.setBounds (0, railHeight, width, plateHeight);
@@ -365,9 +366,9 @@ public:
     {
         drawRail (g, { 0.0f, 0.0f, (float) width, (float) railHeight });
         g.setColour (colour::text);
-        g.setFont (panelFont (15.0f));
+        g.setFont (panelFont (size::railNumberFont));
         g.drawText (juce::String (slot + 1), 76, 0, 20, railHeight, juce::Justification::centredLeft, false);
-        g.setFont (panelFont (13.0f));
+        g.setFont (panelFont (size::titleFont));
         g.setColour (shownFor != nullptr ? colour::text : colour::textDim);
         g.drawText (currentName(), 96, 0, 400, railHeight, juce::Justification::centredLeft, false);
     }
@@ -477,7 +478,7 @@ class ScrollArea : public juce::Viewport
 {
 public:
     std::function<void (int y)> onScrolled;
-    std::function<void (int direction)> onZoomWheel;
+    std::function<void (int direction, juce::Point<int> screenPosition)> onZoomWheel;
 
     void visibleAreaChanged (const juce::Rectangle<int>& area) override
     {
@@ -490,9 +491,10 @@ public:
         if (e.mods.isCommandDown() && onZoomWheel)
         {
             if (wheel.deltaY != 0.0f)
-                onZoomWheel (wheel.deltaY > 0.0f ? 1 : -1);
+                onZoomWheel (wheel.deltaY > 0.0f ? 1 : -1, e.getScreenPosition());
             return;
         }
+        wheelScroll::noteScrolled(); // controls the pointer passes over now let the wheel scroll on
         juce::Viewport::mouseWheelMove (e, wheel);
     }
 };
@@ -501,7 +503,7 @@ public:
 // ---------------------------------------------------------------- The window's content
 
 // Everything in the window, in reference pixels; RackEditor scales it by the zoom.
-class RackEditor::Content : public juce::Component
+class RackEditor::Content : public juce::Component, private juce::Timer
 {
 public:
     explicit Content (RackProcessor& r)
@@ -524,6 +526,17 @@ public:
 
         layer.setCablesOnly (true);
         layer.onJacksRebuilt = [this] { placeJacks(); };
+        layer.onDragMoved = [this] (juce::Point<int> at)
+        {
+            dragAt = at;
+            if (! isTimerRunning())
+                startTimerHz (60);
+        };
+        layer.onDragEnded = [this]
+        {
+            stopTimer();
+            restingOn = -1;
+        };
         // A cable between slots is cut off at the edge of the slots' view; one to an OUT jack is not.
         layer.ropeArea = [this] (int input) { return inSlots (input) ? slotsArea() : layer.getLocalBounds(); };
         layer.plugArea = [this] (bool isOutput, int index)
@@ -536,10 +549,11 @@ public:
         addAndMakeVisible (presetBar);
         for (auto* b : { &zoomOut, &zoomReadout, &zoomIn, &zoomFit })
             addAndMakeVisible (*b);
-        zoomOut.setHint ([] { return juce::String ("ZOOM:  smaller  |  Ctrl and - , or Ctrl and the wheel"); });
-        zoomIn.setHint ([] { return juce::String ("ZOOM:  larger  |  Ctrl and = , or Ctrl and the wheel"); });
-        zoomFit.setHint ([] { return juce::String ("ZOOM:  fit  |  the largest size that shows one whole panel; follows the window (Ctrl and 0)"); });
-        zoomReadout.setHint ([this] { return "ZOOM:  " + zoomReadout.getName(); });
+        const auto zoomHint = [this] (const char* action) { return "ZOOM:  " + zoomReadout.getName() + "  |  " + action; };
+        zoomOut.setHint ([zoomHint] { return zoomHint ("click to zoom out (Ctrl and -, or Ctrl and the wheel)"); });
+        zoomIn.setHint ([zoomHint] { return zoomHint ("click to zoom in (Ctrl and =, or Ctrl and the wheel)"); });
+        zoomFit.setHint ([zoomHint] { return zoomHint ("click for the largest size that shows one whole panel; it follows the window (Ctrl and 0)"); });
+        zoomReadout.setHint ([zoomHint] { return zoomHint ("click to choose a size, scroll to step"); });
         addAndMakeVisible (status);
 
         layoutStack();
@@ -548,12 +562,20 @@ public:
 
     ~Content() override
     {
+        stopTimer();
+        layer.onDragMoved = nullptr;
+        layer.onDragEnded = nullptr;
         layer.onJacksRebuilt = nullptr;
         layer.ropeArea = nullptr;
         layer.plugArea = nullptr;
     }
 
-    std::function<void (int direction)>& zoomWheel() { return viewport.onZoomWheel; }
+    std::function<void (int direction, juce::Point<int> screenPosition)>& zoomWheel() { return viewport.onZoomWheel; }
+
+    // Where the slots are scrolled to, and the slots' top in this component.
+    int scrollY() const { return viewport.getViewPositionY(); }
+    void scrollTo (int y) { viewport.setViewPosition (0, juce::jmax (0, y)); }
+    juce::Rectangle<int> slotsBounds() const { return viewport.getBounds(); }
 
     void setZoomText (bool fit, double zoom)
     {
@@ -596,11 +618,48 @@ public:
         g.fillAll (colour::window);
         drawRail (g, { 0.0f, 0.0f, (float) width, (float) barHeight });
         g.setColour (colour::textDim);
-        g.setFont (panelFont (10.5f, false));
+        g.setFont (panelFont (size::versionFont, false));
         g.drawText (omega::EditorBase::versionText(), 1200, 0, width - cheek - 1200, barHeight, juce::Justification::centredRight, false);
     }
 
 private:
+    // While a cable is dragged: near the top or bottom edge of the slots they scroll, faster nearer
+    // the edge; resting on a folded slot's rail shows that slot's panel.
+    void timerCallback() override
+    {
+        constexpr int edge = 48;
+        constexpr float fastest = 1200.0f / 60.0f; // reference pixels a tick at 60 Hz
+        const int h = viewport.getHeight();
+        const int y = viewport.getLocalPoint (&layer, dragAt).y;
+        float speed = 0.0f;
+        if (y < edge)
+            speed = -fastest * (float) juce::jmin (edge, edge - y) / (float) edge;
+        else if (y >= h - edge && y < h + edge)
+            speed = fastest * (float) juce::jmin (edge, y - (h - edge)) / (float) edge;
+        if (speed != 0.0f)
+            scrollTo (scrollY() + juce::roundToInt (speed));
+
+        const auto inStack = stack.getLocalPoint (&layer, dragAt);
+        int railUnder = -1;
+        if (y >= 0 && y < h)
+            for (int s = 0; s < numSlots; ++s)
+            {
+                const auto& view = *slots[(size_t) s];
+                if (view.isFolded() && view.getBounds().withHeight (railHeight).contains (inStack))
+                    railUnder = s;
+            }
+        if (railUnder != restingOn)
+        {
+            restingOn = railUnder;
+            restingSince = juce::Time::getMillisecondCounter();
+        }
+        else if (restingOn >= 0 && juce::Time::getMillisecondCounter() - restingSince >= 600)
+        {
+            slots[(size_t) restingOn]->setFolded (false);
+            restingOn = -1;
+        }
+    }
+
     void layoutStack()
     {
         int y = 0;
@@ -654,16 +713,22 @@ private:
             {
                 if (view.isFolded())
                     c.y = railY;
-                const bool grabbable = ! view.isFolded() && c.y >= 0 && c.y < visibleHeight;
+                const bool inView = c.y >= 0 && c.y < visibleHeight;
+                const bool grabbable = ! view.isFolded() && inView;
+                // Over a folded slot's rail the plugs say why they cannot be moved.
+                const auto& jack = isInput ? cableModel.input (flat) : cableModel.output (flat);
+                const auto reason = view.isFolded() && inView
+                                        ? cableModel.bayName (s) + " is folded: " + juce::String (jack.label) + ". Show the panel to move this cable"
+                                        : juce::String();
                 if (isInput)
                 {
                     layer.placeInput (flat, c);
-                    layer.setInputGrabbable (flat, grabbable);
+                    layer.setInputGrabbable (flat, grabbable, reason);
                 }
                 else
                 {
                     layer.placeOutput (flat, c);
-                    layer.setOutputGrabbable (flat, grabbable);
+                    layer.setOutputGrabbable (flat, grabbable, reason);
                 }
             };
             for (int i = 0; i < bay.numInputs(); ++i)
@@ -704,6 +769,9 @@ private:
     RackCableModel cableModel;
     PatchPanel layer;
     int lastScroll = 0;
+    juce::Point<int> dragAt;     // the dragged plug, in the layer
+    int restingOn = -1;          // the folded slot whose rail the dragged plug rests on
+    juce::uint32 restingSince = 0;
 };
 
 // ---------------------------------------------------------------- The window
@@ -730,8 +798,10 @@ RackEditor::RackEditor (RackProcessor& p)
 
     content->zoomOut.onClick = [this] { stepZoom (-1); };
     content->zoomIn.onClick = [this] { stepZoom (1); };
-    content->zoomWheel() = [this] (int direction) { stepZoom (direction); };
+    content->zoomWheel() = [this] (int direction, juce::Point<int> screen) { stepZoom (direction, getLocalPoint (nullptr, screen)); };
     content->zoomFit.onClick = [this] { fit(); };
+    content->zoomReadout.onClick = [this] { showZoomMenu(); };
+    content->zoomReadout.onWheel = [this] (int direction) { stepZoom (direction); };
 
     rack.contentsChanged.addChangeListener (this);
 
@@ -755,8 +825,13 @@ double RackEditor::currentZoom() const
     return zoomFits ? fitZoom (getWidth(), getHeight()) : juce::jlimit (minZoom, widthFit (getWidth()), zoomManual);
 }
 
-void RackEditor::stepZoom (int direction)
+void RackEditor::stepZoom (int direction, juce::Point<int> anchor)
 {
+    // The place in the slots under the anchor, in the slots' own pixels, to keep under it.
+    const auto before = content->getLocalPoint (this, anchor);
+    const bool anchored = anchor.x >= 0 && content->slotsBounds().contains (before);
+    const int stackY = content->scrollY() + before.y - content->slotsBounds().getY();
+
     // The next step up or down from where the zoom is now, never wider than the window.
     const int now = juce::roundToInt (currentZoom() * 100.0);
     int pick = direction > 0 ? zoomSteps[std::size (zoomSteps) - 1] : zoomSteps[0];
@@ -770,11 +845,45 @@ void RackEditor::stepZoom (int direction)
         for (auto it = std::rbegin (zoomSteps); it != std::rend (zoomSteps); ++it)
             if (*it < now) { pick = *it; break; }
     }
+    setManualZoom (pick / 100.0);
+
+    if (anchored)
+    {
+        const auto after = content->getLocalPoint (this, anchor);
+        content->scrollTo (stackY - (after.y - content->slotsBounds().getY()));
+    }
+}
+
+void RackEditor::setManualZoom (double zoom)
+{
     zoomFits = false;
-    zoomManual = juce::jlimit (minZoom, widthFit (getWidth()), pick / 100.0);
+    zoomManual = juce::jlimit (minZoom, widthFit (getWidth()), zoom);
     rack.setWindowSetting (fitProperty, false);
     rack.setWindowSetting (zoomProperty, zoomManual);
     resized();
+}
+
+void RackEditor::showZoomMenu()
+{
+    // Fit, then every step that still fits the window's width; the current one ticked.
+    juce::PopupMenu menu;
+    const int now = juce::roundToInt (currentZoom() * 100.0);
+    menu.addItem (1, "Fit", true, zoomFits);
+    menu.addSeparator();
+    const int widest = juce::roundToInt (widthFit (getWidth()) * 100.0);
+    for (const int s : zoomSteps)
+        if (s <= widest)
+            menu.addItem (100 + s, juce::String (s) + "%", true, ! zoomFits && s == now);
+    juce::Component::SafePointer<RackEditor> safe (this);
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&content->zoomReadout), [safe] (int result)
+    {
+        if (safe == nullptr || result == 0)
+            return;
+        if (result == 1)
+            safe->fit();
+        else
+            safe->setManualZoom ((result - 100) / 100.0);
+    });
 }
 
 void RackEditor::fit()

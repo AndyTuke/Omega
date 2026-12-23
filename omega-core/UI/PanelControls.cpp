@@ -24,6 +24,23 @@ void StatusBar::paint (juce::Graphics& g)
     g.drawText (message, getLocalBounds().reduced (8, 0), juce::Justification::centredLeft);
 }
 
+// ---------------------------------------------------------------- Wheel scrolling
+
+namespace wheelScroll
+{
+namespace
+{
+juce::uint32 lastScroll = 0;
+} // namespace
+
+void noteScrolled() { lastScroll = juce::Time::getMillisecondCounter(); }
+
+bool isLatched()
+{
+    return lastScroll != 0 && juce::Time::getMillisecondCounter() - lastScroll < 300;
+}
+} // namespace wheelScroll
+
 // ---------------------------------------------------------------- BarButton
 
 BarButton::BarButton (const juce::String& t, StatusBar& bar)
@@ -87,7 +104,7 @@ void BarButton::mouseExit (const juce::MouseEvent&)
 
 void BarButton::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel)
 {
-    if (! onWheel)
+    if (! onWheel || wheelScroll::isLatched())
     {
         Component::mouseWheelMove (e, wheel); // let the window scroll
         return;
@@ -111,6 +128,14 @@ PanelKnob::PanelKnob (juce::AudioProcessorValueTreeState& state, const juce::Str
     slider.addMouseListener (this, false);
     addAndMakeVisible (slider);
     attachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (state, id, slider);
+}
+
+void PanelKnob::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel)
+{
+    // Called as the slider's listener after the slider has had the wheel. Only a scrolling wheel
+    // goes further up (the window scrolls); otherwise the knob has turned and that is all.
+    if (wheelScroll::isLatched())
+        Component::mouseWheelMove (e.getEventRelativeTo (this), wheel);
 }
 
 juce::Rectangle<int> PanelKnob::boundsFor (juce::Point<int> centre, int d)
@@ -228,20 +253,28 @@ void LedButton::mouseUp (const juce::MouseEvent&)
 {
     down = false;
     repaint();
+    if (hintFor && status != nullptr && isMouseOver())
+        status->show (hintFor());
     if (onUp)
         onUp();
 }
 
-void LedButton::mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails& wheel)
+void LedButton::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel)
 {
-    if (onWheel && wheel.deltaY != 0.0f)
+    // A button the wheel does nothing to, or a wheel that is scrolling the window, passes it on.
+    if (! onWheel || wheelScroll::isLatched())
+    {
+        Component::mouseWheelMove (e, wheel);
+        return;
+    }
+    if (wheel.deltaY != 0.0f)
         onWheel (wheel.deltaY > 0.0f ? 1 : -1);
 }
 
 void LedButton::mouseEnter (const juce::MouseEvent&)
 {
     if (status != nullptr)
-        status->show (hint.isNotEmpty() ? hint : label);
+        status->show (hintFor ? hintFor() : hint.isNotEmpty() ? hint : label);
 }
 
 void LedButton::mouseExit (const juce::MouseEvent&)
@@ -372,8 +405,13 @@ void ThreeWaySwitch::mouseDrag (const juce::MouseEvent& e)
     mouseDown (e);
 }
 
-void ThreeWaySwitch::mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails& wheel)
+void ThreeWaySwitch::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel)
 {
+    if (wheelScroll::isLatched())
+    {
+        Component::mouseWheelMove (e, wheel);
+        return;
+    }
     if (wheel.deltaY != 0.0f)
         choose (position + (wheel.deltaY > 0.0f ? -1 : 1));
 }

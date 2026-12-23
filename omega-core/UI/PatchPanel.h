@@ -67,9 +67,15 @@ public:
     // Cables only: the jacks take the mouse but are not drawn (the rack's layer, over panels that draw
     // their own jacks).
     void setCablesOnly (bool);
-    // A jack that cannot be grabbed (its panel is folded away); its plugs are still drawn.
-    void setInputGrabbable (int input, bool);
-    void setOutputGrabbable (int output, bool);
+    // A jack that cannot be grabbed (its panel is folded away, or scrolled out of view); its plugs are
+    // still drawn. With a reason, the jack still shows it when the pointer is over it.
+    void setInputGrabbable (int input, bool, const juce::String& reasonIfNot = {});
+    void setOutputGrabbable (int output, bool, const juce::String& reasonIfNot = {});
+
+    // A cable is being dragged: where the loose plug is (this panel's coordinates), and when the drag
+    // ends. The rack scrolls when the plug nears an edge.
+    std::function<void (juce::Point<int>)> onDragMoved;
+    std::function<void()> onDragEnded;
 
     // The model's jacks changed and every jack was rebuilt, unplaced: place them all again.
     std::function<void()> onJacksRebuilt;

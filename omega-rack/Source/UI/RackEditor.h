@@ -30,7 +30,10 @@ public:
 private:
     void changeListenerCallback (juce::ChangeBroadcaster*) override;
     double currentZoom() const;
-    void stepZoom (int direction);
+    // anchor: a point of this window that keeps showing the same place in the slots (Ctrl and the wheel).
+    void stepZoom (int direction, juce::Point<int> anchor = { -1, -1 });
+    void setManualZoom (double zoom);
+    void showZoomMenu();
     void fit();
 
     RackProcessor& rack;

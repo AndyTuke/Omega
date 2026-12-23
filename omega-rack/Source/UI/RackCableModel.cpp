@@ -90,6 +90,20 @@ void RackCableModel::refresh()
     appearanceChanged();
 }
 
+juce::String RackCableModel::describeUnpatched (int input) const
+{
+    // OUT n is mixer channel n, which plays slot n's instrument until a cable is patched in.
+    if (! juce::isPositiveAndBelow (input, numInputs()) || inputs[(size_t) input].slot != rackJacks)
+        return {};
+    const int n = inputs[(size_t) input].local;
+    const juce::String head = juce::String (inputs[(size_t) input].def.label) + " (input to mixer channel " + juce::String (n + 1) + "): ";
+    if (auto* p = rack.instrument (n))
+        return head + "plays slot " + juce::String (n + 1) + "'s "
+               + juce::String (p->getProductInfo().name).fromFirstOccurrenceOf ("Omega ", false, false).toUpperCase()
+               + " until a cable is patched. Drag to an output to patch";
+    return head + "plays nothing. Drag to an output to patch";
+}
+
 juce::String RackCableModel::bayName (int bay) const
 {
     if (bay == rackJacks)

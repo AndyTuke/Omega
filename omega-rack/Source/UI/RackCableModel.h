@@ -39,6 +39,7 @@ public:
     int bayOfInput (int i) const override { return inputs[(size_t) i].slot; }
     int bayOfOutput (int o) const override { return outputs[(size_t) o].slot; }
     juce::String bayName (int bay) const override;
+    juce::String describeUnpatched (int input) const override;
 
     int choice (int input) const override;
     void setChoice (int input, int choice) override;

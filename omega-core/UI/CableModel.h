@@ -34,6 +34,9 @@ public:
     virtual int bayOfOutput (int) const = 0;
     // How a jack in this bay is named from another bay ("3 MOTHER-32"); empty when there is one bay.
     virtual juce::String bayName (int) const { return {}; }
+    // The whole status text for an input with nothing plugged in, where the store knows what its
+    // normalled signal is (the rack's OUT jacks); empty for the panel's own wording.
+    virtual juce::String describeUnpatched (int) const { return {}; }
 
     // --- Each input's cable ---
     virtual int choice (int input) const = 0;

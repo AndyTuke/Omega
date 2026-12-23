@@ -62,6 +62,21 @@ inline constexpr float titleFont = 13.0f;
 inline constexpr int labelHeight = 15;
 inline constexpr int statusHeight = 26;
 
+// Panel printing and furniture (docs/design-ui-family.md, "Panel title", "Screws").
+inline constexpr float panelTitleFont = 24.0f;
+inline constexpr float panelSubtitleFont = 11.0f;
+inline constexpr float markFont = 40.0f;      // the "omega" maker's mark
+inline constexpr float versionFont = 10.5f;   // the build text, top right
+inline constexpr float railNumberFont = 15.0f;
+inline constexpr float mixerLabelFont = 11.0f;
+inline constexpr float dividerWidth = 1.2f;
+inline constexpr float screwRadius = 8.0f;
+inline constexpr float screwInset = 44.0f;    // from each end of the panel
+inline constexpr float screwEdge = 14.0f;     // from the top and bottom edges
+inline constexpr float railScrewRadius = 6.0f;
+inline constexpr float railScrewInset = 30.0f;
+inline constexpr float foldArrow = 1.0f;      // the fold triangle's scale: 5 / 3.5 / 4.5 pixels
+
 // Shadows a raised part casts on the panel (light from the top left).
 inline constexpr float shadowDx = 2.0f;
 inline constexpr float shadowDy = 3.0f;
@@ -98,5 +113,11 @@ inline constexpr float panelEdge = 0.06f; // the faint white line round the blac
 inline juce::Font panelFont (float height, bool bold = true)
 {
     return juce::Font (juce::FontOptions ("Bahnschrift", height, bold ? juce::Font::bold : juce::Font::plain));
+}
+
+// The maker's mark: plain lowercase "omega", not the original maker's logo.
+inline juce::Font markFont()
+{
+    return juce::Font (juce::FontOptions ("Segoe UI", size::markFont, juce::Font::plain));
 }
 } // namespace omega::ui

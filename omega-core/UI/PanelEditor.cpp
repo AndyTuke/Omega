@@ -79,9 +79,7 @@ public:
     void paint (juce::Graphics& g) override
     {
         g.fillAll (colour::window);
-        OmegaLookAndFeel::drawPanelBackdrop (g, referenceWidth, 640, cheek);
-        for (const auto p : { juce::Point<float> (44, 14), { referenceWidth - 44.0f, 14 }, { 44, 626 }, { referenceWidth - 44.0f, 626 } })
-            OmegaLookAndFeel::drawScrew (g, p, 8.0f);
+        OmegaLookAndFeel::drawPanelBackdrop (g, referenceWidth, panelHeight, cheek);
 
         g.setColour (colour::text);
         for (const auto& l : lines)
@@ -102,13 +100,13 @@ public:
             paintHostJack (g, j.first, j.second);
         if (extras)
             extras (g);
-        paintTitle (g);
+        OmegaLookAndFeel::drawPanelTitle (g, title, subtitleTop, subtitleBottom, { titleX, titleY }, markX, titleY);
 
         // Top right: which build this is, so a test build can be told from the one before.
         if (! showVersion)
             return;
         g.setColour (colour::textDim);
-        g.setFont (panelFont (10.5f, false));
+        g.setFont (panelFont (size::versionFont, false));
         g.drawText (omega::EditorBase::versionText(), referenceWidth - cheek - 420, 3, 410, 14, juce::Justification::centredRight, false);
     }
 
@@ -128,25 +126,6 @@ private:
         g.setColour (colour::textDim.withAlpha (0.8f));
         g.setFont (panelFont (8.5f, false));
         g.drawText ("host", p.x - 70, p.y + 16, 140, 16, juce::Justification::centred, false);
-    }
-
-    void paintTitle (juce::Graphics& g) const
-    {
-        g.setColour (colour::text);
-        g.setFont (panelFont (24.0f));
-        juce::GlyphArrangement glyphs;
-        glyphs.addLineOfText (panelFont (24.0f), title, 0.0f, 0.0f);
-        const int titleWidth = juce::roundToInt (glyphs.getBoundingBox (0, -1, true).getWidth()) + 6;
-        g.drawText (title, titleX, titleY, titleWidth, 28, juce::Justification::centredLeft, false);
-        const float ruleX = (float) (titleX + titleWidth + 8);
-        g.drawLine (ruleX, (float) titleY + 2.0f, ruleX, (float) titleY + 26.0f, 1.4f);
-        g.setFont (panelFont (11.0f));
-        g.drawText (subtitleTop, (int) ruleX + 12, titleY, 240, 14, juce::Justification::centredLeft, false);
-        g.drawText (subtitleBottom, (int) ruleX + 12, titleY + 14, 240, 14, juce::Justification::centredLeft, false);
-
-        // The maker's mark: plain lowercase, not the original maker's logo.
-        g.setFont (juce::Font (juce::FontOptions ("Segoe UI", 40.0f, juce::Font::plain)));
-        g.drawText ("omega", markX - 100, titleY - 8, 200, 46, juce::Justification::centred, false);
     }
 };
 

@@ -20,11 +20,25 @@ Owner: the `ux-steward` (Sid). The rack window built in stage R3 (the mixer's co
 - **Zoom** scales the whole window's content (bars, panels, rack panel, status bar) as one, as an instrument's own window does. Range 50% up to the width fit (the zoom at which 1500 fills the window's width, at most 200%); never wider than the window.
 - **Fit** (the default, and what a new rack opens in): the largest zoom at which the content fills the width and one whole loaded slot (header 32 + panel 640) fits in the slot stack's height with the pinned parts (40 + 200 + 26 + 16 bottom rail). Fit follows the window as it is resized; any manual zoom leaves Fit until FIT is clicked again.
 - **Steps:** 50, 60, 70, 80, 90, 100, 110, 125, 150, 175, 200%, clamped to the width fit.
-- **Controls in the rack bar**, right-aligned before the version text: `-`, a readout (`80%`, or `FIT 80%` while fitting), `+`, `FIT`. Bar buttons (see the family doc), 26 high, `-` and `+` 26 wide, readout 70, `FIT` 40, 6 apart.
+- **Controls in the rack bar** (see "Rack bar" below): `-`, a readout (`80%`, or `FIT 80%` while fitting), `+`, `FIT`. Bar buttons (see the family doc), 26 high, `-` and `+` 26 wide, readout 70, `FIT` 40, 6 apart. Clicking the readout opens a menu of `Fit` and every step up to the width fit, the current one ticked; the wheel over it steps the zoom. No bar button is ever a dead label.
 - **Keys:** Ctrl and `=` zooms in, Ctrl and `-` out, Ctrl and `0` fits (Cmd on a Mac). Ctrl and the wheel zooms around the pointer.
 - **Wheel:** over a control the wheel works the control, as in the instruments' own windows; anywhere else (panel background, rails, gaps) it scrolls the stack, Shift and wheel the same. A wheel gesture that starts as a scroll keeps scrolling until the wheel has been still for 300 ms, so a knob passing under the pointer mid-scroll is never turned. (Unproven in JUCE: tried at the start of R3.)
 - **Saved with the rack** (editor state, not parameters): the zoom (or Fit), each slot's fold, the scroll position, the window size.
 - **Window size:** free (no fixed aspect). Minimum 750 x 600, default 1200 x 900, maximum 3000 x 2400.
+
+## Rack bar
+
+40 high, the full 1500, drawn as a rail (the slot rail's drawing: `colour::railTop` to `colour::railBottom`, the `colour::railEdge` line, a screw 30 in from each end). Everything 26 high at y 7:
+
+| x | Part |
+|---|---|
+| 600 | the rack's preset bar, 340 wide: the same x and width as every instrument's own preset bar, so the preset bars line up in one column down the window |
+| 1010 | `-` (26), then the readout at 1042 (70), `+` at 1118 (26), `FIT` at 1150 (40) |
+| 1200 to 1478 | the version text, 10.5 plain, `colour::textDim`, right-aligned to the panel's inner edge (1500 less the cheek), centred on the bar's height |
+
+The left of the bar stays empty (the host's window title names the plugin).
+
+**Status bar:** `-` `ZOOM:  80%  |  click to zoom out (Ctrl and -, or Ctrl and the wheel)`; `+` `ZOOM:  80%  |  click to zoom in (Ctrl and =, or Ctrl and the wheel)`; readout `ZOOM:  fit, 80%  |  click to choose a size, scroll to step`; `FIT` `ZOOM:  fit, 80%  |  click for the largest size that shows one whole panel; it follows the window (Ctrl and 0)`. The value is always the current zoom (`fit, 80%` while fitting); "Ctrl" reads "Cmd" on a Mac.
 
 ## Slot header rail
 
@@ -35,11 +49,11 @@ Every slot starts with a header rail, 32 high and 1500 wide (cheeks included), d
 | 52 | fold arrow (loaded slots only): pointing down when shown, right when folded | bar button 22 x 22, drawn as a triangle in `colour::textDim` |
 | 76 | slot number `3`, 15 bold, `colour::text` | printed |
 | 96 | instrument name `DFAM` (the product's panel title), 13 bold, `colour::text`; `EMPTY` in `colour::textDim` | printed |
-| 1110 | `MIDI 3` (or `MIDI ALL`) | bar button 90 wide: click for a menu of All and 1 to 16 (in two columns), wheel steps through them |
-| 1210 | `CHANGE` (loaded slots only) | bar button 80 wide: a menu of the four instruments, the current one ticked and disabled |
-| 1300 | `REMOVE` (loaded slots only) | bar button 80 wide |
+| 260 | `MIDI 3` (or `MIDI ALL`) | bar button 90 wide: click for a menu of All and 1 to 16 (in two columns), wheel steps through them |
+| 360 | `CHANGE` (loaded slots only) | bar button 80 wide: a menu of the four instruments, the current one ticked and disabled |
+| 450 | `REMOVE` (loaded slots only) | bar button 80 wide |
 
-x is a part's left edge; bar buttons are 22 high. Mute and solo are not repeated on the rail: the pinned mixer always shows them, and one parameter has one control on screen.
+x is a part's left edge; bar buttons are 22 high. **The rail from x 600 to the right-hand screw is kept clear:** every instrument's patch bay is on the right of its panel (x about 1150 to 1460), and a folded slot's plugs are drawn on the rail at their jacks' x, so nothing else may sit there. (R3 first put the buttons at 1110 to 1380, under the folded plugs; moved 2026-12-23.) Mute and solo are not repeated on the rail: the pinned mixer always shows them, and one parameter has one control on screen.
 
 **Status bar** (every part reports): fold `SLOT 3:  shown  |  click to fold the DFAM panel away; its cables to other slots stay` (folded: `click to show the DFAM panel`); MIDI `SLOT 3 MIDI:  channel 3  |  click to choose the channel this slot plays, scroll to step` (`all channels`); CHANGE `SLOT 3:  DFAM  |  click to put another instrument here (asks first)`; REMOVE `SLOT 3:  DFAM  |  click to empty the slot (asks first)`.
 
@@ -47,7 +61,7 @@ x is a part's left edge; bar buttons are 22 high. Mute and solo are not repeated
 
 - **Loaded:** the header rail, then the instrument's panel at 1500 x 640: exactly its own panel, with its own preset bar, without its status strip or version text (see "Panels inside the rack" in the family doc).
 - **Folded:** the header rail only. Folding hides the panel, nothing else: the instrument keeps playing and its cables stay. While a cable is dragged, resting on a folded slot's rail for 600 ms unfolds it.
-- **Empty:** the header rail, then a blank plate 1500 x 64: the black panel, walnut cheeks and screws, with four LED buttons (`LedButton`, black look, `colour::accent` light, diameter 20, width 120, label above) centred in a row 160 apart: `DFAM`, `MOTHER-32`, `SUBHARMONICON`, `LABYRINTH`. One click loads that instrument at its Init state; the slot is then shown unfolded. Status: `SLOT 3:  empty  |  click to load a DFAM`.
+- **Empty:** the header rail, then a blank plate 1500 x 64: the black panel, walnut cheeks and screws, with four LED buttons (`LedButton`, black look, `colour::accent` light, diameter 20, width 120, label above) centred in a row 160 apart: `DFAM`, `MOTHER-32`, `SUBHARMONICON`, `LABYRINTH`. One click loads that instrument at its Init state; the slot is then shown unfolded and the status bar says `Slot 3: DFAM loaded` (as a remove says `Slot 3 emptied`). Status on hover: `SLOT 3:  empty  |  click to load a DFAM`. The plate, under 100 high, takes two screws on its centre line, 44 in from the ends (the shared backdrop's rule, family doc). No printed caption: the four names and the status bar say what the buttons do.
 - **Bottom rail:** a 16-high rail after slot 8, so the last panel never touches the rack panel.
 
 ## Changing and removing
@@ -67,7 +81,7 @@ The rack's own panel, 1500 x 200, drawn by the shared panel backdrop exactly as 
 
 | y | Part | Control |
 |---|---|---|
-| 30 | `OUT n`, 11.5 bold | printed |
+| 30 | `OUT n` | the shared jack's own label (10 bold, as on every panel) |
 | 56 | the OUT n jack (an input on the rack's patch bay) | the shared jack |
 | 84 | `LEVEL` at x - 28, `PAN` at x + 28, 11 bold | printed |
 | 112 | level knob at x - 28, pan knob at x + 28, each 40 drawn (ring included) | `PanelKnob` |
@@ -76,17 +90,17 @@ The rack's own panel, 1500 x 200, drawn by the shared panel backdrop exactly as 
 
 **Master**, centre x 1060: `MASTER` at y 30, the master level knob 56 drawn at y 100 with `LEVEL` printed at y 64. Printed 1.2 px dividing lines at x 1000 and x 1120, from y 24 to y 176.
 
-**Macro area**, x 1140 to 1456: reserved for the sixteen macro knobs (R5: two rows of eight, 40 apart, 30 drawn, at y 70 and y 140). Until then it holds the panel title, `RACK` with the `omega` mark, printed by the shared title drawing; the title moves out when the macros arrive.
+**Macro area**, x 1140 to 1456: reserved for the sixteen macro knobs (R5: two rows of eight, 40 apart, 30 drawn, at y 70 and y 140). Until then it holds the panel title, printed by the shared title drawing (the one the instruments use, never a copy of it): `OMEGA RACK`, the rule, then `EIGHT-SLOT` over `INSTRUMENT RACK`, the title's top-left at (1160, 56); the `omega` mark on a row of its own under it, centred on x 1298 with its top at y 104 (the instruments put the mark on the title's row; the macro area is too narrow for that). The title moves out when the macros arrive.
 
-**Status bar:** the knobs and buttons report the parameter's name and value, as every knob does (`CHANNEL 3 LEVEL:  -6.0 dB`, `CHANNEL 3 PAN:  L30`, `CHANNEL 3 MUTE:  On`, `MASTER LEVEL:  0.0 dB`). The OUT jacks report as patch-bay jacks (see the family doc).
+**Status bar:** the knobs report the parameter's name and value exactly as every instrument knob does (`Channel 3 Level:  -6.0 dB`, `Channel 3 Pan:  L30`, `Master Level:  0.0 dB`). MUTE and SOLO report name, value and what a click does, on hover and again straight after every click, so the new value shows at once: `Channel 3 Mute:  On  |  click to switch`, `Channel 3 Solo:  Off  |  click to switch`. The OUT jacks report as patch-bay jacks, with the rack's own wording for an unpatched OUT (family doc, "Across panels").
 
 ## Order of building
 
-R3 builds the rack bar, the slot stack, the header rails, the empty plates, zoom, folding, the one status bar and the cable layer across panels. The rack panel arrives in R4; until then its pinned space is not shown.
+R3 builds the rack bar, the slot stack, the header rails, the empty plates, zoom, folding, the one status bar, the cable layer across panels and the rack panel with its knobs and buttons wired (it came forward from R4). R5 adds the macros.
 
 ## Owner's taste: defaults taken (2026-12-23)
 
-Andy was away; these were decided so work could go on, and are Andy's to overturn: one column (not a grid); the rack panel pinned at the bottom (not the top, not scrolling); dark metal rails between panels (not wood); MUTE red and SOLO amber; slots can be folded; every change or remove asks first; `RACK` and the `omega` mark in the macro space until the macros arrive.
+Andy was away; these were decided so work could go on, and are Andy's to overturn: one column (not a grid); the rack panel pinned at the bottom (not the top, not scrolling); dark metal rails between panels (not wood); MUTE red and SOLO amber; slots can be folded; every change or remove asks first; `OMEGA RACK  |  EIGHT-SLOT INSTRUMENT RACK` and the `omega` mark in the macro space until the macros arrive; the rack's preset bar lined up with the instruments' preset bars (x 600), not centred; the rail's buttons grouped on the left after the name; the rack bar drawn as a rail; no caption on the empty plate.
 
 ## Not in R3
 

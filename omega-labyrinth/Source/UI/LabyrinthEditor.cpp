@@ -49,7 +49,7 @@ public:
     void paint (juce::Graphics& g) override
     {
         g.fillAll (colour::window);
-        OmegaLookAndFeel::drawPanelBackdrop (g, referenceWidth, 640, cheek);
+        OmegaLookAndFeel::drawPanelBackdrop (g, referenceWidth, 640, cheek, false); // its screws are where the original's are
         paintScrews (g);
         paintLines (g);
         paintLegends (g);
@@ -67,7 +67,7 @@ public:
         if (! showVersion)
             return;
         g.setColour (colour::textDim);
-        g.setFont (panelFont (10.5f, false));
+        g.setFont (panelFont (size::versionFont, false));
         g.drawText (omega::EditorBase::versionText(), referenceWidth - cheek - 420, 3, 410, 14, juce::Justification::centredRight, false);
     }
 
@@ -188,7 +188,7 @@ private:
         g.drawText ("ANALOG SYNTHESIZER", 442, 598, 200, 14, juce::Justification::centredLeft, false);
 
         // The maker's mark: plain lowercase, not the original maker's logo.
-        g.setFont (juce::Font (juce::FontOptions ("Segoe UI", 40.0f, juce::Font::plain)));
+        g.setFont (markFont());
         g.drawText ("omega", 650, 576, 200, 46, juce::Justification::centred, false);
     }
 };

@@ -9,6 +9,15 @@ namespace omega::ui
 {
 // One line at the foot of the editor that says what the control under the mouse is and what it is
 // set to (docs/design-ui-family.md: every control reports to the status bar).
+// The wheel over a window that scrolls (Omega Rack): once a wheel gesture has started scrolling, a
+// control the pointer passes over lets the wheel go on scrolling instead of taking it, until the
+// wheel has been still for a moment (docs/rack/design-ui.md, "Zoom and scrolling").
+namespace wheelScroll
+{
+void noteScrolled();      // the window has just scrolled with the wheel
+bool isLatched();         // within 300 ms of the last wheel scroll: controls pass the wheel on
+} // namespace wheelScroll
+
 class StatusBar : public juce::Component
 {
 public:
@@ -63,15 +72,28 @@ public:
     void mouseEnter (const juce::MouseEvent&) override { announce(); }
     void mouseDrag (const juce::MouseEvent&) override { announce(); }
     void mouseExit (const juce::MouseEvent&) override;
+    // Heard from the slider (as its listener): the slider turns; only a wheel that is scrolling the
+    // window goes on up to it.
+    void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
 
     static juce::Rectangle<int> boundsFor (juce::Point<int> knobCentre, int diameter);
 
 private:
+    // A slider that leaves the wheel alone while the window is scrolling.
+    struct KnobSlider : juce::Slider
+    {
+        void mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& w) override
+        {
+            if (! wheelScroll::isLatched())
+                juce::Slider::mouseWheelMove (e, w);
+        }
+    };
+
     void announce();
 
     juce::RangedAudioParameter* parameter = nullptr;
     StatusBar& status;
-    juce::Slider slider;
+    KnobSlider slider;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> attachment;
 };
 
@@ -95,7 +117,9 @@ public:
 
     void setLit (bool);
     void setReadout (const juce::String&);   // small text under the button (a scale name, a count)
-    void setHint (const juce::String& text, StatusBar* bar) { hint = text; status = bar; }
+    void setHint (const juce::String& text, StatusBar* bar) { hint = text; hintFor = nullptr; status = bar; }
+    // A hint that carries the current value; it is shown again after a click changes it.
+    void setHint (std::function<juce::String()> text, StatusBar* bar) { hintFor = std::move (text); status = bar; }
     void setLabelHidden() { label = {}; }
 
     static constexpr int labelSpace = 14;
@@ -110,6 +134,7 @@ public:
 
 private:
     juce::String label, readout, hint;
+    std::function<juce::String()> hintFor;
     juce::Colour colour;
     Look look;
     int diameter;

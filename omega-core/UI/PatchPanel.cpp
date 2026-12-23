@@ -15,6 +15,7 @@ constexpr int firstOutputChoice = CableModel::firstOutput; // 0 normalled, 1 the
 constexpr float gravity = 0.55f;
 constexpr float damping = 0.985f;
 constexpr int relaxPasses = 12;
+constexpr float maxSag = 120.0f; // reference pixels
 
 juce::Point<float> toFloat (juce::Point<int> p) { return { (float) p.x, (float) p.y }; }
 } // namespace
@@ -34,9 +35,12 @@ void Rope::start (juce::Point<float> from, juce::Point<float> to)
 
 void Rope::step (juce::Point<float> from, juce::Point<float> to)
 {
-    // The rope is longer than the gap between the plugs, so it hangs in a curve.
+    // The rope is longer than the gap between the plugs, so it hangs in a curve. A long rope gets less
+    // slack in proportion, so it never hangs much more than maxSag below its ends (a rope of span s and
+    // slack d sags about sqrt (3 s d / 8)): across the rack it would otherwise cover the mixer.
     const float gap = from.getDistanceFrom (to);
-    const float length = gap * 1.12f + 46.0f;
+    const float slack = std::min (gap * 0.12f + 46.0f, maxSag * maxSag * (8.0f / 3.0f) / std::max (gap, 1.0f));
+    const float length = gap + slack;
     const float segment = length / (float) (numPoints - 1);
 
     float moved = 0.0f;
@@ -109,6 +113,7 @@ public:
     const JackDef def;
     juce::String railTag; // "0 V" or "+5 V" while the input is tied to a rail
     bool grabbable = true;
+    juce::String lockedReason; // shown over a jack that cannot be grabbed
 
     juce::Point<int> centreInPanel() const { return getPosition() + juce::Point<int> (jackWidth / 2, jackCentreY); }
 
@@ -153,16 +158,20 @@ public:
 
     bool hitTest (int x, int y) override
     {
-        return grabbable && juce::Point<float> ((float) x, (float) y).getDistanceFrom ({ (float) jackWidth * 0.5f, (float) jackCentreY }) < jackRadius + 6.0f;
+        return (grabbable || lockedReason.isNotEmpty()) && juce::Point<float> ((float) x, (float) y).getDistanceFrom ({ (float) jackWidth * 0.5f, (float) jackCentreY }) < jackRadius + 6.0f;
     }
 
-    void mouseDown (const juce::MouseEvent& e) override { panel.jackPressed (*this, e); }
+    void mouseDown (const juce::MouseEvent& e) override { if (grabbable) panel.jackPressed (*this, e); }
+    // A drag that has started carries on even if its jack scrolls out of reach meanwhile.
     void mouseDrag (const juce::MouseEvent& e) override { panel.jackDragged (*this, e); }
     void mouseUp (const juce::MouseEvent& e) override { panel.jackReleased (*this, e); }
 
     void mouseEnter (const juce::MouseEvent&) override
     {
-        panel.status.show (isOutput ? panel.describeOutput (index) : panel.describeInput (index));
+        if (! grabbable)
+            panel.status.show (lockedReason);
+        else
+            panel.status.show (isOutput ? panel.describeOutput (index) : panel.describeInput (index));
     }
     void mouseExit (const juce::MouseEvent&) override { panel.status.show ({}); }
 };
@@ -239,6 +248,8 @@ void PatchPanel::cancelDrag()
     dragFrom = nullptr;
     drag = Drag::none;
     dragCable = -1;
+    if (onDragEnded)
+        onDragEnded();
 }
 
 void PatchPanel::placeOutput (int output, juce::Point<int> centre)
@@ -299,17 +310,23 @@ void PatchPanel::setCablesOnly (bool only)
     repaint();
 }
 
-void PatchPanel::setInputGrabbable (int input, bool can)
+void PatchPanel::setInputGrabbable (int input, bool can, const juce::String& reason)
 {
     if (juce::isPositiveAndBelow (input, (int) inputViews.size()))
+    {
         inputViews[(size_t) input]->grabbable = can;
+        inputViews[(size_t) input]->lockedReason = can ? juce::String() : reason;
+    }
 }
 
-void PatchPanel::setOutputGrabbable (int output, bool can)
+void PatchPanel::setOutputGrabbable (int output, bool can, const juce::String& reason)
 {
     if (juce::isPositiveAndBelow (output, (int) outputViews.size()))
         if (auto* view = outputViews[(size_t) output].get())
+        {
             view->grabbable = can;
+            view->lockedReason = can ? juce::String() : reason;
+        }
 }
 
 bool PatchPanel::hitTest (int x, int y)
@@ -668,6 +685,8 @@ juce::String PatchPanel::describeInput (int input) const
     const int here = model.bayOfInput (input);
     const auto name = inputLabel (input, here);
     const int choice = choiceOf (input);
+    if (choice == CableModel::normalled && model.describeUnpatched (input).isNotEmpty())
+        return model.describeUnpatched (input);
     if (choice == CableModel::normalled)
         return name + " (input): normalled, nothing plugged in. Click to choose a source, or drag a cable here";
     if (choice == CableModel::zeroVolts)
@@ -936,6 +955,8 @@ void PatchPanel::jackDragged (JackView& jack, const juce::MouseEvent& e)
         dragRope.start (dragAnchor(), plug);
     }
     status.show (describeDrop (at));
+    if (onDragMoved)
+        onDragMoved (at);
     wake();
 }
 
@@ -959,6 +980,8 @@ void PatchPanel::jackReleased (JackView& jack, const juce::MouseEvent& e)
     dragFrom = nullptr;
     drag = Drag::none;
     dragCable = -1;
+    if (onDragEnded)
+        onDragEnded();
     wake();
 }
 
