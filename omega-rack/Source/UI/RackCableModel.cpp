@@ -214,15 +214,22 @@ void RackCableModel::setChoice (int input, int choice)
         // Between slots, or into an OUT jack: the rack's. The instrument's own cable there comes out.
         RackCable cable { from.slot, juce::String (from.def.id), j.slot, id, oldColour.value_or (juce::Colours::transparentBlack) };
         cable.order = oldOrder;
-        if (! wasCross && own != nullptr)
-            own->setLink (j.local, -1);
+        if (! wasCross)
+        {
+            // Its stack link, kept by the instrument or (onto another slot) by the rack, goes with it.
+            rack.setStackLink (j.slot, id, 0, {});
+            if (own != nullptr)
+                own->setLink (j.local, -1);
+        }
         rack.addCable (cable);
         return;
     }
 
-    // Normalled or a rail.
+    // Normalled or a rail: no cable, so no stack link either.
     if (wasCross)
         rack.removeCable (j.slot, id);
+    else
+        rack.setStackLink (j.slot, id, 0, {});
     if (own != nullptr)
         own->setChoice (j.local, choice);
 }

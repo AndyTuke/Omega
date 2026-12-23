@@ -13,25 +13,36 @@
 //     and the loaded rack renders bit-identical samples;
 //   - slot changes while playing don't crash, and the instrument taken out is freed once the audio
 //     thread has moved on;
-//   - a second sample rate, and a block size of 1 or bigger than prepared.
+//   - a second sample rate, and a block size of 1 or bigger than prepared;
+//   - the rack window's one cable layer (RackCableModel, docs/design-plugin-family.md "Cable layer"):
+//     jack numbering, the one choice encoding, which store each cable, link, order and colour goes
+//     in, a colour following its cable between stores, save and restore, what refresh() announces;
+//     setInstrument dropping the stack links and cables of its slot; an instrument taken out kept
+//     until the open window has caught up, with a bare window and with the real RackEditor.
 //
 // Every render is deterministic: HOST SYNC off on the rack (prepareToPlay hands the rack's setting to
 // every slot), fixed rate and block size, no wall clock. Exit code 0 = all passed, 1 = a check failed.
 
 #include "Plugin/RackProcessor.h"
+#include "UI/RackCableModel.h"
 
 #include "Plugin/DfamProcessor.h"
 #include "Plugin/Mother32Processor.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <functional>
 #include <memory>
+#include <optional>
+#include <string>
 #include <vector>
 
 namespace
 {
 using omega::rack::RackCable;
+using omega::rack::RackCableModel;
+using omega::ui::CableModel;
 using omega::rack::RackProcessor;
 using omega::rack::numSlots;
 using omega::rack::rackJacks;
@@ -748,10 +759,656 @@ void checkSecondSampleRate()
     for (const double other : { at96, at44, lateAt96 })
         CHECK (std::abs (other / reference - 1.0) < 0.01); // a semitone is 6 %
 }
+// ---------------------------------------------------------------- The rack window's cable layer
+
+// A rack whose window is a bare editor that never listens to the rack. It stands for a window that
+// has not caught up with a change yet: an instrument taken out stays alive until the test says the
+// window has caught up, so a RackCableModel built on the rack never holds a freed instrument.
+class RackWithBareWindow : public RackProcessor
+{
+public:
+    juce::AudioProcessorEditor* createEditor() override { return new BareWindow (*this); }
+
+private:
+    struct BareWindow : juce::AudioProcessorEditor
+    {
+        explicit BareWindow (juce::AudioProcessor& p) : juce::AudioProcessorEditor (p) {}
+        void paint (juce::Graphics&) override {}
+    };
+};
+
+// A rack, its (bare) window open, and the cable layer's model, torn down model first.
+struct ModelRack
+{
+    explicit ModelRack (std::initializer_list<const char*> types = {})
+    {
+        rack->setCanSyncToHost (false);
+        int slot = 0;
+        for (const auto* type : types)
+            rack->setInstrument (slot++, type);
+        window.reset (rack->createEditorAndMakeActive());
+        model = std::make_unique<RackCableModel> (*rack);
+    }
+
+    // Closed as a host closes a plugin window: the processor is told before the editor goes.
+    ~ModelRack()
+    {
+        model.reset();
+        rack->editorBeingDeleted (window.get());
+        window.reset();
+    }
+
+    // What the rack's window does after RackProcessor::contentsChanged.
+    void caughtUp()
+    {
+        model->refresh();
+        rack->windowCaughtUp();
+    }
+
+    const omega::PatchBay& bay (int slot) const
+    {
+        return slot == rackJacks ? rack->rackJackLayout() : rack->instrument (slot)->patchBay();
+    }
+
+    // A jack's flat number in the model from its slot and id (-1 if not there).
+    int input (int slot, const char* id) const { return model->flatInput (slot, bay (slot).findInput (id)); }
+    int output (int slot, const char* id) const { return model->flatOutput (slot, bay (slot).findOutput (id)); }
+    // A choice that plugs in a slot's output, in the model's encoding.
+    int from (int slot, const char* id) const { return CableModel::firstOutput + output (slot, id); }
+
+    std::unique_ptr<RackWithBareWindow> rack = std::make_unique<RackWithBareWindow>();
+    std::unique_ptr<juce::AudioProcessorEditor> window;
+    std::unique_ptr<RackCableModel> model;
+};
+
+// An instrument's own cable parameter in its own units (0 normalled, 1 and 2 the rails, 3 + output).
+int cableParameter (omega::SynthProcessor& p, const juce::String& inputId)
+{
+    auto* param = p.getState().getParameter ("cable." + inputId);
+    return param != nullptr ? (int) std::lround (param->convertFrom0to1 (param->getValue())) : -1;
+}
+
+// An instrument's own source number for one of its outputs, as its cable parameter holds it.
+int ownSource (omega::SynthProcessor& p, const char* outputId)
+{
+    return CableModel::firstOutput + p.patchBay().findOutput (outputId);
+}
+
+juce::var stateProperty (omega::SynthProcessor& p, const juce::String& name)
+{
+    return p.getState().state.getProperty (name);
+}
+
+// The instrument's state never names a jack outside itself: every stack link it keeps is one of its
+// own inputs.
+bool linksStayInside (omega::SynthProcessor& p)
+{
+    const auto& tree = p.getState().state;
+    for (int k = 0; k < tree.getNumProperties(); ++k)
+    {
+        const auto name = tree.getPropertyName (k).toString();
+        if (name.startsWith ("cableFrom.") && p.patchBay().findInput (tree.getProperty (name).toString().toStdString()) < 0)
+            return false;
+    }
+    return true;
+}
+
+void checkCableModelNumbering()
+{
+    ModelRack r ({ "dfam", "mother32" });
+    auto& m = *r.model;
+    const int dfamIn = r.bay (0).numInputs(), dfamOut = r.bay (0).numOutputs();
+    const int m32In = r.bay (1).numInputs(), m32Out = r.bay (1).numOutputs();
+    CHECK (r.bay (rackJacks).numInputs() == 8);
+    CHECK (m.numInputs() == dfamIn + m32In + 8);
+    CHECK (m.numOutputs() == dfamOut + m32Out); // hidden outputs included; the rack's jacks have no outputs
+
+    // Slot order, every jack of each, then OUT 1 to 8: each flat number maps back to its slot and jack.
+    int nextInput = 0, nextOutput = 0, hiddenSeen = 0;
+    for (const int slot : { 0, 1, rackJacks })
+    {
+        const auto& bay = r.bay (slot);
+        for (int i = 0; i < bay.numInputs(); ++i)
+        {
+            const int flat = m.flatInput (slot, i);
+            CHECK (flat == nextInput++);
+            if (flat < 0)
+                continue;
+            CHECK (m.bayOfInput (flat) == slot);
+            CHECK (m.input (flat).id == bay.input (i).id);
+        }
+        // The rack's own outputs (each slot's main output, hidden) have no jack and are not numbered.
+        for (int o = 0; o < (slot == rackJacks ? 0 : bay.numOutputs()); ++o)
+        {
+            const int flat = m.flatOutput (slot, o);
+            CHECK (flat == nextOutput++);
+            if (flat < 0)
+                continue;
+            CHECK (m.bayOfOutput (flat) == slot);
+            CHECK (m.output (flat).id == bay.output (o).id);
+            CHECK (m.output (flat).hidden == bay.output (o).hidden); // listed, and marked hidden
+            hiddenSeen += m.output (flat).hidden ? 1 : 0;
+        }
+    }
+    CHECK (nextInput == m.numInputs() && nextOutput == m.numOutputs());
+    CHECK (hiddenSeen == 3); // DFAM's CLOCK, NOISE and SEQ VELOCITY
+    for (int k = 0; k < 8; ++k)
+        CHECK (m.input (m.flatInput (rackJacks, k)).id == "out" + std::to_string (k + 1));
+
+    // Nothing for an empty slot, a jack past the end, or a slot out of range.
+    CHECK (m.flatInput (2, 0) == -1 && m.flatOutput (2, 0) == -1);
+    CHECK (m.flatOutput (rackJacks, 0) == -1);
+    CHECK (m.flatInput (0, dfamIn) == -1 && m.flatOutput (1, m32Out) == -1 && m.flatInput (rackJacks, 8) == -1);
+    CHECK (m.flatInput (-1, 0) == -1 && m.flatInput (rackJacks + 1, 0) == -1 && m.flatInput (0, -1) == -1);
+    CHECK (m.bayName (rackJacks) == "RACK" && m.bayName (1) == "2 MOTHER-32" && m.bayName (2) == "3 SLOT");
+
+    // An empty slot between two loaded ones contributes nothing.
+    ModelRack gap ({ "dfam", "", "mother32" });
+    CHECK (gap.model->flatInput (1, 0) == -1);
+    CHECK (gap.model->flatInput (2, 0) == dfamIn && gap.model->flatOutput (2, 0) == dfamOut);
+    CHECK (gap.model->flatInput (rackJacks, 0) == dfamIn + m32In);
+
+    // Renumbered on refresh once a slot empties: the Mother-32 now starts at 0.
+    r.rack->setInstrument (0, {});
+    r.caughtUp();
+    CHECK (m.numInputs() == m32In + 8 && m.numOutputs() == m32Out);
+    CHECK (m.flatInput (0, 0) == -1 && m.flatInput (1, 0) == 0 && m.flatOutput (1, 0) == 0);
+    CHECK (m.flatInput (rackJacks, 0) == m32In);
+}
+
+void checkCableModelChoiceEncoding()
+{
+    using CM = CableModel;
+    ModelRack r ({ "dfam", "mother32" });
+    auto& m = *r.model;
+    auto& m32 = *r.rack->instrument (1);
+
+    // Init: nothing patched anywhere.
+    int patched = 0;
+    for (int i = 0; i < m.numInputs(); ++i)
+        patched += m.choice (i) != CM::normalled ? 1 : 0;
+    CHECK (patched == 0);
+
+    // The rails: the same numbers in the model and in the instrument's parameter.
+    const int cutoff = r.input (1, "vcfCutoff");
+    m.setChoice (cutoff, CM::zeroVolts);
+    CHECK (m.choice (cutoff) == CM::zeroVolts && cableParameter (m32, "vcfCutoff") == CM::zeroVolts);
+    m.setChoice (cutoff, CM::fiveVolts);
+    CHECK (m.choice (cutoff) == CM::fiveVolts && cableParameter (m32, "vcfCutoff") == CM::fiveVolts);
+
+    // A same-slot output: the parameter holds the instrument's own output number, the model the flat
+    // one (slot 2's outputs come after DFAM's, so the two differ).
+    CHECK (r.from (1, "vcoSaw") != ownSource (m32, "vcoSaw"));
+    m.setChoice (cutoff, r.from (1, "vcoSaw"));
+    CHECK (m.choice (cutoff) == r.from (1, "vcoSaw"));
+    CHECK (cableParameter (m32, "vcfCutoff") == ownSource (m32, "vcoSaw"));
+
+    // Set from outside the model (a host, a preset): read back in the flat encoding.
+    setPlainValue (m32, "cable.vcfRes", (float) ownSource (m32, "lfoTri"));
+    CHECK (m.choice (r.input (1, "vcfRes")) == r.from (1, "lfoTri"));
+
+    // Another slot's output, and an output into an OUT jack: firstOutput + the flat output.
+    m.setChoice (r.input (1, "vco1VOct"), r.from (0, "vcaEg"));
+    CHECK (m.choice (r.input (1, "vco1VOct")) == r.from (0, "vcaEg"));
+    m.setChoice (r.input (rackJacks, "out3"), r.from (1, "vcoSaw"));
+    CHECK (m.choice (r.input (rackJacks, "out3")) == r.from (1, "vcoSaw"));
+    CHECK (m.choice (r.input (rackJacks, "out4")) == CM::normalled);
+
+    m.setChoice (cutoff, CM::normalled);
+    CHECK (m.choice (cutoff) == CM::normalled && cableParameter (m32, "vcfCutoff") == CM::normalled);
+}
+
+void checkCableModelStores()
+{
+    using CM = CableModel;
+    ModelRack r ({ "dfam", "mother32" });
+    auto& m = *r.model;
+    auto& m32 = *r.rack->instrument (1);
+    const int pitch = r.input (1, "vco1VOct");
+    const auto red = juce::Colour (0xffe02020), blue = juce::Colour (0xff2040e0);
+
+    // Both ends in one slot: the instrument's own parameter, nothing in the rack's list.
+    m.setChoice (pitch, r.from (1, "lfoTri"));
+    r.caughtUp();
+    CHECK (r.rack->getCables().empty());
+    CHECK (cableParameter (m32, "vco1VOct") == ownSource (m32, "lfoTri"));
+    m.setColour (pitch, red);
+    m.setOrder (pitch, 5);
+    CHECK (stateProperty (m32, "cableColour.vco1VOct").toString() == red.toString());
+
+    // Moved to another slot's output: a rack cable, the instrument's own cable there unplugged, the
+    // colour (and the stacking order) come along.
+    m.setChoice (pitch, r.from (0, "vcaEg"));
+    r.caughtUp();
+    CHECK (r.rack->getCables().size() == 1);
+    const auto* c = r.rack->findCable (1, "vco1VOct");
+    CHECK (c != nullptr && c->fromSlot == 0 && c->fromJack == "vcaEg");
+    CHECK (c != nullptr && c->colour == red && c->order == 5);
+    CHECK (cableParameter (m32, "vco1VOct") == CM::normalled);
+    CHECK (m.choice (pitch) == r.from (0, "vcaEg") && m.colour (pitch) == red && m.order (pitch) == 5);
+
+    // Recoloured while between slots, then back into its own slot: the new colour follows it home.
+    m.setColour (pitch, blue);
+    m.setChoice (pitch, r.from (1, "lfoTri"));
+    r.caughtUp();
+    CHECK (r.rack->getCables().empty());
+    CHECK (cableParameter (m32, "vco1VOct") == ownSource (m32, "lfoTri"));
+    CHECK (m.colour (pitch) == blue && stateProperty (m32, "cableColour.vco1VOct").toString() == blue.toString());
+    CHECK (m.order (pitch) == 5);
+
+    // One rack cable per input: another source replaces it and keeps its colour.
+    m.setChoice (pitch, r.from (0, "vcaEg"));
+    m.setChoice (pitch, r.from (0, "vcoEg"));
+    CHECK (r.rack->getCables().size() == 1);
+    c = r.rack->findCable (1, "vco1VOct");
+    CHECK (c != nullptr && c->fromJack == "vcoEg" && c->colour == blue);
+
+    // Normalled, or a rail, takes the rack cable out; a rail goes in the instrument's parameter.
+    m.setChoice (pitch, CM::normalled);
+    CHECK (r.rack->getCables().empty() && m.choice (pitch) == CM::normalled && cableParameter (m32, "vco1VOct") == CM::normalled);
+    m.setChoice (pitch, r.from (0, "vcaEg"));
+    m.setChoice (pitch, CM::fiveVolts);
+    CHECK (r.rack->getCables().empty() && m.choice (pitch) == CM::fiveVolts && cableParameter (m32, "vco1VOct") == CM::fiveVolts);
+
+    // Into an OUT jack every cable is the rack's, even from the slot that OUT normally carries.
+    const int out2 = r.input (rackJacks, "out2");
+    m.setChoice (out2, r.from (1, "vcoSaw"));
+    c = r.rack->findCable (rackJacks, "out2");
+    CHECK (c != nullptr && c->fromSlot == 1 && c->fromJack == "vcoSaw" && r.rack->getCables().size() == 1);
+    m.setChoice (out2, CM::normalled);
+    CHECK (r.rack->findCable (rackJacks, "out2") == nullptr && m.choice (out2) == CM::normalled);
+
+    // The same in the other slot: DFAM into DFAM is DFAM's own.
+    m.setChoice (r.input (0, "vcaCv"), r.from (0, "vcfEg"));
+    CHECK (r.rack->getCables().empty());
+    CHECK (cableParameter (*r.rack->instrument (0), "vcaCv") == ownSource (*r.rack->instrument (0), "vcfEg"));
+}
+
+void checkCableModelLinksAndLooks()
+{
+    ModelRack r ({ "dfam", "mother32" });
+    auto& m = *r.model;
+    auto& m32 = *r.rack->instrument (1);
+    const int pitch = r.input (1, "vco1VOct"), cutoff = r.input (1, "vcfCutoff"), res = r.input (1, "vcfRes");
+    const int dfamExt = r.input (0, "extAudio"), out1 = r.input (rackJacks, "out1");
+    const auto green = juce::Colour (0xff20c040), red = juce::Colour (0xffe02020);
+
+    // A cable between slots keeps its link in its RackCable, stacked in its own slot or another.
+    m.setChoice (pitch, r.from (0, "vcaEg"));
+    m.setLink (pitch, cutoff);
+    const auto* c = r.rack->findCable (1, "vco1VOct");
+    CHECK (c != nullptr && c->stackSlot == 1 && c->stackJack == "vcfCutoff");
+    CHECK (m.link (pitch) == cutoff);
+    CHECK (r.rack->findStackLink (1, "vco1VOct") == nullptr && ! m32.getState().state.hasProperty ("cableFrom.vco1VOct"));
+    m.setLink (pitch, dfamExt);
+    c = r.rack->findCable (1, "vco1VOct");
+    CHECK (c != nullptr && c->stackSlot == 0 && c->stackJack == "extAudio" && m.link (pitch) == dfamExt);
+
+    // Its order and colour are in the RackCable too, and setting them keeps the link.
+    m.setOrder (pitch, 4);
+    m.setColour (pitch, green);
+    c = r.rack->findCable (1, "vco1VOct");
+    CHECK (c != nullptr && c->order == 4 && c->colour == green);
+    CHECK (m.order (pitch) == 4 && m.colour (pitch) == green && m.link (pitch) == dfamExt);
+    // No colour is stored as transparent and reads back as none.
+    m.setColour (pitch, std::nullopt);
+    c = r.rack->findCable (1, "vco1VOct");
+    CHECK (c != nullptr && c->colour.getAlpha() == 0 && ! m.colour (pitch).has_value());
+    CHECK (m.link (pitch) == dfamExt && m.order (pitch) == 4);
+    m.setLink (pitch, -1);
+    c = r.rack->findCable (1, "vco1VOct");
+    CHECK (c != nullptr && c->stackJack.isEmpty() && c->stackSlot == -1 && m.link (pitch) == -1);
+
+    // The same for a cable into an OUT jack (no instrument store at all).
+    m.setChoice (out1, r.from (1, "vca"));
+    m.setColour (out1, red);
+    m.setLink (out1, r.input (rackJacks, "out2"));
+    c = r.rack->findCable (rackJacks, "out1");
+    CHECK (c != nullptr && c->colour == red && c->stackSlot == rackJacks && c->stackJack == "out2");
+    CHECK (m.colour (out1) == red && m.link (out1) == r.input (rackJacks, "out2"));
+
+    // A same-slot cable stacked in its own slot: the instrument's state tree.
+    m.setChoice (cutoff, r.from (1, "vcoSaw"));
+    m.setLink (cutoff, res);
+    CHECK (stateProperty (m32, "cableFrom.vcfCutoff").toString() == "vcfRes");
+    CHECK (m.link (cutoff) == res && r.rack->findStackLink (1, "vcfCutoff") == nullptr);
+
+    // Stacked on another slot's input, or an OUT jack: the rack's stack links; the instrument names none.
+    m.setLink (cutoff, dfamExt);
+    const auto* l = r.rack->findStackLink (1, "vcfCutoff");
+    CHECK (l != nullptr && l->onSlot == 0 && l->onJack == "extAudio");
+    CHECK (! m32.getState().state.hasProperty ("cableFrom.vcfCutoff") && m.link (cutoff) == dfamExt);
+    m.setLink (cutoff, out1);
+    l = r.rack->findStackLink (1, "vcfCutoff");
+    CHECK (l != nullptr && l->onSlot == rackJacks && l->onJack == "out1" && m.link (cutoff) == out1);
+    CHECK (linksStayInside (m32));
+    CHECK (r.rack->findCable (1, "vcfCutoff") == nullptr); // still the instrument's cable
+
+    // Back into its own slot: the rack's link goes; then no link at all.
+    m.setLink (cutoff, res);
+    CHECK (r.rack->findStackLink (1, "vcfCutoff") == nullptr);
+    CHECK (stateProperty (m32, "cableFrom.vcfCutoff").toString() == "vcfRes" && m.link (cutoff) == res);
+    m.setLink (cutoff, -1);
+    CHECK (! m32.getState().state.hasProperty ("cableFrom.vcfCutoff") && m.link (cutoff) == -1);
+
+    // A same-slot cable's order and colour are the instrument's state tree.
+    m.setOrder (cutoff, 9);
+    m.setColour (cutoff, red);
+    CHECK ((int) stateProperty (m32, "cableOrder.vcfCutoff") == 9 && m.order (cutoff) == 9);
+    CHECK (stateProperty (m32, "cableColour.vcfCutoff").toString() == red.toString() && m.colour (cutoff) == red);
+    m.setColour (cutoff, std::nullopt);
+    CHECK (! m32.getState().state.hasProperty ("cableColour.vcfCutoff") && ! m.colour (cutoff).has_value());
+    CHECK (r.rack->findCable (1, "vcfCutoff") == nullptr);
+}
+
+// What the cable layer shows for one input.
+struct InputLook
+{
+    int choice, link, order;
+    std::optional<juce::Colour> colour;
+    bool operator== (const InputLook& o) const { return choice == o.choice && link == o.link && order == o.order && colour == o.colour; }
+};
+
+std::vector<InputLook> looks (const RackCableModel& m)
+{
+    std::vector<InputLook> all;
+    for (int i = 0; i < m.numInputs(); ++i)
+        all.push_back ({ m.choice (i), m.link (i), m.order (i), m.colour (i) });
+    return all;
+}
+
+// The inputs whose look differs, printed; 0 if none.
+int differingLooks (const std::vector<InputLook>& a, const std::vector<InputLook>& b, const RackCableModel& m)
+{
+    if (a.size() != b.size())
+        return (int) std::max (a.size(), b.size());
+    int differing = 0;
+    for (size_t i = 0; i < a.size(); ++i)
+        if (! (a[i] == b[i]))
+        {
+            ++differing;
+            std::printf ("  input %d (%s): choice %d/%d link %d/%d order %d/%d colour %s/%s\n", (int) i, m.input ((int) i).id.c_str(),
+                         a[i].choice, b[i].choice, a[i].link, b[i].link, a[i].order, b[i].order,
+                         a[i].colour ? a[i].colour->toString().toRawUTF8() : "none", b[i].colour ? b[i].colour->toString().toRawUTF8() : "none");
+        }
+    return differing;
+}
+
+void checkCableModelSaveRestore()
+{
+    using CM = CableModel;
+    ModelRack r ({ "dfam", "mother32" });
+    auto& m = *r.model;
+    const int pitch = r.input (1, "vco1VOct"), cutoff = r.input (1, "vcfCutoff"), res = r.input (1, "vcfRes");
+    const int dfamExt = r.input (0, "extAudio"), out3 = r.input (rackJacks, "out3");
+
+    // Every kind of cable and look: same-slot with colour, order and a same-slot link; same-slot stacked
+    // on another slot (the rack's stack links); cross-slot with colour, order and link; cross-slot with
+    // none; into an OUT jack; both rails.
+    m.setChoice (cutoff, r.from (1, "vcoSaw"));
+    m.setColour (cutoff, juce::Colour (0xffe02020));
+    m.setOrder (cutoff, 6);
+    m.setLink (cutoff, res);
+    m.setChoice (res, r.from (1, "lfoTri"));
+    m.setLink (res, dfamExt);
+    m.setChoice (pitch, r.from (0, "vcaEg"));
+    m.setColour (pitch, juce::Colour (0xff20c040));
+    m.setOrder (pitch, 3);
+    m.setLink (pitch, cutoff);
+    m.setChoice (dfamExt, r.from (1, "vca"));
+    m.setChoice (out3, r.from (0, "vco2"));
+    m.setColour (out3, juce::Colour (0xff2040e0));
+    m.setOrder (out3, 2);
+    m.setLink (out3, r.input (rackJacks, "out4"));
+    m.setChoice (r.input (1, "mixCv"), CM::zeroVolts);
+    m.setChoice (r.input (0, "vcaCv"), CM::fiveVolts);
+    m.setChoice (r.input (0, "vco1Cv"), r.from (0, "pitch"));
+    m.setColour (r.input (0, "vco1Cv"), juce::Colour (0xffd0d020));
+    r.caughtUp();
+    CHECK (r.rack->getCables().size() == 3 && r.rack->findStackLink (1, "vcfRes") != nullptr);
+    const auto before = looks (m);
+
+    juce::MemoryBlock saved;
+    r.rack->getStateInformation (saved);
+
+    // Into a fresh rack, read by a fresh model.
+    ModelRack fresh;
+    fresh.rack->setStateInformation (saved.getData(), (int) saved.getSize());
+    RackCableModel freshModel (*fresh.rack);
+    CHECK (differingLooks (before, looks (freshModel), freshModel) == 0);
+
+    // The model already built on it (for an empty rack), after refresh, as the window has it.
+    fresh.caughtUp();
+    CHECK (differingLooks (before, looks (*fresh.model), *fresh.model) == 0);
+
+    // A rack holding other instruments, its model refreshed after the load.
+    ModelRack other ({ "mother32", "dfam", "labyrinth" });
+    other.model->setChoice (other.input (0, "vcfCutoff"), other.from (1, "vca"));
+    other.rack->setStateInformation (saved.getData(), (int) saved.getSize());
+    other.caughtUp();
+    CHECK (differingLooks (before, looks (*other.model), *other.model) == 0);
+}
+
+void checkCableModelAnnouncements()
+{
+    using CM = CableModel;
+    ModelRack r ({ "dfam", "mother32" });
+    auto& m = *r.model;
+    int jacksChanged = 0;
+    std::vector<int> announced;
+    m.onJacksChanged = [&] { ++jacksChanged; };
+    m.onChoiceChanged = [&] (int input) { announced.push_back (input); };
+    // Every announcement since the last clear was for this input (and there was one).
+    const auto onlyFor = [&announced] (int input)
+    {
+        const bool ok = ! announced.empty() && std::all_of (announced.begin(), announced.end(), [input] (int i) { return i == input; });
+        announced.clear();
+        return ok;
+    };
+
+    // A rack cable added: only its input is announced; the jacks stay.
+    r.rack->addCable ({ 0, "vcaEg", 1, "vco1VOct", {} });
+    r.caughtUp();
+    CHECK (onlyFor (r.input (1, "vco1VOct")));
+
+    // Through the model, in one slot, then moved between slots.
+    const int cutoff = r.input (1, "vcfCutoff");
+    m.setChoice (cutoff, r.from (1, "vcoSaw"));
+    r.caughtUp();
+    CHECK (onlyFor (cutoff));
+    m.setChoice (cutoff, r.from (0, "vcfEg"));
+    r.caughtUp();
+    CHECK (onlyFor (cutoff));
+    m.setChoice (r.input (rackJacks, "out5"), r.from (0, "vca"));
+    r.caughtUp();
+    CHECK (onlyFor (r.input (rackJacks, "out5")));
+
+    // The instrument's own parameter changed from outside (a host, a preset): that input only.
+    setPlainValue (*r.rack->instrument (1), "cable.vcfRes", (float) CM::fiveVolts);
+    r.caughtUp();
+    CHECK (onlyFor (r.input (1, "vcfRes")));
+
+    // Only a look changed, or nothing: no input announced.
+    m.setColour (cutoff, juce::Colours::orange);
+    m.setLink (cutoff, r.input (1, "vcfRes"));
+    r.caughtUp();
+    r.caughtUp();
+    CHECK (announced.empty());
+    CHECK (jacksChanged == 0);
+
+    // A slot's instrument changed: the jacks are renumbered, once per refresh.
+    r.rack->setInstrument (2, "dfam");
+    r.caughtUp();
+    CHECK (jacksChanged == 1);
+    CHECK (m.flatInput (2, 0) == r.bay (0).numInputs() + r.bay (1).numInputs());
+
+    // A whole state loaded is new instruments too.
+    juce::MemoryBlock saved;
+    r.rack->getStateInformation (saved);
+    r.rack->setStateInformation (saved.getData(), (int) saved.getSize());
+    r.caughtUp();
+    CHECK (jacksChanged == 2);
+    announced.clear();
+    r.caughtUp();
+    CHECK (jacksChanged == 2 && announced.empty());
+}
+
+void checkSetInstrumentDropsItsLinks()
+{
+    auto rack = makeRack ({ "dfam", "mother32", "mother32" });
+    rack->setStackLink (1, "vcfCutoff", 0, "extAudio");        // in slot 2, stacked on slot 1
+    rack->setStackLink (0, "vcaCv", 1, "mixCv");               // in slot 1, stacked on slot 2
+    rack->setStackLink (2, "vcfCutoff", 0, "extAudio");        // slot 3 on slot 1: slot 2 not involved
+    rack->setStackLink (2, "vcfRes", rackJacks, "out2");       // on OUT 2: not slot 2's either
+    CHECK (rack->addCable ({ 0, "vcaEg", 1, "vco1VOct", {} }));
+    CHECK (rack->addCable ({ 1, "vca", 2, "extAudio", {} }));
+    CHECK (rack->addCable ({ 2, "vca", 0, "extAudio", {} }));
+    CHECK (rack->addCable ({ 0, "vco1", rackJacks, "out2", {} }));
+
+    rack->setInstrument (1, "dfam");
+    CHECK (rack->findStackLink (1, "vcfCutoff") == nullptr);
+    CHECK (rack->findStackLink (0, "vcaCv") == nullptr);
+    CHECK (rack->findStackLink (2, "vcfCutoff") != nullptr);
+    CHECK (rack->findStackLink (2, "vcfRes") != nullptr);
+    CHECK (rack->getCables().size() == 2);
+    CHECK (rack->findCable (2, "vco1VOct") == nullptr && rack->findCable (0, "extAudio") != nullptr);
+
+    // Emptying slot 1 takes every link and cable that touches it.
+    rack->setInstrument (0, {});
+    CHECK (rack->findStackLink (2, "vcfCutoff") == nullptr && rack->findStackLink (2, "vcfRes") != nullptr);
+    CHECK (rack->getCables().empty());
+
+    // An empty jack removes a link.
+    rack->setStackLink (2, "vcfRes", 0, {});
+    CHECK (rack->findStackLink (2, "vcfRes") == nullptr);
+}
+
+// The rack's 4 Hz timer run by hand for half a second: long enough for it to free anything it may.
+void runRackTimerAWhile()
+{
+    for (int wait = 0; wait < 10; ++wait)
+    {
+        juce::Thread::sleep (50);
+        juce::Timer::callPendingTimersSynchronously();
+    }
+}
+
+void checkRetiredWaitsForTheWindow()
+{
+    // While the rack's window is open and has not caught up with a change, the instrument taken out
+    // stays (the window's cable layer may still hold its parameters), timer or not; it goes once the
+    // window has caught up. Playback stopped, so only the window holds it.
+    RackWithBareWindow rack;
+    rack.setCanSyncToHost (false);
+    rack.setInstrument (0, "dfam");
+    std::unique_ptr<juce::AudioProcessorEditor> window (rack.createEditorAndMakeActive());
+    CHECK (window != nullptr && rack.getActiveEditor() == window.get());
+
+    juce::ValueTree held = rack.instrument (0)->getState().state;
+    rack.setInstrument (0, "mother32");
+    runRackTimerAWhile();
+    CHECK (held.getReferenceCount() > 1);
+    rack.windowCaughtUp();
+    CHECK (held.getReferenceCount() == 1);
+
+    // Catching up before a change does not count for it.
+    juce::ValueTree heldNext = rack.instrument (0)->getState().state;
+    rack.windowCaughtUp();
+    rack.setInstrument (0, {});
+    runRackTimerAWhile();
+    CHECK (heldNext.getReferenceCount() > 1);
+    rack.windowCaughtUp();
+    CHECK (heldNext.getReferenceCount() == 1);
+
+    // A loaded state retires every slot the same way.
+    rack.setInstrument (0, "dfam");
+    rack.windowCaughtUp();
+    juce::ValueTree heldLoad = rack.instrument (0)->getState().state;
+    juce::MemoryBlock saved;
+    makeRack ({ "mother32" })->getStateInformation (saved);
+    rack.setStateInformation (saved.getData(), (int) saved.getSize());
+    runRackTimerAWhile();
+    CHECK (heldLoad.getReferenceCount() > 1);
+    rack.windowCaughtUp();
+    CHECK (heldLoad.getReferenceCount() == 1);
+
+    // The window closed without catching up: nothing waits for it, the timer frees it.
+    juce::ValueTree heldClosed = rack.instrument (0)->getState().state;
+    rack.setInstrument (0, "dfam");
+    CHECK (heldClosed.getReferenceCount() > 1);
+    rack.editorBeingDeleted (window.get()); // as a host's wrapper does when it closes the window
+    window.reset();
+    runRackTimerAWhile();
+    CHECK (heldClosed.getReferenceCount() == 1);
+}
+
+// Runs the message loop for a moment, so anything posted to it (a change message, a timer) is
+// delivered. JUCE's dispatch loop runs once per program, so only the last test may call this.
+void runMessageLoopOnce (int milliseconds)
+{
+    struct Stopper : juce::Timer
+    {
+        void timerCallback() override { juce::MessageManager::getInstance()->stopDispatchLoop(); }
+    } stopper;
+    stopper.startTimer (milliseconds);
+    juce::MessageManager::getInstance()->runDispatchLoop();
+}
+
+void checkStackLinkLeavesWithItsCable()
+{
+    // A cable inside one slot stacked on another slot's input keeps its link in the rack. When the
+    // cable moves between slots, or is unplugged, that link goes too: it must not come back later.
+    ModelRack r ({ "dfam", "mother32" });
+    auto& m = *r.model;
+    const int cutoff = r.input (1, "vcfCutoff"), dfamExt = r.input (0, "extAudio");
+
+    m.setChoice (cutoff, r.from (1, "vcoSaw"));
+    m.setLink (cutoff, dfamExt);
+    CHECK (r.rack->findStackLink (1, "vcfCutoff") != nullptr && m.link (cutoff) == dfamExt);
+    m.setChoice (cutoff, r.from (0, "vcaEg"));
+    CHECK (r.rack->findStackLink (1, "vcfCutoff") == nullptr);
+    m.setChoice (cutoff, r.from (1, "vcoSaw"));
+    CHECK (r.rack->findStackLink (1, "vcfCutoff") == nullptr && m.link (cutoff) == -1);
+
+    m.setLink (cutoff, dfamExt);
+    m.setChoice (cutoff, CableModel::normalled);
+    CHECK (r.rack->findStackLink (1, "vcfCutoff") == nullptr && m.link (cutoff) == -1);
+}
+
+void checkRealWindowCatchesUp()
+{
+    // The real rack window: once it has heard of a change it rebuilds (its cable model, then the
+    // slots' panels, closing the old instrument's panel) and says it has caught up, so the instrument
+    // taken out is freed. The message loop is run before looking, in case the window hears late.
+    // Must run last (see runMessageLoopOnce).
+    RackProcessor rack;
+    rack.setCanSyncToHost (false);
+    rack.setInstrument (0, "dfam");
+    rack.setInstrument (1, "mother32");
+    CHECK (rack.addCable ({ 0, "vcaEg", 1, "vco1VOct", juce::Colours::red }));
+    std::unique_ptr<juce::AudioProcessorEditor> window (rack.createEditorAndMakeActive());
+    CHECK (window != nullptr && rack.getActiveEditor() == window.get());
+
+    juce::ValueTree held = rack.instrument (0)->getState().state, heldLoad = rack.instrument (1)->getState().state;
+    rack.setInstrument (0, "mother32");
+    juce::MemoryBlock saved;
+    makeRack ({ "dfam", "subharmonicon" })->getStateInformation (saved);
+    rack.setStateInformation (saved.getData(), (int) saved.getSize());
+    runMessageLoopOnce (1000);
+    std::printf ("  instruments taken out with the window open: %d and %d reference(s) left\n", held.getReferenceCount(),
+                 heldLoad.getReferenceCount());
+    CHECK (held.getReferenceCount() == 1);
+    CHECK (heldLoad.getReferenceCount() == 1);
+    CHECK (rack.instrumentType (1) == "subharmonicon");
+
+    rack.editorBeingDeleted (window.get());
+    window.reset();
+}
 } // namespace
 
 int main()
 {
+    std::setvbuf (stdout, nullptr, _IONBF, 0);   // each line out at once, so a hang shows where it stopped
     juce::ScopedJuceInitialiser_GUI juceRuntime; // processors, parameter trees and the rack's timer need JUCE up
 
     const std::pair<const char*, void (*)()> tests[] = {
@@ -770,6 +1427,16 @@ int main()
         { "instrument state round trip", checkInstrumentStateRoundTrip },
         { "slot changes while playing", checkSlotChangesWhilePlaying },
         { "second sample rate", checkSecondSampleRate },
+        { "cable layer: numbering", checkCableModelNumbering },
+        { "cable layer: one choice encoding", checkCableModelChoiceEncoding },
+        { "cable layer: each cable in its store", checkCableModelStores },
+        { "cable layer: links, order and colour", checkCableModelLinksAndLooks },
+        { "cable layer: save and restore", checkCableModelSaveRestore },
+        { "cable layer: what refresh announces", checkCableModelAnnouncements },
+        { "a slot change drops its stack links and cables", checkSetInstrumentDropsItsLinks },
+        { "an instrument taken out waits for the window", checkRetiredWaitsForTheWindow },
+        { "a stack link leaves with its cable", checkStackLinkLeavesWithItsCable },
+        { "the real rack window catches up", checkRealWindowCatchesUp },
     };
     for (const auto& [name, test] : tests)
     {

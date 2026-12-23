@@ -288,7 +288,7 @@ public:
 
     ~SlotView() override
     {
-        editor.reset(); // tells the instrument its editor is gone
+        closeEditor();
     }
 
     // The rack changed: a new instrument gets its panel, an old one's panel goes.
@@ -297,7 +297,7 @@ public:
         auto* p = rack.instrument (slot);
         if (p != shownFor)
         {
-            editor.reset();
+            closeEditor();
             shownFor = p;
             if (p != nullptr)
             {
@@ -457,7 +457,16 @@ private:
     BarButton fold, midi, change, remove;
     juce::Component holder; // shows the panel above its status strip
     std::unique_ptr<juce::AudioProcessorEditor> editor;
-    const omega::SynthProcessor* shownFor = nullptr;
+    omega::SynthProcessor* shownFor = nullptr;
+
+    // Deleting an editor does not tell its processor (JUCE leaves that to whoever hosts it), and a
+    // retired instrument is only freed once it has no editor (RackProcessor::freeWhatAudioHasLeft).
+    void closeEditor()
+    {
+        if (editor != nullptr && shownFor != nullptr)
+            shownFor->editorBeingDeleted (editor.get());
+        editor.reset();
+    }
     EmptyPlate plate;
     bool folded = false;
 };
