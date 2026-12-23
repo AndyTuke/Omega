@@ -79,3 +79,6 @@ add_subdirectory(omega-labyrinth)
 add_subdirectory(omega-dfam)
 add_subdirectory(omega-subharmonicon)
 add_subdirectory(omega-mother32)
+
+# Tests that span products (every instrument linked into one program); after the products they name.
+add_subdirectory(tests/instruments)

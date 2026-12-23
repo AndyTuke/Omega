@@ -34,6 +34,7 @@ jobs:
         run: |
           pwsh tests/scripts/check-comment-refs.ps1 -Quiet
           pwsh tests/scripts/check-core-boundary.ps1
+          pwsh tests/scripts/check-instrument-boundary.ps1
           pwsh tests/scripts/check-backlog.ps1
 
       # Focused so CI never moves the shared build number.

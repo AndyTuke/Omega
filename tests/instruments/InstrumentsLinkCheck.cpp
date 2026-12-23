@@ -1,0 +1,209 @@
+// One program holding every Omega instrument, the way Omega Rack will: the four instrument
+// libraries linked into a single binary (it would not link if two products shared a global
+// symbol), each instrument checked for its identity and driven through the lockstep engine
+// interface, never processBlock.
+//
+// Per instrument:
+//   - getName(), the product type id and the preset folder name the product, not the binary;
+//   - with HOST SYNC off and the sequencer running, a few seconds of beginBlock / tickEngine /
+//     endBlock give sound that is finite and not silent;
+//   - the same render twice gives the same samples, so the comparisons below mean something;
+//   - two instances of the same instrument ticked side by side each sound exactly like one alone
+//     (no state shared between instances, which the rack's "same instrument in several slots" needs);
+//   - a value written into an input's external source, sample by sample, changes the sound.
+//
+// Exit code 0 = all passed, 1 = a check failed.
+
+#include "Plugin/DfamProcessor.h"
+#include "Plugin/LabyrinthProcessor.h"
+#include "Plugin/Mother32Processor.h"
+#include "Plugin/SubharmoniconProcessor.h"
+
+#include <cmath>
+#include <cstdio>
+#include <functional>
+#include <memory>
+#include <set>
+#include <string>
+#include <vector>
+
+namespace
+{
+int failures = 0;
+
+#define CHECK(cond)                                                                      \
+    do                                                                                   \
+    {                                                                                    \
+        if (! (cond))                                                                    \
+        {                                                                                \
+            std::printf ("FAIL line %d: %s\n", __LINE__, #cond);                         \
+            ++failures;                                                                  \
+        }                                                                                \
+    } while (false)
+
+// Fixed render settings, so every run is the same.
+constexpr double hostRate = 48000.0;
+constexpr int blockSize = 512;
+constexpr int numBlocks = 282; // about 3 s at 48 kHz
+constexpr float silenceThreshold = 1.0e-3f;
+
+// What the test knows about each product: how to make one, who it should say it is, and which
+// input to feed from outside.
+struct Instrument
+{
+    std::function<std::unique_ptr<omega::SynthProcessor>()> create;
+    std::string name, typeId;
+    std::string externalInput; // a pitch input: a steady +2 V there moves the voice two octaves
+};
+
+std::unique_ptr<omega::SynthProcessor> prepared (const Instrument& instrument)
+{
+    auto p = instrument.create();
+    p->setCanSyncToHost (false); // no host transport here: the sequencer runs from its own clock
+    p->prepareLockstep (hostRate, blockSize);
+    return p;
+}
+
+// One block of engine samples (kEngineOversampling per host sample), appended to out.
+void tickBlock (omega::SynthProcessor& p, std::vector<float>& out, int externalInput, float externalVolts)
+{
+    p.beginBlock (blockSize);
+    for (int i = 0; i < blockSize * omega::SynthProcessor::kEngineOversampling; ++i)
+    {
+        // Written before each tick, as the rack copies a cable's source every engine sample.
+        if (externalInput >= 0)
+            p.patchBay().writeExternal (externalInput, externalVolts);
+        out.push_back (p.tickEngine());
+    }
+    p.endBlock();
+}
+
+// A whole render from a fresh instance; externalInput < 0 leaves every input as the product patches it.
+std::vector<float> render (const Instrument& instrument, int externalInput = -1, float externalVolts = 0.0f)
+{
+    auto p = prepared (instrument);
+    if (externalInput >= 0)
+        p->patchBay().setExternal (externalInput, true);
+
+    std::vector<float> out;
+    out.reserve ((size_t) (numBlocks * blockSize * omega::SynthProcessor::kEngineOversampling));
+    for (int b = 0; b < numBlocks; ++b)
+        tickBlock (*p, out, externalInput, externalVolts);
+    return out;
+}
+
+bool allFinite (const std::vector<float>& s)
+{
+    for (const float v : s)
+        if (! std::isfinite (v))
+            return false;
+    return true;
+}
+
+float peak (const std::vector<float>& s)
+{
+    float m = 0.0f;
+    for (const float v : s)
+        m = std::max (m, std::abs (v));
+    return m;
+}
+
+float maxDifference (const std::vector<float>& a, const std::vector<float>& b)
+{
+    if (a.size() != b.size())
+        return INFINITY;
+    float m = 0.0f;
+    for (size_t i = 0; i < a.size(); ++i)
+        m = std::max (m, std::abs (a[i] - b[i]));
+    return m;
+}
+
+void checkIdentity (const Instrument& instrument)
+{
+    auto p = instrument.create();
+    CHECK (p->getName() == juce::String (instrument.name));
+    CHECK (std::string (p->getProductInfo().typeId) == instrument.typeId);
+
+    // Presets stay where the product plugin keeps them: Documents\Omega\Presets\<product name>.
+    const auto folder = p->getPresets().folder().getFullPathName();
+    const auto expected = juce::File::getSeparatorString() + "Omega" + juce::File::getSeparatorString() + "Presets"
+                          + juce::File::getSeparatorString() + juce::String (instrument.name);
+    CHECK (folder.endsWith (expected));
+    if (! folder.endsWith (expected))
+        std::printf ("  preset folder: %s\n", folder.toRawUTF8());
+}
+
+void checkLockstep (const Instrument& instrument)
+{
+    const auto plain = render (instrument);
+    std::printf ("  %s: peak %.4f over %d engine samples\n", instrument.name.c_str(), (double) peak (plain), (int) plain.size());
+    CHECK (allFinite (plain));
+    CHECK (peak (plain) > silenceThreshold);
+
+    // Deterministic: a fresh instance renders the same samples.
+    CHECK (maxDifference (plain, render (instrument)) == 0.0f);
+
+    // Two instances ticked in turn, sample by sample within each block as the rack does, each
+    // sound exactly like the one rendered alone.
+    {
+        auto a = prepared (instrument);
+        auto b = prepared (instrument);
+        std::vector<float> outA, outB;
+        for (int blk = 0; blk < numBlocks; ++blk)
+        {
+            a->beginBlock (blockSize);
+            b->beginBlock (blockSize);
+            for (int i = 0; i < blockSize * omega::SynthProcessor::kEngineOversampling; ++i)
+            {
+                outA.push_back (a->tickEngine());
+                outB.push_back (b->tickEngine());
+            }
+            a->endBlock();
+            b->endBlock();
+        }
+        CHECK (maxDifference (plain, outA) == 0.0f);
+        CHECK (maxDifference (plain, outB) == 0.0f);
+    }
+
+    // An external source on a pitch input, written every engine sample, changes the sound.
+    auto probe = instrument.create();
+    const int input = probe->patchBay().findInput (instrument.externalInput);
+    CHECK (input >= 0);
+    if (input < 0)
+        return;
+    const auto fed = render (instrument, input, 2.0f);
+    const float difference = maxDifference (plain, fed);
+    std::printf ("  %s: external %s at +2 V, max difference %.4f\n", instrument.name.c_str(),
+                 instrument.externalInput.c_str(), (double) difference);
+    CHECK (allFinite (fed));
+    CHECK (difference > silenceThreshold);
+}
+} // namespace
+
+int main()
+{
+    juce::ScopedJuceInitialiser_GUI juceRuntime; // processors and their parameter trees expect JUCE to be up
+
+    const std::vector<Instrument> instruments {
+        { [] { return std::make_unique<omega::dfam::DfamProcessor>(); }, "Omega DFAM", "dfam", "vco1Cv" },
+        { [] { return std::make_unique<omega::mother32::Mother32Processor>(); }, "Omega Mother-32", "mother32", "vco1VOct" },
+        { [] { return std::make_unique<omega::subharmonicon::SubharmoniconProcessor>(); }, "Omega Subharmonicon", "subharmonicon", "vco1" },
+        { [] { return std::make_unique<omega::labyrinth::LabyrinthProcessor>(); }, "Omega Labyrinth", "labyrinth", "vco1VOct" },
+    };
+
+    // A saved rack names its instruments by type id, so no two may share one.
+    std::set<std::string> typeIds;
+    for (const auto& instrument : instruments)
+        typeIds.insert (instrument.typeId);
+    CHECK (typeIds.size() == instruments.size());
+
+    for (const auto& instrument : instruments)
+    {
+        std::printf ("%s\n", instrument.name.c_str());
+        checkIdentity (instrument);
+        checkLockstep (instrument);
+    }
+
+    std::printf (failures == 0 ? "All instrument link checks passed\n" : "%d check(s) failed\n", failures);
+    return failures == 0 ? 0 : 1;
+}

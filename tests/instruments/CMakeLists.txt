@@ -1,0 +1,19 @@
+# omega-instruments-link-check: every instrument library linked into one program, as Omega Rack
+# links them. It lives in tests/ because it names the products; omega-core never depends on one.
+# Building it proves the four libraries link together without duplicate symbols; running it checks
+# each instrument's identity and drives it through the lockstep engine interface (run with ctest).
+juce_add_console_app(omega-instruments-link-check PRODUCT_NAME "omega-instruments-link-check")
+target_sources(omega-instruments-link-check PRIVATE InstrumentsLinkCheck.cpp)
+target_link_libraries(omega-instruments-link-check PRIVATE
+    omega-dfam-instrument
+    omega-mother32-instrument
+    omega-subharmonicon-instrument
+    omega-labyrinth-instrument
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+# The same JUCE switches omega_add_plugin gives every plugin.
+target_compile_definitions(omega-instruments-link-check PRIVATE
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_DISPLAY_SPLASH_SCREEN=0)
+add_test(NAME omega-instruments-link-check COMMAND omega-instruments-link-check)
