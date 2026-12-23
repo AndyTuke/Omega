@@ -283,7 +283,7 @@ LabyrinthEditor::LabyrinthEditor (LabyrinthProcessor& p)
     content->addAndMakeVisible (*presetBar);
 
     midiLight = std::make_unique<IndicatorLight> (colour::playHead);
-    midiLight->setBounds (1186, 505, 12, 12);
+    midiLight->setBounds (IndicatorLight::boundsFor ({ 1192, 511 }, 12));
     content->addAndMakeVisible (*midiLight);
 
     checkNothingOverlaps();
@@ -357,8 +357,7 @@ LedButton& LabyrinthEditor::addLed (const juce::String& label, int x, int y, Led
                                     int diameter, int width)
 {
     auto b = std::make_unique<LedButton> (label, colour, look, diameter);
-    b->setBounds (x - width / 2, y - LedButton::labelSpace - diameter / 2 - 1, width,
-                  LedButton::labelSpace + diameter + 2 + LedButton::readoutSpace);
+    b->setBounds (LedButton::boundsFor ({ x, y }, diameter, width, true));
     b->setHint (label, &status);
     content->addAndMakeVisible (*b);
     leds.push_back (std::move (b));
@@ -531,7 +530,7 @@ void LabyrinthEditor::checkNothingOverlaps() const
     // Controls must never overlap (owner's rule); this fails loudly in a debug build if a layout edit breaks it.
     std::vector<juce::Rectangle<int>> boxes;
     for (const auto& k : knobs) boxes.push_back (k->getBounds());
-    for (const auto& l : leds) boxes.push_back (l->getBounds());
+    for (const auto& l : leds) boxes.push_back (l->faceBounds());
     for (const auto& r : rows) boxes.push_back (r->getBounds());
     for (const auto& w : switches) boxes.push_back (w->getBounds());
     for (size_t i = 0; i < boxes.size(); ++i)

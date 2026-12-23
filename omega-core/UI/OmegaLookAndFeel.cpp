@@ -226,9 +226,17 @@ void OmegaLookAndFeel::drawPanelTitle (juce::Graphics& g, const juce::String& ti
     g.drawText (title, at.x, at.y, titleWidth, 28, juce::Justification::centredLeft, false);
     const float ruleX = (float) (at.x + titleWidth + 8);
     g.drawLine (ruleX, (float) at.y + 2.0f, ruleX, (float) at.y + 26.0f, 1.4f);
-    g.setFont (panelFont (size::panelSubtitleFont));
-    g.drawText (subTop, (int) ruleX + 12, at.y, 240, 14, juce::Justification::centredLeft, false);
-    g.drawText (subBottom, (int) ruleX + 12, at.y + 14, 240, 14, juce::Justification::centredLeft, false);
+    // Each line as wide as its text, so none is ever cut off.
+    const auto subFont = panelFont (size::panelSubtitleFont);
+    g.setFont (subFont);
+    const auto widthOf = [&subFont] (const juce::String& text)
+    {
+        juce::GlyphArrangement line;
+        line.addLineOfText (subFont, text, 0.0f, 0.0f);
+        return juce::roundToInt (line.getBoundingBox (0, -1, true).getWidth()) + 6;
+    };
+    g.drawText (subTop, (int) ruleX + 12, at.y, widthOf (subTop), 14, juce::Justification::centredLeft, false);
+    g.drawText (subBottom, (int) ruleX + 12, at.y + 14, widthOf (subBottom), 14, juce::Justification::centredLeft, false);
 
     g.setFont (markFont());
     g.drawText ("omega", markX - 100, markY - 8, 200, 46, juce::Justification::centred, false);

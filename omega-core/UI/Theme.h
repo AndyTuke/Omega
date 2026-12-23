@@ -76,6 +76,10 @@ inline constexpr float screwEdge = 14.0f;     // from the top and bottom edges
 inline constexpr float railScrewRadius = 6.0f;
 inline constexpr float railScrewInset = 30.0f;
 inline constexpr float foldArrow = 1.0f;      // the fold triangle's scale: 5 / 3.5 / 4.5 pixels
+inline constexpr float mixerCaptionFont = 9.5f; // the slot name under a mixer strip
+inline constexpr float ropeMaxSag = 120.0f;     // the most a patch cable hangs below its ends
+inline constexpr int dragScrollEdge = 48;       // a dragged cable this near the slots' edge scrolls them
+inline constexpr float dragScrollSpeed = 1200.0f; // reference pixels a second, at the very edge
 
 // Shadows a raised part casts on the panel (light from the top left).
 inline constexpr float shadowDx = 2.0f;
@@ -100,6 +104,13 @@ inline constexpr float plugStackDx = 3.0f;
 inline constexpr float plugStackDy = 4.0f;
 inline constexpr int plugStackMaxSteps = 3;
 } // namespace size
+
+// How long things take (docs/rack/design-ui.md).
+namespace timing
+{
+inline constexpr int wheelLatchMs = 300;  // after a wheel scroll, controls pass the wheel on this long
+inline constexpr int dragUnfoldMs = 600;  // a dragged cable resting this long on a folded rail unfolds it
+} // namespace timing
 
 // How strongly an effect is drawn (an alpha).
 namespace strength

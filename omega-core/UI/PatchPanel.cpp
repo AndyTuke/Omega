@@ -15,7 +15,6 @@ constexpr int firstOutputChoice = CableModel::firstOutput; // 0 normalled, 1 the
 constexpr float gravity = 0.55f;
 constexpr float damping = 0.985f;
 constexpr int relaxPasses = 12;
-constexpr float maxSag = 120.0f; // reference pixels
 
 juce::Point<float> toFloat (juce::Point<int> p) { return { (float) p.x, (float) p.y }; }
 } // namespace
@@ -36,10 +35,10 @@ void Rope::start (juce::Point<float> from, juce::Point<float> to)
 void Rope::step (juce::Point<float> from, juce::Point<float> to)
 {
     // The rope is longer than the gap between the plugs, so it hangs in a curve. A long rope gets less
-    // slack in proportion, so it never hangs much more than maxSag below its ends (a rope of span s and
+    // slack in proportion, so it never hangs much more than size::ropeMaxSag below its ends (a rope of span s and
     // slack d sags about sqrt (3 s d / 8)): across the rack it would otherwise cover the mixer.
     const float gap = from.getDistanceFrom (to);
-    const float slack = std::min (gap * 0.12f + 46.0f, maxSag * maxSag * (8.0f / 3.0f) / std::max (gap, 1.0f));
+    const float slack = std::min (gap * 0.12f + 46.0f, size::ropeMaxSag * size::ropeMaxSag * (8.0f / 3.0f) / std::max (gap, 1.0f));
     const float length = gap + slack;
     const float segment = length / (float) (numPoints - 1);
 

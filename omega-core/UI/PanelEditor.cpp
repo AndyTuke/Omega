@@ -260,8 +260,7 @@ void PanelEditor::knob (const juce::String& id, const juce::String& label, int x
 LedButton& PanelEditor::led (const juce::String& label, int x, int y, LedButton::Look look, juce::Colour colour, int diameter, int width, bool readout)
 {
     auto b = std::make_unique<LedButton> (label, colour, look, diameter);
-    b->setBounds (x - width / 2, y - LedButton::labelSpace - diameter / 2 - 1, width,
-                  LedButton::labelSpace + diameter + 2 + (readout ? LedButton::readoutSpace : 0));
+    b->setBounds (LedButton::boundsFor ({ x, y }, diameter, width, readout));
     b->setHint (label, &status);
     content->addAndMakeVisible (*b);
     leds.push_back (std::move (b));
@@ -377,7 +376,7 @@ void PanelEditor::selector (const juce::String& id, int x, int y, std::vector<in
 IndicatorLight& PanelEditor::lamp (int x, int y, juce::Colour c, std::function<bool()> isLit, int diameter)
 {
     auto l = std::make_unique<IndicatorLight> (c);
-    l->setBounds (x - diameter / 2, y - diameter / 2, diameter, diameter);
+    l->setBounds (IndicatorLight::boundsFor ({ x, y }, diameter));
     content->addAndMakeVisible (*l);
     lamps.push_back (std::move (l));
     lampStates.push_back (std::move (isLit));
@@ -468,11 +467,11 @@ void PanelEditor::checkNothingOverlaps()
     // it; a debug build also fails loudly.
     std::vector<std::pair<juce::Rectangle<int>, juce::String>> boxes;
     for (const auto& k : knobs) boxes.push_back ({ k->getBounds(), "knob" });
-    for (const auto& l : leds) boxes.push_back ({ l->getBounds(), "button" });
+    for (const auto& l : leds) boxes.push_back ({ l->faceBounds(), "button" });
     for (const auto& w : switches) boxes.push_back ({ w->getBounds(), "switch" });
     for (const auto& r : lightRows) boxes.push_back ({ r->getBounds(), "lights" });
     for (const auto& c : choiceLampSets) boxes.push_back ({ c->getBounds(), "lamps" });
-    for (const auto& l : lamps) boxes.push_back ({ l->getBounds(), "lamp" });
+    for (const auto& l : lamps) boxes.push_back ({ l->faceBounds(), "lamp" });
     for (size_t i = 0; i < boxes.size(); ++i)
         for (size_t j = i + 1; j < boxes.size(); ++j)
             if (boxes[i].first.intersects (boxes[j].first))

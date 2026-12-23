@@ -37,8 +37,10 @@ void noteScrolled() { lastScroll = juce::Time::getMillisecondCounter(); }
 
 bool isLatched()
 {
-    return lastScroll != 0 && juce::Time::getMillisecondCounter() - lastScroll < 300;
+    return lastScroll != 0 && juce::Time::getMillisecondCounter() - lastScroll < (juce::uint32) timing::wheelLatchMs;
 }
+
+bool passesOn (const juce::MouseEvent& e) { return isLatched() || e.mods.isCommandDown(); }
 } // namespace wheelScroll
 
 // ---------------------------------------------------------------- BarButton
@@ -104,7 +106,7 @@ void BarButton::mouseExit (const juce::MouseEvent&)
 
 void BarButton::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel)
 {
-    if (! onWheel || wheelScroll::isLatched())
+    if (! onWheel || wheelScroll::passesOn (e))
     {
         Component::mouseWheelMove (e, wheel); // let the window scroll
         return;
@@ -134,7 +136,7 @@ void PanelKnob::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWhee
 {
     // Called as the slider's listener after the slider has had the wheel. Only a scrolling wheel
     // goes further up (the window scrolls); otherwise the knob has turned and that is all.
-    if (wheelScroll::isLatched())
+    if (wheelScroll::passesOn (e))
         Component::mouseWheelMove (e.getEventRelativeTo (this), wheel);
 }
 
@@ -156,7 +158,7 @@ void PanelKnob::mouseExit (const juce::MouseEvent&)
 // ---------------------------------------------------------------- LedButton
 
 LedButton::LedButton (const juce::String& text, juce::Colour c, Look l, int d)
-    : label (text), colour (c), look (l), diameter (d)
+    : label (text), colour (c), look (l), diameter (d), margin (haloMargin (d))
 {
     setRepaintsOnMouseActivity (true);
 }
@@ -181,11 +183,14 @@ void LedButton::setReadout (const juce::String& text)
 
 void LedButton::paint (juce::Graphics& g)
 {
+    // Drawn in the face's own coordinates; the margin round it takes the glow.
+    g.setOrigin (margin, margin);
+    const int faceWidth = getWidth() - 2 * margin;
     g.setColour (colour::text);
     g.setFont (panelFont (size::labelFont));
-    g.drawFittedText (label, 0, 0, getWidth(), labelSpace, juce::Justification::centred, 1, 0.8f);
+    g.drawFittedText (label, 0, 0, faceWidth, labelSpace, juce::Justification::centred, 1, 0.8f);
 
-    const auto c = juce::Point<float> ((float) getWidth() * 0.5f, (float) labelSpace + (float) diameter * 0.5f + 1.0f);
+    const auto c = juce::Point<float> ((float) faceWidth * 0.5f, (float) labelSpace + (float) diameter * 0.5f + 1.0f);
     const float r = (float) diameter * 0.5f;
 
     switch (look)
@@ -237,7 +242,7 @@ void LedButton::paint (juce::Graphics& g)
     {
         g.setColour (colour::accent);
         g.setFont (panelFont (10.0f));
-        g.drawText (readout, 0, labelSpace + diameter + 2, getWidth(), readoutSpace, juce::Justification::centred);
+        g.drawText (readout, 0, labelSpace + diameter + 2, faceWidth, readoutSpace, juce::Justification::centred);
     }
 }
 
@@ -262,7 +267,7 @@ void LedButton::mouseUp (const juce::MouseEvent&)
 void LedButton::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel)
 {
     // A button the wheel does nothing to, or a wheel that is scrolling the window, passes it on.
-    if (! onWheel || wheelScroll::isLatched())
+    if (! onWheel || wheelScroll::passesOn (e))
     {
         Component::mouseWheelMove (e, wheel);
         return;
@@ -296,7 +301,7 @@ void IndicatorLight::setLit (bool on)
 
 void IndicatorLight::paint (juce::Graphics& g)
 {
-    const auto r = getLocalBounds().toFloat().reduced (1.0f);
+    const auto r = getLocalBounds().toFloat().reduced (1.0f + (float) halo);
     if (lit)
     {
         g.setColour (colour.withAlpha (0.3f));
@@ -407,7 +412,7 @@ void ThreeWaySwitch::mouseDrag (const juce::MouseEvent& e)
 
 void ThreeWaySwitch::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel)
 {
-    if (wheelScroll::isLatched())
+    if (wheelScroll::passesOn (e))
     {
         Component::mouseWheelMove (e, wheel);
         return;

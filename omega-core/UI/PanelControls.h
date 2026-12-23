@@ -15,7 +15,9 @@ namespace omega::ui
 namespace wheelScroll
 {
 void noteScrolled();      // the window has just scrolled with the wheel
-bool isLatched();         // within 300 ms of the last wheel scroll: controls pass the wheel on
+bool isLatched();         // within timing::wheelLatchMs of the last wheel scroll
+// A control passes this wheel on to the window: it is scrolling, or Ctrl is held (zoom).
+bool passesOn (const juce::MouseEvent&);
 } // namespace wheelScroll
 
 class StatusBar : public juce::Component
@@ -84,7 +86,7 @@ private:
     {
         void mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& w) override
         {
-            if (! wheelScroll::isLatched())
+            if (! wheelScroll::passesOn (e))
                 juce::Slider::mouseWheelMove (e, w);
         }
     };
@@ -125,6 +127,19 @@ public:
     static constexpr int labelSpace = 14;
     static constexpr int readoutSpace = 12;
 
+    // The space round the button for what it draws outside its face (a lit glow, a pad's black ring),
+    // so none of it is cut off. Clicks and the no-overlap rule use the face only.
+    static int haloMargin (int diameter) { return (int) std::ceil ((float) diameter * 0.175f) + 3; }
+    // The bounds for a button whose disc is centred on centre, its label above it and its face width wide.
+    static juce::Rectangle<int> boundsFor (juce::Point<int> centre, int diameter, int width, bool withReadout)
+    {
+        return juce::Rectangle<int> (centre.x - width / 2, centre.y - labelSpace - diameter / 2 - 1, width,
+                                     labelSpace + diameter + 2 + (withReadout ? readoutSpace : 0))
+            .expanded (haloMargin (diameter));
+    }
+    juce::Rectangle<int> faceBounds() const { return getBounds().reduced (margin); }
+    bool hitTest (int x, int y) override { return getLocalBounds().reduced (margin).contains (x, y); }
+
     void paint (juce::Graphics&) override;
     void mouseDown (const juce::MouseEvent&) override;
     void mouseUp (const juce::MouseEvent&) override;
@@ -137,7 +152,7 @@ private:
     std::function<juce::String()> hintFor;
     juce::Colour colour;
     Look look;
-    int diameter;
+    int diameter, margin;
     bool lit = false, down = false;
     StatusBar* status = nullptr;
 };
@@ -148,6 +163,14 @@ class IndicatorLight : public juce::Component
 public:
     explicit IndicatorLight (juce::Colour litColour) : colour (litColour) { setInterceptsMouseClicks (false, false); }
     void setLit (bool);
+
+    // A light of this diameter centred there, with room round it for its glow.
+    static constexpr int halo = 2;
+    static juce::Rectangle<int> boundsFor (juce::Point<int> centre, int diameter)
+    {
+        return juce::Rectangle<int> (centre.x - diameter / 2, centre.y - diameter / 2, diameter, diameter).expanded (halo);
+    }
+    juce::Rectangle<int> faceBounds() const { return getBounds().reduced (halo); }
     void paint (juce::Graphics&) override;
 
 private:

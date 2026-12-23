@@ -133,7 +133,7 @@ public:
             printText (g, "PAN", x + 28, 84, size::mixerLabelFont);
             const auto* p = rack.instrument (n);
             g.setColour (colour::textDim);
-            printText (g, p != nullptr ? panelName (p->getProductInfo()) : juce::String ("-"), x, 186, size::switchLegendFont, false);
+            printText (g, p != nullptr ? panelName (p->getProductInfo()) : juce::String ("-"), x, 186, size::mixerCaptionFont, false);
         }
 
         g.setColour (colour::text);
@@ -161,8 +161,7 @@ private:
     {
         constexpr int diameter = 16, buttonWidth = 50;
         auto b = std::make_unique<LedButton> (label, lit, LedButton::Look::black, diameter);
-        b->setBounds (x - buttonWidth / 2, y - LedButton::labelSpace - diameter / 2 - 1, buttonWidth,
-                      LedButton::labelSpace + diameter + 2);
+        b->setBounds (LedButton::boundsFor ({ x, y }, diameter, buttonWidth, false));
         auto* p = rack.getState().getParameter (id);
         jassert (p != nullptr);
         b->setHint ([p] { return p->getName (60) + ":  " + p->getCurrentValueAsText() + "  |  click to switch"; }, &status);
@@ -202,8 +201,7 @@ public:
             constexpr int diameter = 20, buttonWidth = 120, y = 39;
             const int x = 510 + 160 * (int) i;
             auto b = std::make_unique<LedButton> (panelName (*type.info), colour::accent, LedButton::Look::black, diameter);
-            b->setBounds (x - buttonWidth / 2, y - LedButton::labelSpace - diameter / 2 - 1, buttonWidth,
-                          LedButton::labelSpace + diameter + 2);
+            b->setBounds (LedButton::boundsFor ({ x, y }, diameter, buttonWidth, false));
             b->setHint ("SLOT " + juce::String (slot + 1) + ":  empty  |  click to load " + aName (*type.info), &status);
             const juce::String typeId (type.info->typeId);
             // After the click has finished: loading rebuilds the window.
@@ -636,15 +634,15 @@ private:
     // the edge; resting on a folded slot's rail shows that slot's panel.
     void timerCallback() override
     {
-        constexpr int edge = 48;
-        constexpr float fastest = 1200.0f / 60.0f; // reference pixels a tick at 60 Hz
+        constexpr int edge = size::dragScrollEdge;
+        constexpr float fastest = size::dragScrollSpeed / 60.0f; // reference pixels a tick at 60 Hz
         const int h = viewport.getHeight();
         const int y = viewport.getLocalPoint (&layer, dragAt).y;
         float speed = 0.0f;
         if (y < edge)
             speed = -fastest * (float) juce::jmin (edge, edge - y) / (float) edge;
-        else if (y >= h - edge && y < h + edge)
-            speed = fastest * (float) juce::jmin (edge, y - (h - edge)) / (float) edge;
+        else if (y >= h - edge && y < h) // never over the rack panel, where the OUT jacks are
+            speed = fastest * (float) (y - (h - edge)) / (float) edge;
         if (speed != 0.0f)
             scrollTo (scrollY() + juce::roundToInt (speed));
 
@@ -662,7 +660,7 @@ private:
             restingOn = railUnder;
             restingSince = juce::Time::getMillisecondCounter();
         }
-        else if (restingOn >= 0 && juce::Time::getMillisecondCounter() - restingSince >= 600)
+        else if (restingOn >= 0 && juce::Time::getMillisecondCounter() - restingSince >= (juce::uint32) timing::dragUnfoldMs)
         {
             slots[(size_t) restingOn]->setFolded (false);
             restingOn = -1;
