@@ -36,6 +36,8 @@ public:
                 side.reset (sampleRate, 0.02);
         for (auto& r : toMain)
             r.reset (sampleRate, 0.02);
+        for (auto& l : levels)
+            l.reset (sampleRate, 0.02);
         master.reset (sampleRate, 0.02);
         routesGiven = false;
     }
@@ -47,6 +49,8 @@ public:
         for (auto& g : gains)
             for (auto& side : g)
                 side.setCurrentAndTargetValue (side.getTargetValue());
+        for (auto& l : levels)
+            l.setCurrentAndTargetValue (l.getTargetValue());
         master.setCurrentAndTargetValue (master.getTargetValue());
     }
 
@@ -64,6 +68,7 @@ public:
             const float angle = (juce::jlimit (-1.0f, 1.0f, c.pan) + 1.0f) * juce::MathConstants<float>::pi * 0.25f;
             gains[i][0].setTargetValue (gain * juce::MathConstants<float>::sqrt2 * std::cos (angle));
             gains[i][1].setTargetValue (gain * juce::MathConstants<float>::sqrt2 * std::sin (angle));
+            levels[i].setTargetValue (gain);
         }
         master.setTargetValue (toGain (masterDb));
     }
@@ -97,7 +102,7 @@ public:
             for (size_t i = 0; i < channels.size(); ++i)
             {
                 const float x = channels[i][n];
-                const float gl = gains[i][0].getNextValue(), gr = gains[i][1].getNextValue();
+                const float gl = gains[i][0].getNextValue(), gr = gains[i][1].getNextValue(), level = levels[i].getNextValue();
                 const float inMain = toMain[i].getNextValue(), alone = 1.0f - inMain;
                 l += x * gl * inMain;
                 r += x * gr * inMain;
@@ -109,7 +114,7 @@ public:
                         own[i].right[n] = x * gr * alone;
                     }
                     else
-                        own[i].left[n] = x * 0.5f * (gl + gr) * alone;
+                        own[i].left[n] = x * level * alone;
                 }
             }
             const float m = master.getNextValue();
@@ -125,6 +130,7 @@ private:
     static float toGain (float db) noexcept { return db <= kSilentDb ? 0.0f : juce::Decibels::decibelsToGain (db); }
 
     std::array<std::array<juce::SmoothedValue<float>, 2>, numSlots> gains;
+    std::array<juce::SmoothedValue<float>, numSlots> levels; // a channel's level without its pan (a mono own output)
     std::array<juce::SmoothedValue<float>, numSlots> toMain; // 1 in the master, 0 on its own output
     juce::SmoothedValue<float> master;
     bool routesGiven = false;

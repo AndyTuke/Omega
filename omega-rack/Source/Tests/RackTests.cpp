@@ -448,7 +448,9 @@ void checkAuxBusLayouts()
     CHECK (maxDifference (out[mainRight], alone[mainRight]) == 0.0f);
     const int one = busChannel (*mixed, 1), three = busChannel (*mixed, 3);
     CHECK (peak (ref[auxChannel (1)]) > silenceThreshold && peak (ref[auxChannel (3)]) > silenceThreshold);
-    CHECK (maxDifference (out[(size_t) one], ref[auxChannel (1)]) == 0.0f);
+    // A mono OUT is the channel at its level; a centred stereo side is the level through the pan law,
+    // unity give or take the float rounding of sqrt 2 x cos 45 degrees.
+    CHECK (maxDifference (out[(size_t) one], ref[auxChannel (1)]) < 1.0e-6f);
     CHECK (maxDifference (out[(size_t) three], ref[auxChannel (3)]) == 0.0f);
     CHECK (maxDifference (out[(size_t) three + 1], ref[auxChannel (3)]) == 0.0f);
 
@@ -497,6 +499,21 @@ void checkOwnOutputsAreAfterTheFader()
     CHECK (peak (mixedDown[auxChannel (1)]) == 0.0f && peak (mixedDown[auxChannel (1) + 1]) == 0.0f);
     CHECK (peak (mixedDown[auxChannel (2) + 1]) < 1.0e-6f);
     CHECK (std::abs (peak (mixedDown[auxChannel (2)]) / peak (plain[auxChannel (2)]) - std::sqrt (2.0f)) < 0.01f);
+
+    // A mono OUT takes the level but not the pan: OUT 2 mono with channel 2 hard left carries the
+    // same signal as a stereo OUT 2 with the channel centred (unity there), not the louder left side.
+    {
+        auto rack = makeRack ({ "dfam", "mother32" });
+        ownOutputs (*rack);
+        auto layout = rack->getBusesLayout();
+        layout.outputBuses.getReference (2) = juce::AudioChannelSet::mono();
+        CHECK (rack->setBusesLayout (layout));
+        setParameter (*rack, "mix.2.pan", 0.0f);
+        const auto out = render (*rack, 2.0);
+        CHECK (maxDifference (out[(size_t) busChannel (*rack, 2)], plain[auxChannel (2)]) < 1.0e-6f); // as above
+        // The pan really would have changed it: hard left on a stereo OUT is about 3 dB up.
+        CHECK (peak (plain[auxChannel (2)]) > 0.1f);
+    }
 
     // Channel 2 muted, then channel 1 soloed: OUT 2 silent each time, OUT 1 as it was.
     for (const auto* id : { "mix.2.mute", "mix.1.solo" })
@@ -863,6 +880,9 @@ void checkSaveLoadRendersIdentically()
     CHECK (rack->addCable ({ 0, "vco2", rackJacks, "out3", juce::Colour (0xff0000ff) }));
     setParameter (*rack, "mix.2.level", 0.3f);
     setParameter (*rack, "mix.1.pan", 0.8f);
+    // Channel 3 on its own output, so the cable into OUT 3 is heard on aux 3 (with OWN OUT off
+    // aux 3 is silent and comparing it would compare silence with silence).
+    setParameter (*rack, "mix.3.ownOut", 1.0f);
     render (*rack, 1.0); // played a while first, so the save is not just the starting state
 
     juce::MemoryBlock saved;
@@ -882,13 +902,15 @@ void checkSaveLoadRendersIdentically()
         CHECK (c[0].colour == juce::Colour (0xff12ab34) && c[1].colour == juce::Colour (0xff563412));
         CHECK (c[2].toSlot == rackJacks && c[2].toJack == "out3");
     }
-    for (const auto* id : { "mix.2.level", "mix.1.pan" })
+    for (const auto* id : { "mix.2.level", "mix.1.pan", "mix.3.ownOut" })
         CHECK (std::abs (loaded->getState().getParameter (id)->getValue() - rack->getState().getParameter (id)->getValue()) < 1.0e-6f);
+    CHECK (loaded->getState().getParameter ("mix.3.ownOut")->getValue() == 1.0f);
 
-    // Both restarted from the same state: the same samples.
+    // Both restarted from the same state: the same samples, on the main out and on aux 3.
     rack->setStateInformation (saved.getData(), (int) saved.getSize());
     const auto a = render (*rack), b = render (*loaded);
     CHECK (peak (a[mainLeft]) > silenceThreshold);
+    CHECK (peak (a[auxChannel (3)]) > silenceThreshold);
     CHECK (maxDifference (a[mainLeft], b[mainLeft]) == 0.0f);
     CHECK (maxDifference (a[auxChannel (3)], b[auxChannel (3)]) == 0.0f);
 
