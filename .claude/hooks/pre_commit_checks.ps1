@@ -31,10 +31,12 @@ function Run-Check([string]$name, [string[]]$extra) {
     if ($LASTEXITCODE -ne 0) { $script:failures += "$name failed:`n$out" }
 }
 
-# Source comment rules and the omega-core boundary apply when C++ sources are in the commit.
+# Source comment rules, the omega-core boundary and the instrument boundary apply when C++ sources
+# are in the commit.
 if ($scope | Where-Object { $_ -match '\.(h|hpp|cpp)$' }) {
     Run-Check 'check-comment-refs.ps1' @('-Quiet')
     Run-Check 'check-core-boundary.ps1' @()
+    Run-Check 'check-instrument-boundary.ps1' @()
 }
 # JUCE pin check when the pin or the top-level CMake file is in the commit.
 if ($scope | Where-Object { $_ -match '^(juce-version\.txt|CMakeLists\.txt)$' }) {
