@@ -9,7 +9,9 @@ namespace omega::rack
 namespace
 {
 const juce::Identifier stateType { "OmegaRack" };
-const juce::Identifier slotsTag { "Slots" }, slotTag { "Slot" }, cablesTag { "Cables" }, cableTag { "Cable" };
+const juce::Identifier slotsTag { "Slots" }, slotTag { "Slot" }, cablesTag { "Cables" }, cableTag { "Cable" },
+    linksTag { "StackLinks" }, linkTag { "StackLink" };
+const juce::Identifier stackSlotProperty { "stackSlot" }, stackJackProperty { "stackJack" }, orderProperty { "order" };
 const juce::Identifier indexProperty { "index" }, typeProperty { "type" }, midiProperty { "midi" };
 const juce::Identifier fromSlotProperty { "fromSlot" }, fromJackProperty { "fromJack" },
     toSlotProperty { "toSlot" }, toJackProperty { "toJack" }, colourProperty { "colour" };
@@ -122,31 +124,40 @@ void RackProcessor::prepareInstance (omega::SynthProcessor& p) const
 void RackProcessor::setInstrument (int slot, const juce::String& typeId)
 {
     jassert (juce::isPositiveAndBelow (slot, numSlots));
-    auto& s = slots[(size_t) slot];
-
-    cables.erase (std::remove_if (cables.begin(), cables.end(),
-                                  [slot] (const RackCable& c) { return c.fromSlot == slot || c.toSlot == slot; }),
-                  cables.end());
-
-    std::unique_ptr<omega::SynthProcessor> fresh;
-    if (const auto* type = findInstrument (typeId))
     {
-        fresh = type->create();
-        if (audioActive.load())
-            prepareInstance (*fresh);
-    }
+        const juce::ScopedLock sl (contentsLock);
+        auto& s = slots[(size_t) slot];
 
-    auto old = std::move (s.instance);
-    s.instance = std::move (fresh);
-    publish();
-    retire (std::move (old));
+        cables.erase (std::remove_if (cables.begin(), cables.end(),
+                                      [slot] (const RackCable& c) { return c.fromSlot == slot || c.toSlot == slot; }),
+                      cables.end());
+        stackLinks.erase (std::remove_if (stackLinks.begin(), stackLinks.end(),
+                                          [slot] (const RackStackLink& l) { return l.toSlot == slot || l.onSlot == slot; }),
+                          stackLinks.end());
+
+        std::unique_ptr<omega::SynthProcessor> fresh;
+        if (const auto* type = findInstrument (typeId))
+        {
+            fresh = type->create();
+            if (audioActive.load())
+                prepareInstance (*fresh);
+        }
+
+        auto old = std::move (s.instance);
+        s.instance = std::move (fresh);
+        publish();
+        retire (std::move (old));
+    }
     contentsChanged.sendSynchronousChangeMessage();
 }
 
 void RackProcessor::setMidiChannel (int slot, int channel)
 {
-    slots[(size_t) slot].midiChannel = juce::jlimit (0, 16, channel);
-    publish();
+    {
+        const juce::ScopedLock sl (contentsLock);
+        slots[(size_t) slot].midiChannel = juce::jlimit (0, 16, channel);
+        publish();
+    }
     contentsChanged.sendSynchronousChangeMessage();
 }
 
@@ -177,34 +188,86 @@ bool RackProcessor::resolve (const RackCable& c, ResolvedCable& out) const
 
 bool RackProcessor::addCable (const RackCable& cable)
 {
-    ResolvedCable resolved {};
-    if (! resolve (cable, resolved))
-        return false;
+    {
+        const juce::ScopedLock sl (contentsLock);
+        ResolvedCable resolved {};
+        if (! resolve (cable, resolved))
+            return false;
 
-    removeCable (cable.toSlot, cable.toJack);
+        removeCableLocked (cable.toSlot, cable.toJack);
 
-    // One jack, one cable: the instrument's own cable in that input comes out.
-    if (cable.toSlot != rackJacks)
-        if (auto* p = instrument (cable.toSlot)->getState().getParameter ("cable." + cable.toJack))
-            p->setValueNotifyingHost (0.0f);
+        // One jack, one cable: the instrument's own cable in that input comes out.
+        if (cable.toSlot != rackJacks)
+            if (auto* p = instrument (cable.toSlot)->getState().getParameter ("cable." + cable.toJack))
+                p->setValueNotifyingHost (0.0f);
 
-    cables.push_back (cable);
-    publish();
+        cables.push_back (cable);
+        publish();
+    }
     contentsChanged.sendSynchronousChangeMessage();
     return true;
 }
 
 void RackProcessor::removeCable (int toSlot, const juce::String& toJack)
 {
+    bool removed = false;
+    {
+        const juce::ScopedLock sl (contentsLock);
+        removed = removeCableLocked (toSlot, toJack);
+        if (removed)
+            publish();
+    }
+    if (removed)
+        contentsChanged.sendSynchronousChangeMessage();
+}
+
+const RackCable* RackProcessor::findCable (int toSlot, const juce::String& toJack) const
+{
+    for (const auto& c : cables)
+        if (c.toSlot == toSlot && c.toJack == toJack)
+            return &c;
+    return nullptr;
+}
+
+void RackProcessor::setCableLook (int toSlot, const juce::String& toJack, juce::Colour colour, int stackSlot,
+                                  const juce::String& stackJack, int order)
+{
+    const juce::ScopedLock sl (contentsLock);
+    for (auto& c : cables)
+        if (c.toSlot == toSlot && c.toJack == toJack)
+        {
+            c.colour = colour;
+            c.stackSlot = stackJack.isEmpty() ? -1 : stackSlot;
+            c.stackJack = stackJack;
+            c.order = order;
+        }
+}
+
+const RackStackLink* RackProcessor::findStackLink (int toSlot, const juce::String& toJack) const
+{
+    for (const auto& l : stackLinks)
+        if (l.toSlot == toSlot && l.toJack == toJack)
+            return &l;
+    return nullptr;
+}
+
+void RackProcessor::setStackLink (int toSlot, const juce::String& toJack, int onSlot, const juce::String& onJack)
+{
+    const juce::ScopedLock sl (contentsLock);
+    stackLinks.erase (std::remove_if (stackLinks.begin(), stackLinks.end(),
+                                      [&] (const RackStackLink& l) { return l.toSlot == toSlot && l.toJack == toJack; }),
+                      stackLinks.end());
+    if (onJack.isNotEmpty())
+        stackLinks.push_back ({ toSlot, toJack, onSlot, onJack });
+}
+
+bool RackProcessor::removeCableLocked (int toSlot, const juce::String& toJack)
+{
     const auto before = cables.size();
     cables.erase (std::remove_if (cables.begin(), cables.end(),
                                   [&] (const RackCable& c) { return c.toSlot == toSlot && c.toJack == toJack; }),
                   cables.end());
-    if (cables.size() != before)
-    {
-        publish();
-        contentsChanged.sendSynchronousChangeMessage();
-    }
+    return cables.size() != before;
 }
 
 // ---------------------------------------------------------------- Hand-over to the audio thread
@@ -222,7 +285,12 @@ void RackProcessor::publish()
     {
         ResolvedCable r {};
         if (snapshot->cables.count < CableTable::capacity && resolve (c, r))
+        {
+            // Resolved here so the audio thread makes no virtual call per cable per sample.
+            r.fromBay = &slots[(size_t) c.fromSlot].instance->patchBay();
+            r.toBay = c.toSlot == rackJacks ? &outJacks : &slots[(size_t) c.toSlot].instance->patchBay();
             snapshot->cables.rows[(size_t) snapshot->cables.count++] = r;
+        }
     }
 
     auto* raw = snapshot.get();
@@ -246,8 +314,21 @@ void RackProcessor::retire (std::unique_ptr<omega::SynthProcessor> instance)
     freeWhatAudioHasLeft();
 }
 
+void RackProcessor::timerCallback()
+{
+    // Never wait on a host's background load: the next tick frees what this one could not.
+    const juce::ScopedTryLock sl (contentsLock);
+    if (sl.isLocked())
+        freeWhatAudioHasLeft();
+}
+
 void RackProcessor::freeWhatAudioHasLeft()
 {
+    // Instruments are destroyed only on the message thread (their editors live there); after a load on
+    // a host's worker thread, the timer frees the old ones.
+    if (! juce::MessageManager::existsAndIsCurrentThread())
+        return;
+
     // Everything older than the snapshot the audio thread is playing from can go. An instrument whose
     // panel is still open waits until the editor has closed it.
     const auto playing = inUse.load();
@@ -263,6 +344,7 @@ void RackProcessor::freeWhatAudioHasLeft()
 
 void RackProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
 {
+    const juce::ScopedLock sl (contentsLock);
     audioActive.store (false);
     hostRate = sampleRate;
     maxBlock = maxBlockSize;
@@ -292,6 +374,7 @@ void RackProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
 
 void RackProcessor::releaseResources()
 {
+    const juce::ScopedLock sl (contentsLock);
     audioActive.store (false);
 }
 
@@ -326,10 +409,9 @@ void RackProcessor::takeNewSnapshot() noexcept
     for (int r = 0; r < current->cables.count; ++r)
     {
         const auto& c = current->cables.rows[(size_t) r];
-        auto& bay = c.toSlot == rackJacks ? outJacks : current->slots[(size_t) c.toSlot]->patchBay();
-        bay.setExternal (c.toInput, true);
+        c.toBay->setExternal (c.toInput, true);
     }
-    outJacks.resolveIfChanged();
+    outJacks.resolveIfChanged(); // the only place the OUT jacks' external inputs change
     inUse.store (current->sequence);
 }
 
@@ -352,11 +434,7 @@ void RackProcessor::tickAll (int i) noexcept
     for (int r = 0; r < s.cables.count; ++r)
     {
         const auto& c = s.cables.rows[(size_t) r];
-        const float volts = s.slots[(size_t) c.fromSlot]->patchBay().readOutput (c.fromOutput);
-        if (c.toSlot == rackJacks)
-            outJacks.writeExternal (c.toInput, volts);
-        else
-            s.slots[(size_t) c.toSlot]->patchBay().writeExternal (c.toInput, volts);
+        c.toBay->writeExternal (c.toInput, c.fromBay->readOutput (c.fromOutput));
     }
 
     for (int slot = 0; slot < numSlots; ++slot)
@@ -389,12 +467,13 @@ void RackProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBu
     buffer.clear();
 
     takeNewSnapshot();
-    if (current == nullptr || decimators[0] == nullptr || numSamples > maxBlock)
+    if (current == nullptr || decimators[0] == nullptr)
     {
         midi.clear();
         return;
     }
 
+    // Once per host block, so each instrument reads the host's transport for this block's start.
     auto* head = getPlayHead();
     for (auto* p : current->slots)
         if (p != nullptr)
@@ -402,8 +481,21 @@ void RackProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBu
             p->setPlayHead (head);
             p->beginBlock (numSamples);
         }
-    outJacks.resolveIfChanged();
 
+    // A host may send more samples than it promised at prepare (offline renders, some hosts): play
+    // them in pieces no longer than the buffers, rather than dropping the block and its MIDI.
+    readMixer();
+    for (int start = 0; start < numSamples; start += maxBlock)
+        processChunk (buffer, start, std::min (maxBlock, numSamples - start), midi);
+    midi.clear();
+
+    for (auto* p : current->slots)
+        if (p != nullptr)
+            p->endBlock();
+}
+
+void RackProcessor::processChunk (juce::AudioBuffer<float>& buffer, int start, int numSamples, const juce::MidiBuffer& midi) noexcept
+{
     juce::dsp::AudioBlock<float> input (silence);
     for (int out = 0; out < numSlots; ++out)
         highRate[(size_t) out] = decimators[(size_t) out]->processSamplesUp (input.getSubBlock (0, (size_t) numSamples)).getChannelPointer (0);
@@ -412,21 +504,23 @@ void RackProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBu
     int position = 0;
     const auto generateUpTo = [&] (int end)
     {
+        end = std::max (end, position); // an event out of order never runs time backwards
         for (int i = position * k; i < end * k; ++i)
             tickAll (i);
         position = end;
     };
-    for (const auto metadata : midi)
+    for (auto it = midi.findNextSamplePosition (start); it != midi.cend(); ++it)
     {
-        generateUpTo (std::min (metadata.samplePosition, numSamples));
-        sendMidi (metadata.getMessage());
+        const auto metadata = *it;
+        const bool lastChunk = start + numSamples >= buffer.getNumSamples();
+        if (metadata.samplePosition >= start + numSamples && ! lastChunk)
+            break; // the next piece plays it; an event at or past the block's end plays at the end
+        generateUpTo (std::min (metadata.samplePosition - start, numSamples));
+        // Only short messages matter to the instruments; a longer one (SysEx) would allocate here.
+        if (metadata.numBytes <= 3)
+            sendMidi (metadata.getMessage());
     }
     generateUpTo (numSamples);
-    midi.clear();
-
-    for (auto* p : current->slots)
-        if (p != nullptr)
-            p->endBlock();
 
     juce::dsp::AudioBlock<float> decimated (outs);
     std::array<const float*, numSlots> channels {};
@@ -437,19 +531,17 @@ void RackProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBu
         channels[(size_t) out] = outs.getReadPointer (out);
     }
 
-    // Main out: the mixer. Aux outs: OUT 1 to 8 before the mixer, the mono signal on every channel.
-    readMixer();
+    // Main out: the mixer. Aux outs: OUT 1 to 8 before the mixer, the mono signal on every channel
+    // (a disabled bus gives a buffer with no channels).
     auto main = getBusBuffer (buffer, false, 0);
     if (main.getNumChannels() >= 2)
-        mixer.process (channels, main.getWritePointer (0), main.getWritePointer (1), numSamples);
+        mixer.process (channels, main.getWritePointer (0, start), main.getWritePointer (1, start), numSamples);
 
-    for (int out = 0; out < numSlots; ++out)
+    for (int out = 0; out < numSlots && out + 1 < getBusCount (false); ++out)
     {
-        if (out + 1 >= getBusCount (false) || ! getBus (false, out + 1)->isEnabled())
-            continue;
         auto aux = getBusBuffer (buffer, false, out + 1);
         for (int ch = 0; ch < aux.getNumChannels(); ++ch)
-            aux.copyFrom (ch, 0, outs, out, 0, numSamples);
+            aux.copyFrom (ch, start, outs, out, 0, numSamples);
     }
 }
 
@@ -462,9 +554,12 @@ juce::AudioProcessorEditor* RackProcessor::createEditor()
 
 void RackProcessor::writeExtraState (juce::ValueTree& state) const
 {
+    const juce::ScopedLock sl (contentsLock); // hosts autosave from background threads
+
     // The tree being saved may still hold the children a load put there; write them afresh.
     state.removeChild (state.getChildWithName (slotsTag), nullptr);
     state.removeChild (state.getChildWithName (cablesTag), nullptr);
+    state.removeChild (state.getChildWithName (linksTag), nullptr);
 
     juce::ValueTree slotList (slotsTag);
     for (int s = 0; s < numSlots; ++s)
@@ -491,13 +586,33 @@ void RackProcessor::writeExtraState (juce::ValueTree& state) const
         cable.setProperty (toSlotProperty, c.toSlot, nullptr);
         cable.setProperty (toJackProperty, c.toJack, nullptr);
         cable.setProperty (colourProperty, c.colour.toString(), nullptr);
+        if (c.stackJack.isNotEmpty())
+        {
+            cable.setProperty (stackSlotProperty, c.stackSlot, nullptr);
+            cable.setProperty (stackJackProperty, c.stackJack, nullptr);
+        }
+        cable.setProperty (orderProperty, c.order, nullptr);
         cableList.appendChild (cable, nullptr);
     }
     state.appendChild (cableList, nullptr);
+
+    juce::ValueTree linkList (linksTag);
+    for (const auto& l : stackLinks)
+    {
+        juce::ValueTree link (linkTag);
+        link.setProperty (toSlotProperty, l.toSlot, nullptr);
+        link.setProperty (toJackProperty, l.toJack, nullptr);
+        link.setProperty (stackSlotProperty, l.onSlot, nullptr);
+        link.setProperty (stackJackProperty, l.onJack, nullptr);
+        linkList.appendChild (link, nullptr);
+    }
+    state.appendChild (linkList, nullptr);
 }
 
 void RackProcessor::readExtraState (const juce::ValueTree& state)
 {
+    // Hosts may load from a background thread; the lock keeps the timer and the editor's edits out.
+    const juce::ScopedLock sl (contentsLock);
     std::array<std::unique_ptr<omega::SynthProcessor>, numSlots> old;
     for (int s = 0; s < numSlots; ++s)
     {
@@ -505,6 +620,7 @@ void RackProcessor::readExtraState (const juce::ValueTree& state)
         slots[(size_t) s].midiChannel = s + 1;
     }
     cables.clear();
+    stackLinks.clear();
 
     // A state with no slots (Init, an empty rack) leaves every slot empty.
     for (const auto& slot : state.getChildWithName (slotsTag))
@@ -531,10 +647,18 @@ void RackProcessor::readExtraState (const juce::ValueTree& state)
         RackCable cable { c.getProperty (fromSlotProperty), c.getProperty (fromJackProperty).toString(),
                           c.getProperty (toSlotProperty), c.getProperty (toJackProperty).toString(),
                           juce::Colour::fromString (c.getProperty (colourProperty).toString()) };
+        cable.stackJack = c.getProperty (stackJackProperty).toString();
+        cable.stackSlot = cable.stackJack.isEmpty() ? -1 : (int) c.getProperty (stackSlotProperty, -1);
+        cable.order = c.getProperty (orderProperty, 0);
         ResolvedCable r {};
         if (resolve (cable, r))
             cables.push_back (cable);
     }
+
+    // A link naming a jack that is not there is dropped when drawn: links are only drawing.
+    for (const auto& l : state.getChildWithName (linksTag))
+        stackLinks.push_back ({ l.getProperty (toSlotProperty), l.getProperty (toJackProperty).toString(),
+                                l.getProperty (stackSlotProperty), l.getProperty (stackJackProperty).toString() });
 
     publish();
     for (auto& p : old)

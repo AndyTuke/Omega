@@ -31,7 +31,8 @@ namespace omega::rack
 // instrument is in each slot, the cables, the MIDI channels) and hands it to the audio thread
 // through one atomic pointer; nothing on the audio thread locks or allocates. A snapshot, or an
 // instrument no longer in any snapshot, is destroyed on the message thread once the audio thread
-// has moved on to a newer one.
+// has moved on to a newer one. A host that loads, saves or prepares from another thread is kept in
+// step with the message thread by contentsLock.
 class RackProcessor : public omega::ProcessorBase, private juce::Timer
 {
 public:
@@ -64,6 +65,13 @@ public:
     bool addCable (const RackCable&);
     void removeCable (int toSlot, const juce::String& toJack);
     const std::vector<RackCable>& getCables() const noexcept { return cables; }
+    const RackCable* findCable (int toSlot, const juce::String& toJack) const;
+    // Changes only how a cable is drawn (colour, stack link, order): nothing reaches the audio thread.
+    void setCableLook (int toSlot, const juce::String& toJack, juce::Colour, int stackSlot, const juce::String& stackJack, int order);
+
+    // Same-slot cables stacked on another slot's input. An empty onJack removes the link.
+    const RackStackLink* findStackLink (int toSlot, const juce::String& toJack) const;
+    void setStackLink (int toSlot, const juce::String& toJack, int onSlot, const juce::String& onJack);
 
     // The rack's own jacks: OUT 1 to 8 (inputs, ids "out1".."out8"), each normalled to its slot's main output.
     const omega::PatchBay& rackJackLayout() const noexcept { return jackLayout; }
@@ -103,19 +111,27 @@ private:
     void prepareInstance (omega::SynthProcessor&) const;
     void retire (std::unique_ptr<omega::SynthProcessor>);
     bool resolve (const RackCable&, ResolvedCable&) const;
+    bool removeCableLocked (int toSlot, const juce::String& toJack); // true if a cable came out
     void publish();
     void freeWhatAudioHasLeft();
-    void timerCallback() override { freeWhatAudioHasLeft(); }
+    void timerCallback() override;
 
     // --- Audio thread ---
     void takeNewSnapshot() noexcept;
     void tickAll (int highIndex) noexcept;
     void sendMidi (const juce::MidiMessage&) noexcept;
     void readMixer() noexcept;
+    void processChunk (juce::AudioBuffer<float>&, int start, int numSamples, const juce::MidiBuffer&) noexcept;
+
+    // Guards the message-thread state below. Hosts may load a project, save one, or prepare from a
+    // thread other than the message thread, so every change to the rack's contents takes this lock.
+    // The audio thread never takes it: it sees the contents only through the snapshot hand-over.
+    mutable juce::CriticalSection contentsLock;
 
     // Message thread state.
     std::array<Slot, numSlots> slots;
     std::vector<RackCable> cables;
+    std::vector<RackStackLink> stackLinks;
     std::vector<std::unique_ptr<Snapshot>> snapshots; // published, oldest first; the last is the newest
     std::vector<Retired> retired;
     std::uint64_t nextSequence = 1;

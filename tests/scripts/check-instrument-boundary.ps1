@@ -48,7 +48,11 @@ foreach ($dir in Get-ChildItem -LiteralPath $repoRoot -Directory) {
     $call = [regex]::Match($text, 'omega_add_plugin\s*\(([^)]*)\)')
     if (-not $call.Success) { continue }
     $products += $dir.Name
-    if ($call.Groups[1].Value -match '\bINSTRUMENT\b') { $instruments += $dir.Name }
+    # INSTRUMENT is a cmake_parse_arguments option: a bare, upper-case word among the call's arguments.
+    # CMake keywords are case-sensitive, so match case-sensitively (-cmatch), after dropping quoted
+    # strings and # comments, or omega-rack's "CLAP_FEATURES instrument" would make it an instrument.
+    $callArgs = $call.Groups[1].Value -replace '"[^"]*"', '""' -replace '#[^\r\n]*', ''
+    if ($callArgs -cmatch '(?<![\w-])INSTRUMENT(?![\w-])') { $instruments += $dir.Name }
 }
 
 $violations = New-Object System.Collections.Generic.List[string]

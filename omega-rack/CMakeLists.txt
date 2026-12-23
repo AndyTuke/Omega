@@ -10,3 +10,17 @@ target_link_libraries(omega-rack PRIVATE
     omega-mother32-instrument
     omega-subharmonicon-instrument
     omega-labyrinth-instrument)
+
+# Unit tests for the rack engine: the rack driven offline through processBlock, as a host would,
+# with real instruments in its slots (run with ctest). Linked to the plugin's shared code like the
+# preview programs; the instruments' Source/ folders are on the include path for their public views.
+juce_add_console_app(omega-rack-tests PRODUCT_NAME "omega-rack-tests")
+target_sources(omega-rack-tests PRIVATE Source/Tests/RackTests.cpp)
+target_include_directories(omega-rack-tests PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/Source"
+    "${CMAKE_SOURCE_DIR}/omega-core"
+    "${CMAKE_SOURCE_DIR}/omega-dfam/Source"
+    "${CMAKE_SOURCE_DIR}/omega-mother32/Source")
+target_link_libraries(omega-rack-tests PRIVATE omega-rack juce::juce_audio_utils juce::juce_dsp
+    juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+add_test(NAME omega-rack-tests COMMAND omega-rack-tests)

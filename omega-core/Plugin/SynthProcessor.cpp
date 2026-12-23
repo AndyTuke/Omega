@@ -180,6 +180,7 @@ void SynthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiB
     int position = 0;
     const auto generateUpTo = [&] (int end)
     {
+        end = std::max (end, position); // an event out of order never runs time backwards
         for (int i = position * kEngineOversampling; i < end * kEngineOversampling; ++i)
             highData[i] = tickEngine();
         position = end;
@@ -188,7 +189,9 @@ void SynthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiB
     for (const auto metadata : midi)
     {
         generateUpTo (std::min (metadata.samplePosition, numSamples));
-        handleMidi (metadata.getMessage());
+        // Only short messages matter to the instruments; a longer one (SysEx) would allocate here.
+        if (metadata.numBytes <= 3)
+            handleMidi (metadata.getMessage());
     }
     generateUpTo (numSamples);
     midi.clear();
