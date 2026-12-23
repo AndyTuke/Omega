@@ -11,13 +11,14 @@ juce::String valueText (Display display, float v)
     switch (display)
     {
         case Display::percent:        return juce::String (juce::roundToInt (v * 100.0f)) + "%";
-        case Display::bipolarPercent: return (v > 0.0f ? "+" : "") + juce::String (juce::roundToInt (v * 100.0f)) + "%";
-        case Display::hertz:          return v >= 1000.0f ? juce::String (v / 1000.0f, 1) + " kHz" : juce::String (v, v < 100.0f ? 1 : 0) + " Hz";
-        case Display::seconds:        return v < 1.0f ? juce::String (juce::roundToInt (v * 1000.0f)) + " ms" : juce::String (v, 1) + " s";
+        case Display::bipolarPercent: return (juce::roundToInt (v * 100.0f) > 0 ? "+" : "") + juce::String (juce::roundToInt (v * 100.0f)) + "%";
+        // The unit and the decimals follow the value as shown, so text read back shows the same again.
+        case Display::hertz:          return v >= 999.5f ? juce::String (v / 1000.0f, 1) + " kHz" : juce::String (v, v < 99.95f ? 1 : 0) + " Hz";
+        case Display::seconds:        return v < 0.9995f ? juce::String (juce::roundToInt (v * 1000.0f)) + " ms" : juce::String (v, 1) + " s";
         case Display::perSecond:      return juce::String (v, 1) + " /s";
         case Display::bpm:            return juce::String (juce::roundToInt (v)) + " BPM";
-        case Display::cents:          return (v > 0.0f ? "+" : "") + juce::String (juce::roundToInt (v)) + " ct";
-        case Display::plain:          return juce::String (v, 1);
+        case Display::cents:          return (juce::roundToInt (v) > 0 ? "+" : "") + juce::String (juce::roundToInt (v)) + " ct";
+        case Display::plain:          return juce::String (std::abs (v) < 0.05f ? 0.0f : v, 1); // never "-0.0"
         case Display::integer:        return juce::String (juce::roundToInt (v));
         case Display::divisionReversed: return "/" + juce::String (17 - juce::roundToInt (v));
     }

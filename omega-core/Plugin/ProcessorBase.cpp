@@ -35,6 +35,9 @@ bool ProcessorBase::restoreStateFromXml (const juce::XmlElement& xml)
         return false;
     apvts.replaceState (juce::ValueTree::fromXml (xml));
     readExtraState (apvts.state);
+    // Every parameter may have changed: a CLAP host is told to read them all again (the wrapper asks
+    // for a rescan only on a program change), a VST3 host to refresh its values.
+    updateHostDisplay (juce::AudioProcessorListener::ChangeDetails().withProgramChanged (true));
     return true;
 }
 

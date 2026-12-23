@@ -22,10 +22,25 @@ constexpr int numMacros = 16;
 constexpr float minDb = RackMixer::kSilentDb, maxDb = 6.0f;
 
 juce::String dbText (float db, int) { return db <= minDb ? juce::String ("-inf dB") : juce::String (db, 1) + " dB"; }
+float dbValue (const juce::String& text)
+{
+    return text.containsIgnoreCase ("inf") ? minDb : text.retainCharacters ("0123456789.-+").getFloatValue();
+}
 juce::String panText (float pan, int)
 {
     const int percent = juce::roundToInt (pan * 100.0f);
     return percent == 0 ? juce::String ("C") : percent < 0 ? "L" + juce::String (-percent) : "R" + juce::String (percent);
+}
+// "L30", "R100", "C"; a plain number is a percentage, negative to the left.
+float panValue (const juce::String& text)
+{
+    const auto t = text.trim().toUpperCase();
+    const float number = t.retainCharacters ("0123456789.-+").getFloatValue() / 100.0f;
+    if (t.startsWith ("L"))
+        return -std::abs (number);
+    if (t.startsWith ("R"))
+        return std::abs (number);
+    return t.startsWith ("C") ? 0.0f : number;
 }
 } // namespace
 
@@ -39,7 +54,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout RackProcessor::createLayout(
     {
         layout.add (std::make_unique<juce::AudioParameterFloat> (
             juce::ParameterID { id, 1 }, name, juce::NormalisableRange<float> (minDb, maxDb, 0.1f, 2.5f), 0.0f,
-            juce::AudioParameterFloatAttributes().withStringFromValueFunction (dbText).withLabel ("dB")));
+            juce::AudioParameterFloatAttributes().withStringFromValueFunction (dbText).withValueFromStringFunction (dbValue).withLabel ("dB")));
     };
 
     for (int s = 0; s < numSlots; ++s)
@@ -48,7 +63,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout RackProcessor::createLayout(
         level (slotParameter (s, "level"), "Channel " + n + " Level");
         layout.add (std::make_unique<juce::AudioParameterFloat> (
             juce::ParameterID { slotParameter (s, "pan"), 1 }, "Channel " + n + " Pan", juce::NormalisableRange<float> (-1.0f, 1.0f, 0.01f), 0.0f,
-            juce::AudioParameterFloatAttributes().withStringFromValueFunction (panText)));
+            juce::AudioParameterFloatAttributes().withStringFromValueFunction (panText).withValueFromStringFunction (panValue)));
         layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { slotParameter (s, "mute"), 1 }, "Channel " + n + " Mute", false));
         layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { slotParameter (s, "solo"), 1 }, "Channel " + n + " Solo", false));
     }
