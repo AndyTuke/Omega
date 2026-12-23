@@ -25,9 +25,9 @@ namespace omega::ui
 class PanelEditor : public omega::EditorBase, private juce::Timer
 {
 public:
-    static constexpr int referenceWidth = 1500;
-    static constexpr int referenceHeight = 668;
-    static constexpr int cheek = 22;
+    static constexpr int referenceWidth = size::panelWidth;
+    static constexpr int referenceHeight = size::editorHeight;
+    static constexpr int cheek = size::cheek;
 
     PanelEditor (omega::ProcessorBase&, const juce::String& title, const juce::String& subtitleTop, const juce::String& subtitleBottom);
     ~PanelEditor() override;
@@ -40,7 +40,7 @@ public:
     PatchPanel* patchPanel() noexcept override { return patchArea.get(); }
     void showInside (StatusBar& windowStatus) override;
     // The panel's height above its status strip: what a window showing it inside shows.
-    static constexpr int panelHeight = 640;
+    static constexpr int panelHeight = size::panelHeight;
 
 protected:
     // A jack's centre: in manual-picture pixels, or (referencePixels) straight in the panel's own pixels.

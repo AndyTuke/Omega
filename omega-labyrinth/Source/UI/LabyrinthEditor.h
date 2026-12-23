@@ -5,6 +5,7 @@
 #include <UI/PanelControls.h>
 #include <UI/PresetBar.h>
 #include <UI/PatchPanel.h>
+#include <UI/Theme.h>
 
 #include <memory>
 #include <vector>
@@ -27,8 +28,8 @@ public:
     omega::ui::PatchPanel* patchPanel() noexcept override { return patchArea.get(); }
     void showInside (omega::ui::StatusBar& windowStatus) override;
 
-    static constexpr int referenceWidth = 1500;
-    static constexpr int referenceHeight = 668;
+    static constexpr int referenceWidth = omega::ui::size::panelWidth;
+    static constexpr int referenceHeight = omega::ui::size::editorHeight;
 
 private:
     class Content;

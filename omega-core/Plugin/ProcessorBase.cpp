@@ -33,8 +33,11 @@ bool ProcessorBase::restoreStateFromXml (const juce::XmlElement& xml)
     // A broken or foreign state is ignored rather than partly applied.
     if (! xml.hasTagName (apvts.state.getType()))
         return false;
-    apvts.replaceState (juce::ValueTree::fromXml (xml));
-    readExtraState (apvts.state);
+    // The extra state is read from the loaded tree itself, not apvts.state, which another thread's
+    // load could reassign meanwhile.
+    const auto tree = juce::ValueTree::fromXml (xml);
+    apvts.replaceState (tree);
+    readExtraState (tree);
     // Every parameter may have changed: a CLAP host is told to read them all again (the wrapper asks
     // for a rescan only on a program change), a VST3 host to refresh its values.
     updateHostDisplay (juce::AudioProcessorListener::ChangeDetails().withProgramChanged (true));

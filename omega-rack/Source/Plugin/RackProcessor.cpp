@@ -343,10 +343,29 @@ void RackProcessor::setWindowSetting (const juce::Identifier& name, const juce::
     windowSettings.setProperty (name, value, nullptr);
 }
 
-void RackProcessor::windowCaughtUp()
+std::uint64_t RackProcessor::contentsGenerationNow() const
 {
     const juce::ScopedLock sl (contentsLock);
-    windowSeenGeneration = contentsGeneration;
+    return contentsGeneration;
+}
+
+void RackProcessor::windowCaughtUp (std::uint64_t seen)
+{
+    const juce::ScopedLock sl (contentsLock);
+    windowSeenGeneration = std::max (windowSeenGeneration, seen);
+    freeWhatAudioHasLeft();
+}
+
+void RackProcessor::windowOpened()
+{
+    const juce::ScopedLock sl (contentsLock);
+    windowOpen = true;
+}
+
+void RackProcessor::windowClosed()
+{
+    const juce::ScopedLock sl (contentsLock);
+    windowOpen = false;
     freeWhatAudioHasLeft();
 }
 
@@ -376,7 +395,8 @@ void RackProcessor::freeWhatAudioHasLeft()
                                    {
                                        // The rack's window may still hold the instrument's parameters
                                        // (its cable layer) until it has caught up with the change.
-                                       const bool windowDone = getActiveEditor() == nullptr || windowSeenGeneration >= r.generation;
+                                       const bool windowShown = windowOpen || getActiveEditor() != nullptr;
+                                       const bool windowDone = ! windowShown || windowSeenGeneration >= r.generation;
                                        return r.safeAfter <= playing && r.instance->getActiveEditor() == nullptr && windowDone;
                                    }),
                    retired.end());
@@ -655,61 +675,65 @@ void RackProcessor::writeExtraState (juce::ValueTree& state) const
 
 void RackProcessor::readExtraState (const juce::ValueTree& state)
 {
-    // Hosts may load from a background thread; the lock keeps the timer and the editor's edits out.
-    const juce::ScopedLock sl (contentsLock);
-    std::array<std::unique_ptr<omega::SynthProcessor>, numSlots> old;
-    for (int s = 0; s < numSlots; ++s)
     {
-        old[(size_t) s] = std::move (slots[(size_t) s].instance);
-        slots[(size_t) s].midiChannel = s + 1;
-    }
-    cables.clear();
-    stackLinks.clear();
-    if (const auto saved = state.getChildWithName (windowSettings.getType()); saved.isValid())
-        windowSettings.copyPropertiesAndChildrenFrom (saved, nullptr);
-
-    // A state with no slots (Init, an empty rack) leaves every slot empty.
-    for (const auto& slot : state.getChildWithName (slotsTag))
-    {
-        const int s = slot.getProperty (indexProperty, -1);
-        if (! juce::isPositiveAndBelow (s, numSlots))
-            continue;
-        slots[(size_t) s].midiChannel = juce::jlimit (0, 16, (int) slot.getProperty (midiProperty, s + 1));
-        if (const auto* type = findInstrument (slot.getProperty (typeProperty).toString()))
+        // Hosts may load from a background thread; the lock keeps the timer and the editor's edits out.
+        const juce::ScopedLock sl (contentsLock);
+        std::array<std::unique_ptr<omega::SynthProcessor>, numSlots> old;
+        for (int s = 0; s < numSlots; ++s)
         {
-            auto fresh = type->create();
-            if (slot.getNumChildren() > 0)
-                if (auto xml = slot.getChild (0).createXml())
-                    fresh->restoreStateFromXml (*xml);
-            if (audioActive.load())
-                prepareInstance (*fresh);
-            slots[(size_t) s].instance = std::move (fresh);
+            old[(size_t) s] = std::move (slots[(size_t) s].instance);
+            slots[(size_t) s].midiChannel = s + 1;
         }
+        cables.clear();
+        stackLinks.clear();
+        if (const auto saved = state.getChildWithName (windowSettings.getType()); saved.isValid())
+            windowSettings.copyPropertiesAndChildrenFrom (saved, nullptr);
+
+        // A state with no slots (Init, an empty rack) leaves every slot empty.
+        for (const auto& slot : state.getChildWithName (slotsTag))
+        {
+            const int s = slot.getProperty (indexProperty, -1);
+            if (! juce::isPositiveAndBelow (s, numSlots))
+                continue;
+            slots[(size_t) s].midiChannel = juce::jlimit (0, 16, (int) slot.getProperty (midiProperty, s + 1));
+            if (const auto* type = findInstrument (slot.getProperty (typeProperty).toString()))
+            {
+                auto fresh = type->create();
+                if (slot.getNumChildren() > 0)
+                    if (auto xml = slot.getChild (0).createXml())
+                        fresh->restoreStateFromXml (*xml);
+                if (audioActive.load())
+                    prepareInstance (*fresh);
+                slots[(size_t) s].instance = std::move (fresh);
+            }
+        }
+
+        // Cables last, once every instrument exists; one naming a jack that is not there is dropped.
+        for (const auto& c : state.getChildWithName (cablesTag))
+        {
+            RackCable cable { c.getProperty (fromSlotProperty), c.getProperty (fromJackProperty).toString(),
+                              c.getProperty (toSlotProperty), c.getProperty (toJackProperty).toString(),
+                              juce::Colour::fromString (c.getProperty (colourProperty).toString()) };
+            cable.stackJack = c.getProperty (stackJackProperty).toString();
+            cable.stackSlot = cable.stackJack.isEmpty() ? -1 : (int) c.getProperty (stackSlotProperty, -1);
+            cable.order = c.getProperty (orderProperty, 0);
+            ResolvedCable r {};
+            if (resolve (cable, r))
+                cables.push_back (cable);
+        }
+
+        // A link naming a jack that is not there is dropped when drawn: links are only drawing.
+        for (const auto& l : state.getChildWithName (linksTag))
+            stackLinks.push_back ({ l.getProperty (toSlotProperty), l.getProperty (toJackProperty).toString(),
+                                    l.getProperty (stackSlotProperty), l.getProperty (stackJackProperty).toString() });
+
+        publish();
+        for (auto& p : old)
+            retire (std::move (p));
     }
 
-    // Cables last, once every instrument exists; one naming a jack that is not there is dropped.
-    for (const auto& c : state.getChildWithName (cablesTag))
-    {
-        RackCable cable { c.getProperty (fromSlotProperty), c.getProperty (fromJackProperty).toString(),
-                          c.getProperty (toSlotProperty), c.getProperty (toJackProperty).toString(),
-                          juce::Colour::fromString (c.getProperty (colourProperty).toString()) };
-        cable.stackJack = c.getProperty (stackJackProperty).toString();
-        cable.stackSlot = cable.stackJack.isEmpty() ? -1 : (int) c.getProperty (stackSlotProperty, -1);
-        cable.order = c.getProperty (orderProperty, 0);
-        ResolvedCable r {};
-        if (resolve (cable, r))
-            cables.push_back (cable);
-    }
-
-    // A link naming a jack that is not there is dropped when drawn: links are only drawing.
-    for (const auto& l : state.getChildWithName (linksTag))
-        stackLinks.push_back ({ l.getProperty (toSlotProperty), l.getProperty (toJackProperty).toString(),
-                                l.getProperty (stackSlotProperty), l.getProperty (stackJackProperty).toString() });
-
-    publish();
-    for (auto& p : old)
-        retire (std::move (p));
-
+    // After the lock is released, as every other change does: the window rebuilds through locked
+    // copies, and a host thread saving meanwhile is not kept waiting for the rebuild.
     if (juce::MessageManager::existsAndIsCurrentThread())
         contentsChanged.sendSynchronousChangeMessage();
     else

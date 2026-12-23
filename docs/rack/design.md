@@ -8,8 +8,10 @@ The living design for this product; **kept current as the product is built** (ow
 |---|---|
 | Owner decisions | Made 2026-12-23 (below) |
 | Structure | Ruled by the architecture-steward 2026-12-23 |
-| Stage R1 (groundwork) | Not started |
-| Stages R2 to R5 | Not started |
+| Stage R1 (groundwork) | Done (build 3) |
+| Stage R2 (engine) | Built and in build 3; awaiting the stewards' sign-off |
+| Stage R3 (window) | Built and in build 3, with the rack panel's OUT jacks and mixer brought forward from R4; awaiting the owner's hands-on test |
+| Stages R4 (aux outputs) and R5 | Not started |
 
 ## Owner decisions (Andy, 2026-12-23)
 
@@ -41,18 +43,15 @@ Each stage ends with something checked: a build and tests, or the owner trying i
 |---|---|---|
 | **R1. Groundwork** | (a) Product identity passed in, not read from build macros; each product's host entry point in its own `PluginEntry.cpp`; each instrument as an `-instrument` library; host sync set from outside. (b) Labyrinth moved onto the shared synth shell; the engine interface made public. (c) External inputs on the patch bay, with tests. | All four plugins build, load and sound exactly as before (Labyrinth checked against its previous build); a test target linking two instrument libraries builds without duplicate symbols. Nothing the owner sees changes. |
 | **R2. Rack engine** | `omega-rack` product; slots, instrument registry, lockstep processing, cross-instrument cables, MIDI routing, save and load. No real window yet. | Tests in code: a DFAM clock patched into the Mother-32 steps its sequencer; a feedback loop between two slots stays stable; a saved rack loads back identically. |
-| **R3. Rack window** | Stacked panels, scroll and zoom, load, change and remove a slot, the cable layer across panels. | The owner can build a patch across two instruments in the Standalone. |
-| **R4. Outputs and mixer** | The rack panel's OUT jacks, the mixer, the eight aux outputs. | The mixer works in the Standalone; in Bitwig (VST3 and CLAP) each aux output can feed its own track. |
+| **R3. Rack window** | Stacked panels, scroll and zoom, load, change and remove a slot, the cable layer across panels, and the rack panel's OUT jacks and mixer (brought forward from R4). | The owner can build a patch across two instruments in the Standalone, and the mixer works there. |
+| **R4. Outputs** | The eight aux outputs. | In Bitwig (VST3 and CLAP) each aux output can feed its own track. |
 | **R5. Finish** | Rack presets, the macros' place in the panel (if built by then), CPU check with eight slots, manual, release notes. | Release. |
 
 ## Not yet proven
 
-Each one is tried in a small test before anything is built on it:
+Each one is tried in a small test before anything is built on it. (Proven so far: the INTERFACE-library build, R1; an instrument's own panel inside the rack window and one cable layer across panels, R3.)
 
-- **An instrument's own panel shown inside the rack window.** JUCE allows an editor to be a child of another window, but Omega hasn't done it. The risk is how the editor scales and what it expects of its window. Checked at the start of R3.
-- **Cables drawn across several panels.** Today's cable drawing only knows the jacks of one panel; the rack needs one layer that knows every jack's position on screen. Checked at the start of R3.
 - **Eight aux outputs in Bitwig, in both VST3 and CLAP.** Checked at the start of R4.
-- **The INTERFACE-library build** compiling each shared file exactly once in the rack binary. Checked by the end of R1.
 
 ## Later
 

@@ -62,6 +62,14 @@ inline constexpr float titleFont = 13.0f;
 inline constexpr int labelHeight = 15;
 inline constexpr int statusHeight = 26;
 
+// One instrument panel, in reference pixels: every instrument editor and the rack's slots agree on
+// these (docs/design-plugin-family.md, "Panel geometry").
+inline constexpr int panelWidth = 1500;
+inline constexpr int panelHeight = 640;   // the panel itself, what a window showing it inside shows
+inline constexpr int editorHeight = 668;  // the panel and its status strip, the editor's own window
+inline constexpr int cheek = 22;          // each walnut end
+inline constexpr int statusTop = panelHeight + 2;
+
 // Panel printing and furniture (docs/design-ui-family.md, "Panel title", "Screws").
 inline constexpr float panelTitleFont = 24.0f;
 inline constexpr float panelSubtitleFont = 11.0f;

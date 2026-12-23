@@ -49,7 +49,7 @@ public:
     void paint (juce::Graphics& g) override
     {
         g.fillAll (colour::window);
-        OmegaLookAndFeel::drawPanelBackdrop (g, referenceWidth, 640, cheek, false); // its screws are where the original's are
+        OmegaLookAndFeel::drawPanelBackdrop (g, referenceWidth, size::panelHeight, cheek, false); // its screws are where the original's are
         paintScrews (g);
         paintLines (g);
         paintLegends (g);
@@ -72,7 +72,7 @@ public:
     }
 
 private:
-    static constexpr int cheek = 22;
+    static constexpr int cheek = size::cheek;
 
     void text (juce::Graphics& g, const juce::String& t, int x, int y, float size, bool bold = true) const
     {
@@ -269,7 +269,7 @@ LabyrinthEditor::LabyrinthEditor (LabyrinthProcessor& p)
     addSequencerRows();
     addPatchBay();
 
-    status.setBounds (12, 642, referenceWidth - 24, size::statusHeight);
+    status.setBounds (12, size::statusTop, referenceWidth - 24, size::statusHeight);
     content->addAndMakeVisible (status);
 
     setResizable (true, false);

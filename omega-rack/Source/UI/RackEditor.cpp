@@ -4,7 +4,12 @@
 
 #include <UI/OmegaLookAndFeel.h>
 #include <UI/PanelControls.h>
-#include <UI/PanelEditor.h>
+#include <UI/EditorBase.h>
+#include <UI/OmegaLookAndFeel.h>
+#include <UI/PanelControls.h>
+#include <UI/PatchPanel.h>
+#include <UI/PresetBar.h>
+#include <UI/Theme.h>
 #include <UI/PatchPanel.h>
 #include <UI/PresetBar.h>
 #include <UI/Theme.h>
@@ -19,10 +24,10 @@ using namespace omega::ui;
 namespace
 {
 // Reference pixels (docs/rack/design-ui.md).
-constexpr int width = PanelEditor::referenceWidth, cheek = PanelEditor::cheek;
+constexpr int width = size::panelWidth, cheek = size::cheek;
 constexpr int barHeight = 40, statusHeight = size::statusHeight, rackPanelHeight = 200;
-constexpr int railHeight = 32, panelHeight = PanelEditor::panelHeight, plateHeight = 64, bottomRailHeight = 16;
-constexpr int editorHeight = PanelEditor::referenceHeight; // an instrument editor's whole height, status strip included
+constexpr int railHeight = 32, panelHeight = size::panelHeight, plateHeight = 64, bottomRailHeight = 16;
+constexpr int editorHeight = size::editorHeight; // an instrument editor's whole height, status strip included
 constexpr int pinnedHeight = barHeight + rackPanelHeight + statusHeight;
 constexpr int fitHeight = pinnedHeight + railHeight + panelHeight + bottomRailHeight; // one whole slot in view
 constexpr double minZoom = 0.5, maxZoom = 2.0;
@@ -594,13 +599,15 @@ public:
     // The rack's contents changed: the cable model first (new jacks), then the slots, then the jacks' places.
     void rackChanged()
     {
+        // Read before rebuilding: a host load that lands during the rebuild is not claimed as seen.
+        const auto seen = rack.contentsGenerationNow();
         cableModel.refresh();
         for (auto& s : slots)
             if (s != nullptr)
                 s->refresh();
         layoutStack();
         rackPanel.repaint();
-        rack.windowCaughtUp();
+        rack.windowCaughtUp (seen);
     }
 
     void resized() override
@@ -795,6 +802,10 @@ double fitZoom (int windowWidth, int windowHeight)
 RackEditor::RackEditor (RackProcessor& p)
     : EditorBase (p), rack (p)
 {
+    // From here nothing the window may hold is freed until it has caught up; JUCE makes this the
+    // active editor only after the constructor returns.
+    rack.windowOpened();
+    const auto seen = rack.contentsGenerationNow();
     setLookAndFeel (&lookAndFeel);
     content = std::make_unique<Content> (p);
     addAndMakeVisible (*content);
@@ -817,7 +828,7 @@ RackEditor::RackEditor (RackProcessor& p)
     setSize (juce::jlimit (750, 3000, (int) settings.getProperty (widthProperty, 1200)),
              juce::jlimit (600, 2400, (int) settings.getProperty (heightProperty, 900)));
     setWantsKeyboardFocus (true);
-    rack.windowCaughtUp();
+    rack.windowCaughtUp (seen);
 }
 
 RackEditor::~RackEditor()
@@ -825,6 +836,7 @@ RackEditor::~RackEditor()
     rack.contentsChanged.removeChangeListener (this);
     content.reset();
     setLookAndFeel (nullptr);
+    rack.windowClosed();
 }
 
 double RackEditor::currentZoom() const

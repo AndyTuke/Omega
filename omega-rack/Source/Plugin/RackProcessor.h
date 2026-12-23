@@ -55,7 +55,8 @@ public:
     void setInstrument (int slot, const juce::String& typeId);
     // Readers take contentsLock like the writers, because a host may load a state on its own thread
     // while the window reads. A pointer handed out stays valid on the message thread: instruments are
-    // freed only there (freeWhatAudioHasLeft). Never called on the audio thread.
+    // freed only there (freeWhatAudioHasLeft). Off the message thread, hold contentsLock for as long as
+    // the pointer is used. Never called on the audio thread.
     omega::SynthProcessor* instrument (int slot) const
     {
         const juce::ScopedLock sl (contentsLock);
@@ -95,8 +96,16 @@ public:
 
     // Something in the rack changed (slots, cables, a loaded state): the editor rebuilds from here.
     juce::ChangeBroadcaster contentsChanged;
-    // The rack's window has rebuilt from every change so far: an instrument it held can be freed.
-    void windowCaughtUp();
+    // The window's side of freeing instruments. Before it rebuilds, the window reads
+    // contentsGenerationNow(); after, it says windowCaughtUp (that number). An instrument taken out
+    // later (a host thread's load in the middle of the rebuild) waits for the next rebuild. While the
+    // window is open (windowOpened() to windowClosed(), which also covers its constructor, before JUCE
+    // calls it the active editor), nothing it may hold is freed until it has caught up.
+    std::uint64_t contentsGenerationNow() const;
+    void windowCaughtUp (std::uint64_t seen);
+    void windowCaughtUp() { windowCaughtUp (contentsGenerationNow()); } // single-threaded callers (tests)
+    void windowOpened();
+    void windowClosed();
 
     // How the rack's window was left (zoom, folds, scroll, size): saved with the rack, not parameters.
     // Read as a copy; written one property at a time (a host may save from another thread).
@@ -160,6 +169,7 @@ private:
     std::vector<std::unique_ptr<Snapshot>> snapshots; // published, oldest first; the last is the newest
     std::vector<Retired> retired;
     std::uint64_t contentsGeneration = 0, windowSeenGeneration = 0;
+    bool windowOpen = false; // guarded by contentsLock
     juce::ValueTree windowSettings { "Window" };
     std::uint64_t nextSequence = 1;
 

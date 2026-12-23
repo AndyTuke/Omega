@@ -445,7 +445,7 @@ void PanelEditor::finish (int presetBarX, int presetBarWidth)
     if (patchArea != nullptr)
         content->addAndMakeVisible (*patchArea);
 
-    status.setBounds (12, 642, referenceWidth - 24, size::statusHeight);
+    status.setBounds (12, size::statusTop, referenceWidth - 24, size::statusHeight);
     content->addAndMakeVisible (status);
 
     presetBar = std::make_unique<PresetBar> (base.getPresets(), status);

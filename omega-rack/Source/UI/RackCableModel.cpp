@@ -13,6 +13,9 @@ RackCableModel::RackCableModel (RackProcessor& r)
 
 // ---------------------------------------------------------------- The jacks
 
+// Appearance callbacks from a slot's ParameterCableModel run inside that instrument's APVTS
+// valueTreeChanging lock (its timer flush), so they must never take the rack's contentsLock:
+// writeExtraState takes the two the other way round, and that would be a deadlock.
 void RackCableModel::rebuild()
 {
     inputs.clear();

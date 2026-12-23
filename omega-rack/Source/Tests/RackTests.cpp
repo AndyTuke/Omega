@@ -15,8 +15,12 @@
 //     thread has moved on;
 //   - a second sample rate, and a block size of 1 or bigger than prepared;
 //   - three threads at once (audio playing, a host saving, loading and preparing from its own thread,
-//     the message thread changing slots, cables and MIDI channels): no crash or hang, the output
-//     finite, a save and load afterwards the same, every instrument taken out freed;
+//     the message thread changing slots, cables and MIDI channels and reading what the window
+//     reads): no crash or hang, the output finite, a save and load afterwards the same, every
+//     instrument taken out freed;
+//   - the window's reads (cables, stack links, slots) while a host loads on its own thread, each
+//     reader on its own and then all together: nothing read is freed under it (seen under
+//     AddressSanitizer);
 //   - the rack window's one cable layer (RackCableModel, docs/design-plugin-family.md "Cable layer"):
 //     jack numbering, the one choice encoding, which store each cable, link, order and colour goes
 //     in, a colour following its cable between stores, save and restore, what refresh() announces;
@@ -24,9 +28,10 @@
 //     until the open window has caught up, with a bare window and with the real RackEditor.
 //
 // Every render is deterministic: HOST SYNC off on the rack (prepareToPlay hands the rack's setting to
-// every slot), fixed rate and block size, no wall clock. The one exception is the three-thread check:
-// each thread's sequence of calls comes from a fixed seed, but how the threads interleave is up to
-// the machine, so it checks only what must hold for any interleaving. Exit code 0 = all passed, 1 = a
+// every slot), fixed rate and block size, no wall clock. The exceptions are the two checks with more
+// than one thread: each thread's sequence of calls is fixed (a fixed seed where it is random), but
+// how the threads interleave is up to the machine, so they check only what must hold for any
+// interleaving. Exit code 0 = all passed, 1 = a
 // check failed, 3 = the three-thread check hung.
 
 #include "Plugin/RackProcessor.h"
@@ -1423,19 +1428,54 @@ private:
     std::thread thread;
 };
 
+void checkLoadDuringRebuildWaits()
+{
+    // Bert's case: the window starts rebuilding (reads the generation, refreshes its cable model on the
+    // instruments there now), a host thread loads another rack in the middle, and the rebuild ends. It
+    // may claim only what it saw, so the instruments its model still holds are not freed under it.
+    ModelRack r ({ "dfam", "mother32" });
+    CHECK (r.rack->addCable ({ 0, "vcaEg", 1, "vco1VOct", juce::Colours::red }));
+    r.caughtUp();
+    juce::ValueTree heldDfam = r.rack->instrument (0)->getState().state;
+    juce::MemoryBlock other;
+    makeRack ({ "subharmonicon", "dfam" })->getStateInformation (other);
+
+    const auto seen = r.rack->contentsGenerationNow();
+    r.model->refresh();
+    std::thread host ([&] { r.rack->setStateInformation (other.getData(), (int) other.getSize()); });
+    host.join();
+    r.rack->windowCaughtUp (seen);
+    runRackTimerAWhile();
+    CHECK (heldDfam.getReferenceCount() > 1);
+
+    // The model built on them still reads safely (under AddressSanitizer this would be a use after free).
+    for (int i = 0; i < r.model->numInputs(); ++i)
+        CHECK (r.model->order (i) >= 0 && r.model->link (i) >= -1);
+
+    // The host's change message brings the next rebuild, which catches up and lets them go.
+    r.caughtUp();
+    CHECK (heldDfam.getReferenceCount() == 1);
+    CHECK (r.rack->instrumentType (0) == "subharmonicon");
+}
+
 void checkWindowReadsWhileHostLoads()
 {
     // A host may load a state on its own thread while the window reads the rack's contents on the
     // message thread. Every reader takes contentsLock and hands back a copy, so nothing it holds is
-    // freed under it (Fred's AddressSanitizer run found the cable list read as it was rebuilt).
+    // freed under it (Fred's AddressSanitizer run found the cable list read as it was rebuilt). Needs
+    // AddressSanitizer to see a missing lock: a plain build only crashes now and then.
     auto rack = makeRack ({ "dfam", "mother32" });
     CHECK (rack->addCable ({ 0, "vcaEg", 1, "vco1VOct", juce::Colours::red }));
     CHECK (rack->addCable ({ 1, "vca", 0, "extAudio", juce::Colours::green }));
     CHECK (rack->addCable ({ 0, "vco2", rackJacks, "out3", juce::Colours::blue }));
+    rack->setStackLink (1, "vcfCutoff", 0, "extAudio"); // so findStackLink has a list to read
+    CHECK (rack->findStackLink (1, "vcfCutoff").has_value());
     juce::MemoryBlock withCables, without;
     rack->getStateInformation (withCables);
     makeRack ({ "mother32", "dfam" })->getStateInformation (without);
 
+    // The host: the two states one after the other, so every other load frees three cables and a
+    // stack link (the list is cleared) while the window may be reading them.
     std::atomic<bool> stop { false };
     std::atomic<int> loads { 0 };
     std::thread host ([&]
@@ -1448,26 +1488,60 @@ void checkWindowReadsWhileHostLoads()
         }
     });
 
+    // The window, one reader at a time and then all together. Each reader gets a phase of its own
+    // because the readers that lock line the window up behind the host's load: a single reader that
+    // lost its lock would, in a mixed loop, almost never be reading when the list is cleared, and
+    // the test would pass with it broken (mutation-checked: the old unlocked getCables survived the
+    // mixed loop and fails the getCables phase).
     long long seen = 0;
-    int reads = 0;
-    const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds (1500);
-    while (std::chrono::steady_clock::now() < until)
+    const auto readCables = [&]
     {
         for (const auto& c : rack->getCables())
             seen += c.toJack.length() + c.fromJack.length();
+    };
+    const auto readCable = [&]
+    {
         if (const auto c = rack->findCable (1, "vco1VOct"))
-            seen += c->fromJack.length();
-        if (const auto l = rack->findStackLink (1, "vco1VOct"))
-            seen += l->onJack.length();
+            seen += c->fromJack.length() + c->toJack.length();
+    };
+    const auto readStackLink = [&]
+    {
+        if (const auto l = rack->findStackLink (1, "vcfCutoff"))
+            seen += l->onJack.length() + l->toJack.length();
+    };
+    const auto readAll = [&]
+    {
+        readCables();
+        readCable();
+        readStackLink();
         for (int s = 0; s < numSlots; ++s)
             seen += rack->instrumentType (s).length() + rack->midiChannel (s);
-        ++reads;
-        juce::Timer::callPendingTimersSynchronously(); // the rack frees what it took out, here only
+    };
+    const std::pair<const char*, std::function<void()>> phases[] = {
+        { "getCables", readCables }, { "findCable", readCable }, { "findStackLink", readStackLink }, { "all readers", readAll }
+    };
+
+    for (const auto& [name, read] : phases)
+    {
+        const int loadsBefore = loads.load();
+        int reads = 0;
+        const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds (400);
+        while (std::chrono::steady_clock::now() < until)
+        {
+            read();
+            // The rack frees what it took out, on this thread only; now and then, so the reader is
+            // reading most of the time.
+            if (++reads % 64 == 0)
+                juce::Timer::callPendingTimersSynchronously();
+        }
+        const int loadsDuring = loads.load() - loadsBefore;
+        std::printf ("  %s: %d reads while %d loads ran on another thread\n", name, reads, loadsDuring);
+        CHECK (reads > 100 && loadsDuring >= 2); // both threads really ran in this phase
     }
     stop = true;
     host.join();
-    std::printf ("  %d reads while %d loads ran on another thread (%lld)\n", reads, loads.load(), seen);
-    CHECK (reads > 100 && loads.load() > 10);
+    juce::Timer::callPendingTimersSynchronously();
+    std::printf ("  (%lld)\n", seen); // used, so the reads are not optimised away
 }
 
 void checkThreeThreadsAtOnce()
@@ -1497,7 +1571,6 @@ void checkThreeThreadsAtOnce()
 
     const int channels = rack->getTotalNumOutputChannels();
     std::mutex callbackLock;   // the host's: held around each block, and around prepare and release
-    std::mutex loadGate;       // the test's own: see `capture` below
     bool prepared = false;     // under callbackLock
     int hostBlock = defaultBlock; // the block size prepared; under callbackLock
     std::atomic<bool> stop { false };
@@ -1505,13 +1578,12 @@ void checkThreeThreadsAtOnce()
     std::atomic<int> blocks { 0 }, nonFinite { 0 }, hostCalls { 0 }, messageCalls { 0 };
 
     // Every instrument seen in a slot, held by its parameter tree (as checkSlotChangesWhilePlaying
-    // does): one reference is the test's, another the instrument's own while it lives. Reading a slot
-    // races with a host thread loading into it, so the test reads slots only while no load is running
-    // (loadGate); the rack's own calls are never held back by it.
+    // does): one reference is the test's, another the instrument's own while it lives. Read on the
+    // message thread while a host thread may be loading, as the window does; an instrument taken out
+    // is freed only on this thread, so the pointer stays good here.
     std::vector<juce::ValueTree> held;
     const auto capture = [&]
     {
-        const std::lock_guard<std::mutex> gate (loadGate);
         for (int s = 0; s < numSlots; ++s)
             if (auto* p = rack->instrument (s))
             {
@@ -1600,7 +1672,6 @@ void checkThreeThreadsAtOnce()
                 case 2:
                 {
                     const auto& state = random.nextInt (4) == 0 ? lastSave : states[(size_t) random.nextInt (3)];
-                    const std::lock_guard<std::mutex> gate (loadGate);
                     rack->setStateInformation (state.getData(), (int) state.getSize());
                     break;
                 }
@@ -1640,7 +1711,7 @@ void checkThreeThreadsAtOnce()
     });
 
     // The message thread (this one): slot, cable, MIDI channel and window changes, a save now and
-    // then, the rack's timer run by hand (the message loop can run only once per program, see
+    // then, the window's reads, the rack's timer run by hand (the message loop can run only once per program, see
     // runMessageLoopOnce), for about three seconds.
     {
         juce::Random random (37);
@@ -1651,7 +1722,7 @@ void checkThreeThreadsAtOnce()
         for (int round = 0; std::chrono::steady_clock::now() < until; ++round)
         {
             const int slot = random.nextInt (numSlots);
-            switch (random.nextInt (6))
+            switch (random.nextInt (7))
             {
                 case 0:
                     rack->setInstrument (slot, types[random.nextInt (5)]);
@@ -1679,6 +1750,22 @@ void checkThreeThreadsAtOnce()
                     juce::MemoryBlock saved;
                     rack->getStateInformation (saved);
                     CHECK (saved.getSize() > 0);
+                    break;
+                }
+                case 5:
+                {
+                    // What the window reads to draw the rack, while the host may be loading.
+                    long long seen = 0;
+                    for (const auto& c : rack->getCables())
+                        seen += c.toJack.length() + c.fromJack.length();
+                    const juce::String input = inputs[random.nextInt (9)];
+                    const int to = input.startsWith ("out") ? rackJacks : slot;
+                    if (const auto c = rack->findCable (to, input))
+                        seen += c->fromJack.length();
+                    if (const auto l = rack->findStackLink (to, input))
+                        seen += l->onJack.length();
+                    seen += rack->instrumentType (slot).length() + rack->midiChannel (slot);
+                    CHECK (seen >= 0);
                     break;
                 }
                 default:
@@ -1828,6 +1915,7 @@ int main()
         { "a slot change drops its stack links and cables", checkSetInstrumentDropsItsLinks },
         { "an instrument taken out waits for the window", checkRetiredWaitsForTheWindow },
         { "a stack link leaves with its cable", checkStackLinkLeavesWithItsCable },
+        { "a load during a window rebuild waits for the next", checkLoadDuringRebuildWaits },
         { "the window reads while a host loads", checkWindowReadsWhileHostLoads },
         { "three threads at once", checkThreeThreadsAtOnce },
         { "the real rack window catches up", checkRealWindowCatchesUp },
