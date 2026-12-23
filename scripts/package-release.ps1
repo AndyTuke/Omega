@@ -1,7 +1,8 @@
 # Packages the Release build of every Omega product into one zip each, in <OutDir>:
 #   Omega-DFAM-Windows.zip, Omega-Mother-32-Windows.zip, Omega-Subharmonicon-Windows.zip,
-#   Omega-Labyrinth-Windows.zip
-# Each holds the VST3 bundle, the CLAP file, the Standalone app, an install note and the licence files.
+#   Omega-Labyrinth-Windows.zip, Omega-Rack-Windows.zip
+# Each holds the VST3 bundle, the CLAP file, the Standalone app, an install note and the licence files,
+# and the product's user manual where it has one (docs/<product>/<name> User Manual.docx).
 # The zip names carry no version so a "latest release" download link never changes; the version is
 # in the GitHub release tag and in each plugin's top-right stamp.
 # Used by .github/workflows/release.yml and runnable locally after `cmake --build build --config Release`.
@@ -12,12 +13,14 @@ param(
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 
-# folder = the product's directory and target; name = its PRODUCT_NAME, which names the built files.
+# folder = the product's directory and target; name = its PRODUCT_NAME, which names the built files;
+# docs = its folder under docs/, where a user manual is looked for.
 $products = @(
-    @{ folder = "omega-dfam";          name = "Omega DFAM";          zip = "Omega-DFAM" },
-    @{ folder = "omega-mother32";      name = "Omega Mother-32";     zip = "Omega-Mother-32" },
-    @{ folder = "omega-subharmonicon"; name = "Omega Subharmonicon"; zip = "Omega-Subharmonicon" },
-    @{ folder = "omega-labyrinth";     name = "Omega Labyrinth";     zip = "Omega-Labyrinth" }
+    @{ folder = "omega-dfam";          name = "Omega DFAM";          zip = "Omega-DFAM";          docs = "dfam" },
+    @{ folder = "omega-mother32";      name = "Omega Mother-32";     zip = "Omega-Mother-32";     docs = "mother32" },
+    @{ folder = "omega-subharmonicon"; name = "Omega Subharmonicon"; zip = "Omega-Subharmonicon"; docs = "subharmonicon" },
+    @{ folder = "omega-labyrinth";     name = "Omega Labyrinth";     zip = "Omega-Labyrinth";     docs = "labyrinth" },
+    @{ folder = "omega-rack";          name = "Omega Rack";          zip = "Omega-Rack";          docs = "rack" }
 )
 
 $version = "{0}.{1}" -f (Get-Content "$root/version.txt" -Raw).Trim(), (Get-Content "$root/build_number.txt" -Raw).Trim()
@@ -36,6 +39,8 @@ foreach ($p in $products) {
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
     foreach ($f in $files) { Copy-Item $f $dir -Recurse }
     Copy-Item "$root/LICENSE", "$root/THIRD_PARTY_NOTICES.txt", "$root/SOURCE.txt" $dir
+    $manual = Join-Path $root "docs/$($p.docs)/$($p.name) User Manual.docx"
+    if (Test-Path -LiteralPath $manual) { Copy-Item -LiteralPath $manual $dir }
 
     @"
 $($p.name) v$version (Windows, 64-bit)
@@ -47,7 +52,7 @@ Install
 Then rescan plug-ins in your DAW.
 
 Standalone app: open Options > Audio/MIDI Settings, pick your audio output and tick
-your MIDI keyboard. The sequencer runs from its own clock when no host is playing.
+your MIDI keyboard. The sequencers run from their own clock when no host is playing.
 
 Unofficial fan project, not made by or connected with Moog Music.
 Source and the manual links: https://github.com/AndyTuke/Omega

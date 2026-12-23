@@ -45,6 +45,7 @@ jobs:
           omega-mother32_VST3 omega-mother32_CLAP omega-mother32_Standalone
           omega-subharmonicon_VST3 omega-subharmonicon_CLAP omega-subharmonicon_Standalone
           omega-labyrinth_VST3 omega-labyrinth_CLAP omega-labyrinth_Standalone
+          omega-rack_VST3 omega-rack_CLAP omega-rack_Standalone
 
       - name: Package zips
         shell: pwsh

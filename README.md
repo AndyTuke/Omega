@@ -1,6 +1,6 @@
 # Omega
 
-Four Windows plugins modelled on Moog's semi-modular instruments. Each has a full patch bay you can drag cables around, factory presets based on the example patches in the instrument's manual, and a sequencer that follows your DAW's transport.
+Four Windows plugins modelled on Moog's semi-modular instruments, and **Omega Rack** to play them together. Each instrument has a full patch bay you can drag cables around, factory presets based on the example patches in the instrument's manual, and a sequencer that follows your DAW's transport.
 
 | Plugin | Modelled on | What it is |
 |---|---|---|
@@ -8,6 +8,7 @@ Four Windows plugins modelled on Moog's semi-modular instruments. Each has a ful
 | **Omega Mother-32** | Mother-32 | Semi-modular mono synth with a 32-step sequencer, playable from a MIDI keyboard |
 | **Omega Subharmonicon** | Subharmonicon | Polyrhythmic synth: two VCOs, each with two subharmonics, driven by two 4-step sequencers and four rhythm generators |
 | **Omega Labyrinth** | Labyrinth | Generative sequencer synth: two parallel voices driven by two sequencers that mutate as they play |
+| **Omega Rack** | (all four) | Up to eight of the instruments above in one window, patched together with cables, with a mixer; in a DAW each channel can go to its own output |
 
 Each one comes as a **VST3**, a **CLAP** and a **Standalone** app (no DAW needed).
 
@@ -30,6 +31,7 @@ Windows 64-bit only. The plugins are not code-signed, so Windows SmartScreen may
 - **In a DAW** the sequencer follows the transport: press play and it runs in time with the project. Turn **HOST SYNC** off to run it from the panel's TEMPO knob instead. MIDI clock from another device also works.
 - **Patch cables**: drag from one jack to another to patch. Drag a plug to move it; right-click it to change the cable's colour or unplug it.
 - **Presets**: the bar at the top loads the factory presets and saves your own.
+- **Omega Rack**: click a name on the ADD DEVICE row to load an instrument, then patch between instruments as within one. In a DAW, turn on the plugin's extra outputs and click **OWN OUT** on a mixer channel to give that instrument its own track.
 - The version is shown top-right on every panel (`v<major>.<minor>.<build>`). Quote it when reporting a problem.
 
 ## Manuals
@@ -40,6 +42,8 @@ Omega follows the hardware closely, so the original owner's manuals are the best
 - [Mother-32](https://www.moogmusic.com/synthesizers/mother-32/)
 - [Subharmonicon](https://www.moogmusic.com/synthesizers/subharmonicon/)
 - [Labyrinth](https://www.moogmusic.com/synthesizers/labyrinth/)
+
+Omega Rack has its own user manual, in its zip.
 
 What's new in each release: [docs/release-notes.md](docs/release-notes.md).
 
