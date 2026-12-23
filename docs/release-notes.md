@@ -6,6 +6,8 @@ User-facing changes per plugin. `/notes` adds lines to each product's **Next rel
 
 ### Next release · In testing
 
+- **Improved:** patch cables are thicker and shaded, with bigger plugs, and the walnut sides show their grain.
+- **Improved:** a cable only ever joins an output to an input: let go of a plug on the wrong kind of jack and nothing changes, a moved cable goes back where it was, and the status bar says why. Before, a moved cable dropped on an output came unplugged.
 - **New:** stackable patch cables. Several plugs on one jack fan out so each can be grabbed; Ctrl-drag a patched input to take the same signal on to another input, Ctrl-drag an output's plug to move that cable, and right-click an output to see, recolour or unplug the cables it feeds.
 - **Improved:** a moved cable keeps its colour and takes any cables stacked on it along, and dragging a plug no longer unplugs it until you let go.
 - **Improved:** the switches are drawn as chrome toggles, their position names can be clicked, and the status bar shows the current setting.
@@ -22,6 +24,8 @@ First release.
 
 ### Next release · In testing
 
+- **Improved:** patch cables are thicker and shaded, with bigger plugs, and the walnut sides show their grain.
+- **Improved:** a cable only ever joins an output to an input: let go of a plug on the wrong kind of jack and nothing changes, a moved cable goes back where it was, and the status bar says why. Before, a moved cable dropped on an output came unplugged.
 - **New:** stackable patch cables. Several plugs on one jack fan out so each can be grabbed; Ctrl-drag a patched input to take the same signal on to another input, Ctrl-drag an output's plug to move that cable, and right-click an output to see, recolour or unplug the cables it feeds.
 - **Improved:** a moved cable keeps its colour and takes any cables stacked on it along, and dragging a plug no longer unplugs it until you let go.
 - **Improved:** the switches are drawn as chrome toggles, their position names can be clicked, and the status bar shows the current setting.
@@ -38,6 +42,8 @@ First release.
 
 ### Next release · In testing
 
+- **Improved:** patch cables are thicker and shaded, with bigger plugs, and the walnut sides show their grain.
+- **Improved:** a cable only ever joins an output to an input: let go of a plug on the wrong kind of jack and nothing changes, a moved cable goes back where it was, and the status bar says why. Before, a moved cable dropped on an output came unplugged.
 - **New:** stackable patch cables. Several plugs on one jack fan out so each can be grabbed; Ctrl-drag a patched input to take the same signal on to another input, Ctrl-drag an output's plug to move that cable, and right-click an output to see, recolour or unplug the cables it feeds.
 - **Improved:** a moved cable keeps its colour and takes any cables stacked on it along, and dragging a plug no longer unplugs it until you let go.
 - **Improved:** the switches are drawn as chrome toggles, their position names can be clicked, and the status bar shows the current setting.
@@ -54,6 +60,9 @@ First release.
 
 ### Next release · In testing
 
+- **Improved:** patch cables are thicker and shaded, with bigger plugs, and the walnut sides show their grain.
+- **Improved:** a cable only ever joins an output to an input: let go of a plug on the wrong kind of jack and nothing changes, a moved cable goes back where it was, and the status bar says why. Before, a moved cable dropped on an output came unplugged.
+- **Fixed:** the BITS lights are no longer cut off at the top and bottom.
 - **New:** stackable patch cables. Several plugs on one jack fan out so each can be grabbed; Ctrl-drag a patched input to take the same signal on to another input, Ctrl-drag an output's plug to move that cable, and right-click an output to see, recolour or unplug the cables it feeds.
 - **Improved:** a moved cable keeps its colour and takes any cables stacked on it along, and dragging a plug no longer unplugs it until you let go.
 - **Improved:** the switches are drawn as chrome toggles, their position names can be clicked, and the status bar shows the current setting.
@@ -65,3 +74,11 @@ First release.
 
 - **New:** the full Labyrinth: two voices, the two generative sequencers, the wavefolder and filter, and the complete patch bay.
 - **New:** factory presets from the manual, HOST SYNC, MIDI clock and RESET, and a Standalone app.
+
+## Omega Rack
+
+### Next release · In testing
+
+- **New:** Omega Rack, as a plugin (VST3, CLAP) and a Standalone app: up to eight Omega instruments in one window, patched together with cables, and a mixer with level, pan, mute and solo for each.
+- **New:** the rack shows the instruments you have loaded and one ADD DEVICE row to add another.
+- **New:** in the plugin, eight extra outputs and an OWN OUT button on each mixer channel: on, that channel plays on its own output (its own track in the DAW) instead of the main mix, never both.
