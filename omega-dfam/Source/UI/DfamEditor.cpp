@@ -48,32 +48,17 @@ void DfamEditor::addControls()
     knob ("vcaDecay", "VCA DECAY", X (1550), Y (375), midKnob);
 
     // Switches, each with its positions printed beside it.
-    selector ("seqPitchMod", X (282), Y (155), 60, 80, { 0, 1, 2 }, "SEQ PITCH MOD: send the sequencer's pitch to VCO 1 and 2 (top), neither (middle) or VCO 2 only (bottom)");
-    printLegend ("VCO 1&2", X (282) - 54, Y (155) - 24);
-    printLegend ("OFF", X (282) - 54, Y (155));
-    printLegend ("VCO 2", X (282) - 54, Y (155) + 24);
-
-    selector ("vco1Wave", X (722), Y (150), 50, 60, { 1, 0 }, "VCO 1 WAVE: square (top) or triangle (bottom)");
-    selector ("vco2Wave", X (722), Y (372), 50, 60, { 1, 0 }, "VCO 2 WAVE: square (top) or triangle (bottom)");
-    selector ("vcfMode", X (965), Y (160), 50, 60, { 1, 0 }, "VCF MODE: high pass (top) or low pass (bottom)");
-    selector ("vcaAttack", X (1432), Y (155), 50, 60, { 0, 1 }, "VCA EG ATTACK: fast, 1 ms (top) or slow, 100 ms (bottom)");
-    for (const double x : { 722.0 })
-    {
-        printLegend ("SQR", X (x) - 40, Y (150) - 14);
-        printLegend ("TRI", X (x) - 40, Y (150) + 14);
-        printLegend ("SQR", X (x) - 40, Y (372) - 14);
-        printLegend ("TRI", X (x) - 40, Y (372) + 14);
-    }
-    printLegend ("HP", X (965) - 36, Y (160) - 14);
-    printLegend ("LP", X (965) - 36, Y (160) + 14);
-    printLegend ("FAST", X (1432) - 36, Y (155) - 14);
-    printLegend ("SLOW", X (1432) - 36, Y (155) + 14);
+    selector ("seqPitchMod", X (282), Y (155), { 0, 1, 2 }, { "VCO 1&2", "OFF", "VCO 2" }, Side::left,
+              "SEQ PITCH MOD: send the sequencer's pitch to VCO 1 and 2 (top), neither (middle) or VCO 2 only (bottom)");
+    selector ("vco1Wave", X (722), Y (150), { 1, 0 }, { "SQR", "TRI" }, Side::left, "VCO 1 WAVE: square (top) or triangle (bottom)");
+    selector ("vco2Wave", X (722), Y (372), { 1, 0 }, { "SQR", "TRI" }, Side::left, "VCO 2 WAVE: square (top) or triangle (bottom)");
+    selector ("vcfMode", X (965), Y (160), { 1, 0 }, { "HP", "LP" }, Side::left, "VCF MODE: high pass (top) or low pass (bottom)");
+    selector ("vcaAttack", X (1432), Y (155), { 0, 1 }, { "FAST", "SLOW" }, Side::left, "VCA EG ATTACK: fast, 1 ms (top) or slow, 100 ms (bottom)");
 
     // HARD SYNC is a switch on the original: on at the top.
     printLabel ("HARD SYNC", X (280) - 30, Y (372) - 46, 11.0f);
-    selector ("hardSync", X (280), Y (372), 50, 60, { 1, 0 }, "HARD SYNC: oscillator 2 restarts with every cycle of oscillator 1 (top) or runs free (bottom)");
-    printLegend ("ON", X (280) + 24, Y (372) - 14);
-    printLegend ("OFF", X (280) + 24, Y (372) + 14);
+    selector ("hardSync", X (280), Y (372), { 1, 0 }, { "ON", "OFF" }, Side::right,
+              "HARD SYNC: oscillator 2 restarts with every cycle of oscillator 1 (top) or runs free (bottom)");
 
     // The scales printed round the knobs.
     printBipolar (X (413), Y (150), midKnob);

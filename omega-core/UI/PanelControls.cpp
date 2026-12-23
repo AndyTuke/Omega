@@ -1,4 +1,5 @@
 #include "UI/PanelControls.h"
+#include "UI/OmegaLookAndFeel.h"
 #include "UI/Theme.h"
 
 namespace omega::ui
@@ -262,25 +263,16 @@ void ThreeWaySwitch::setPosition (int p)
 
 void ThreeWaySwitch::paint (juce::Graphics& g)
 {
-    const auto c = getLocalBounds().toFloat().getCentre();
+    auto c = getLocalBounds().toFloat().getCentre();
+    if (switchX >= 0)
+        c.x = (float) switchX;
+    OmegaLookAndFeel::drawToggleSwitch (g, c, positions, position);
+}
 
-    // The hex mounting nut, then a lever tilting up, level or down.
-    juce::Path nut;
-    nut.addPolygon (c, 6, 15.0f, juce::MathConstants<float>::pi / 6.0f);
-    g.setGradientFill (juce::ColourGradient (colour::jackNut, c.x - 12.0f, c.y - 12.0f, colour::jackNutDark, c.x + 12.0f, c.y + 12.0f, false));
-    g.fillPath (nut);
-    g.setColour (colour::jackHole);
-    g.fillEllipse (c.x - 8.0f, c.y - 8.0f, 16.0f, 16.0f);
-
-    const float tilt = positions == 2 ? (position == 0 ? -1.0f : 1.0f)
-                                      : (position == 0 ? -1.0f : position == 2 ? 1.0f : 0.0f);
-    const juce::Point<float> tip (c.x + 1.0f, c.y + tilt * 22.0f);
-    g.setColour (juce::Colour (0xff9a9da3));
-    g.drawLine ({ c, tip }, 7.0f);
-    g.setColour (colour::capLight);
-    g.fillEllipse (tip.x - 6.0f, tip.y - 6.0f, 12.0f, 12.0f);
-    g.setColour (colour::capDark);
-    g.drawEllipse (tip.x - 6.0f, tip.y - 6.0f, 12.0f, 12.0f, 1.0f);
+void ThreeWaySwitch::showStatus()
+{
+    const auto name = describe ? describe() : juce::String();
+    status.show (name.isEmpty() ? hint : hint.isEmpty() ? name : name + "  |  " + hint);
 }
 
 void ThreeWaySwitch::choose (int p)
@@ -291,6 +283,7 @@ void ThreeWaySwitch::choose (int p)
     setPosition (p);
     if (onChange)
         onChange (p);
+    showStatus();
 }
 
 void ThreeWaySwitch::mouseDown (const juce::MouseEvent& e)

@@ -130,18 +130,28 @@ public:
 
     std::function<void (int position)> onChange; // 0 top, then down; 2 positions: 0 top, 1 bottom
     void setPosition (int);
+    // What each position does, shown in the status bar after the switch's name and value.
     void setHint (const juce::String& text) { hint = text; }
+    // "NAME:  value", read when the status bar is shown (after a change too, so it is current).
+    void setDescription (std::function<juce::String()> f) { describe = std::move (f); }
+    // Where the switch itself sits in this component when its bounds also cover its printed
+    // names; the bounds' centre otherwise. The bounds stay centred on it vertically, since each
+    // position's share of the height is where a click picks it.
+    void setSwitchX (int xInComponent) { switchX = xInComponent; }
 
     void paint (juce::Graphics&) override;
     void mouseDown (const juce::MouseEvent&) override;
     void mouseDrag (const juce::MouseEvent&) override;
     void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
-    void mouseEnter (const juce::MouseEvent&) override { status.show (hint); }
+    void mouseEnter (const juce::MouseEvent&) override { showStatus(); }
     void mouseExit (const juce::MouseEvent&) override { status.show ({}); }
 
 private:
     StatusBar& status;
     juce::String hint;
+    std::function<juce::String()> describe;
+    int switchX = -1;
+    void showStatus();
     void choose (int);
     int positions = 3;
     int position = 1;

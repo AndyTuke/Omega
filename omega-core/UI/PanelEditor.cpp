@@ -5,7 +5,7 @@ namespace omega::ui
 {
 namespace
 {
-struct Printed { juce::String text; int x, y; float size; bool bold; };
+struct Printed { juce::String text; int x, y; float size; bool bold; int align = 0; }; // align: -1 ends at x, 0 centred on x, +1 starts at x
 struct Line { float x1, y1, x2, y2, thickness; };
 
 // A row of round lights driven by a word the processor publishes.
@@ -90,7 +90,12 @@ public:
         for (const auto& l : labels)
         {
             g.setFont (panelFont (l.size, l.bold));
-            g.drawText (l.text, l.x - 90, l.y - 8, 180, 16, juce::Justification::centred, false);
+            if (l.align < 0)
+                g.drawText (l.text, l.x - 180, l.y - 8, 180, 16, juce::Justification::centredRight, false);
+            else if (l.align > 0)
+                g.drawText (l.text, l.x, l.y - 8, 180, 16, juce::Justification::centredLeft, false);
+            else
+                g.drawText (l.text, l.x - 90, l.y - 8, 180, 16, juce::Justification::centred, false);
         }
         for (const auto& j : hostJacks)
             paintHostJack (g, j.first, j.second);
@@ -382,11 +387,39 @@ LedButton& PanelEditor::cycle (const juce::String& id, const juce::String& label
     return b;
 }
 
-void PanelEditor::selector (const juce::String& id, int x, int y, int w, int h, std::vector<int> choiceAtPosition, const juce::String& hint)
+void PanelEditor::selector (const juce::String& id, int x, int y, std::vector<int> choiceAtPosition, const juce::StringArray& names,
+                            Side side, const juce::String& hint)
 {
-    auto sw = std::make_unique<ThreeWaySwitch> (status, (int) choiceAtPosition.size());
-    sw->setBounds (x - w / 2, y - h / 2, w, h);
-    sw->setHint (hint);
+    const int positions = (int) choiceAtPosition.size();
+    jassert (names.size() == positions);
+
+    // Each name at its position's height: top, (middle,) bottom, a pitch apart either side of the centre.
+    const auto pitch = (int) size::switchPitch;
+    const int nameDx = side == Side::left ? -size::switchLegendGap : size::switchLegendGap;
+    int widest = 0;
+    for (int p = 0; p < positions; ++p)
+    {
+        if (names[p].isEmpty())
+            continue;
+        const int dy = positions == 3 ? (p - 1) * pitch : (p == 0 ? -pitch : pitch);
+        content->labels.push_back ({ names[p], x + nameDx, y + dy, size::switchLegendFont, false, side == Side::left ? -1 : 1 });
+        widest = std::max (widest, (int) std::ceil (juce::GlyphArrangement::getStringWidth (panelFont (size::switchLegendFont, false), names[p])));
+    }
+
+    // The target: the switch (with its shadow) and its names, three pitches tall and centred on the
+    // switch so each position's share of the height holds its name.
+    const int body = (int) std::ceil (size::switchNutRadius + size::shadowDx) + 1;
+    const int nameReach = widest > 0 ? size::switchLegendGap + widest : body;
+    const int left = side == Side::left ? x - nameReach : x - body;
+    const int right = side == Side::left ? x + body : x + nameReach;
+
+    auto sw = std::make_unique<ThreeWaySwitch> (status, positions);
+    sw->setBounds (left, y - 3 * pitch / 2, right - left, 3 * pitch);
+    sw->setSwitchX (x - left);
+    // The status bar names the switch and its value first, so the hint keeps only the explanation.
+    sw->setHint (hint.contains (": ") ? hint.fromFirstOccurrenceOf (": ", false, false) : hint);
+    if (auto* p = parameter (id))
+        sw->setDescription ([p] { return p->getName (64).toUpperCase() + ":  " + p->getCurrentValueAsText(); });
     sw->onChange = [this, id, choiceAtPosition] (int position) { setChoice (id, choiceAtPosition[(size_t) position]); };
     auto* raw = sw.get();
     watch (id, [raw, choiceAtPosition] (float v)

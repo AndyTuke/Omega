@@ -12,5 +12,9 @@ public:
 
     void drawRotarySlider (juce::Graphics&, int x, int y, int width, int height, float position,
                            float startAngle, float endAngle, juce::Slider&) override;
+
+    // A two- or three-position chrome bat toggle seen from above, centred on `centre`. Position 0 is
+    // up; with three positions 1 is the middle (the bat points at the viewer) and 2 is down.
+    static void drawToggleSwitch (juce::Graphics&, juce::Point<float> centre, int positions, int position);
 };
 } // namespace omega::ui

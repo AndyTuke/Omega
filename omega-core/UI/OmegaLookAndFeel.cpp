@@ -111,4 +111,67 @@ void OmegaLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
     else
         drawSmallKnob (g, centre, outer, angle, startAngle, endAngle, slider.getMinimum() < 0.0 && slider.getMaximum() > 0.0);
 }
+
+void OmegaLookAndFeel::drawToggleSwitch (juce::Graphics& g, juce::Point<float> c, int positions, int position)
+{
+    const juce::Point<float> shadow (size::shadowDx, size::shadowDy);
+    const auto outline = juce::Colours::black.withAlpha (strength::nutOutline);
+    const auto circle = [] (juce::Point<float> at, float r) { return juce::Rectangle<float> (at.x - r, at.y - r, 2.0f * r, 2.0f * r); };
+
+    // Shadow under the nut, then the hex nut (smaller than a jack's) and the round bushing on it.
+    g.setColour (juce::Colours::black.withAlpha (strength::dropShadow));
+    g.fillEllipse (circle (c + shadow, size::switchNutRadius));
+
+    juce::Path nut;
+    nut.addPolygon (c, 6, size::switchNutRadius, juce::MathConstants<float>::pi / 6.0f);
+    const float n = size::switchNutRadius;
+    g.setGradientFill (juce::ColourGradient (colour::jackNut, c.x - n, c.y - n, colour::jackNutDark, c.x + n, c.y + n, false));
+    g.fillPath (nut);
+    g.setColour (outline);
+    g.strokePath (nut, juce::PathStrokeType (1.0f));
+
+    const float b = size::switchBushingRadius;
+    g.setGradientFill (juce::ColourGradient (colour::capDark, c.x - b, c.y - b, colour::jackNutDark, c.x + b, c.y + b, false));
+    g.fillEllipse (circle (c, b));
+    g.setColour (outline);
+    g.drawEllipse (circle (c, b), 1.0f);
+
+    // The ball on the end of the bat, lit from the top left.
+    const auto drawTip = [&g, &circle] (juce::Point<float> at, float r)
+    {
+        const juce::Point<float> highlight (at.x - r / 3.0f, at.y - r / 3.0f);
+        g.setGradientFill (juce::ColourGradient (colour::capLight, highlight.x, highlight.y, colour::capDark, at.x + r, at.y + r, true));
+        g.fillEllipse (circle (at, r));
+        g.setColour (colour::knobBody);
+        g.drawEllipse (circle (at, r), 1.0f);
+    };
+
+    const bool middle = positions == 3 && position == 1;
+    if (middle)
+    {
+        const float r = size::switchTipRadius * size::switchMiddleScale;
+        g.setColour (juce::Colours::black.withAlpha (strength::dropShadow));
+        g.fillEllipse (circle (c + shadow, r));
+        drawTip (c, r);
+        return;
+    }
+
+    // An end position: a tapered bat from the bushing to the tip, narrow at the base.
+    const float direction = position == 0 ? -1.0f : 1.0f;
+    const juce::Point<float> tip (c.x, c.y + direction * size::switchPitch);
+    juce::Path bat;
+    bat.startNewSubPath (c.x - size::switchBatBase, c.y);
+    bat.lineTo (tip.x - size::switchBatTip, tip.y);
+    bat.lineTo (tip.x + size::switchBatTip, tip.y);
+    bat.lineTo (c.x + size::switchBatBase, c.y);
+    bat.closeSubPath();
+
+    g.setColour (juce::Colours::black.withAlpha (strength::dropShadow));
+    g.fillPath (bat, juce::AffineTransform::translation (shadow));
+    g.fillEllipse (circle (tip + shadow, size::switchTipRadius));
+
+    g.setGradientFill (juce::ColourGradient (colour::capLight, c.x - size::switchBatTip, c.y, colour::capDark, c.x + size::switchBatTip, c.y, false));
+    g.fillPath (bat);
+    drawTip (tip, size::switchTipRadius);
+}
 } // namespace omega::ui

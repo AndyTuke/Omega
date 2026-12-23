@@ -45,7 +45,37 @@ inline constexpr float labelFont = 11.5f;
 inline constexpr float titleFont = 13.0f;
 inline constexpr int labelHeight = 15;
 inline constexpr int statusHeight = 26;
+
+// Shadows a raised part casts on the panel (light from the top left).
+inline constexpr float shadowDx = 2.0f;
+inline constexpr float shadowDy = 3.0f;
+
+// The toggle switch: a chrome bat on a hex nut, seen from above (docs/design-ui-family.md, "Toggle switch").
+inline constexpr float switchNutRadius = 11.0f;
+inline constexpr float switchBushingRadius = 7.0f;
+inline constexpr float switchPitch = 20.0f;      // centre to bat tip, and the spacing of the position names
+inline constexpr float switchBatBase = 2.5f;     // half-width at the bushing
+inline constexpr float switchBatTip = 3.5f;      // half-width at the tip
+inline constexpr float switchTipRadius = 4.5f;
+inline constexpr float switchMiddleScale = 1.25f; // the tip ball, pointing at the viewer
+inline constexpr int switchLegendGap = 22;        // switch centre to the near edge of a position name
+inline constexpr float switchLegendFont = 9.5f;
+
+// Cable plugs, seen from above, and how a stack of them on one jack fans out (design doc, "Patch cables").
+inline constexpr float plugRadius = 7.0f;       // the dark rim
+inline constexpr float plugBodyRadius = 5.0f;   // the cable's colour
+inline constexpr float plugSocketRadius = 2.0f; // the socket in its back another lead can go in
+inline constexpr float plugStackDx = 3.0f;
+inline constexpr float plugStackDy = 4.0f;
+inline constexpr int plugStackMaxSteps = 3;
 } // namespace size
+
+// How strongly an effect is drawn (an alpha).
+namespace strength
+{
+inline constexpr float dropShadow = 0.45f;
+inline constexpr float nutOutline = 0.6f;
+} // namespace strength
 
 // Printed text on the panel: a condensed sans where the system has one (Windows 11 does), else the default.
 inline juce::Font panelFont (float height, bool bold = true)

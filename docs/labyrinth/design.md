@@ -141,7 +141,7 @@ Read from the figure, which is the authority where the prose is vague. Summing i
 - U MIX is not connected to anything inside: input 1 (normalled from the ring mod) through U MIX 1 LVL, plus input 2, out at `U MIX 1+2`.
 
 **Envelopes and triggers**
-- Trigger bus = TRIGGER button + EG TRIG MIX of (SEQ1 TRIG, SEQ2 TRIG). `TRIGGER` jack and `EG2 TRIG` jack are both normalled from the bus (see table). EG1 and EG2 take their decays from EG1 DECAY and EG2 DECAY.
+- Trigger bus = TRIGGER button + EG TRIG MIX of (SEQ1 TRIG, SEQ2 TRIG). The `TRIGGER` jack is normalled from the bus, and `EG2 TRIG` reads whatever `TRIGGER` reads, its cable included: a cable in TRIGGER fires both envelopes unless EG2 TRIG has a cable of its own (manual, TRIGGER and EG2 TRIG jack descriptions; see table). EG1 and EG2 take their decays from EG1 DECAY and EG2 DECAY.
 - `EG1` and `EG2` jacks are taps.
 
 **Sequencers**

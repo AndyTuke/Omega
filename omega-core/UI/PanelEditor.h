@@ -71,8 +71,11 @@ protected:
     // Steps a choice parameter through its values; its current value is the readout under the button.
     LedButton& cycle (const juce::String& id, const juce::String& label, int x, int y, int width = 72, bool lightWhenNotFirst = true);
     // A 2- or 3-position lever mapped to a choice parameter. choiceAtPosition[position] is the choice index.
-    // The bounds are w by h around the lever, so printed position names can be part of the target.
-    void selector (const juce::String& id, int x, int y, int w, int h, std::vector<int> choiceAtPosition, const juce::String& hint);
+    // names[position] is printed beside the position, on the given side, at the bat tip's height ("" for
+    // none); the switch's target covers the names too. The hint says what each position does.
+    enum class Side { left, right };
+    void selector (const juce::String& id, int x, int y, std::vector<int> choiceAtPosition, const juce::StringArray& names,
+                   Side side, const juce::String& hint);
     // Lights listing a few choices of a choice parameter, the top-left corner at x, y. choice = firstChoice + row.
     void choiceLamps (const juce::String& id, int x, int y, const juce::StringArray& names, const juce::String& hint,
                       int firstChoice = 0, int width = 56, int rowHeight = 14);

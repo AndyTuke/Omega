@@ -96,13 +96,10 @@ void SubharmoniconEditor::addOscillators()
         const juce::String n (v + 1);
 
         knob (v == 0 ? "vco1Freq" : "vco2Freq", "VCO " + n + " FREQ", X (freqX), Y (462), bigKnob);
-        selector (v == 0 ? "wave1" : "wave2", X (switchX), Y (462), 50, 70, { 0, 1, 2 },
+        // The switch's three positions are printed on the side away from the frequency knob.
+        selector (v == 0 ? "wave1" : "wave2", X (switchX), Y (462), { 0, 1, 2 }, { "SQUARE", "PWM", "SAW" },
+                  v == 0 ? Side::left : Side::right,
                   "VCO " + n + " WAVE: square on all three (top), square with saw subs and sub 1 pulse-width modulating it (middle), saw on all three (bottom)");
-        // The switch's three positions, printed on the side away from the frequency knob.
-        const int legendX = X (switchX) + (v == 0 ? -50 : 50);
-        printLegend ("SQUARE", legendX, Y (462) - 24);
-        printLegend ("PWM", legendX, Y (462));
-        printLegend ("SAW", legendX, Y (462) + 24);
         knob (knobSpecs[vco1Sub1 + v * 2].id, "SUB 1 FREQ", X (sub1X), Y (611), smallKnob);
         knob (knobSpecs[vco1Sub2 + v * 2].id, "SUB 2 FREQ", X (sub2X), Y (611), smallKnob);
 

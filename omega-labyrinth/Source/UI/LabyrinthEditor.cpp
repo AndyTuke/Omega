@@ -441,7 +441,9 @@ void LabyrinthEditor::addOrderSwitch()
     auto sw = std::make_unique<ThreeWaySwitch> (status);
     // The target covers the printed position names as well as the switch itself (centred on 730, 220).
     sw->setBounds (632, 178, 196, 84);
-    sw->setHint ("ORDER: click a position name, or drag or scroll: VCW into VCF (top), parallel (middle), VCF into VCW (bottom)");
+    sw->setHint ("click a position name, or drag or scroll: VCW into VCF (top), parallel (middle), VCF into VCW (bottom)");
+    if (auto* p = parameter ("order"))
+        sw->setDescription ([p] { return p->getName (64).toUpperCase() + ":  " + p->getCurrentValueAsText(); });
     sw->onChange = [this] (int position) { setChoice ("order", choiceAt[position]); };
     auto* raw = sw.get();
     watch ("order", [raw] (float v)
