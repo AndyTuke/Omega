@@ -480,8 +480,7 @@ void LabyrinthEditor::addSequencerRows()
     for (int bank = 0; bank < 2; ++bank)
     {
         rows.push_back (std::make_unique<StepRow> ([this, bank] { return processor.bankView (bank); }));
-        const int r = StepRow::ledRadius + 2;
-        rows.back()->setBounds (618 - r, (bank == 0 ? 440 : 538) - r, 2 * r + (int) (7.0f * StepRow::pitch) + 1, 2 * r + 12);
+        rows.back()->setBounds (StepRow::boundsFor ({ 618, bank == 0 ? 440 : 538 }));
         content->addAndMakeVisible (*rows.back());
     }
 }
@@ -531,7 +530,7 @@ void LabyrinthEditor::checkNothingOverlaps() const
     std::vector<juce::Rectangle<int>> boxes;
     for (const auto& k : knobs) boxes.push_back (k->getBounds());
     for (const auto& l : leds) boxes.push_back (l->faceBounds());
-    for (const auto& r : rows) boxes.push_back (r->getBounds());
+    for (const auto& r : rows) boxes.push_back (r->faceBounds());
     for (const auto& w : switches) boxes.push_back (w->getBounds());
     for (size_t i = 0; i < boxes.size(); ++i)
         for (size_t j = i + 1; j < boxes.size(); ++j)

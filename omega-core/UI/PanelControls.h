@@ -269,6 +269,16 @@ public:
 
     static constexpr float pitch = 28.4f;   // between light centres
     static constexpr int ledRadius = 9;
+    static constexpr float glowScale = 1.7f; // a lit light's glow, as a multiple of its radius
+
+    // Room around the lights for the glow (and, below, the write-head dot), so nothing is cut off.
+    static constexpr int pad = (int) (ledRadius * glowScale) + 2;
+    static constexpr int below = pad > ledRadius + 10 ? pad : ledRadius + 10;
+
+    // Bounds for a row whose first light is centred at firstCentre, glow included.
+    static juce::Rectangle<int> boundsFor (juce::Point<int> firstCentre);
+    // The lights and the write-head dots alone, for overlap checks (the glow may spill on the panel).
+    juce::Rectangle<int> faceBounds() const;
 
     void paint (juce::Graphics&) override;
 

@@ -454,6 +454,7 @@ void ButtonPulse::timerCallback()
 
 StepRow::StepRow (std::function<std::uint32_t()> bankWord) : word (std::move (bankWord))
 {
+    setInterceptsMouseClicks (false, false); // only shows; the glow's margin must not take clicks
     shownWord = word();
     startTimerHz (30);
 }
@@ -468,15 +469,28 @@ void StepRow::timerCallback()
     }
 }
 
+juce::Rectangle<int> StepRow::boundsFor (juce::Point<int> firstCentre)
+{
+    const int span = (int) std::ceil (7.0f * pitch);
+    return { firstCentre.x - pad, firstCentre.y - pad, 2 * pad + span + 1, pad + below };
+}
+
+juce::Rectangle<int> StepRow::faceBounds() const
+{
+    const int span = (int) std::ceil (7.0f * pitch);
+    const int edge = ledRadius + 1;
+    return juce::Rectangle<int> (pad - edge, pad - edge, span + 2 * edge, edge + ledRadius + 10) + getPosition();
+}
+
 void StepRow::paint (juce::Graphics& g)
 {
     const int length = (int) ((shownWord >> 24) & 0xf);
     const float r = (float) ledRadius;
-    const float cy = r + 2.0f;
+    const float cy = (float) pad;
 
     for (int step = 0; step < 8; ++step)
     {
-        const float cx = r + 2.0f + pitch * (float) step;
+        const float cx = (float) pad + pitch * (float) step;
         const bool inside = step < length;
         const bool on = (shownWord >> step) & 1u;
         const bool play = (shownWord >> (8 + step)) & 1u;
@@ -486,7 +500,7 @@ void StepRow::paint (juce::Graphics& g)
         if (! lit.isTransparent())
         {
             g.setColour (lit.withAlpha (0.28f));
-            g.fillEllipse (cx - r * 1.7f, cy - r * 1.7f, r * 3.4f, r * 3.4f);
+            g.fillEllipse (cx - r * glowScale, cy - r * glowScale, r * glowScale * 2.0f, r * glowScale * 2.0f);
         }
         g.setColour (juce::Colours::black);
         g.fillEllipse (cx - r - 1.0f, cy - r - 1.0f, (r + 1.0f) * 2.0f, (r + 1.0f) * 2.0f);
