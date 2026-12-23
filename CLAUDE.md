@@ -54,7 +54,7 @@ Report results to Andy in chat. The backlog (through the `backlog-steward`) is t
 - **Release builds only when the owner says so**: reuses the last Debug number, never increments; **Release ≤ last Debug** (a higher Release aborts with FATAL_ERROR: surface it, don't work around it).
 - **A Release or full build covers every format of every product**: VST3 + CLAP + Standalone. When copying builds to D:\Dev\VSTTest, copy the standalone .exe too. Build the whole configuration from the PowerShell tool (Git Bash mangles `/m`).
 - **Report the number read from `omega-core/Plugin/BuildNumber.h` *after* the final build**, never an intermediate log value.
-- **Version = `<major>.<minor>` + the shared build number**, written `v<major>.<minor>.<build>`. The base lives in [version.txt](version.txt); change it only when Andy says so. The build number is shared by every product and never resets.
+- **Version = `<major>.<minor>` + the shared build number**, written `v<major>.<minor>.0.<build>`, the same four-number form as the mu-family (owner, 2026-12-23). The base lives in [version.txt](version.txt); change it only when Andy says so. The build number is shared by every product and never resets.
 - **No GitHub Actions workflow runs on push, ever.** All workflows are `workflow_dispatch`-only; never add `push:`/`pull_request:` triggers. They run only on explicit owner request (and `release.yml` as a step of `/release`).
 - **The repository is public.** Moog's manuals and panel photos are kept on the owner's PC only; `docs/reference/` ignores them and links to Moog's pages instead. Never commit them.
 - **Windows only** (owner rule): Omega is built, tested and shipped on Windows x64 only. No macOS, Linux or AU builds, and no platform code paths for them; don't add any unless the owner says so.
@@ -96,7 +96,7 @@ On a conflict: the owner overrides everything; the `dsp-steward` wins on anythin
 
 ## Git commit messages
 
-Commit straight to `main` and push; no pull requests. Every commit message includes three things: **Stage(s)** (e.g. `Stage 1`), **Issues** (each `Closes #N: <one line>` or `Refs #N: <one line>`; `Issues closed: none` for docs and tooling with no item), and **Full version** (`v<major>.<minor>.<build>` from `version.txt` and `build_number.txt`). Example:
+Commit straight to `main` and push; no pull requests. Every commit message includes three things: **Stage(s)** (e.g. `Stage 1`), **Issues** (each `Closes #N: <one line>` or `Refs #N: <one line>`; `Issues closed: none` for docs and tooling with no item), and **Full version** (`v<major>.<minor>.0.<build>` from `version.txt` and `build_number.txt`). Example:
 
 ```
 Stage 1: platform skeleton, first plugin loads in a host
@@ -104,7 +104,7 @@ Stage 1: platform skeleton, first plugin loads in a host
 Closes #3: ProcessorBase saves and restores the APVTS state
 Refs #4: first plugin's editor, waiting on a host check
 
-Version: v0.1.12
+Version: v1.0.0.12
 ```
 
 ## Backlog handling

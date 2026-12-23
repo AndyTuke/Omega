@@ -43,7 +43,7 @@ file(WRITE "${HEADER_FILE}"
     "#pragma once\n#define BUILD_NUMBER ${BUILD_NUMBER}\n"
     "#define OMEGA_VERSION_BASE \"${VERSION_BASE}\"\n"
     "#define OMEGA_STR_(x) #x\n#define OMEGA_STR(x) OMEGA_STR_(x)\n"
-    "#define OMEGA_VERSION_STRING OMEGA_VERSION_BASE \".\" OMEGA_STR(BUILD_NUMBER)\n")
+    "#define OMEGA_VERSION_STRING OMEGA_VERSION_BASE \".0.\" OMEGA_STR(BUILD_NUMBER)\n")
 
 # Build stamp: when and from which commit this binary was built, so the owner can tell one test
 # build from the next even while focused builds share a number. Written to the build tree, not the

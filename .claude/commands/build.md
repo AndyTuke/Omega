@@ -19,7 +19,7 @@ Build the Omega plugins. Default to **Debug** (a normal code change). Build **Re
 ## Reporting
 
 - Read the number from `omega-core/Plugin/BuildNumber.h` **after the final build**, never from an intermediate log.
-- Report "Debug clean at v<major>.<minor>.NNN" or "Debug + Release clean at v<major>.<minor>.NNN", and list the artefacts built.
+- Report "Debug clean at v<major>.<minor>.0.NNN" or "Debug + Release clean at v<major>.<minor>.0.NNN", and list the artefacts built.
 
 ## After the build
 

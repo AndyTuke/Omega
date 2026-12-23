@@ -32,7 +32,7 @@ Windows 64-bit only. The plugins are not code-signed, so Windows SmartScreen may
 - **Patch cables**: drag from one jack to another to patch. Drag a plug to move it; right-click it to change the cable's colour or unplug it.
 - **Presets**: the bar at the top loads the factory presets and saves your own.
 - **Omega Rack**: click a name on the ADD DEVICE row to load an instrument, then patch between instruments as within one. In a DAW, turn on the plugin's extra outputs and click **OWN OUT** on a mixer channel to give that instrument its own track.
-- The version is shown top-right on every panel (`v<major>.<minor>.<build>`). Quote it when reporting a problem.
+- The version is shown top-right on every panel (`v<major>.<minor>.0.<build>`, for example v1.0.0.12). Quote it when reporting a problem.
 
 ## Manuals
 

@@ -23,7 +23,7 @@ $products = @(
     @{ folder = "omega-rack";          name = "Omega Rack";          zip = "Omega-Rack";          docs = "rack" }
 )
 
-$version = "{0}.{1}" -f (Get-Content "$root/version.txt" -Raw).Trim(), (Get-Content "$root/build_number.txt" -Raw).Trim()
+$version = "{0}.0.{1}" -f (Get-Content "$root/version.txt" -Raw).Trim(), (Get-Content "$root/build_number.txt" -Raw).Trim()
 $staging = Join-Path $OutDir "staging"
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 if (Test-Path $staging) { Remove-Item -Recurse -Force $staging }

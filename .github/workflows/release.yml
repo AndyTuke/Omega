@@ -3,7 +3,7 @@ name: Release
 # Manual release, the same shape as the mu-family's: builds every Omega plugin in Release on Windows,
 # packages one zip per product (VST3 + CLAP + Standalone + licence files) with
 # scripts/package-release.ps1, then creates or updates the GitHub Release tagged
-# v<major>.<minor>.<build> from the committed version.txt and build_number.txt.
+# v<major>.<minor>.0.<build> (the mu-family form) from the committed version.txt and build_number.txt.
 # Pin and push the build number before dispatching: `gh workflow run release.yml --ref main`.
 # MANUAL ONLY: never add push or pull_request triggers.
 on:
@@ -79,7 +79,7 @@ jobs:
         run: |
           base=$(tr -d '[:space:]' < version.txt)
           build=$(tr -d '[:space:]' < build_number.txt)
-          tag="v$base.$build"
+          tag="v$base.0.$build"
           echo "Publishing $tag with:"; ls -1 dist
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" dist/*.zip --clobber
