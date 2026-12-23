@@ -2,16 +2,12 @@
 #include "Plugin/InstrumentRegistry.h"
 #include "UI/RackCableModel.h"
 
-#include <UI/OmegaLookAndFeel.h>
-#include <UI/PanelControls.h>
 #include <UI/EditorBase.h>
 #include <UI/OmegaLookAndFeel.h>
 #include <UI/PanelControls.h>
 #include <UI/PatchPanel.h>
 #include <UI/PresetBar.h>
 #include <UI/Theme.h>
-#include <UI/PatchPanel.h>
-#include <UI/PresetBar.h>
 #include <UI/Theme.h>
 
 #include <array>
