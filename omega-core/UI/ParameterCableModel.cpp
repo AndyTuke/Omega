@@ -37,6 +37,18 @@ ParameterCableModel::ParameterCableModel (juce::AudioProcessorValueTreeState& s,
 ParameterCableModel::~ParameterCableModel()
 {
     state.state.removeListener (this);
+    cancelPendingUpdate();
+}
+
+void ParameterCableModel::treeChanged()
+{
+    // On the message thread (a user edit, a preset or project loaded there) the window hears at once;
+    // from any other thread (a host saving, which flushes parameter values into the tree) it hears
+    // on the message thread, a moment later.
+    if (juce::MessageManager::existsAndIsCurrentThread())
+        appearanceChanged();
+    else
+        triggerAsyncUpdate();
 }
 
 void ParameterCableModel::setChoice (int input, int choice)

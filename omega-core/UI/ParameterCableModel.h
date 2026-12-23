@@ -13,7 +13,11 @@ namespace omega::ui
 // patching saves, restores and automates, and the audio thread reads it as any other parameter. A
 // cable's colour, the input it is stacked on and its place in a stack are non-parameter properties of
 // the state tree (`cableColour.<id>`, `cableFrom.<id>`, `cableOrder.<id>`), saved with the project.
-class ParameterCableModel : public CableModel, private juce::ValueTree::Listener
+//
+// Its callbacks (choice and appearance) arrive on the message thread. The state tree also changes on
+// a host's save thread (copyState flushes the parameter values into it), so a tree change seen there
+// is passed to the message thread rather than announced where it happened.
+class ParameterCableModel : public CableModel, private juce::ValueTree::Listener, private juce::AsyncUpdater
 {
 public:
     ParameterCableModel (juce::AudioProcessorValueTreeState&, const PatchBay& jackLayout, const juce::String& cableIdPrefix);
@@ -38,8 +42,10 @@ public:
     const PatchBay& jackLayout() const noexcept { return layout; }
 
 private:
-    void valueTreePropertyChanged (juce::ValueTree&, const juce::Identifier&) override { appearanceChanged(); }
-    void valueTreeRedirected (juce::ValueTree&) override { appearanceChanged(); } // a project or preset was loaded
+    void valueTreePropertyChanged (juce::ValueTree&, const juce::Identifier&) override { treeChanged(); }
+    void valueTreeRedirected (juce::ValueTree&) override { treeChanged(); } // a project or preset was loaded
+    void treeChanged();
+    void handleAsyncUpdate() override { appearanceChanged(); }
 
     juce::AudioProcessorValueTreeState& state;
     const PatchBay layout;

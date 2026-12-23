@@ -23,6 +23,8 @@
 //     AddressSanitizer);
 //   - a preset loaded on a slot's instrument on the message thread while a host saves the rack on
 //     its own thread: no deadlock (the instrument's state lock and the rack's contents lock);
+//   - a host saving on its own thread after a knob moved: an instrument's cable model tells its
+//     window only on the message thread;
 //   - the rack window's one cable layer (RackCableModel, docs/design-plugin-family.md "Cable layer"):
 //     jack numbering, the one choice encoding, which store each cable, link, order and colour goes
 //     in, a colour following its cable between stores, save and restore, what refresh() announces;
@@ -1532,6 +1534,36 @@ void checkPresetLoadWhileHostSaves()
     CHECK (r.model->choice (r.model->flatInput (0, 0)) == (last == 0 ? CableModel::normalled : CableModel::firstOutput + r.model->flatOutput (0, 0)));
 }
 
+void checkSaveThreadDoesNotRedrawCables()
+{
+    // Bert's finding: a host's save (copyState) writes every moved parameter's value into the state
+    // tree on the host's thread, and the cable model listens to that tree. It must not run the
+    // window's redraw (PatchPanel::wake: repaint, start a timer) from there.
+    ModelRack r ({ "dfam" });
+    auto& dfam = *r.rack->instrument (0);
+    omega::ui::ParameterCableModel own (dfam.getState(), dfam.patchBay(), "cable.");
+    const auto messageThread = std::this_thread::get_id();
+    std::atomic<int> onMessageThread { 0 }, elsewhere { 0 };
+    own.onAppearanceChanged = [&] { ++(std::this_thread::get_id() == messageThread ? onMessageThread : elsewhere); };
+
+    std::thread host ([&]
+    {
+        auto* knob = dfam.getParameters().isEmpty() ? nullptr : dfam.getParameters()[0];
+        for (int i = 0; i < 20 && knob != nullptr; ++i)
+        {
+            knob->setValueNotifyingHost ((i % 2) == 0 ? 0.25f : 0.75f); // a host automating a knob
+            juce::MemoryBlock saved;
+            dfam.getStateInformation (saved);                           // and saving
+        }
+    });
+    host.join();
+    CHECK (elsewhere == 0);
+
+    // On the message thread a change is still announced at once.
+    own.setColour (0, juce::Colours::orange);
+    CHECK (onMessageThread > 0 && elsewhere == 0);
+}
+
 void checkWindowReadsWhileHostLoads()
 {
     // A host may load a state on its own thread while the window reads the rack's contents on the
@@ -1993,6 +2025,7 @@ int main()
         { "the window reads while a host loads", checkWindowReadsWhileHostLoads },
         { "three threads at once", checkThreeThreadsAtOnce },
         { "a preset load while a host saves does not deadlock", checkPresetLoadWhileHostSaves },
+        { "a host's save thread does not redraw cables", checkSaveThreadDoesNotRedrawCables },
         { "the real rack window catches up", checkRealWindowCatchesUp },
     };
     for (const auto& [name, test] : tests)
