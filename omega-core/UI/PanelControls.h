@@ -129,7 +129,15 @@ public:
 
     // The space round the button for what it draws outside its face (a lit glow, a pad's black ring),
     // so none of it is cut off. Clicks and the no-overlap rule use the face only.
-    static int haloMargin (int diameter) { return (int) std::ceil ((float) diameter * 0.175f) + 3; }
+    static constexpr float glowScale = 1.35f; // a lit coloured button's glow, as a multiple of its radius
+    static constexpr float padRing = 3.0f;    // a pad's black ring outside the pad
+    static constexpr float ringEdge = 1.5f;   // a coloured button's black ring outside the face
+    static int haloMargin (int diameter)
+    {
+        const float r = (float) diameter * 0.5f;
+        const float beyondFace = std::max ({ r * (glowScale - 1.0f), padRing, ringEdge });
+        return (int) std::ceil (beyondFace) + 2; // +2: the face's own 1 px edge and anti-aliasing
+    }
     // The bounds for a button whose disc is centred on centre, its label above it and its face width wide.
     static juce::Rectangle<int> boundsFor (juce::Point<int> centre, int diameter, int width, bool withReadout)
     {
@@ -165,7 +173,7 @@ public:
     void setLit (bool);
 
     // A light of this diameter centred there, with room round it for its glow.
-    static constexpr int halo = 2;
+    static constexpr int halo = 2; // the lit glow reaches this far outside the light (paint)
     static juce::Rectangle<int> boundsFor (juce::Point<int> centre, int diameter)
     {
         return juce::Rectangle<int> (centre.x - diameter / 2, centre.y - diameter / 2, diameter, diameter).expanded (halo);

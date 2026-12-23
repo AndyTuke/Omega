@@ -201,10 +201,10 @@ void LedButton::paint (juce::Graphics& g)
             if (bright)
             {
                 g.setColour (colour.withAlpha (0.30f));
-                g.fillEllipse (c.x - r * 1.35f, c.y - r * 1.35f, r * 2.7f, r * 2.7f);
+                g.fillEllipse (c.x - r * glowScale, c.y - r * glowScale, r * 2.0f * glowScale, r * 2.0f * glowScale);
             }
             g.setColour (juce::Colours::black);
-            g.fillEllipse (c.x - r - 1.5f, c.y - r - 1.5f, (r + 1.5f) * 2.0f, (r + 1.5f) * 2.0f);
+            g.fillEllipse (c.x - r - ringEdge, c.y - r - ringEdge, (r + ringEdge) * 2.0f, (r + ringEdge) * 2.0f);
             g.setGradientFill (juce::ColourGradient (colour.brighter (bright ? 0.5f : 0.1f), c.x - r * 0.4f, c.y - r * 0.5f,
                                                      colour.darker (bright ? 0.1f : 0.5f), c.x + r, c.y + r, true));
             g.fillEllipse (c.x - r, c.y - r, r * 2.0f, r * 2.0f);
@@ -230,7 +230,7 @@ void LedButton::paint (juce::Graphics& g)
         {
             const bool bright = lit || down;
             g.setColour (juce::Colours::black);
-            g.fillEllipse (c.x - r - 3.0f, c.y - r - 3.0f, (r + 3.0f) * 2.0f, (r + 3.0f) * 2.0f);
+            g.fillEllipse (c.x - r - padRing, c.y - r - padRing, (r + padRing) * 2.0f, (r + padRing) * 2.0f);
             g.setGradientFill (juce::ColourGradient (colour.brighter (bright ? 0.4f : 0.0f), c.x - r * 0.4f, c.y - r * 0.5f,
                                                      colour.darker (bright ? 0.2f : 0.55f), c.x + r, c.y + r, true));
             g.fillEllipse (c.x - r, c.y - r, r * 2.0f, r * 2.0f);
@@ -305,7 +305,7 @@ void IndicatorLight::paint (juce::Graphics& g)
     if (lit)
     {
         g.setColour (colour.withAlpha (0.3f));
-        g.fillEllipse (r.expanded (2.0f));
+        g.fillEllipse (r.expanded ((float) halo));
     }
     g.setColour (juce::Colours::black);
     g.fillEllipse (r);
