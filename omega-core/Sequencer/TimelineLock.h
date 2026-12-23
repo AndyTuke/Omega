@@ -14,15 +14,22 @@ namespace omega
 class TimelineLock
 {
 public:
-    // Call once per block with the host's position at the block start. expectedPpq is where the
-    // engine's own sample-by-sample count says the host should be; a gap between the two is a jump.
-    // locked = the sequencer's clock really comes from the host (host sync on, no MIDI clock).
-    void observe (double ppq, bool playing, bool locked, double pulsesPerQuarter, double expectedPpq) noexcept
+    // Call once per block with the host's position and tempo at the block start. expectedPpq is
+    // where the engine's own sample-by-sample count says the host should be; a gap between the two
+    // is a jump. locked = the sequencer's clock really comes from the host (host sync on, no MIDI
+    // clock).
+    void observe (double ppq, double bpm, bool playing, bool locked, double pulsesPerQuarter, double expectedPpq) noexcept
     {
-        if (! std::isfinite (ppq) || ! std::isfinite (expectedPpq))
+        if (! std::isfinite (ppq) || ! std::isfinite (expectedPpq) || ! std::isfinite (bpm))
             return; // a host never sends this; the cast below would be undefined
         const bool active = locked && playing;
-        const bool jumped = std::abs (ppq - expectedPpq) > jumpToleranceQuarters;
+        // The engine counted the last block at that block's starting tempo. A tempo change inside it
+        // (a step or a ramp in the host's automation) leaves the count short or long by at most the
+        // tempo change, as a share of the old tempo, times the distance counted: allowed for, so a
+        // tempo change is never taken for a jump (which would fire a step a second time).
+        const double counted = std::abs (expectedPpq - lastPpq);
+        const double tempoSlack = lastBpm > 0.0 ? std::abs (bpm - lastBpm) / lastBpm * counted : 0.0;
+        const bool jumped = std::abs (ppq - expectedPpq) > jumpToleranceQuarters + tempoSlack;
         if (active && (! wasActive || jumped || pulsesPerQuarter != lastRate))
         {
             // The clock is high for the first half of each pulse. Landing in that half means the
@@ -35,6 +42,8 @@ public:
         }
         wasActive = active;
         lastRate = pulsesPerQuarter;
+        lastPpq = ppq;
+        lastBpm = bpm;
     }
 
     // True once after a re-lock, with the number of the last pulse already played (-1 = none yet;
@@ -60,12 +69,12 @@ public:
     }
 
 private:
-    // Tempo automation makes the engine's own count drift a little from the host within a block;
-    // a hundredth of a quarter note is well above that drift and well below any jump a user makes.
+    // Rounding in the engine's own count, with the tempo steady; a hundredth of a quarter note is
+    // well above it and well below any jump a user makes.
     static constexpr double jumpToleranceQuarters = 0.01;
 
     std::int64_t last = -1;
-    double lastRate = 0.0;
+    double lastRate = 0.0, lastPpq = 0.0, lastBpm = 0.0;
     bool pending = false, wasActive = false;
 };
 } // namespace omega

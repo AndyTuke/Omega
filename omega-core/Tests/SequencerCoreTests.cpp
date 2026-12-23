@@ -2,6 +2,7 @@
 
 #include <Sequencer/Clock.h>
 #include <Sequencer/Quantizer.h>
+#include <Sequencer/TimelineLock.h>
 #include <Sequencer/TransportClock.h>
 #include <Sequencer/TuningQuantizer.h>
 
@@ -300,6 +301,37 @@ void transportClockMidiClockOverridesAndStops()
     clock.midiStop();
     CHECK (risingEdges (clock, 2000) == 0);
 }
+
+void timelineLockTakesATempoChangeForATempoChange()
+{
+    // The engine counts each block at its starting tempo. A tempo step inside a long block (offline
+    // renders send 8192 samples) leaves the count short; that must not be taken for a jump, which
+    // would re-place the sequencer and fire a step a second time. A real jump is still a jump.
+    omega::TimelineLock lock;
+    std::int64_t lastPulse = 0;
+    constexpr double rate = 48000.0, block = 8192.0, pulses = 4.0;
+    const double seconds = block / rate;
+
+    lock.observe (0.0, 120.0, true, true, pulses, 0.0);
+    CHECK (lock.take (lastPulse)); // the transport started
+
+    // 120 bpm, stepping to 160 halfway through the block.
+    const double counted = seconds * 120.0 / 60.0;
+    const double host = seconds / 2 * 120.0 / 60.0 + seconds / 2 * 160.0 / 60.0;
+    lock.observe (host, 160.0, true, true, pulses, counted);
+    CHECK (! lock.take (lastPulse));
+
+    // Steady at 160, then a real jump to bar 3.
+    const double next = host + seconds * 160.0 / 60.0;
+    lock.observe (next, 160.0, true, true, pulses, next);
+    CHECK (! lock.take (lastPulse));
+    lock.observe (8.0, 160.0, true, true, pulses, next + seconds * 160.0 / 60.0);
+    CHECK (lock.take (lastPulse) && lastPulse == 31); // pulse 32 is on the beat, still to play
+
+    // A host position that is not a number is ignored.
+    lock.observe (std::nan (""), 160.0, true, true, pulses, 9.0);
+    CHECK (! lock.take (lastPulse));
+}
 } // namespace
 
 int main()
@@ -325,6 +357,7 @@ int main()
     transportClockFreeRunsOnItsOwn();
     transportClockFollowsTheHostWhenSynced();
     transportClockMidiClockOverridesAndStops();
+    timelineLockTakesATempoChangeForATempoChange();
 
     std::printf (failures == 0 ? "All sequencer core tests passed\n" : "%d check(s) failed\n", failures);
     return failures == 0 ? 0 : 1;

@@ -180,7 +180,7 @@ void LabyrinthEngine::midiStop() noexcept { midiStopped = true; }
 
 void LabyrinthEngine::setHostTransport (double quarterNotePosition, double beatsPerMinute, bool playing) noexcept
 {
-    timeline.observe (quarterNotePosition, playing, settings.hostSync && ! midiClockActive,
+    timeline.observe (quarterNotePosition, beatsPerMinute, playing, settings.hostSync && ! midiClockActive,
                       (double) settings.hostPulsesPerQuarter, hostPpq);
     hostPpq = quarterNotePosition;
     hostPpqPerSample = beatsPerMinute / 60.0 / sampleRate;

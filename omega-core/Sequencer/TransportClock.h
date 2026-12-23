@@ -47,7 +47,7 @@ public:
     // The host's position at the start of the block; the clock advances it itself per sample.
     void setHostTransport (double ppq, double bpm, bool playing) noexcept
     {
-        timeline.observe (ppq, playing, hostSync && ! isMidiClockActive(), pulsesPerQuarterNote, hostPpq);
+        timeline.observe (ppq, bpm, playing, hostSync && ! isMidiClockActive(), pulsesPerQuarterNote, hostPpq);
         hostPpq = ppq;
         hostBpm = bpm;
         hostPlaying = playing;
