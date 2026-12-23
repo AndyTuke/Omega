@@ -1653,6 +1653,41 @@ void checkCableLooksWhileHostSavesAndLoads()
     CHECK (edits > 1000 && hostCalls >= 40);
 }
 
+void checkTogglesHoldExactValues()
+{
+    // An on/off parameter holds exactly 0 or 1, whatever a host sets, so a project load gives back
+    // exactly what was saved (pluginval's state restoration check failed at random on
+    // juce::AudioParameterBool, which keeps 0.63 as 0.63). Every instrument and the rack.
+    auto rack = makeRack ({ "dfam", "mother32", "subharmonicon", "labyrinth" });
+    int toggles = 0;
+    // The rack last: loading its state replaces the instruments it holds.
+    for (int which = 0; which <= 4; ++which)
+    {
+        juce::AudioProcessor* p = which < 4 ? static_cast<juce::AudioProcessor*> (rack->instrument (which)) : rack.get();
+        std::vector<std::pair<juce::AudioProcessorParameter*, float>> set;
+        juce::Random random (7);
+        for (auto* parameter : p->getParameters())
+            if (parameter->isBoolean())
+            {
+                ++toggles;
+                const float asked = 0.05f + 0.9f * random.nextFloat();
+                parameter->setValueNotifyingHost (asked);
+                CHECK (parameter->getValue() == (asked >= 0.5f ? 1.0f : 0.0f));
+                set.push_back ({ parameter, parameter->getValue() });
+            }
+        juce::MemoryBlock saved;
+        p->getStateInformation (saved);
+        for (auto& [parameter, value] : set)
+            parameter->setValueNotifyingHost (value >= 0.5f ? 0.3f : 0.7f); // the other side
+        for (auto& [parameter, value] : set)
+            parameter->setValueNotifyingHost (value >= 0.5f ? 0.9f : 0.1f); // back to the same side
+        p->setStateInformation (saved.getData(), (int) saved.getSize());
+        for (auto& [parameter, value] : set)
+            CHECK (parameter->getValue() == value);
+    }
+    CHECK (toggles >= 10);
+}
+
 void checkWindowReadsWhileHostLoads()
 {
     // A host may load a state on its own thread while the window reads the rack's contents on the
@@ -2116,6 +2151,7 @@ int main()
         { "a preset load while a host saves does not deadlock", checkPresetLoadWhileHostSaves },
         { "a host's save thread does not redraw cables", checkSaveThreadDoesNotRedrawCables },
         { "cable looks edited while a host saves and loads", checkCableLooksWhileHostSavesAndLoads },
+        { "on/off parameters hold exactly 0 or 1", checkTogglesHoldExactValues },
         { "the real rack window catches up", checkRealWindowCatchesUp },
     };
     for (const auto& [name, test] : tests)

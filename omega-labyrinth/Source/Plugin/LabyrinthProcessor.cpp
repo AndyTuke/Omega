@@ -1,4 +1,5 @@
 #include "Plugin/LabyrinthProcessor.h"
+#include <Plugin/ToggleParameter.h>
 #include "Plugin/LabyrinthFactoryPresets.h"
 #include "UI/LabyrinthEditor.h"
 
@@ -113,7 +114,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout LabyrinthProcessor::createLa
 
     const auto addToggle = [&layout] (const char* id, const char* name, bool defaultOn)
     {
-        layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { id, 1 }, name, defaultOn));
+        layout.add (std::make_unique<omega::ToggleParameter> (juce::ParameterID { id, 1 }, name, defaultOn));
     };
     addToggle ("run", "Run / Stop", true);
     addToggle ("chain", "Chain Seq", false);

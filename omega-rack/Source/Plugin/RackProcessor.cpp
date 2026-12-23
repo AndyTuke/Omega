@@ -1,4 +1,5 @@
 #include "Plugin/RackProcessor.h"
+#include <Plugin/ToggleParameter.h>
 #include "Plugin/InstrumentRegistry.h"
 #include "UI/RackEditor.h"
 
@@ -64,8 +65,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout RackProcessor::createLayout(
         layout.add (std::make_unique<juce::AudioParameterFloat> (
             juce::ParameterID { slotParameter (s, "pan"), 1 }, "Channel " + n + " Pan", juce::NormalisableRange<float> (-1.0f, 1.0f, 0.01f), 0.0f,
             juce::AudioParameterFloatAttributes().withStringFromValueFunction (panText).withValueFromStringFunction (panValue)));
-        layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { slotParameter (s, "mute"), 1 }, "Channel " + n + " Mute", false));
-        layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { slotParameter (s, "solo"), 1 }, "Channel " + n + " Solo", false));
+        layout.add (std::make_unique<omega::ToggleParameter> (juce::ParameterID { slotParameter (s, "mute"), 1 }, "Channel " + n + " Mute", false));
+        layout.add (std::make_unique<omega::ToggleParameter> (juce::ParameterID { slotParameter (s, "solo"), 1 }, "Channel " + n + " Solo", false));
     }
     level ("master.level", "Master Level");
 

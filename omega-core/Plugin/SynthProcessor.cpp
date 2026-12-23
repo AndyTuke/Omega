@@ -1,4 +1,5 @@
 #include "Plugin/SynthProcessor.h"
+#include "Plugin/ToggleParameter.h"
 
 #include <algorithm>
 
@@ -68,7 +69,7 @@ void SynthProcessor::addKnobParameters (juce::AudioProcessorValueTreeState::Para
 
 void SynthProcessor::addToggle (juce::AudioProcessorValueTreeState::ParameterLayout& layout, const char* id, const char* name, bool defaultOn)
 {
-    layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { id, 1 }, name, defaultOn));
+    layout.add (std::make_unique<omega::ToggleParameter> (juce::ParameterID { id, 1 }, name, defaultOn));
 }
 
 void SynthProcessor::addChoice (juce::AudioProcessorValueTreeState::ParameterLayout& layout, const char* id, const char* name,
