@@ -1,0 +1,28 @@
+#include "Plugin/InstrumentRegistry.h"
+
+#include "Plugin/DfamProcessor.h"
+#include "Plugin/LabyrinthProcessor.h"
+#include "Plugin/Mother32Processor.h"
+#include "Plugin/SubharmoniconProcessor.h"
+
+namespace omega::rack
+{
+const std::vector<InstrumentType>& instrumentTypes()
+{
+    static const std::vector<InstrumentType> types {
+        { &dfam::DfamProcessor::product,                   [] { return std::make_unique<dfam::DfamProcessor>(); } },
+        { &mother32::Mother32Processor::product,           [] { return std::make_unique<mother32::Mother32Processor>(); } },
+        { &subharmonicon::SubharmoniconProcessor::product, [] { return std::make_unique<subharmonicon::SubharmoniconProcessor>(); } },
+        { &labyrinth::LabyrinthProcessor::product,         [] { return std::make_unique<labyrinth::LabyrinthProcessor>(); } },
+    };
+    return types;
+}
+
+const InstrumentType* findInstrument (const juce::String& typeId)
+{
+    for (const auto& type : instrumentTypes())
+        if (typeId == type.info->typeId)
+            return &type;
+    return nullptr;
+}
+} // namespace omega::rack

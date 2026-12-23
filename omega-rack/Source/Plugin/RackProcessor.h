@@ -1,0 +1,143 @@
+#pragma once
+
+#include "Audio/RackMixer.h"
+#include "Modulation/RackCables.h"
+
+#include <Modulation/PatchBay.h>
+#include <Plugin/ProcessorBase.h>
+#include <Plugin/SynthProcessor.h>
+
+#include <juce_dsp/juce_dsp.h>
+
+#include <array>
+#include <atomic>
+#include <memory>
+#include <vector>
+
+namespace omega::rack
+{
+// Omega Rack: eight slots, each holding any Omega instrument or nothing, patched together with
+// cables, with a mixer (docs/rack/design.md).
+//
+// Each slot holds that product's own SynthProcessor, not connected to a host: the rack uses its
+// parameters, state and editor, and drives its engine through the engine interface. Every engine
+// sample it first copies each cable between instruments into its destination's external input (the
+// value its source had at the end of the previous sample, so slot order never matters and feedback
+// works), then ticks every slot, then reads the rack's own jacks OUT 1 to 8, which are normalled to
+// each slot's main output. Each OUT is decimated to the host rate and goes both to the mixer
+// (main stereo out) and to its own aux output.
+//
+// Slots and cables are changed on the message thread. Each change builds a new Snapshot (which
+// instrument is in each slot, the cables, the MIDI channels) and hands it to the audio thread
+// through one atomic pointer; nothing on the audio thread locks or allocates. A snapshot, or an
+// instrument no longer in any snapshot, is destroyed on the message thread once the audio thread
+// has moved on to a newer one.
+class RackProcessor : public omega::ProcessorBase, private juce::Timer
+{
+public:
+    static constexpr omega::ProductInfo product { "Omega Rack", "rack" };
+    static constexpr int midiAllChannels = 0;
+
+    RackProcessor();
+    ~RackProcessor() override;
+
+    void prepareToPlay (double sampleRate, int maxBlockSize) override;
+    void releaseResources() override;
+    void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+    bool isBusesLayoutSupported (const BusesLayout&) const override;
+    juce::AudioProcessorEditor* createEditor() override;
+
+    // --- Message thread: what is in the rack ---
+    // Put an instrument (by type id) in a slot, or empty it with "". The new instrument starts from its
+    // Init state. Cables to and from the slot are removed.
+    void setInstrument (int slot, const juce::String& typeId);
+    omega::SynthProcessor* instrument (int slot) const noexcept { return slots[(size_t) slot].instance.get(); }
+    juce::String instrumentType (int slot) const;
+
+    // 0 for every channel, else 1 to 16.
+    void setMidiChannel (int slot, int channel);
+    int midiChannel (int slot) const noexcept { return slots[(size_t) slot].midiChannel; }
+
+    // A cable between instruments, or from an instrument to one of the rack's OUT jacks. Replaces any
+    // rack cable already in that input, and unplugs the instrument's own cable there (one jack, one
+    // cable). False if either jack does not exist.
+    bool addCable (const RackCable&);
+    void removeCable (int toSlot, const juce::String& toJack);
+    const std::vector<RackCable>& getCables() const noexcept { return cables; }
+
+    // The rack's own jacks: OUT 1 to 8 (inputs, ids "out1".."out8"), each normalled to its slot's main output.
+    const omega::PatchBay& rackJackLayout() const noexcept { return jackLayout; }
+
+    // Something in the rack changed (slots, cables, a loaded state): the editor rebuilds from here.
+    juce::ChangeBroadcaster contentsChanged;
+
+protected:
+    void writeExtraState (juce::ValueTree&) const override;
+    void readExtraState (const juce::ValueTree&) override;
+
+private:
+    struct Slot
+    {
+        std::unique_ptr<omega::SynthProcessor> instance;
+        int midiChannel = midiAllChannels;
+    };
+
+    // What the audio thread plays from: immutable once published.
+    struct Snapshot
+    {
+        std::uint64_t sequence = 0;
+        std::array<omega::SynthProcessor*, numSlots> slots {};
+        std::array<int, numSlots> midiChannel {};
+        CableTable cables;
+    };
+
+    // An instrument taken out of the rack, kept until the audio thread can no longer be using it.
+    struct Retired
+    {
+        std::unique_ptr<omega::SynthProcessor> instance;
+        std::uint64_t safeAfter; // freed once the audio thread has taken this snapshot or a later one
+    };
+
+    static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
+    static omega::PatchBay makeRackJacks();
+    void prepareInstance (omega::SynthProcessor&) const;
+    void retire (std::unique_ptr<omega::SynthProcessor>);
+    bool resolve (const RackCable&, ResolvedCable&) const;
+    void publish();
+    void freeWhatAudioHasLeft();
+    void timerCallback() override { freeWhatAudioHasLeft(); }
+
+    // --- Audio thread ---
+    void takeNewSnapshot() noexcept;
+    void tickAll (int highIndex) noexcept;
+    void sendMidi (const juce::MidiMessage&) noexcept;
+    void readMixer() noexcept;
+
+    // Message thread state.
+    std::array<Slot, numSlots> slots;
+    std::vector<RackCable> cables;
+    std::vector<std::unique_ptr<Snapshot>> snapshots; // published, oldest first; the last is the newest
+    std::vector<Retired> retired;
+    std::uint64_t nextSequence = 1;
+
+    // The hand-over: the newest snapshot not yet taken, and the sequence the audio thread plays from.
+    std::atomic<Snapshot*> pending { nullptr };
+    std::atomic<std::uint64_t> inUse { 0 };
+    std::atomic<bool> audioActive { false };
+    double hostRate = 48000.0;
+    int maxBlock = 512;
+
+    // Audio thread state.
+    Snapshot* current = nullptr;
+    const omega::PatchBay jackLayout = makeRackJacks();
+    omega::PatchBay outJacks = makeRackJacks(); // OUT 1 to 8, written by the audio thread
+    std::array<std::unique_ptr<juce::dsp::Oversampling<float>>, numSlots> decimators;
+    std::array<float*, numSlots> highRate {};
+    juce::AudioBuffer<float> silence, outs;
+    RackMixer mixer;
+
+    struct MixerParameters { std::atomic<float>*level, *pan, *mute, *solo; };
+    std::array<MixerParameters, numSlots> mixerParameters {};
+    std::atomic<float>* masterLevel = nullptr;
+};
+} // namespace omega::rack

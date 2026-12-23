@@ -80,5 +80,8 @@ add_subdirectory(omega-dfam)
 add_subdirectory(omega-subharmonicon)
 add_subdirectory(omega-mother32)
 
+# Omega Rack holds the instruments above, so it comes after them.
+add_subdirectory(omega-rack)
+
 # Tests that span products (every instrument linked into one program); after the products they name.
 add_subdirectory(tests/instruments)
