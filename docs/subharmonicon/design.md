@@ -10,7 +10,7 @@ The living design for this product; **kept current as the product is built** (ow
 | Shared parts | `SubDivider` (undertone oscillators), `TuningQuantizer` (12/8 notes, equal or just), `LadderFilter`, `AdEnvelope`, `TransportClock`, `SynthProcessor`, `PanelEditor` in omega-core |
 | Panel | Built 2026-12-22 from the manual's picture, same look as the Labyrinth: `Source/UI/SubharmoniconEditor` |
 | Presets | The ten patch sheets, rebuilt from their notes (see Decisions) |
-| Product name, folder, plugin code | Working values in use (`omega-subharmonicon`, `Osub`); real name open: backlog #1 |
+| Product name, folder, plugin code | Decided: Omega plus the reference instrument's name, an unofficial fan project (owner, 2026-12-22); folder `omega-subharmonicon`, code `Osub` |
 
 ## Behaviour
 
@@ -47,7 +47,7 @@ Normalling: the VCO 1 input also drives VCO 2 until a cable is in VCO 2's. Every
 
 | Date | Decision | Why |
 |---|---|---|
-| 2026-12-21 | Called by the Moog name for now | Personal use, not for release (owner) |
+| 2026-12-21 | Called by the Moog name for now | Personal use, not for release (owner); superseded 2026-12-22: the repo is public as an unofficial fan project and keeps the name (owner) |
 | 2026-12-22 | Built third in the overnight run | Owner: "build those in the same style as the Labyrinth" |
 | 2026-12-22 | Subs are counted from the oscillator's cycle, with PolyBLEP edges, rather than free-running | An integer undertone must stay exactly locked; a divider on the analogue oscillator's cycle is how the hardware does it |
 | 2026-12-22 | 8-ET and 8-JI mean the major scale's notes | "8-note" tunings; the manual gives the just ratios C D E F G A B as 1/1, 9/8, 5/4, 4/3, 3/2, 5/3, 15/8 |

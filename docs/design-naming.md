@@ -4,22 +4,35 @@ Owner: the `architecture-steward` (Ted). Read before naming a class, file, folde
 
 ## Products
 
-| Working title | Product name | Folder | Namespace | Plugin code | CLAP id |
-|---|---|---|---|---|---|
-| Percussion synth (DFAM reference) | *owner to choose* | | | | |
-| Semi-modular mono synth (Mother-32 reference) | *owner to choose* | | | | |
-| Generative sequencer synth (Labyrinth reference) | Omega Labyrinth (working name) | `omega-labyrinth` | `omega::labyrinth` | `Olab` | `com.transwarp.omega-labyrinth` |
+| Reference | Product name | Folder | Namespace | Type id | Plugin code | CLAP id | Docs |
+|---|---|---|---|---|---|---|---|
+| Moog DFAM | Omega DFAM | `omega-dfam` | `omega::dfam` | `dfam` | `Odfa` | `com.transwarp.omega-dfam` | `docs/dfam/` |
+| Moog Mother-32 | Omega Mother-32 | `omega-mother32` | `omega::mother32` | `mother32` | `Omot` | `com.transwarp.omega-mother32` | `docs/mother32/` |
+| Moog Subharmonicon | Omega Subharmonicon | `omega-subharmonicon` | `omega::subharmonicon` | `subharmonicon` | `Osub` | `com.transwarp.omega-subharmonicon` | `docs/subharmonicon/` |
+| Moog Labyrinth | Omega Labyrinth | `omega-labyrinth` | `omega::labyrinth` | `labyrinth` | `Olab` | `com.transwarp.omega-labyrinth` | `docs/labyrinth/` |
+| none (container) | Omega Rack | `omega-rack` | `omega::rack` | (not an instrument) | `Orck` | `com.transwarp.omega-rack` | `docs/rack/` |
 
-Rules: product names are original and never contain a manufacturer's trademark. Folders are lower-case with hyphens (`omega-<name>`); the namespace is `omega::<name>` with hyphens as underscores; plugin codes are four characters, unique in the family, starting with an upper-case letter; CLAP ids are `com.transwarp.<folder>`. The manufacturer code `TDP1` and company name are set once in the root CMakeLists.txt.
+Instrument names are "Omega" plus the reference instrument's name, kept as an unofficial fan project with the disclaimer in README.md and THIRD_PARTY_NOTICES.txt (owner ruling 2026-12-22, [design-plugin-family.md](design-plugin-family.md), "Reference, not copy"). Omega Rack named by the owner 2026-12-23.
+
+Rules: a product name never contains the manufacturer's brand name (Moog), and a product named after a reference instrument is added to the disclaimer. Folders are lower-case with hyphens (`omega-<name>`); the namespace is `omega::<name>` with hyphens as underscores; plugin codes are four characters, unique in the family, starting with an upper-case letter; CLAP ids are `com.transwarp.<folder>`; the type id (`ProductInfo::typeId`, how a saved rack names an instrument) is the namespace name and never changes once released; the docs folder is `docs/<type id>/` (`docs/rack/` for the rack). The manufacturer code `TDP1` and company name are set once in the root CMakeLists.txt.
 
 ## Source layout
 
 Every product's `Source/` has the same eight folders, empty ones kept with a `.gitkeep`: `Audio, License, Modulation, Persistence, Plugin, Sequencer, Tests, UI`. `omega-core/` uses the same eight.
 
+- The host entry point is `Source/Plugin/PluginEntry.cpp` in every product, holding only `createPluginFilter()`; it is the one file left out of an instrument's library.
+- No two products (nor a product and omega-core) have the same path under `Source/`: the rack compiles them all with every `Source/` on the include path. Product files carry the product prefix (`DfamEngine.h`, `RackProcessor.h`).
+
+## Targets
+
+- Plugin target: the folder name (`omega-dfam`). An instrument's library: `<folder>-instrument` (`omega-dfam-instrument`), INTERFACE. Test executables: `<folder>-tests`, `<folder>-<area>-tests`; panel previews `<folder>-preview`.
+
 ## Code
 
 - Namespaces: shared code in `omega::`, product code in `omega::<name>::`.
 - Types and files: `PascalCase` (`LadderFilter.h`, `class LadderFilter`). Functions and variables: `camelCase`. Constants: `kPascalCase`.
-- Parameter IDs: `camelCase`, stable once released (a saved state refers to them); a renamed parameter keeps its ID.
+- Parameter IDs: `camelCase`, stable once released (a saved state refers to them); a renamed parameter keeps its ID. A parameter that belongs to a numbered or named group is `<group>.<member>` or `<group>.<n>.<name>`, numbers counting from 1 as on the panel: `cable.<input jack id>`, and on the rack `mix.<n>.level|pan|mute|solo`, `master.level`, `macro.<n>`.
+- Jack ids: `camelCase`, stable once released (cables in saved states, the rack's cables between instruments, refer to them).
 - Tests: `<Subject>Tests.cpp`.
+- Rack and hosting names (ruling 2026-12-23). omega-core: `omega::ProductInfo` (`Plugin/ProductInfo.h`: display name, type id, MIDI flags), the engine interface on `omega::SynthProcessor` (`prepareLockstep`, `beginBlock`, `tickEngine`, `handleMidi`, `endBlock`, `patchBay`; constant `kEngineOversampling`), `PatchBay::setExternal` / `writeExternal`. omega-rack, all `omega::rack::`: `RackProcessor` (derives `omega::ProcessorBase`, not `SynthProcessor`) and `RackEditor` (derives `omega::EditorBase`) in `Plugin/` and `UI/`; `InstrumentRegistry` (type id to a new instance, the only file naming the four products) and `RackSlot` in `Plugin/`; `RackCable` and `RackCables` (cables between slots) in `Modulation/`; `RackMixer` in `Audio/`. In omega-core "slot" means a rack slot only if it ever moves there; product code says "slot", never "track" or "channel" (a channel is a MIDI channel).
 - Use the neutral term in omega-core (`voice`, `step`, `jack`, `channel`) and the instrument's own term only in product code.

@@ -13,13 +13,13 @@ The living design for this product: behaviour, structure and decisions. **Kept c
 | Engine and plugin shell | First playable build 2026-12-21: `omega-labyrinth/Source/Audio/LabyrinthEngine`, wired through the patch bay, 2x oversampled, VST3 + CLAP. Driven by the sequencers; 19 cable parameters; knob, order and button parameters |
 | Sequencers | Built and unit-tested 2026-12-21: `Source/Sequencer/GenerativeSequencer` (bit store, write and play heads, CORRUPT, chain, buffer, saved state) wired into the engine with internal or host clock. Not yet heard, nor checked by the `dsp-steward` |
 | Editor | Built 2026-12-21: panel in the original's sections, LED buttons, sequencer lights, drag-to-patch cables that hang and swing (`Source/UI/LabyrinthEditor`, shared controls in `omega-core/UI`). Not yet used in a host by the owner |
-| Product name, folder, plugin code | Working values in use (`omega-labyrinth`, `Olab`); real name open: backlog #1 |
+| Product name, folder, plugin code | Decided: Omega plus the reference instrument's name, an unofficial fan project (owner, 2026-12-22); folder `omega-labyrinth`, code `Olab` |
 
 ## Decisions
 
 | Date | Decision | Why |
 |---|---|---|
-| 2026-12-21 | Called by the Moog name for now | Personal use, not for release (owner) |
+| 2026-12-21 | Called by the Moog name for now | Personal use, not for release (owner); superseded 2026-12-22: the repo is public as an unofficial fan project and keeps the name (owner) |
 | 2026-12-21 | Labyrinth is built first | Owner |
 | 2026-12-21 | Cables are one APVTS choice parameter per input | Saves, restores and automates with no extra persistence code |
 | 2026-12-21 | Random voltages and the generator state are saved with the project | A project must reload exactly as left |

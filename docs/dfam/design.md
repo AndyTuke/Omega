@@ -10,7 +10,7 @@ The living design for this product; **kept current as the product is built** (ow
 | Shared parts it needed | `LadderFilter`, `AdEnvelope`, `TransportClock` in omega-core; `SynthProcessor` (oversampling, MIDI split, cables, presets) and `PanelEditor` (the panel shell) |
 | Panel | Built 2026-12-22 from the manual's picture, same look as the Labyrinth: `Source/UI/DfamEditor` |
 | Presets | The ten patch sheets, rebuilt from their notes (see Decisions) |
-| Product name, folder, plugin code | Working values in use (`omega-dfam`, `Odfa`); real name open: backlog #1 |
+| Product name, folder, plugin code | Decided: Omega plus the reference instrument's name, an unofficial fan project (owner, 2026-12-22); folder `omega-dfam`, code `Odfa` |
 
 ## Behaviour
 
@@ -45,7 +45,7 @@ Normalling: TRIGGER from the sequencer clock, VELOCITY from the step's velocity,
 
 | Date | Decision | Why |
 |---|---|---|
-| 2026-12-21 | Called by the Moog name for now | Personal use, not for release (owner) |
+| 2026-12-21 | Called by the Moog name for now | Personal use, not for release (owner); superseded 2026-12-22: the repo is public as an unofficial fan project and keeps the name (owner) |
 | 2026-12-22 | Built second, overnight, with Mother-32 and Subharmonicon | Owner: "build those in the same style as the Labyrinth" |
 | 2026-12-22 | Signals on the patch bay are volts, as on the hardware: audio about +/-5 V, envelopes 0 to 8 V, triggers 0 to 5 V | A cable then carries the same thing it would on the real jacks, so patches written for the original behave |
 | 2026-12-22 | The VCO tuning range is 8 Hz to 8.2 kHz and a 1 V CV is one octave | The manual gives a ten-octave range, not the endpoints |

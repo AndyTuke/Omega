@@ -10,12 +10,18 @@ For shipped features see [DevelopmentHistory.md](DevelopmentHistory.md).
 - 🟡 **Partial blocker**: current code shape needs a localised refactor first
 - 🔵 **Deferred**: understood, parked until release or an external action
 
+## Scheduled
+
+Taken into the plan by the owner on 2026-12-23 as one product, Omega Rack. Design: [rack/design.md](rack/design.md); structural rules: [design-plugin-family.md](design-plugin-family.md), "Hosting instruments: Omega Rack".
+
+### Patching between Omega plugins
+
+Delivered inside the rack: cables between the jacks of instruments in different slots, one engine sample of delay each, feedback allowed. Patching between separate plugin instances on different host tracks is not planned: a host runs tracks on its own threads in no fixed order, so it could never be sample-locked. It stays possible: the patch bay's external inputs do not care who writes them.
+
+### A combined rack
+
+Omega Rack: eight slots, each holding any Omega instrument or nothing, compiled into one plugin (VST3, CLAP) and Standalone, with a mixer and multiple outputs. Macros for DAW automation come later, on a fixed bank of host parameters reserved from the first build.
+
 ## Unscheduled ideas
 
-### 🟢 Patching between Omega plugins
-
-The reference instruments are designed to be patched together. A later version could route control signals between Omega instances in a host (for example one plugin's sequencer clocking another). Keep the patch-bay model in omega-core generic enough that a jack could one day connect outside its own plugin.
-
-### 🟢 A combined rack
-
-One plugin hosting several Omega instruments side by side with a shared patch bay. Keep products thin over omega-core so an instrument can be hosted as a component rather than only as a whole plugin.
+None at present.

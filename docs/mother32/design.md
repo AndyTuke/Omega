@@ -10,7 +10,7 @@ The living design for this product; **kept current as the product is built** (ow
 | Sequencer | `Source/Sequencer/Mother32Sequencer`: 64 patterns of up to 32 steps, plus the panel's button logic, both JUCE-free and tested. Patterns are saved with the project |
 | Panel | Built from the manual's picture, same look as the Labyrinth: `Source/UI/Mother32Editor` |
 | Presets | The nine patch sheets, rebuilt from their names (see Decisions) |
-| Product name, folder, plugin code | Working values in use (`omega-mother32`, `Omot`); real name open: backlog #1 |
+| Product name, folder, plugin code | Decided: Omega plus the reference instrument's name, an unofficial fan project (owner, 2026-12-22); folder `omega-mother32`, code `Omot` |
 
 ## Behaviour
 
@@ -46,7 +46,7 @@ Normalling: EXT AUDIO is fed by NOISE; VCA CV by EG; VCO 1V/OCT by KB; VCO MOD b
 
 | Date | Decision | Why |
 |---|---|---|
-| 2026-12-21 | Called by the Moog name for now | Personal use, not for release (owner) |
+| 2026-12-21 | Called by the Moog name for now | Personal use, not for release (owner); superseded 2026-12-22: the repo is public as an unofficial fan project and keeps the name (owner) |
 | 2026-12-22 | Built fourth in the overnight run | Owner: "build those in the same style as the Labyrinth" |
 | 2026-12-22 | The sequencer's pattern data and button logic are separate from the audio | So both are tested without sound and a pattern can be stored byte for byte in the project |
 | 2026-12-22 | The panel's buttons are press-parameters; SHIFT and HOLD are held parameters | The shifted function needs the level of SHIFT at the moment of the press |
