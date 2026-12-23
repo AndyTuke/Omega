@@ -113,6 +113,8 @@ New in `omega-core/UI/Theme.h` for the rack window ([rack/design-ui.md](rack/des
 | `colour::barButtonHover` | `0xff2c2d31` | bar button under the pointer (the preset bar's current literal) |
 | `colour::muteLit` | `0xffe5534b` | a lit MUTE |
 | `colour::soloLit` | `0xffe8a33d` | a lit SOLO |
+| `colour::ownOutLit` | `0xff4fb3c8` | a lit OWN OUT (cool blue-green: a routing state, kept apart from the warm MUTE and SOLO) |
+| `colour::woodDeep` | `0xff3a2414` | the walnut's dark grain lines and the cheek's rounded edges |
 
 ## To decide (first UI rulings)
 
@@ -132,3 +134,4 @@ One line per ruling: date, question, answer, section changed.
 - 2026-12-23. A rope never sags more than about 120 reference pixels below its ends; long ropes get proportionally less slack (Claude, after Sid's R3 review saw ropes to the OUT jacks cross the mixer). Section "Across panels".
 - 2026-12-23. Rack R3 re-review: the panel subtitle is measured, never cut off (DFAM's read `SYNTHE`); drag auto-scroll never runs below the slot stack (the OUT row is a drop target); Ctrl and the wheel zooms anywhere in the rack window, controls pass it on; the drag, latch and sag constants become Theme tokens. Sections "Panel title", "Across panels"; [rack/design-ui.md](rack/design-ui.md) "Zoom and scrolling".
 - 2026-12-23. LED buttons and indicator lights keep a margin round their face for what they draw outside it (a lit glow, a pad's black ring), so nothing is cut off; clicks and the no-overlap rule use the face only (`LedButton::boundsFor`, `IndicatorLight::boundsFor`). Owner's report that some lights were cut off.
+- 2026-12-23. Rack cables, walnut and OWN OUT review: `colour::ownOutLit` 0xff4fb3c8 accepted (a routing state, cool, apart from the warm MUTE red and SOLO amber); OWN OUT at x + 60 clears the next OUT jack; the cable and plug shading strengths (shadow, edge, underside, shine, boot length, plug shadow and highlight) must be `Theme.h` tokens like every other strength. Section "Omega Rack tokens".

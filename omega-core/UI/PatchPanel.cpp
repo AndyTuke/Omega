@@ -565,7 +565,7 @@ void PatchPanel::paintOverChildren (juce::Graphics& g)
             path.lineTo (pts.back());
         }
 
-        const float w = size::cableWidth, alpha = ghost ? 0.7f : 1.0f;
+        const float w = size::cableWidth, alpha = ghost ? strength::cableGhost : 1.0f;
         const juce::PathStrokeType stroke (w, juce::PathStrokeType::curved, juce::PathStrokeType::rounded);
         const auto strokeOf = [] (float width) { return juce::PathStrokeType (width, juce::PathStrokeType::curved, juce::PathStrokeType::rounded); };
         const auto shifted = [&path] (float dx, float dy)
@@ -575,19 +575,20 @@ void PatchPanel::paintOverChildren (juce::Graphics& g)
             return p;
         };
 
-        g.setColour (juce::Colours::black.withAlpha (0.16f * alpha));
-        g.strokePath (shifted (size::cableShadowDx, size::cableShadowDy), strokeOf (w + 5.0f));
-        g.setColour (juce::Colours::black.withAlpha (0.30f * alpha));
-        g.strokePath (shifted (size::cableShadowDx * 0.6f, size::cableShadowDy * 0.6f), strokeOf (w + 1.0f));
+        g.setColour (juce::Colours::black.withAlpha (strength::cableShadowSoft * alpha));
+        g.strokePath (shifted (size::cableShadowDx, size::cableShadowDy), strokeOf (w + size::cableShadowSpread));
+        g.setColour (juce::Colours::black.withAlpha (strength::cableShadowCore * alpha));
+        g.strokePath (shifted (size::cableShadowDx * size::cableShadowCoreShift, size::cableShadowDy * size::cableShadowCoreShift),
+                      strokeOf (w + size::cableShadowCoreWidth));
 
-        g.setColour (c.darker (0.9f).withAlpha (alpha));
-        g.strokePath (path, strokeOf (w + 1.6f));
+        g.setColour (c.darker (strength::cableEdgeShade).withAlpha (alpha));
+        g.strokePath (path, strokeOf (w + size::cableEdgeWidth));
         g.setColour (c.withAlpha (alpha));
         g.strokePath (path, stroke);
-        g.setColour (c.darker (0.35f).withAlpha (0.8f * alpha));
-        g.strokePath (shifted (0.5f, 1.1f), strokeOf (w * 0.35f)); // the underside, turning away
-        g.setColour (c.brighter (0.8f).withAlpha (0.45f * alpha));
-        g.strokePath (shifted (-0.4f, -1.1f), strokeOf (w * 0.28f)); // the shine
+        g.setColour (c.darker (strength::cableUndersideShade).withAlpha (strength::cableUnderside * alpha));
+        g.strokePath (shifted (size::cableUndersideDx, size::cableUndersideDy), strokeOf (w * size::cableUndersideWidth));
+        g.setColour (c.brighter (strength::cableShineLift).withAlpha (strength::cableShine * alpha));
+        g.strokePath (shifted (size::cableShineDx, size::cableShineDy), strokeOf (w * size::cableShineWidth));
 
         // The boots: a short, thicker sleeve where the lead leaves each plug.
         const auto boot = [&] (juce::Point<float> end, juce::Point<float> towards)
@@ -596,21 +597,21 @@ void PatchPanel::paintOverChildren (juce::Graphics& g)
             const float len = d.getDistanceFromOrigin();
             if (len < 0.5f)
                 return;
-            const auto tip = end + d * (juce::jmin (13.0f, len) / len);
+            const auto tip = end + d * (juce::jmin (size::cableBootLength, len) / len);
             const juce::Line<float> sleeve (end, tip);
-            g.setColour (c.darker (0.9f).withAlpha (alpha));
-            g.drawLine (sleeve, w + 4.5f);
-            g.setColour (c.darker (0.25f).withAlpha (alpha));
-            g.drawLine (sleeve, w + 2.5f);
+            g.setColour (c.darker (strength::cableEdgeShade).withAlpha (alpha));
+            g.drawLine (sleeve, w + size::cableBootEdgeWidth);
+            g.setColour (c.darker (strength::cableBootShade).withAlpha (alpha));
+            g.drawLine (sleeve, w + size::cableBootWidth);
         };
         const auto along = [&pts] (bool fromStart)
         {
-            // The first point at least 13 pixels from the end, for the boot's direction.
+            // The first point at least a boot's length from the end, for the boot's direction.
             const auto end = fromStart ? pts.front() : pts.back();
             for (size_t k = 1; k < pts.size(); ++k)
             {
                 const auto q = fromStart ? pts[k] : pts[pts.size() - 1 - k];
-                if (q.getDistanceFrom (end) >= 13.0f)
+                if (q.getDistanceFrom (end) >= size::cableBootLength)
                     return q;
             }
             return fromStart ? pts.back() : pts.front();
@@ -623,21 +624,22 @@ void PatchPanel::paintOverChildren (juce::Graphics& g)
     const auto drawPlug = [&g] (juce::Point<float> at, juce::Colour c)
     {
         const auto circle = [at] (float r) { return juce::Rectangle<float> (at.x - r, at.y - r, 2.0f * r, 2.0f * r); };
-        g.setColour (juce::Colours::black.withAlpha (0.35f));
-        g.fillEllipse (circle (size::plugRadius + 1.0f).translated (size::cableShadowDx * 0.6f, size::cableShadowDy * 0.6f));
+        g.setColour (juce::Colours::black.withAlpha (strength::plugShadow));
+        g.fillEllipse (circle (size::plugRadius + 1.0f).translated (size::cableShadowDx * size::cableShadowCoreShift,
+                                                                    size::cableShadowDy * size::cableShadowCoreShift));
         const float R = size::plugRadius;
         g.setGradientFill (juce::ColourGradient (colour::capLight, at.x - R * 0.7f, at.y - R * 0.8f,
-                                                 colour::capDark.darker (0.4f), at.x + R * 0.7f, at.y + R * 0.8f, false));
+                                                 colour::capDark.darker (strength::plugCollarShade), at.x + R * 0.7f, at.y + R * 0.8f, false));
         g.fillEllipse (circle (R));
-        g.setColour (juce::Colours::black.withAlpha (0.6f));
+        g.setColour (juce::Colours::black.withAlpha (strength::plugCollarOutline));
         g.drawEllipse (circle (R - 0.4f), 0.8f);
         const float r = size::plugBodyRadius;
-        g.setColour (juce::Colours::black.withAlpha (0.55f));
+        g.setColour (juce::Colours::black.withAlpha (strength::plugCapRing));
         g.fillEllipse (circle (r + 1.0f));
-        g.setGradientFill (juce::ColourGradient (c.brighter (0.45f), at.x - r * 0.6f, at.y - r * 0.7f,
-                                                 c.darker (0.5f), at.x + r * 0.7f, at.y + r * 0.8f, true));
+        g.setGradientFill (juce::ColourGradient (c.brighter (strength::plugCapLift), at.x - r * 0.6f, at.y - r * 0.7f,
+                                                 c.darker (strength::plugCapShade), at.x + r * 0.7f, at.y + r * 0.8f, true));
         g.fillEllipse (circle (r));
-        g.setColour (juce::Colours::white.withAlpha (0.22f));
+        g.setColour (juce::Colours::white.withAlpha (strength::plugCapHighlight));
         g.drawEllipse (circle (r - 0.6f), 0.8f);
         g.setColour (colour::jackHole);
         g.fillEllipse (circle (size::plugSocketRadius));

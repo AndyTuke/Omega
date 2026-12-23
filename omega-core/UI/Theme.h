@@ -113,6 +113,19 @@ inline constexpr float plugSocketRadius = 2.0f; // the socket in its back anothe
 inline constexpr float cableWidth = 6.0f;       // a patch cable's body
 inline constexpr float cableShadowDx = 1.5f;    // its shadow on the panel, the light being up and left
 inline constexpr float cableShadowDy = 3.5f;
+inline constexpr float cableShadowSpread = 5.0f;   // the soft shadow, this much wider than the cable
+inline constexpr float cableShadowCoreWidth = 1.0f; // the darker shadow close under it, this much wider
+inline constexpr float cableShadowCoreShift = 0.6f; // ... and offset this share of the soft one (the plug's shadow too)
+inline constexpr float cableEdgeWidth = 1.6f;      // the dark edge, this much wider than the body
+inline constexpr float cableUndersideDx = 0.5f;    // the darker underside, turning away from the light
+inline constexpr float cableUndersideDy = 1.1f;
+inline constexpr float cableUndersideWidth = 0.35f; // share of the cable's width
+inline constexpr float cableShineDx = -0.4f;       // the shine along its top
+inline constexpr float cableShineDy = -1.1f;
+inline constexpr float cableShineWidth = 0.28f;    // share of the cable's width
+inline constexpr float cableBootLength = 13.0f;    // the thicker sleeve where a lead leaves its plug
+inline constexpr float cableBootEdgeWidth = 4.5f;  // its dark edge, this much wider than the cable
+inline constexpr float cableBootWidth = 2.5f;      // its body, this much wider than the cable
 inline constexpr float plugStackDx = 3.0f;
 inline constexpr float plugStackDy = 4.0f;
 inline constexpr int plugStackMaxSteps = 3;
@@ -131,6 +144,25 @@ namespace strength
 inline constexpr float dropShadow = 0.45f;
 inline constexpr float nutOutline = 0.6f;
 inline constexpr float panelEdge = 0.06f; // the faint white line round the black panel
+
+// Patch cables and plugs (design doc, "Patch cables"): alphas, and how much a cable's own colour is
+// darkened or brightened for its edge, underside, shine, boot and plug cap.
+inline constexpr float cableShadowSoft = 0.16f;
+inline constexpr float cableShadowCore = 0.30f;
+inline constexpr float cableUnderside = 0.8f;
+inline constexpr float cableShine = 0.45f;
+inline constexpr float cableGhost = 0.7f;          // a cable being moved (a fresh one while dragged)
+inline constexpr float cableEdgeShade = 0.9f;      // darker()
+inline constexpr float cableUndersideShade = 0.35f; // darker()
+inline constexpr float cableShineLift = 0.8f;      // brighter()
+inline constexpr float cableBootShade = 0.25f;     // darker()
+inline constexpr float plugShadow = 0.35f;
+inline constexpr float plugCollarOutline = 0.6f;
+inline constexpr float plugCollarShade = 0.4f;     // darker() of colour::capDark, the collar's far side
+inline constexpr float plugCapRing = 0.55f;        // the dark ring between collar and cap
+inline constexpr float plugCapHighlight = 0.22f;   // the cap's white rim
+inline constexpr float plugCapLift = 0.45f;        // brighter(), the cap's lit side
+inline constexpr float plugCapShade = 0.5f;        // darker(), its far side
 } // namespace strength
 
 // Printed text on the panel: a condensed sans where the system has one (Windows 11 does), else the default.
