@@ -38,6 +38,8 @@ The plugins reproduce how the reference instruments **behave and sound**. They d
 - The host entry point `createPluginFilter()` lives alone in `Source/Plugin/PluginEntry.cpp` in every product: it is a global symbol, and the rack links all four instruments.
 - A product's editor derives from `omega::EditorBase`.
 - Every parameter is in the APVTS. Parameter pointers come from `ProcessorBase::parameterPointer` once, at construction.
+- **On/off parameters are `omega::ToggleParameter`** (`omega-core/Plugin/ToggleParameter.h`, ruling 2026-12-23), never `juce::AudioParameterBool`, which keeps a host's in-between value and so fails state restoration. Instruments add them with `SynthProcessor::addToggle`; only a processor that is not a `SynthProcessor` (the rack) constructs one directly.
+- **The live state tree has one lock** (ruling 2026-12-23). Anything outside the parameters that reads or writes `apvts.state`'s own properties from the message thread (cable looks, the preset name, any future product property) takes `ProcessorBase::stateTreeLock()`, because a host saves and loads on its own thread. `ProcessorBase` holds it only around `copyState` and `replaceState`. The deadlock rules are in the comment on `stateTreeLock()`; a product's own lock (the rack's `contentsLock`) is never taken while holding it. A shared class that needs the lock is handed the `ProcessorBase`, rather than looking it up.
 - All allocation happens in `prepareToPlay`; `processBlock` never allocates, locks, logs or does I/O.
 
 ## Patch bay
