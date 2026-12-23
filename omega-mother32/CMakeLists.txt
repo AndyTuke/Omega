@@ -12,6 +12,7 @@ target_include_directories(omega-mother32-tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/Source"
     "${CMAKE_SOURCE_DIR}/omega-core")
 add_test(NAME omega-mother32-tests COMMAND omega-mother32-tests)
+set_tests_properties(omega-mother32-tests PROPERTIES TIMEOUT 300) # a Debug assertion dialog must not hang ctest
 
 # A small program that draws the editor to a PNG, so a layout change can be looked at without a host.
 juce_add_console_app(omega-mother32-preview PRODUCT_NAME "omega-mother32-preview")

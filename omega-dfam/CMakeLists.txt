@@ -11,6 +11,7 @@ target_include_directories(omega-dfam-tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/Source"
     "${CMAKE_SOURCE_DIR}/omega-core")
 add_test(NAME omega-dfam-tests COMMAND omega-dfam-tests)
+set_tests_properties(omega-dfam-tests PROPERTIES TIMEOUT 300) # a Debug assertion dialog must not hang ctest
 
 # A small program that draws the editor to a PNG, so a layout change can be looked at without a host.
 juce_add_console_app(omega-dfam-preview PRODUCT_NAME "omega-dfam-preview")

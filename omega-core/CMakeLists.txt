@@ -27,15 +27,18 @@ add_executable(omega-core-tests Tests/PatchBayTests.cpp)
 target_compile_features(omega-core-tests PRIVATE cxx_std_20)
 target_include_directories(omega-core-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 add_test(NAME omega-core-tests COMMAND omega-core-tests)
+set_tests_properties(omega-core-tests PROPERTIES TIMEOUT 300) # a Debug assertion dialog must not hang ctest
 
 # Unit tests for the quantiser and the clocks.
 add_executable(omega-sequencer-tests Tests/SequencerCoreTests.cpp)
 target_compile_features(omega-sequencer-tests PRIVATE cxx_std_20)
 target_include_directories(omega-sequencer-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 add_test(NAME omega-sequencer-tests COMMAND omega-sequencer-tests)
+set_tests_properties(omega-sequencer-tests PROPERTIES TIMEOUT 300) # a Debug assertion dialog must not hang ctest
 
 # Unit tests for the shared audio building blocks (oscillator, noise, envelope, filter, folder, ...).
 add_executable(omega-audio-tests Tests/AudioBlocksTests.cpp)
 target_compile_features(omega-audio-tests PRIVATE cxx_std_20)
 target_include_directories(omega-audio-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 add_test(NAME omega-audio-tests COMMAND omega-audio-tests)
+set_tests_properties(omega-audio-tests PROPERTIES TIMEOUT 300) # a Debug assertion dialog must not hang ctest

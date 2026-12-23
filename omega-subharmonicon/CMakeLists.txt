@@ -11,6 +11,7 @@ target_include_directories(omega-subharmonicon-tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/Source"
     "${CMAKE_SOURCE_DIR}/omega-core")
 add_test(NAME omega-subharmonicon-tests COMMAND omega-subharmonicon-tests)
+set_tests_properties(omega-subharmonicon-tests PROPERTIES TIMEOUT 300) # a Debug assertion dialog must not hang ctest
 
 # A small program that draws the editor to a PNG, so a layout change can be looked at without a host.
 juce_add_console_app(omega-subharmonicon-preview PRODUCT_NAME "omega-subharmonicon-preview")

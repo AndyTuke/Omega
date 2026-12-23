@@ -17,3 +17,4 @@ target_compile_definitions(omega-instruments-link-check PRIVATE
     JUCE_USE_CURL=0
     JUCE_DISPLAY_SPLASH_SCREEN=0)
 add_test(NAME omega-instruments-link-check COMMAND omega-instruments-link-check)
+set_tests_properties(omega-instruments-link-check PROPERTIES TIMEOUT 300) # a Debug assertion dialog must not hang ctest

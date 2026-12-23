@@ -24,6 +24,7 @@ target_include_directories(omega-rack-tests PRIVATE
 target_link_libraries(omega-rack-tests PRIVATE omega-rack juce::juce_audio_utils juce::juce_dsp
     juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 add_test(NAME omega-rack-tests COMMAND omega-rack-tests)
+set_tests_properties(omega-rack-tests PROPERTIES TIMEOUT 300) # a Debug assertion dialog must not hang ctest
 
 # Renders the rack window to a PNG (slots, cables, folds, size from the command line), as the
 # instruments' preview programs do; not a test.
