@@ -49,6 +49,14 @@ public:
 
     juce::AudioProcessorValueTreeState& getState() noexcept { return apvts; }
 
+    // Guards the live state tree (apvts.state) between a host's save or load on its own thread and
+    // the message thread's reads and writes of the tree's own properties (cable looks, the preset
+    // name). Held only around copyState and replaceState here, never around writeExtraState or
+    // readExtraState. Two rules keep it free of deadlocks: nothing done while holding it may take a
+    // product's own lock (the rack's contentsLock), and no read or write that takes it may run inside
+    // a callback of the tree itself (APVTS holds its own lock there, the other way round).
+    const juce::CriticalSection& stateTreeLock() const noexcept { return treeLock; }
+
     // The whole state (parameters, cables and anything a product adds) as XML, and back. Message
     // thread only. A preset file and the host's project both hold exactly this.
     std::unique_ptr<juce::XmlElement> stateAsXml();
@@ -82,6 +90,7 @@ private:
     const ProductInfo productInfo;
     std::atomic<bool> hostSyncAllowed { true };
     std::unique_ptr<juce::XmlElement> defaultState;
+    juce::CriticalSection treeLock;
     PresetManager presets { *this };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ProcessorBase)

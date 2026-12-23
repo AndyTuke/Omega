@@ -25,6 +25,8 @@
 //     its own thread: no deadlock (the instrument's state lock and the rack's contents lock);
 //   - a host saving on its own thread after a knob moved: an instrument's cable model tells its
 //     window only on the message thread;
+//   - cable looks and the preset name edited on the message thread while a host saves and loads an
+//     instrument on its own thread: no deadlock, nothing read freed (seen under AddressSanitizer);
 //   - the rack window's one cable layer (RackCableModel, docs/design-plugin-family.md "Cable layer"):
 //     jack numbering, the one choice encoding, which store each cable, link, order and colour goes
 //     in, a colour following its cable between stores, save and restore, what refresh() announces;
@@ -36,7 +38,8 @@
 // than one thread: each thread's sequence of calls is fixed (a fixed seed where it is random), but
 // how the threads interleave is up to the machine, so they check only what must hold for any
 // interleaving. Exit code 0 = all passed, 1 = a
-// check failed, 3 = the three-thread check hung, 4 = the preset-load check hung.
+// check failed, 3 = the three-thread check hung, 4 = the preset-load check hung, 5 = the cable-look
+// check hung.
 
 #include "Plugin/RackProcessor.h"
 #include "UI/RackCableModel.h"
@@ -1564,6 +1567,83 @@ void checkSaveThreadDoesNotRedrawCables()
     CHECK (onMessageThread > 0 && elsewhere == 0);
 }
 
+void checkCableLooksWhileHostSavesAndLoads()
+{
+    // The message thread writes and reads the live state tree's own properties (a cable's
+    // colour, link and order, the preset name) while a host saves (copyState) and loads (replaceState)
+    // on its own thread. ProcessorBase::stateTreeLock keeps the two apart. Without it the tree's
+    // property list could be reallocated in the middle of a copy, or the tree swapped in the middle of
+    // a read: AddressSanitizer reports that. A watchdog ends a hang with exit code 5.
+    ModelRack r ({ "dfam" });
+    auto& dfam = *r.rack->instrument (0);
+    omega::ui::ParameterCableModel own (dfam.getState(), dfam.patchBay(), "cable.");
+    const int inputs = own.numInputs();
+    CHECK (inputs >= 2);
+    juce::MemoryBlock stateA, stateB;
+    own.setColour (0, juce::Colours::red);
+    dfam.getStateInformation (stateA);
+    own.setColour (0, juce::Colours::blue);
+    own.setLink (1, 0);
+    dfam.getStateInformation (stateB);
+
+    std::atomic<bool> done { false };
+    std::mutex m;
+    std::condition_variable cv;
+    std::thread watchdog ([&]
+    {
+        std::unique_lock<std::mutex> lock (m);
+        if (! cv.wait_for (lock, std::chrono::seconds (60), [&] { return done.load(); }))
+        {
+            std::printf ("FAIL: cable look edits and a host save or load deadlocked\n");
+            std::fflush (stdout);
+            std::_Exit (5);
+        }
+    });
+    std::atomic<int> hostCalls { 0 };
+    std::thread host ([&]
+    {
+        for (int i = 0; ! done; ++i)
+        {
+            if (i % 2 == 0)
+            {
+                juce::MemoryBlock saved;
+                dfam.getStateInformation (saved);
+            }
+            else
+            {
+                const auto& load = (i % 4 == 1) ? stateA : stateB;
+                dfam.setStateInformation (load.getData(), (int) load.getSize());
+            }
+            ++hostCalls;
+        }
+    });
+
+    int edits = 0;
+    juce::Random random (25);
+    const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds (800);
+    while ((std::chrono::steady_clock::now() < until || hostCalls < 40) && edits < 2000000)
+    {
+        const int i = random.nextInt (inputs);
+        switch (random.nextInt (5))
+        {
+            case 0: own.setColour (i, juce::Colour ((juce::uint32) random.nextInt() | 0xff000000u)); break;
+            case 1: own.setLink (i, random.nextBool() ? -1 : (i + 1) % inputs); break;
+            case 2: own.setOrder (i, random.nextInt (inputs)); break;
+            case 3: CHECK (dfam.getPresets().currentName().isNotEmpty()); break;
+            default: CHECK (own.link (i) >= -1 && own.order (i) >= 0); (void) own.colour (i); break;
+        }
+        ++edits;
+    }
+    {
+        const std::lock_guard<std::mutex> lock (m);
+        done = true;
+    }
+    cv.notify_all();
+    host.join();
+    watchdog.join();
+    CHECK (edits > 1000 && hostCalls >= 40);
+}
+
 void checkWindowReadsWhileHostLoads()
 {
     // A host may load a state on its own thread while the window reads the rack's contents on the
@@ -2026,6 +2106,7 @@ int main()
         { "three threads at once", checkThreeThreadsAtOnce },
         { "a preset load while a host saves does not deadlock", checkPresetLoadWhileHostSaves },
         { "a host's save thread does not redraw cables", checkSaveThreadDoesNotRedrawCables },
+        { "cable looks edited while a host saves and loads", checkCableLooksWhileHostSavesAndLoads },
         { "the real rack window catches up", checkRealWindowCatchesUp },
     };
     for (const auto& [name, test] : tests)

@@ -48,6 +48,8 @@ private:
     void handleAsyncUpdate() override { appearanceChanged(); }
 
     juce::AudioProcessorValueTreeState& state;
+    const juce::CriticalSection& treeLock; // its ProcessorBase's stateTreeLock
+    juce::CriticalSection noProcessorBase;   // for a state not owned by a ProcessorBase
     const PatchBay layout;
     std::vector<juce::RangedAudioParameter*> parameters;
     std::vector<std::unique_ptr<juce::ParameterAttachment>> attachments;

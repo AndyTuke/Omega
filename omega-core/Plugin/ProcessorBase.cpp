@@ -23,7 +23,11 @@ std::atomic<float>* ProcessorBase::parameterPointer (const juce::String& id) con
 
 std::unique_ptr<juce::XmlElement> ProcessorBase::stateAsXml()
 {
-    auto state = apvts.copyState();
+    juce::ValueTree state;
+    {
+        const juce::ScopedLock lock (treeLock);
+        state = apvts.copyState();
+    }
     writeExtraState (state);
     return state.createXml();
 }
@@ -36,7 +40,10 @@ bool ProcessorBase::restoreStateFromXml (const juce::XmlElement& xml)
     // The extra state is read from the loaded tree itself, not apvts.state, which another thread's
     // load could reassign meanwhile.
     const auto tree = juce::ValueTree::fromXml (xml);
-    apvts.replaceState (tree);
+    {
+        const juce::ScopedLock lock (treeLock);
+        apvts.replaceState (tree);
+    }
     readExtraState (tree);
     // Every parameter may have changed: a CLAP host is told to read them all again (the wrapper asks
     // for a rescan only on a program change), a VST3 host to refresh its values.

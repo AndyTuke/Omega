@@ -35,12 +35,14 @@ juce::Array<juce::File> PresetManager::presets() const
 
 juce::String PresetManager::currentName() const
 {
+    const juce::ScopedLock lock (processor.stateTreeLock());
     const auto name = processor.getState().state.getProperty (presetNameProperty).toString();
     return name.isEmpty() ? juce::String (initName) : name;
 }
 
 void PresetManager::setCurrentName (const juce::String& name)
 {
+    const juce::ScopedLock lock (processor.stateTreeLock());
     processor.getState().state.setProperty (presetNameProperty, name, nullptr);
 }
 
