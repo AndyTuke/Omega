@@ -6,6 +6,10 @@ User-facing changes per plugin. `/notes` adds lines to each product's **Next rel
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v0.1.11 · released 23 December 2026
+
 - **Improved:** patch cables are thicker and shaded, with bigger plugs, and the walnut sides show their grain.
 - **Improved:** a cable only ever joins an output to an input: let go of a plug on the wrong kind of jack and nothing changes, a moved cable goes back where it was, and the status bar says why. Before, a moved cable dropped on an output came unplugged.
 - **New:** stackable patch cables. Several plugs on one jack fan out so each can be grabbed; Ctrl-drag a patched input to take the same signal on to another input, Ctrl-drag an output's plug to move that cable, and right-click an output to see, recolour or unplug the cables it feeds.
@@ -23,6 +27,10 @@ First release.
 ## Omega Mother-32
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v0.1.11 · released 23 December 2026
 
 - **Improved:** patch cables are thicker and shaded, with bigger plugs, and the walnut sides show their grain.
 - **Improved:** a cable only ever joins an output to an input: let go of a plug on the wrong kind of jack and nothing changes, a moved cable goes back where it was, and the status bar says why. Before, a moved cable dropped on an output came unplugged.
@@ -42,6 +50,10 @@ First release.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v0.1.11 · released 23 December 2026
+
 - **Improved:** patch cables are thicker and shaded, with bigger plugs, and the walnut sides show their grain.
 - **Improved:** a cable only ever joins an output to an input: let go of a plug on the wrong kind of jack and nothing changes, a moved cable goes back where it was, and the status bar says why. Before, a moved cable dropped on an output came unplugged.
 - **New:** stackable patch cables. Several plugs on one jack fan out so each can be grabbed; Ctrl-drag a patched input to take the same signal on to another input, Ctrl-drag an output's plug to move that cable, and right-click an output to see, recolour or unplug the cables it feeds.
@@ -59,6 +71,10 @@ First release.
 ## Omega Labyrinth
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v0.1.11 · released 23 December 2026
 
 - **Improved:** patch cables are thicker and shaded, with bigger plugs, and the walnut sides show their grain.
 - **Improved:** a cable only ever joins an output to an input: let go of a plug on the wrong kind of jack and nothing changes, a moved cable goes back where it was, and the status bar says why. Before, a moved cable dropped on an output came unplugged.
@@ -78,6 +94,12 @@ First release.
 ## Omega Rack
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v0.1.11 · released 23 December 2026
+
+First release.
 
 - **New:** Omega Rack, as a plugin (VST3, CLAP) and a Standalone app: up to eight Omega instruments in one window, patched together with cables, and a mixer with level, pan, mute and solo for each.
 - **New:** the rack shows the instruments you have loaded and one ADD DEVICE row to add another.
