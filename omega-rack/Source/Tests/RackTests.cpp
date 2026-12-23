@@ -1540,13 +1540,20 @@ void checkPresetLoadWhileHostSaves()
 void checkSaveThreadDoesNotRedrawCables()
 {
     // Bert's finding: a host's save (copyState) writes every moved parameter's value into the state
-    // tree on the host's thread, and the cable model listens to that tree. It must not run the
-    // window's redraw (PatchPanel::wake: repaint, start a timer) from there.
+    // tree on the host's thread, and a host's load replaces the tree there; the cable model listens
+    // to that tree. It must not run the window's redraw (PatchPanel::wake: repaint, start a timer)
+    // from there.
     ModelRack r ({ "dfam" });
     auto& dfam = *r.rack->instrument (0);
     omega::ui::ParameterCableModel own (dfam.getState(), dfam.patchBay(), "cable.");
     const auto messageThread = std::this_thread::get_id();
     std::atomic<int> onMessageThread { 0 }, elsewhere { 0 };
+    // Two projects whose first cable differs in colour, for the host to load.
+    juce::MemoryBlock projectA, projectB;
+    own.setColour (0, juce::Colours::red);
+    dfam.getStateInformation (projectA);
+    own.setColour (0, juce::Colours::blue);
+    dfam.getStateInformation (projectB);
     own.onAppearanceChanged = [&] { ++(std::this_thread::get_id() == messageThread ? onMessageThread : elsewhere); };
 
     std::thread host ([&]
@@ -1557,6 +1564,8 @@ void checkSaveThreadDoesNotRedrawCables()
             knob->setValueNotifyingHost ((i % 2) == 0 ? 0.25f : 0.75f); // a host automating a knob
             juce::MemoryBlock saved;
             dfam.getStateInformation (saved);                           // and saving
+            const auto& project = (i % 2) == 0 ? projectA : projectB;   // and loading a project
+            dfam.setStateInformation (project.getData(), (int) project.getSize());
         }
     });
     host.join();

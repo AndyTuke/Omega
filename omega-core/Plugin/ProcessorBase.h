@@ -88,6 +88,7 @@ protected:
 
 private:
     const ProductInfo productInfo;
+    const juce::Identifier savedStateType; // apvts.state's type, kept so a load need not read the live tree
     std::atomic<bool> hostSyncAllowed { true };
     std::unique_ptr<juce::XmlElement> defaultState;
     juce::CriticalSection treeLock;

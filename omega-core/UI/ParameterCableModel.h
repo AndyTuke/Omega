@@ -42,7 +42,13 @@ public:
     const PatchBay& jackLayout() const noexcept { return layout; }
 
 private:
-    void valueTreePropertyChanged (juce::ValueTree&, const juce::Identifier&) override { treeChanged(); }
+    // Only a cable look (cableColour., cableFrom., cableOrder.) changes how the cables look: the
+    // parameter values APVTS writes into the tree on every knob move are ignored.
+    void valueTreePropertyChanged (juce::ValueTree&, const juce::Identifier& property) override
+    {
+        if (property.toString().startsWith ("cable"))
+            treeChanged();
+    }
     void valueTreeRedirected (juce::ValueTree&) override { treeChanged(); } // a project or preset was loaded
     void treeChanged();
     void handleAsyncUpdate() override { appearanceChanged(); }

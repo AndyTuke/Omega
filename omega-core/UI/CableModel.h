@@ -59,6 +59,9 @@ public:
     // An input's choice changed, from the panel, a preset, automation or the host.
     std::function<void (int input)> onChoiceChanged;
     // A colour, link or order changed, or a whole state was loaded: redraw.
+    // A handler must not read this model (colour, link, order) before it returns: it may be called
+    // inside a callback of an instrument's state tree, where reading would take ProcessorBase's
+    // stateTreeLock the wrong way round. Repaint or start a timer, and read when that comes.
     std::function<void()> onAppearanceChanged;
     // The jacks themselves changed (a bay came or went): every flat number is new.
     std::function<void()> onJacksChanged;

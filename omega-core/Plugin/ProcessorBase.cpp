@@ -8,7 +8,8 @@ ProcessorBase::ProcessorBase (const ProductInfo& product,
                               juce::AudioProcessorValueTreeState::ParameterLayout layout)
     : AudioProcessor (buses),
       apvts (*this, nullptr, stateType, std::move (layout)),
-      productInfo (product)
+      productInfo (product),
+      savedStateType (stateType)
 {
     // wrapperType is already set here: JUCE assigns it in the AudioProcessor constructor.
     setCanSyncToHost (wrapperType != wrapperType_Standalone);
@@ -35,7 +36,7 @@ std::unique_ptr<juce::XmlElement> ProcessorBase::stateAsXml()
 bool ProcessorBase::restoreStateFromXml (const juce::XmlElement& xml)
 {
     // A broken or foreign state is ignored rather than partly applied.
-    if (! xml.hasTagName (apvts.state.getType()))
+    if (! xml.hasTagName (savedStateType.toString()))
         return false;
     // The extra state is read from the loaded tree itself, not apvts.state, which another thread's
     // load could reassign meanwhile.
