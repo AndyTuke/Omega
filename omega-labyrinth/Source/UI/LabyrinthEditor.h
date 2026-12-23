@@ -24,6 +24,8 @@ public:
     ~LabyrinthEditor() override;
 
     void resized() override;
+    omega::ui::PatchPanel* patchPanel() noexcept override { return patchArea.get(); }
+    void showInside (omega::ui::StatusBar& windowStatus) override;
 
     static constexpr int referenceWidth = 1500;
     static constexpr int referenceHeight = 668;
@@ -63,7 +65,7 @@ private:
     std::vector<std::unique_ptr<juce::ParameterAttachment>> watchers;
     std::vector<std::unique_ptr<omega::ui::StepRow>> rows;
     std::vector<std::unique_ptr<omega::ui::ThreeWaySwitch>> switches;
-    std::unique_ptr<omega::ui::PatchPanel> patchPanel;
+    std::unique_ptr<omega::ui::PatchPanel> patchArea;
     omega::ui::LedButton* runPad = nullptr;
     std::unique_ptr<omega::ui::IndicatorLight> midiLight;
     std::unique_ptr<omega::ui::PresetBar> presetBar;

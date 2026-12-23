@@ -37,6 +37,11 @@ public:
     // Overlapping controls found by finish(), as text, for the preview program to print.
     const juce::StringArray& overlaps() const noexcept { return overlapReport; }
 
+    PatchPanel* patchPanel() noexcept override { return patchArea.get(); }
+    void showInside (StatusBar& windowStatus) override;
+    // The panel's height above its status strip: what a window showing it inside shows.
+    static constexpr int panelHeight = 640;
+
 protected:
     // A jack's centre: in manual-picture pixels, or (referencePixels) straight in the panel's own pixels.
     struct JackPlace { const char* id; bool output; double x, y; bool referencePixels = false; };
@@ -118,7 +123,7 @@ private:
     std::vector<std::unique_ptr<ChoiceLamps>> choiceLampSets;
     std::vector<std::function<bool()>> lampStates;
     std::vector<std::unique_ptr<juce::Component>> lightRows;
-    std::unique_ptr<PatchPanel> patchPanel;
+    std::unique_ptr<PatchPanel> patchArea;
     std::unique_ptr<PresetBar> presetBar;
     juce::StringArray overlapReport;
     juce::Rectangle<int> bayBounds;

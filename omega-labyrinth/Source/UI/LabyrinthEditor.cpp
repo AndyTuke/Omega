@@ -44,12 +44,12 @@ class LabyrinthEditor::Content : public juce::Component
 {
 public:
     std::vector<PrintedLabel> labels;
+    bool showVersion = true; // not inside another window, which shows its own
 
     void paint (juce::Graphics& g) override
     {
         g.fillAll (colour::window);
-        paintPanel (g);
-        paintWood (g);
+        OmegaLookAndFeel::drawPanelBackdrop (g, referenceWidth, 640, cheek);
         paintScrews (g);
         paintLines (g);
         paintLegends (g);
@@ -64,6 +64,8 @@ public:
         paintTitle (g);
 
         // Top right: which build this is, so a test build can be told from the one before.
+        if (! showVersion)
+            return;
         g.setColour (colour::textDim);
         g.setFont (panelFont (10.5f, false));
         g.drawText (omega::EditorBase::versionText(), referenceWidth - cheek - 420, 3, 410, 14, juce::Justification::centredRight, false);
@@ -78,45 +80,11 @@ private:
         g.drawText (t, x - 70, y - 8, 140, 16, juce::Justification::centred, false);
     }
 
-    void paintPanel (juce::Graphics& g) const
-    {
-        const juce::Rectangle<float> body ((float) cheek, 0.0f, (float) (referenceWidth - 2 * cheek), 640.0f);
-        g.setGradientFill (juce::ColourGradient (colour::panelTop, 0.0f, 0.0f, colour::panelBottom, 0.0f, 640.0f, false));
-        g.fillRect (body);
-        g.setColour (juce::Colours::white.withAlpha (0.06f));
-        g.drawRect (body, 1.0f);
-    }
-
-    void paintWood (juce::Graphics& g) const
-    {
-        juce::Random grain (7);
-        for (const int x : { 0, referenceWidth - cheek })
-        {
-            const juce::Rectangle<float> r ((float) x, 0.0f, (float) cheek, 640.0f);
-            g.setGradientFill (juce::ColourGradient (colour::woodLight, r.getX(), 0.0f, colour::woodDark, r.getRight(), 0.0f, false));
-            g.fillRect (r);
-            for (int i = 0; i < 16; ++i)
-            {
-                g.setColour (juce::Colours::black.withAlpha (0.10f + grain.nextFloat() * 0.12f));
-                const float gx = r.getX() + 1.0f + grain.nextFloat() * (r.getWidth() - 2.0f);
-                g.drawLine (gx, 0.0f, gx + (grain.nextFloat() - 0.5f) * 4.0f, 640.0f, 0.6f + grain.nextFloat());
-            }
-        }
-    }
-
     void paintScrews (juce::Graphics& g) const
     {
         for (const auto p : { juce::Point<int> (99, 34), { 523, 36 }, { 972, 36 }, { 1398, 34 },
                               { 99, 607 }, { 527, 607 }, { 972, 606 }, { 1398, 606 } })
-        {
-            g.setColour (juce::Colour (0xff050506));
-            g.fillEllipse ((float) p.x - 10.0f, (float) p.y - 10.0f, 20.0f, 20.0f);
-            g.setColour (juce::Colour (0xff3a3b3f));
-            g.drawEllipse ((float) p.x - 10.0f, (float) p.y - 10.0f, 20.0f, 20.0f, 1.2f);
-            g.setColour (juce::Colour (0xff1c1c1e));
-            g.drawLine ((float) p.x - 5.0f, (float) p.y, (float) p.x + 5.0f, (float) p.y, 2.2f);
-            g.drawLine ((float) p.x, (float) p.y - 5.0f, (float) p.x, (float) p.y + 5.0f, 2.2f);
-        }
+            OmegaLookAndFeel::drawScrew (g, p.toFloat(), 10.0f);
     }
 
     // The thin line from each EG amount knob out to its sequencer amount knob, ending in an arrow.
@@ -334,6 +302,14 @@ void LabyrinthEditor::timerCallback()
     midiLight->setLit (processor.isMidiClockActive());
 }
 
+void LabyrinthEditor::showInside (omega::ui::StatusBar& windowStatus)
+{
+    status.forwardTo (&windowStatus);
+    content->showVersion = false;
+    content->repaint();
+    patchArea->setJacksOnly (true);
+}
+
 void LabyrinthEditor::resized()
 {
     const float scale = (float) getWidth() / (float) referenceWidth;
@@ -513,8 +489,8 @@ void LabyrinthEditor::addSequencerRows()
 
 void LabyrinthEditor::addPatchBay()
 {
-    patchPanel = std::make_unique<PatchPanel> (processor.getState(), LabyrinthEngine::makePatchBay(), "cable.", status);
-    patchPanel->setBounds (0, 0, referenceWidth, referenceHeight);
+    patchArea = std::make_unique<PatchPanel> (processor.getState(), LabyrinthEngine::makePatchBay(), "cable.", status);
+    patchArea->setBounds (0, 0, referenceWidth, referenceHeight);
 
     const auto layout = LabyrinthEngine::makePatchBay();
     const int columnX[] = { 1225, 1288, 1351, 1414 };
@@ -541,12 +517,12 @@ void LabyrinthEditor::addPatchBay()
                 continue;
             const juce::Point<int> centre { columnX[col], 104 + (int) std::lround (62.1 * row) };
             if (slot.output)
-                patchPanel->placeOutput (layout.findOutput (slot.id), centre);
+                patchArea->placeOutput (layout.findOutput (slot.id), centre);
             else
-                patchPanel->placeInput (layout.findInput (slot.id), centre);
+                patchArea->placeInput (layout.findInput (slot.id), centre);
         }
 
-    content->addAndMakeVisible (*patchPanel);
+    content->addAndMakeVisible (*patchArea);
 }
 
 void LabyrinthEditor::checkNothingOverlaps() const

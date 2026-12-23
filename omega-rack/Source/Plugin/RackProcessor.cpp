@@ -310,7 +310,26 @@ void RackProcessor::publish()
 void RackProcessor::retire (std::unique_ptr<omega::SynthProcessor> instance)
 {
     if (instance != nullptr)
-        retired.push_back ({ std::move (instance), snapshots.back()->sequence });
+        retired.push_back ({ std::move (instance), snapshots.back()->sequence, ++contentsGeneration });
+    freeWhatAudioHasLeft();
+}
+
+juce::ValueTree RackProcessor::getWindowSettings() const
+{
+    const juce::ScopedLock sl (contentsLock);
+    return windowSettings.createCopy();
+}
+
+void RackProcessor::setWindowSetting (const juce::Identifier& name, const juce::var& value)
+{
+    const juce::ScopedLock sl (contentsLock);
+    windowSettings.setProperty (name, value, nullptr);
+}
+
+void RackProcessor::windowCaughtUp()
+{
+    const juce::ScopedLock sl (contentsLock);
+    windowSeenGeneration = contentsGeneration;
     freeWhatAudioHasLeft();
 }
 
@@ -336,7 +355,13 @@ void RackProcessor::freeWhatAudioHasLeft()
                                      [playing] (const std::unique_ptr<Snapshot>& s) { return s->sequence < playing; }),
                      snapshots.end() - 1);
     retired.erase (std::remove_if (retired.begin(), retired.end(),
-                                   [playing] (const Retired& r) { return r.safeAfter <= playing && r.instance->getActiveEditor() == nullptr; }),
+                                   [this, playing] (const Retired& r)
+                                   {
+                                       // The rack's window may still hold the instrument's parameters
+                                       // (its cable layer) until it has caught up with the change.
+                                       const bool windowDone = getActiveEditor() == nullptr || windowSeenGeneration >= r.generation;
+                                       return r.safeAfter <= playing && r.instance->getActiveEditor() == nullptr && windowDone;
+                                   }),
                    retired.end());
 }
 
@@ -560,6 +585,8 @@ void RackProcessor::writeExtraState (juce::ValueTree& state) const
     state.removeChild (state.getChildWithName (slotsTag), nullptr);
     state.removeChild (state.getChildWithName (cablesTag), nullptr);
     state.removeChild (state.getChildWithName (linksTag), nullptr);
+    state.removeChild (state.getChildWithName (windowSettings.getType()), nullptr);
+    state.appendChild (windowSettings.createCopy(), nullptr);
 
     juce::ValueTree slotList (slotsTag);
     for (int s = 0; s < numSlots; ++s)
@@ -621,6 +648,8 @@ void RackProcessor::readExtraState (const juce::ValueTree& state)
     }
     cables.clear();
     stackLinks.clear();
+    if (const auto saved = state.getChildWithName (windowSettings.getType()); saved.isValid())
+        windowSettings.copyPropertiesAndChildrenFrom (saved, nullptr);
 
     // A state with no slots (Init, an empty rack) leaves every slot empty.
     for (const auto& slot : state.getChildWithName (slotsTag))

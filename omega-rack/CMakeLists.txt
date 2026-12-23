@@ -24,3 +24,11 @@ target_include_directories(omega-rack-tests PRIVATE
 target_link_libraries(omega-rack-tests PRIVATE omega-rack juce::juce_audio_utils juce::juce_dsp
     juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 add_test(NAME omega-rack-tests COMMAND omega-rack-tests)
+
+# Renders the rack window to a PNG (slots, cables, folds, size from the command line), as the
+# instruments' preview programs do; not a test.
+juce_add_console_app(omega-rack-preview PRODUCT_NAME "omega-rack-preview")
+target_sources(omega-rack-preview PRIVATE Source/Tests/RackPreview.cpp)
+target_include_directories(omega-rack-preview PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source" "${CMAKE_SOURCE_DIR}/omega-core")
+target_link_libraries(omega-rack-preview PRIVATE omega-rack juce::juce_audio_utils juce::juce_dsp
+    juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)

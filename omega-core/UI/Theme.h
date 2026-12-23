@@ -37,6 +37,22 @@ inline const juce::Colour padGrey     { 0xffb4b4b2 };
 
 // A new cable is red; each cable's colour can be changed from its menu.
 inline const juce::Colour cableDefault { 0xffd8352a };
+
+// Panel screws.
+inline const juce::Colour screwHead { 0xff050506 };
+inline const juce::Colour screwRim  { 0xff3a3b3f };
+inline const juce::Colour screwSlot { 0xff1c1c1e };
+
+// Chrome around the panels: bar buttons (the preset bar, the rack's bars) and the rack's rails.
+inline const juce::Colour barButton      { 0xff17181a };
+inline const juce::Colour barButtonHover { 0xff2c2d31 };
+inline const juce::Colour railTop        { 0xff2a2b2f };
+inline const juce::Colour railBottom     { 0xff17181a };
+inline const juce::Colour railEdge       { 0xff3c3d42 };
+
+// Omega Rack's mixer buttons, lit.
+inline const juce::Colour muteLit { 0xffe5534b };
+inline const juce::Colour soloLit { 0xffe8a33d };
 } // namespace colour
 
 namespace size
@@ -75,6 +91,7 @@ namespace strength
 {
 inline constexpr float dropShadow = 0.45f;
 inline constexpr float nutOutline = 0.6f;
+inline constexpr float panelEdge = 0.06f; // the faint white line round the black panel
 } // namespace strength
 
 // Printed text on the panel: a condensed sans where the system has one (Windows 11 does), else the default.

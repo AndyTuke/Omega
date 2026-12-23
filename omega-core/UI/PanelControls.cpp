@@ -8,6 +8,8 @@ namespace omega::ui
 
 void StatusBar::show (const juce::String& text)
 {
+    if (forward != nullptr)
+        forward->show (text);
     if (text != message)
     {
         message = text;
@@ -20,6 +22,80 @@ void StatusBar::paint (juce::Graphics& g)
     g.setColour (colour::textDim);
     g.setFont (panelFont (13.0f, false));
     g.drawText (message, getLocalBounds().reduced (8, 0), juce::Justification::centredLeft);
+}
+
+// ---------------------------------------------------------------- BarButton
+
+BarButton::BarButton (const juce::String& t, StatusBar& bar)
+    : text (t), status (bar)
+{
+}
+
+void BarButton::setText (const juce::String& t)
+{
+    if (t != text)
+    {
+        text = t;
+        repaint();
+    }
+}
+
+void BarButton::drawBox (juce::Graphics& g, juce::Rectangle<float> r, bool isHover)
+{
+    g.setColour (isHover ? colour::barButtonHover : colour::barButton);
+    g.fillRoundedRectangle (r, 3.0f);
+    g.setColour (colour::knobRim);
+    g.drawRoundedRectangle (r, 3.0f, 1.0f);
+}
+
+void BarButton::paint (juce::Graphics& g)
+{
+    const auto r = getLocalBounds().toFloat().reduced (0.5f);
+    drawBox (g, r, hover);
+    if (drawFace)
+    {
+        drawFace (g, r);
+        return;
+    }
+    g.setColour (colour::text);
+    g.setFont (panelFont (11.5f));
+    g.drawFittedText (text, getLocalBounds().reduced (4, 0), juce::Justification::centred, 1, 0.7f);
+}
+
+void BarButton::mouseUp (const juce::MouseEvent& e)
+{
+    if (onClick && getLocalBounds().contains (e.getPosition()) && ! e.mods.isPopupMenu())
+        onClick();
+    if (hint)
+        status.show (hint());
+}
+
+void BarButton::mouseEnter (const juce::MouseEvent&)
+{
+    hover = true;
+    repaint();
+    if (hint)
+        status.show (hint());
+}
+
+void BarButton::mouseExit (const juce::MouseEvent&)
+{
+    hover = false;
+    repaint();
+    status.show ({});
+}
+
+void BarButton::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel)
+{
+    if (! onWheel)
+    {
+        Component::mouseWheelMove (e, wheel); // let the window scroll
+        return;
+    }
+    if (wheel.deltaY != 0.0f)
+        onWheel (wheel.deltaY > 0.0f ? 1 : -1);
+    if (hint)
+        status.show (hint());
 }
 
 // ---------------------------------------------------------------- PanelKnob

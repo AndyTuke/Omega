@@ -14,9 +14,42 @@ class StatusBar : public juce::Component
 public:
     void show (const juce::String& text);
     void paint (juce::Graphics&) override;
+    // Every message also goes to another bar (a panel shown inside a window with one status bar).
+    void forwardTo (StatusBar* other) { forward = other; }
 
 private:
     juce::String message;
+    StatusBar* forward = nullptr;
+};
+
+// A small button in the chrome round a panel (the preset bar, Omega Rack's bars and rails): a dark
+// rounded box with its text, lighter under the mouse (docs/design-ui-family.md, "Bar buttons").
+// Panel faces use LedButtons, never this.
+class BarButton : public juce::Component
+{
+public:
+    BarButton (const juce::String& text, StatusBar&);
+
+    std::function<void()> onClick;
+    std::function<void (int direction)> onWheel; // +1 up, -1 down
+    std::function<void (juce::Graphics&, juce::Rectangle<float>)> drawFace; // in place of the text
+    void setText (const juce::String&);
+    void setHint (std::function<juce::String()> f) { hint = std::move (f); }
+
+    // The box every bar button and the preset bar's buttons draw.
+    static void drawBox (juce::Graphics&, juce::Rectangle<float>, bool hover);
+
+    void paint (juce::Graphics&) override;
+    void mouseUp (const juce::MouseEvent&) override;
+    void mouseEnter (const juce::MouseEvent&) override;
+    void mouseExit (const juce::MouseEvent&) override;
+    void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
+
+private:
+    juce::String text;
+    std::function<juce::String()> hint;
+    StatusBar& status;
+    bool hover = false;
 };
 
 // A knob wired to one parameter. Its printed name is drawn by the panel, not by the knob, so the

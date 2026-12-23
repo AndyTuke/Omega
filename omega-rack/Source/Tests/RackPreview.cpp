@@ -1,0 +1,69 @@
+// Renders the Omega Rack window to a PNG so its layout can be looked at without a host.
+// Usage: omega-rack-preview <output.png> [size W H] [slot N type] [cable fromSlot fromJack toSlot toJack]
+//        [fold N] [scroll Y] [hit x y]
+//   Slots are numbered from 1; a cable's toSlot 9 means the rack's OUT jacks ("out1".."out8").
+//   "hit" reports which component is under a point of the window (window pixels).
+#include "Plugin/RackProcessor.h"
+
+#include <juce_gui_basics/juce_gui_basics.h>
+
+#include <cstdio>
+#include <typeinfo>
+
+int main (int argc, char** argv)
+{
+    juce::ScopedJuceInitialiser_GUI gui;
+    if (argc < 2)
+        return 2;
+
+    omega::rack::RackProcessor rack;
+    rack.setCanSyncToHost (false);
+    int w = 1200, h = 900;
+
+    for (int i = 2; i < argc; ++i)
+    {
+        const juce::String arg (argv[i]);
+        const auto next = [&] (int k) { return juce::String (argv[i + k]); };
+        if (arg == "size" && i + 2 < argc)
+        {
+            w = next (1).getIntValue();
+            h = next (2).getIntValue();
+        }
+        else if (arg == "slot" && i + 2 < argc)
+            rack.setInstrument (next (1).getIntValue() - 1, next (2));
+        else if (arg == "cable" && i + 4 < argc)
+        {
+            const bool ok = rack.addCable ({ next (1).getIntValue() - 1, next (2), next (3).getIntValue() - 1, next (4), juce::Colours::transparentBlack });
+            std::printf ("cable %s %s -> %s %s: %s\n", argv[i + 1], argv[i + 2], argv[i + 3], argv[i + 4], ok ? "ok" : "REFUSED");
+        }
+        else if (arg == "fold" && i + 1 < argc)
+            rack.setWindowSetting (juce::Identifier ("fold" + next (1)), true);
+        else if (arg == "scroll" && i + 1 < argc)
+            rack.setWindowSetting ("scroll", next (1).getIntValue());
+    }
+    rack.setWindowSetting ("width", w);
+    rack.setWindowSetting ("height", h);
+
+    std::unique_ptr<juce::AudioProcessorEditor> editor (rack.createEditorAndMakeActive());
+    editor->setVisible (true);
+
+    // Let the cables settle: run the message loop for a moment, then stop it from a timer.
+    struct Stopper : juce::Timer { void timerCallback() override { juce::MessageManager::getInstance()->stopDispatchLoop(); } } stopper;
+    stopper.startTimer (1500);
+    juce::MessageManager::getInstance()->runDispatchLoop();
+
+    for (int i = 2; i + 2 < argc; ++i)
+        if (juce::String (argv[i]) == "hit")
+        {
+            const juce::Point<int> p (juce::String (argv[i + 1]).getIntValue(), juce::String (argv[i + 2]).getIntValue());
+            auto* target = editor->getComponentAt (p);
+            std::printf ("hit %d,%d -> %s\n", p.x, p.y, target == nullptr ? "nothing" : typeid (*target).name());
+        }
+
+    const auto image = editor->createComponentSnapshot (editor->getLocalBounds(), true, 1.0f);
+    juce::File (juce::String::fromUTF8 (argv[1])).deleteFile();
+    juce::FileOutputStream out (juce::File (juce::String::fromUTF8 (argv[1])));
+    juce::PNGImageFormat().writeImageToStream (image, out);
+    editor.reset();
+    return 0;
+}

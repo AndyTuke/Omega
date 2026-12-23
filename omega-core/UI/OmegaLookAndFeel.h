@@ -16,5 +16,11 @@ public:
     // A two- or three-position chrome bat toggle seen from above, centred on `centre`. Position 0 is
     // up; with three positions 1 is the middle (the bat points at the viewer) and 2 is down.
     static void drawToggleSwitch (juce::Graphics&, juce::Point<float> centre, int positions, int position);
+
+    // The black panel between its walnut cheeks (cheek wide each side), filling width x height from
+    // the top left. Every Omega panel and plate, at any height.
+    static void drawPanelBackdrop (juce::Graphics&, int width, int height, int cheek);
+    // A panel screw: a black head with a cross slot.
+    static void drawScrew (juce::Graphics&, juce::Point<float> centre, float radius);
 };
 } // namespace omega::ui

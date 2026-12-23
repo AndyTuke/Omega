@@ -48,10 +48,8 @@ void PresetBar::paint (juce::Graphics& g)
     const auto button = [&g, this] (Part part, const juce::String& text)
     {
         const auto r = areas[part].toFloat().reduced (1.0f, 2.0f);
-        g.setColour (hover == part ? juce::Colour (0xff2c2d31) : juce::Colour (0xff17181a));
-        g.fillRoundedRectangle (r, 3.0f);
-        g.setColour (colour::knobRim);
-        g.drawRoundedRectangle (r, 3.0f, 1.0f);
+        BarButton::drawBox (g, r, hover == part);
+
         g.setColour (colour::text);
         g.setFont (panelFont (11.5f));
         g.drawText (text, areas[part], juce::Justification::centred);

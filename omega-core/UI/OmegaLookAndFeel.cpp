@@ -174,4 +174,41 @@ void OmegaLookAndFeel::drawToggleSwitch (juce::Graphics& g, juce::Point<float> c
     g.fillPath (bat);
     drawTip (tip, size::switchTipRadius);
 }
+
+void OmegaLookAndFeel::drawPanelBackdrop (juce::Graphics& g, int width, int height, int cheek)
+{
+    const auto h = (float) height;
+    const juce::Rectangle<float> body ((float) cheek, 0.0f, (float) (width - 2 * cheek), h);
+    g.setGradientFill (juce::ColourGradient (colour::panelTop, 0.0f, 0.0f, colour::panelBottom, 0.0f, h, false));
+    g.fillRect (body);
+    g.setColour (juce::Colours::white.withAlpha (strength::panelEdge));
+    g.drawRect (body, 1.0f);
+
+    // Walnut cheeks; the same grain on every panel (a fixed seed).
+    juce::Random grain (7);
+    for (const int x : { 0, width - cheek })
+    {
+        const juce::Rectangle<float> r ((float) x, 0.0f, (float) cheek, h);
+        g.setGradientFill (juce::ColourGradient (colour::woodLight, r.getX(), 0.0f, colour::woodDark, r.getRight(), 0.0f, false));
+        g.fillRect (r);
+        for (int i = 0; i < 16; ++i)
+        {
+            g.setColour (juce::Colours::black.withAlpha (0.10f + grain.nextFloat() * 0.12f));
+            const float gx = r.getX() + 1.0f + grain.nextFloat() * (r.getWidth() - 2.0f);
+            g.drawLine (gx, 0.0f, gx + (grain.nextFloat() - 0.5f) * 4.0f, h, 0.6f + grain.nextFloat());
+        }
+    }
+}
+
+void OmegaLookAndFeel::drawScrew (juce::Graphics& g, juce::Point<float> c, float radius)
+{
+    g.setColour (colour::screwHead);
+    g.fillEllipse (c.x - radius, c.y - radius, 2.0f * radius, 2.0f * radius);
+    g.setColour (colour::screwRim);
+    g.drawEllipse (c.x - radius, c.y - radius, 2.0f * radius, 2.0f * radius, 1.2f);
+    g.setColour (colour::screwSlot);
+    const float slot = radius * 0.5f, thickness = 1.0f + radius * 0.12f;
+    g.drawLine (c.x - slot, c.y, c.x + slot, c.y, thickness);
+    g.drawLine (c.x, c.y - slot, c.x, c.y + slot, thickness);
+}
 } // namespace omega::ui

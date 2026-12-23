@@ -2,6 +2,12 @@
 
 #include <juce_audio_utils/juce_audio_utils.h>
 
+namespace omega::ui
+{
+class PatchPanel;
+class StatusBar;
+} // namespace omega::ui
+
 namespace omega
 {
 class ProcessorBase;
@@ -19,6 +25,16 @@ public:
     // from which commit ("+" if there were uncommitted changes), for the corner of every panel.
     static juce::String versionText();
     void resized() override {}
+
+    // The editor's patch area, for a window that draws the cables across several panels (Omega
+    // Rack); null for an editor with none.
+    virtual omega::ui::PatchPanel* patchPanel() noexcept { return nullptr; }
+
+    // Shown inside another window (docs/design-ui-family.md, "Panels inside another window"): the
+    // editor's status messages go to that window's one status bar, its version text is not drawn
+    // (the window shows its own), and its patch panel draws only its jacks (the window's cable layer
+    // draws the cables). The window shows the panel above its status strip.
+    virtual void showInside (omega::ui::StatusBar& windowStatus) { juce::ignoreUnused (windowStatus); }
 
 private:
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (EditorBase)

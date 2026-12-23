@@ -84,6 +84,14 @@ void Rope::step (juce::Point<float> from, juce::Point<float> to)
     movement = moved;
 }
 
+void Rope::shift (juce::Point<float> delta)
+{
+    for (auto& p : pos)
+        p += delta;
+    for (auto& p : previous)
+        p += delta;
+}
+
 // ---------------------------------------------------------------- JackView
 
 class PatchPanel::JackView : public juce::Component
@@ -249,11 +257,26 @@ void PatchPanel::placeInput (int input, juce::Point<int> centre)
 
 juce::Point<int> PatchPanel::outputCentre (int output) const
 {
-    const auto* view = outputViews[(size_t) output].get();
-    return view != nullptr ? view->centreInPanel() : juce::Point<int>();
+    if (! juce::isPositiveAndBelow (output, (int) outputViews.size()) || outputViews[(size_t) output] == nullptr)
+        return {};
+    return outputViews[(size_t) output]->centreInPanel();
 }
 
-juce::Point<int> PatchPanel::inputCentre (int input) const { return inputViews[(size_t) input]->centreInPanel(); }
+juce::Point<int> PatchPanel::inputCentre (int input) const
+{
+    if (! juce::isPositiveAndBelow (input, (int) inputViews.size()))
+        return {};
+    return inputViews[(size_t) input]->centreInPanel();
+}
+
+void PatchPanel::jacksMoved (juce::Point<float> delta, std::function<bool (int input)> carried)
+{
+    if (carried && delta != juce::Point<float>())
+        for (int i = 0; i < model.numInputs(); ++i)
+            if (isPatched (i) && carried (i))
+                ropes[(size_t) i]->shift (delta);
+    wake();
+}
 
 void PatchPanel::setJacksOnly (bool only)
 {
@@ -276,12 +299,17 @@ void PatchPanel::setCablesOnly (bool only)
     repaint();
 }
 
-void PatchPanel::setInputGrabbable (int input, bool can) { inputViews[(size_t) input]->grabbable = can; }
+void PatchPanel::setInputGrabbable (int input, bool can)
+{
+    if (juce::isPositiveAndBelow (input, (int) inputViews.size()))
+        inputViews[(size_t) input]->grabbable = can;
+}
 
 void PatchPanel::setOutputGrabbable (int output, bool can)
 {
-    if (auto* view = outputViews[(size_t) output].get())
-        view->grabbable = can;
+    if (juce::isPositiveAndBelow (output, (int) outputViews.size()))
+        if (auto* view = outputViews[(size_t) output].get())
+            view->grabbable = can;
 }
 
 bool PatchPanel::hitTest (int x, int y)
@@ -534,7 +562,12 @@ void PatchPanel::paintOverChildren (juce::Graphics& g)
 
     for (int i = 0; i < model.numInputs(); ++i)
         if (isPatched (i) && ! lifted (i))
+        {
+            juce::Graphics::ScopedSaveState saved (g);
+            if (ropeArea)
+                g.reduceClipRegion (ropeArea (i));
             drawRope (*ropes[(size_t) i], cableColour (i), false);
+        }
 
     // Every jack's stack, bottom first, so a higher plug covers the one below. A lifted cable keeps the
     // plug that stays put and loses the one in the hand.
@@ -545,6 +578,9 @@ void PatchPanel::paintOverChildren (juce::Graphics& g)
                 continue;
             const auto stack = stackOf (*view);
             const auto centre = toFloat (view->centreInPanel());
+            juce::Graphics::ScopedSaveState saved (g);
+            if (plugArea)
+                g.reduceClipRegion (plugArea (view->isOutput, view->index));
             for (size_t level = 0; level < stack.size(); ++level)
             {
                 const auto& p = stack[level];

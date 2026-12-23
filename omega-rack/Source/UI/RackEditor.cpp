@@ -1,288 +1,826 @@
 #include "UI/RackEditor.h"
 #include "Plugin/InstrumentRegistry.h"
+#include "UI/RackCableModel.h"
+
+#include <UI/OmegaLookAndFeel.h>
+#include <UI/PanelControls.h>
+#include <UI/PanelEditor.h>
+#include <UI/PatchPanel.h>
+#include <UI/PresetBar.h>
+#include <UI/Theme.h>
+
+#include <array>
+#include <cmath>
 
 namespace omega::rack
 {
+using namespace omega::ui;
+
 namespace
 {
-juce::String slotName (int slot) { return slot == rackJacks ? juce::String ("Rack") : "Slot " + juce::String (slot + 1); }
-juce::String mixId (int slot, const char* name) { return "mix." + juce::String (slot + 1) + "." + name; }
-} // namespace
+// Reference pixels (docs/rack/design-ui.md).
+constexpr int width = PanelEditor::referenceWidth, cheek = PanelEditor::cheek;
+constexpr int barHeight = 40, statusHeight = size::statusHeight, rackPanelHeight = 200;
+constexpr int railHeight = 32, panelHeight = PanelEditor::panelHeight, plateHeight = 64, bottomRailHeight = 16;
+constexpr int editorHeight = PanelEditor::referenceHeight; // an instrument editor's whole height, status strip included
+constexpr int pinnedHeight = barHeight + rackPanelHeight + statusHeight;
+constexpr int fitHeight = pinnedHeight + railHeight + panelHeight + bottomRailHeight; // one whole slot in view
+constexpr double minZoom = 0.5, maxZoom = 2.0;
+constexpr int zoomSteps[] = { 50, 60, 70, 80, 90, 100, 110, 125, 150, 175, 200 };
 
-// An instrument's own panel in a window of its own. Closing it deletes the editor.
-class RackEditor::PanelWindow : public juce::DocumentWindow
+const juce::Identifier zoomProperty { "zoom" }, fitProperty { "fit" }, scrollProperty { "scroll" },
+    widthProperty { "width" }, heightProperty { "height" };
+juce::Identifier foldProperty (int slot) { return juce::Identifier ("fold" + juce::String (slot + 1)); }
+
+// "DFAM", "MOTHER-32": the product's panel title.
+juce::String panelName (const omega::ProductInfo& info)
+{
+    return juce::String (info.name).fromFirstOccurrenceOf ("Omega ", false, false).toUpperCase();
+}
+
+// "a DFAM", "a Mother-32": for sentences.
+juce::String aName (const omega::ProductInfo& info)
+{
+    const auto name = juce::String (info.name).fromFirstOccurrenceOf ("Omega ", false, false);
+    return (juce::String ("AEIOU").containsChar (name[0]) ? "an " : "a ") + name;
+}
+
+juce::String theName (const omega::ProductInfo& info)
+{
+    return "the " + juce::String (info.name).fromFirstOccurrenceOf ("Omega ", false, false);
+}
+
+void drawRail (juce::Graphics& g, juce::Rectangle<float> r)
+{
+    g.setGradientFill (juce::ColourGradient (colour::railTop, 0.0f, r.getY(), colour::railBottom, 0.0f, r.getBottom(), false));
+    g.fillRect (r);
+    g.setColour (colour::railEdge);
+    g.drawHorizontalLine ((int) r.getY(), r.getX(), r.getRight());
+    if (r.getHeight() >= 20.0f)
+        for (const float x : { r.getX() + 30.0f, r.getRight() - 30.0f })
+            OmegaLookAndFeel::drawScrew (g, { x, r.getCentreY() }, 6.0f);
+}
+
+void printText (juce::Graphics& g, const juce::String& text, int x, int y, float size, bool bold = true)
+{
+    g.setFont (panelFont (size, bold));
+    g.drawText (text, x - 90, y - 8, 180, 16, juce::Justification::centred, false);
+}
+
+// The rack's own jacks for the rack panel to draw: OUT 1 to 8, inputs only. Their cables are the cable
+// layer's (RackCableModel); this only gives the panel jacks to draw.
+class RackJacks : public CableModel
 {
 public:
-    PanelWindow (RackEditor& owner, omega::SynthProcessor& p, const juce::String& title)
-        : DocumentWindow (title, juce::Colours::black, DocumentWindow::closeButton), editor (owner), processor (p)
+    explicit RackJacks (const omega::PatchBay& l) : layout (l) {}
+    int numInputs() const override { return layout.numInputs(); }
+    int numOutputs() const override { return 0; }
+    const omega::JackDef& input (int i) const override { return layout.input (i); }
+    const omega::JackDef& output (int o) const override { return layout.output (o); }
+    int bayOfInput (int) const override { return rackJacks; }
+    int bayOfOutput (int) const override { return rackJacks; }
+    int choice (int) const override { return normalled; }
+    void setChoice (int, int) override {}
+    int link (int) const override { return -1; }
+    void setLink (int, int) override {}
+    int order (int) const override { return 0; }
+    void setOrder (int, int) override {}
+    std::optional<juce::Colour> colour (int) const override { return std::nullopt; }
+    void setColour (int, std::optional<juce::Colour>) override {}
+
+private:
+    const omega::PatchBay& layout;
+};
+
+// ---------------------------------------------------------------- The rack panel
+
+// OUT 1 to 8, the mixer and (later) the macros: 1500 x 200, drawn as one more Omega panel.
+class RackPanel : public juce::Component
+{
+public:
+    RackPanel (RackProcessor& r, StatusBar& s)
+        : rack (r), status (s), jackModel (r.rackJackLayout()), jacks (jackModel, s)
     {
-        setUsingNativeTitleBar (true);
-        setContentOwned (p.createEditorAndMakeActive(), true);
-        setResizable (true, false);
-        centreWithSize (getWidth(), getHeight());
-        setVisible (true);
-    }
-    void closeButtonPressed() override
-    {
-        // Deletes this window: posted, so it never happens inside its own callback.
-        auto& e = editor;
-        auto* p = &processor;
-        juce::MessageManager::callAsync ([safe = juce::Component::SafePointer<RackEditor> (&e), p]
+        jacks.setJacksOnly (true);
+        jacks.setBounds (0, 0, width, rackPanelHeight);
+        for (int n = 0; n < numSlots; ++n)
+            jacks.placeInput (n, { stripX (n), 56 });
+        addAndMakeVisible (jacks);
+
+        for (int n = 0; n < numSlots; ++n)
         {
-            if (safe != nullptr)
-                safe->panels.erase (p);
-        });
+            const auto prefix = "mix." + juce::String (n + 1) + ".";
+            knob (prefix + "level", stripX (n) - 28, 112, 40);
+            knob (prefix + "pan", stripX (n) + 28, 112, 40);
+            toggle (prefix + "mute", "MUTE", colour::muteLit, stripX (n) - 28, 160);
+            toggle (prefix + "solo", "SOLO", colour::soloLit, stripX (n) + 28, 160);
+        }
+        knob ("master.level", masterX, 100, 56);
+    }
+
+    static int stripX (int n) { return 100 + 120 * n; }
+    PatchPanel& jackPanel() noexcept { return jacks; }
+
+    void paint (juce::Graphics& g) override
+    {
+        OmegaLookAndFeel::drawPanelBackdrop (g, width, rackPanelHeight, cheek);
+        for (const auto p : { juce::Point<float> (44, 14), { width - 44.0f, 14 }, { 44, rackPanelHeight - 14.0f },
+                              { width - 44.0f, rackPanelHeight - 14.0f } })
+            OmegaLookAndFeel::drawScrew (g, p, 8.0f);
+
+        for (int n = 0; n < numSlots; ++n)
+        {
+            const int x = stripX (n);
+            g.setColour (colour::text);
+            printText (g, "LEVEL", x - 28, 84, 11.0f);
+            printText (g, "PAN", x + 28, 84, 11.0f);
+            const auto* p = rack.instrument (n);
+            g.setColour (colour::textDim);
+            printText (g, p != nullptr ? panelName (p->getProductInfo()) : juce::String ("-"), x, 186, 9.5f, false);
+        }
+
+        g.setColour (colour::text);
+        printText (g, "MASTER", masterX, 30, 11.5f);
+        printText (g, "LEVEL", masterX, 64, 11.0f);
+        for (const float x : { 1000.0f, 1120.0f })
+            g.drawLine (x, 24.0f, x, 176.0f, 1.2f);
+
+        // The macro area holds the panel's title until the macros arrive (R5).
+        g.setFont (panelFont (24.0f));
+        g.drawText ("RACK", 1140, 70, 150, 30, juce::Justification::centredLeft, false);
+        g.setFont (juce::Font (juce::FontOptions ("Segoe UI", 40.0f, juce::Font::plain)));
+        g.drawText ("omega", 1260, 62, 190, 46, juce::Justification::centred, false);
     }
 
 private:
-    RackEditor& editor;
-    omega::SynthProcessor& processor;
-};
+    static constexpr int masterX = 1060;
 
-RackEditor::RackEditor (RackProcessor& p) : EditorBase (p), rack (p)
-{
-    auto& state = rack.getState();
-    for (int s = 0; s < numSlots; ++s)
+    void knob (const juce::String& id, int x, int y, int diameter)
     {
-        auto& r = rows[(size_t) s];
-        r.name.setText ("SLOT " + juce::String (s + 1), juce::dontSendNotification);
-        r.type.onClick = [this, s] { chooseInstrument (s); };
-        r.panel.setButtonText ("Panel");
-        r.panel.onClick = [this, s] { openPanel (s); };
-        r.midi.onClick = [this, s] { chooseMidi (s); };
-        r.level.setSliderStyle (juce::Slider::LinearHorizontal);
-        r.level.setTextBoxStyle (juce::Slider::TextBoxRight, false, 64, 20);
-        r.pan.setSliderStyle (juce::Slider::LinearHorizontal);
-        r.pan.setTextBoxStyle (juce::Slider::TextBoxRight, false, 40, 20);
-        r.levelAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (state, mixId (s, "level"), r.level);
-        r.panAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (state, mixId (s, "pan"), r.pan);
-        r.muteAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (state, mixId (s, "mute"), r.mute);
-        r.soloAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (state, mixId (s, "solo"), r.solo);
-        for (juce::Component* c : { (juce::Component*) &r.name, (juce::Component*) &r.type, (juce::Component*) &r.panel, (juce::Component*) &r.midi,
-                                    (juce::Component*) &r.level, (juce::Component*) &r.pan, (juce::Component*) &r.mute, (juce::Component*) &r.solo })
-            addAndMakeVisible (*c);
+        auto k = std::make_unique<PanelKnob> (rack.getState(), id, status);
+        k->setBounds (PanelKnob::boundsFor ({ x, y }, diameter));
+        addAndMakeVisible (*k);
+        knobs.push_back (std::move (k));
     }
 
-    master.setSliderStyle (juce::Slider::LinearHorizontal);
-    master.setTextBoxStyle (juce::Slider::TextBoxRight, false, 64, 20);
-    masterAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (state, "master.level", master);
-    addAndMakeVisible (master);
+    void toggle (const juce::String& id, const juce::String& label, juce::Colour lit, int x, int y)
+    {
+        constexpr int diameter = 16, buttonWidth = 50;
+        auto b = std::make_unique<LedButton> (label, lit, LedButton::Look::black, diameter);
+        b->setBounds (x - buttonWidth / 2, y - LedButton::labelSpace - diameter / 2 - 1, buttonWidth,
+                      LedButton::labelSpace + diameter + 2);
+        auto* p = rack.getState().getParameter (id);
+        jassert (p != nullptr);
+        b->setHint (p->getName (60).toUpperCase() + ": click to switch", &status);
+        b->onDown = [p] (bool)
+        {
+            p->beginChangeGesture();
+            p->setValueNotifyingHost (p->getValue() > 0.5f ? 0.0f : 1.0f);
+            p->endChangeGesture();
+        };
+        auto* raw = b.get();
+        watchers.push_back (std::make_unique<juce::ParameterAttachment> (*p, [raw] (float v) { raw->setLit (v > 0.5f); }));
+        watchers.back()->sendInitialUpdate();
+        addAndMakeVisible (*b);
+        buttons.push_back (std::move (b));
+    }
 
-    addCableButton.onClick = [this] { addCable(); };
-    removeCableButton.onClick = [this] { removeCable(); };
-    cableList.setMultiLine (true);
-    cableList.setReadOnly (true);
-    for (juce::Component* c : { (juce::Component*) &addCableButton, (juce::Component*) &removeCableButton, (juce::Component*) &cableList })
-        addAndMakeVisible (*c);
+    RackProcessor& rack;
+    StatusBar& status;
+    RackJacks jackModel;
+    PatchPanel jacks;
+    std::vector<std::unique_ptr<PanelKnob>> knobs;
+    std::vector<std::unique_ptr<LedButton>> buttons;
+    std::vector<std::unique_ptr<juce::ParameterAttachment>> watchers;
+};
+
+// ---------------------------------------------------------------- An empty slot's plate
+
+class EmptyPlate : public juce::Component
+{
+public:
+    EmptyPlate (RackProcessor& rack, int slot, StatusBar& status)
+    {
+        const auto& types = instrumentTypes();
+        for (size_t i = 0; i < types.size(); ++i)
+        {
+            const auto& type = types[i];
+            constexpr int diameter = 20, buttonWidth = 120, y = 39;
+            const int x = 510 + 160 * (int) i;
+            auto b = std::make_unique<LedButton> (panelName (*type.info), colour::accent, LedButton::Look::black, diameter);
+            b->setBounds (x - buttonWidth / 2, y - LedButton::labelSpace - diameter / 2 - 1, buttonWidth,
+                          LedButton::labelSpace + diameter + 2);
+            b->setHint ("SLOT " + juce::String (slot + 1) + ":  empty  |  click to load " + aName (*type.info), &status);
+            const juce::String typeId (type.info->typeId);
+            // After the click has finished: loading rebuilds the window.
+            b->onDown = [&rack, slot, typeId] (bool)
+            {
+                juce::MessageManager::callAsync ([&rack, slot, typeId] { rack.setInstrument (slot, typeId); });
+            };
+            addAndMakeVisible (*b);
+            buttons.push_back (std::move (b));
+        }
+    }
+
+    void paint (juce::Graphics& g) override
+    {
+        OmegaLookAndFeel::drawPanelBackdrop (g, width, plateHeight, cheek);
+        for (const float x : { 44.0f, width - 44.0f })
+            OmegaLookAndFeel::drawScrew (g, { x, plateHeight * 0.5f }, 8.0f);
+    }
+
+private:
+    std::vector<std::unique_ptr<LedButton>> buttons;
+};
+
+// ---------------------------------------------------------------- One slot: its header rail and its panel
+
+class SlotView : public juce::Component
+{
+public:
+    SlotView (RackProcessor& r, int slotIndex, StatusBar& bar, std::function<void()> layoutChanged)
+        : rack (r), slot (slotIndex), status (bar), onLayoutChanged (std::move (layoutChanged)),
+          fold ({}, bar), midi ({}, bar), change ("CHANGE", bar), remove ("REMOVE", bar), plate (r, slotIndex, bar)
+    {
+        holder.setInterceptsMouseClicks (false, true);
+        addChildComponent (holder);
+        addChildComponent (plate);
+        for (auto* b : { &fold, &midi, &change, &remove })
+            addChildComponent (*b);
+
+        fold.drawFace = [this] (juce::Graphics& g, juce::Rectangle<float> r)
+        {
+            // A triangle: pointing down while the panel shows, right while folded.
+            const auto c = r.getCentre();
+            juce::Path t;
+            if (folded)
+                t.addTriangle (c.x - 3.5f, c.y - 5.0f, c.x - 3.5f, c.y + 5.0f, c.x + 4.5f, c.y);
+            else
+                t.addTriangle (c.x - 5.0f, c.y - 3.5f, c.x + 5.0f, c.y - 3.5f, c.x, c.y + 4.5f);
+            g.setColour (colour::textDim);
+            g.fillPath (t);
+        };
+        fold.onClick = [this] { setFolded (! folded); };
+        fold.setHint ([this]
+        {
+            const auto* p = rack.instrument (slot);
+            const auto name = p != nullptr ? panelName (p->getProductInfo()) : juce::String();
+            return folded ? prefix() + "folded  |  click to show the " + name + " panel"
+                          : prefix() + "shown  |  click to fold the " + name + " panel away; its cables to other slots stay";
+        });
+
+        midi.onClick = [this] { showMidiMenu(); };
+        midi.onWheel = [this] (int direction) { rack.setMidiChannel (slot, juce::jlimit (0, 16, rack.midiChannel (slot) + direction)); };
+        midi.setHint ([this]
+        {
+            const int channel = rack.midiChannel (slot);
+            return "SLOT " + juce::String (slot + 1) + " MIDI:  " + (channel == 0 ? juce::String ("all channels") : "channel " + juce::String (channel))
+                   + "  |  click to choose the channel this slot plays, scroll to step";
+        });
+
+        change.onClick = [this] { showChangeMenu(); };
+        change.setHint ([this] { return prefix() + currentName() + "  |  click to put another instrument here (asks first)"; });
+        remove.onClick = [this] { confirm ({}); };
+        remove.setHint ([this] { return prefix() + currentName() + "  |  click to empty the slot (asks first)"; });
+
+        refresh();
+    }
+
+    ~SlotView() override
+    {
+        editor.reset(); // tells the instrument its editor is gone
+    }
+
+    // The rack changed: a new instrument gets its panel, an old one's panel goes.
+    void refresh()
+    {
+        auto* p = rack.instrument (slot);
+        if (p != shownFor)
+        {
+            editor.reset();
+            shownFor = p;
+            if (p != nullptr)
+            {
+                editor.reset (p->createEditorAndMakeActive());
+                if (editor != nullptr)
+                {
+                    if (auto* base = dynamic_cast<omega::EditorBase*> (editor.get()))
+                        base->showInside (status);
+                    editor->setBounds (0, 0, width, editorHeight);
+                    holder.addAndMakeVisible (*editor);
+                }
+            }
+        }
+
+        const int channel = rack.midiChannel (slot);
+        midi.setText (channel == 0 ? juce::String ("MIDI ALL") : "MIDI " + juce::String (channel));
+        const bool loaded = p != nullptr;
+        fold.setVisible (loaded);
+        midi.setVisible (true);
+        change.setVisible (loaded);
+        remove.setVisible (loaded);
+        resized();
+        repaint();
+    }
+
+    int wantedHeight() const
+    {
+        if (shownFor == nullptr)
+            return railHeight + plateHeight;
+        return railHeight + (folded ? 0 : panelHeight);
+    }
+
+    bool isFolded() const noexcept { return folded; }
+    void setFolded (bool f)
+    {
+        if (f == folded)
+            return;
+        folded = f;
+        rack.setWindowSetting (foldProperty (slot), folded);
+        fold.repaint();
+        resized();
+        if (onLayoutChanged)
+            onLayoutChanged();
+    }
+
+    PatchPanel* patchArea() const
+    {
+        auto* base = dynamic_cast<omega::EditorBase*> (editor.get());
+        return base != nullptr ? base->patchPanel() : nullptr;
+    }
+
+    void resized() override
+    {
+        fold.setBounds (52, 5, 22, 22);
+        midi.setBounds (1110, 5, 90, 22);
+        change.setBounds (1210, 5, 80, 22);
+        remove.setBounds (1300, 5, 80, 22);
+        holder.setBounds (0, railHeight, width, panelHeight);
+        holder.setVisible (shownFor != nullptr && ! folded);
+        plate.setBounds (0, railHeight, width, plateHeight);
+        plate.setVisible (shownFor == nullptr);
+    }
+
+    void paint (juce::Graphics& g) override
+    {
+        drawRail (g, { 0.0f, 0.0f, (float) width, (float) railHeight });
+        g.setColour (colour::text);
+        g.setFont (panelFont (15.0f));
+        g.drawText (juce::String (slot + 1), 76, 0, 20, railHeight, juce::Justification::centredLeft, false);
+        g.setFont (panelFont (13.0f));
+        g.setColour (shownFor != nullptr ? colour::text : colour::textDim);
+        g.drawText (currentName(), 96, 0, 400, railHeight, juce::Justification::centredLeft, false);
+    }
+
+private:
+    juce::String prefix() const { return "SLOT " + juce::String (slot + 1) + ":  "; }
+    juce::String currentName() const { return shownFor != nullptr ? panelName (shownFor->getProductInfo()) : juce::String ("EMPTY"); }
+
+    void showMidiMenu()
+    {
+        const int current = rack.midiChannel (slot);
+        juce::PopupMenu menu;
+        menu.addSectionHeader ("Slot " + juce::String (slot + 1) + " plays MIDI from");
+        menu.addItem (1, "All channels", true, current == 0);
+        for (int c = 1; c <= 16; ++c)
+        {
+            if (c == 9)
+                menu.addColumnBreak();
+            menu.addItem (c + 1, "Channel " + juce::String (c), true, current == c);
+        }
+        menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&midi), [this] (int result)
+        {
+            if (result > 0)
+                rack.setMidiChannel (slot, result - 1);
+        });
+    }
+
+    void showChangeMenu()
+    {
+        juce::PopupMenu menu;
+        menu.addSectionHeader ("Put in slot " + juce::String (slot + 1));
+        const auto& types = instrumentTypes();
+        for (size_t i = 0; i < types.size(); ++i)
+        {
+            const bool current = shownFor != nullptr && juce::String (shownFor->getProductInfo().typeId) == types[i].info->typeId;
+            menu.addItem ((int) i + 1, juce::String (types[i].info->name).fromFirstOccurrenceOf ("Omega ", false, false), ! current, current);
+        }
+        menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&change), [this] (int result)
+        {
+            const auto& all = instrumentTypes();
+            if (result > 0 && result <= (int) all.size())
+                confirm (all[(size_t) result - 1].info);
+        });
+    }
+
+    // Replace (with `with`) or empty (with nullptr) the slot, after asking: the instrument's settings go.
+    void confirm (const omega::ProductInfo* with)
+    {
+        if (shownFor == nullptr)
+            return;
+        int toOthers = 0;
+        for (const auto& c : rack.getCables())
+            if (c.fromSlot == slot || c.toSlot == slot)
+                ++toOthers;
+
+        const auto& info = shownFor->getProductInfo();
+        const auto n = juce::String (slot + 1);
+        const auto question = with != nullptr ? "Replace " + theName (info) + " in slot " + n + " with " + aName (*with) + "?"
+                                              : "Remove " + theName (info) + " from slot " + n + "?";
+        const auto lost = toOthers == 0 ? juce::String ("Its settings will be lost.")
+                                        : "Its settings and its " + juce::String (toOthers) + (toOthers == 1 ? " cable" : " cables")
+                                              + " to other slots will be lost.";
+        const juce::String typeId = with != nullptr ? juce::String (with->typeId) : juce::String();
+
+        juce::AlertWindow::showAsync (juce::MessageBoxOptions()
+                                          .withIconType (juce::MessageBoxIconType::QuestionIcon)
+                                          .withTitle (question)
+                                          .withMessage (lost + " Save a preset first to keep them.")
+                                          .withButton (juce::String (with != nullptr ? "Replace" : "Remove"), 1)
+                                          .withButton ("Cancel", 0)
+                                          .withAssociatedComponent (this),
+                                      [safe = juce::Component::SafePointer<SlotView> (this), typeId] (int result)
+                                      {
+                                          if (safe == nullptr || result != 1)
+                                              return;
+                                          safe->rack.setInstrument (safe->slot, typeId);
+                                          if (typeId.isEmpty())
+                                              safe->status.show ("Slot " + juce::String (safe->slot + 1) + " emptied");
+                                      });
+    }
+
+    RackProcessor& rack;
+    const int slot;
+    StatusBar& status;
+    std::function<void()> onLayoutChanged;
+    BarButton fold, midi, change, remove;
+    juce::Component holder; // shows the panel above its status strip
+    std::unique_ptr<juce::AudioProcessorEditor> editor;
+    const omega::SynthProcessor* shownFor = nullptr;
+    EmptyPlate plate;
+    bool folded = false;
+};
+
+// The column of slots, and the rail under the last one.
+class Stack : public juce::Component
+{
+public:
+    void paint (juce::Graphics& g) override
+    {
+        g.fillAll (colour::window);
+        drawRail (g, { 0.0f, (float) (getHeight() - bottomRailHeight), (float) width, (float) bottomRailHeight });
+    }
+};
+
+// The slots' viewport: the wheel scrolls, Ctrl and the wheel zooms, and every scroll is reported.
+class ScrollArea : public juce::Viewport
+{
+public:
+    std::function<void (int y)> onScrolled;
+    std::function<void (int direction)> onZoomWheel;
+
+    void visibleAreaChanged (const juce::Rectangle<int>& area) override
+    {
+        if (onScrolled)
+            onScrolled (area.getY());
+    }
+
+    void mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel) override
+    {
+        if (e.mods.isCommandDown() && onZoomWheel)
+        {
+            if (wheel.deltaY != 0.0f)
+                onZoomWheel (wheel.deltaY > 0.0f ? 1 : -1);
+            return;
+        }
+        juce::Viewport::mouseWheelMove (e, wheel);
+    }
+};
+} // namespace
+
+// ---------------------------------------------------------------- The window's content
+
+// Everything in the window, in reference pixels; RackEditor scales it by the zoom.
+class RackEditor::Content : public juce::Component
+{
+public:
+    explicit Content (RackProcessor& r)
+        : rack (r), presetBar (r.getPresets(), status), zoomOut ("-", status), zoomReadout ({}, status),
+          zoomIn ("+", status), zoomFit ("FIT", status), rackPanel (r, status), cableModel (r), layer (cableModel, status)
+    {
+        const auto settings = rack.getWindowSettings();
+        for (int s = 0; s < numSlots; ++s)
+        {
+            slots[(size_t) s] = std::make_unique<SlotView> (rack, s, status, [this] { layoutStack(); });
+            slots[(size_t) s]->setFolded (settings.getProperty (foldProperty (s), false));
+            stack.addAndMakeVisible (*slots[(size_t) s]);
+        }
+
+        viewport.setViewedComponent (&stack, false);
+        viewport.setScrollBarsShown (false, false, true, false);
+        viewport.onScrolled = [this] (int y) { scrolled (y); };
+        addAndMakeVisible (viewport);
+        addAndMakeVisible (rackPanel);
+
+        layer.setCablesOnly (true);
+        layer.onJacksRebuilt = [this] { placeJacks(); };
+        // A cable between slots is cut off at the edge of the slots' view; one to an OUT jack is not.
+        layer.ropeArea = [this] (int input) { return inSlots (input) ? slotsArea() : layer.getLocalBounds(); };
+        layer.plugArea = [this] (bool isOutput, int index)
+        {
+            const int bay = isOutput ? cableModel.bayOfOutput (index) : cableModel.bayOfInput (index);
+            return bay == rackJacks ? layer.getLocalBounds() : slotsArea();
+        };
+        addAndMakeVisible (layer);
+
+        addAndMakeVisible (presetBar);
+        for (auto* b : { &zoomOut, &zoomReadout, &zoomIn, &zoomFit })
+            addAndMakeVisible (*b);
+        zoomOut.setHint ([] { return juce::String ("ZOOM:  smaller  |  Ctrl and - , or Ctrl and the wheel"); });
+        zoomIn.setHint ([] { return juce::String ("ZOOM:  larger  |  Ctrl and = , or Ctrl and the wheel"); });
+        zoomFit.setHint ([] { return juce::String ("ZOOM:  fit  |  the largest size that shows one whole panel; follows the window (Ctrl and 0)"); });
+        zoomReadout.setHint ([this] { return "ZOOM:  " + zoomReadout.getName(); });
+        addAndMakeVisible (status);
+
+        layoutStack();
+        viewport.setViewPosition (0, (int) settings.getProperty (scrollProperty, 0));
+    }
+
+    ~Content() override
+    {
+        layer.onJacksRebuilt = nullptr;
+        layer.ropeArea = nullptr;
+        layer.plugArea = nullptr;
+    }
+
+    std::function<void (int direction)>& zoomWheel() { return viewport.onZoomWheel; }
+
+    void setZoomText (bool fit, double zoom)
+    {
+        const auto percent = juce::String (juce::roundToInt (zoom * 100.0)) + "%";
+        zoomReadout.setName (fit ? "fit, " + percent : percent);
+        zoomReadout.setText (fit ? "FIT " + percent : percent);
+    }
+
+    // The rack's contents changed: the cable model first (new jacks), then the slots, then the jacks' places.
+    void rackChanged()
+    {
+        cableModel.refresh();
+        for (auto& s : slots)
+            if (s != nullptr)
+                s->refresh();
+        layoutStack();
+        rackPanel.repaint();
+        rack.windowCaughtUp();
+    }
+
+    void resized() override
+    {
+        const int h = getHeight();
+        presetBar.setBounds (600, 7, 340, 26);
+        zoomOut.setBounds (1010, 7, 26, 26);
+        zoomReadout.setBounds (1042, 7, 70, 26);
+        zoomIn.setBounds (1118, 7, 26, 26);
+        zoomFit.setBounds (1150, 7, 40, 26);
+
+        const int stackHeight = juce::jmax (0, h - pinnedHeight);
+        viewport.setBounds (0, barHeight, width, stackHeight);
+        rackPanel.setBounds (0, barHeight + stackHeight, width, rackPanelHeight);
+        status.setBounds (12, h - statusHeight, width - 24, statusHeight);
+        layer.setBounds (0, barHeight, width, stackHeight + rackPanelHeight);
+        placeJacks();
+    }
+
+    void paint (juce::Graphics& g) override
+    {
+        g.fillAll (colour::window);
+        drawRail (g, { 0.0f, 0.0f, (float) width, (float) barHeight });
+        g.setColour (colour::textDim);
+        g.setFont (panelFont (10.5f, false));
+        g.drawText (omega::EditorBase::versionText(), 1200, 0, width - cheek - 1200, barHeight, juce::Justification::centredRight, false);
+    }
+
+private:
+    void layoutStack()
+    {
+        int y = 0;
+        for (auto& s : slots)
+        {
+            if (s == nullptr)
+                return; // still being built
+            s->setBounds (0, y, width, s->wantedHeight());
+            y += s->wantedHeight();
+        }
+        stack.setSize (width, y + bottomRailHeight);
+        placeJacks();
+    }
+
+    void scrolled (int y)
+    {
+        // Cables with both ends in the slots move with them; the rest swing to their new places.
+        const juce::Point<float> delta (0.0f, (float) (lastScroll - y));
+        lastScroll = y;
+        rack.setWindowSetting (scrollProperty, y);
+        placeJacks (delta);
+    }
+
+    juce::Rectangle<int> slotsArea() const { return { 0, 0, width, viewport.getHeight() }; }
+
+    bool inSlots (int input) const
+    {
+        if (cableModel.bayOfInput (input) == rackJacks)
+            return false;
+        const int source = cableModel.choice (input) - CableModel::firstOutput;
+        return source >= 0 && source < cableModel.numOutputs() && cableModel.bayOfOutput (source) != rackJacks;
+    }
+
+    // Puts every jack of the cable layer over the jack its panel draws. A jack in a folded slot sits
+    // on the slot's rail and cannot be grabbed; nor can one scrolled out of view.
+    void placeJacks (juce::Point<float> delta = {})
+    {
+        if (layer.getHeight() <= 0 || slots.back() == nullptr)
+            return;
+        const int visibleHeight = viewport.getHeight();
+        for (int s = 0; s < numSlots; ++s)
+        {
+            auto& view = *slots[(size_t) s];
+            auto* own = view.patchArea();
+            auto* p = rack.instrument (s);
+            if (own == nullptr || p == nullptr)
+                continue;
+            const auto& bay = p->patchBay();
+            const int railY = layer.getLocalPoint (&view, juce::Point<int> (0, railHeight / 2)).y;
+            const auto place = [&] (juce::Point<int> c, bool isInput, int flat)
+            {
+                if (view.isFolded())
+                    c.y = railY;
+                const bool grabbable = ! view.isFolded() && c.y >= 0 && c.y < visibleHeight;
+                if (isInput)
+                {
+                    layer.placeInput (flat, c);
+                    layer.setInputGrabbable (flat, grabbable);
+                }
+                else
+                {
+                    layer.placeOutput (flat, c);
+                    layer.setOutputGrabbable (flat, grabbable);
+                }
+            };
+            for (int i = 0; i < bay.numInputs(); ++i)
+                if (const int flat = cableModel.flatInput (s, i); flat >= 0)
+                    place (layer.getLocalPoint (own, own->inputCentre (i)), true, flat);
+            for (int o = 0; o < bay.numOutputs(); ++o)
+                if (const int flat = cableModel.flatOutput (s, o); flat >= 0 && ! bay.output (o).hidden)
+                    place (layer.getLocalPoint (own, own->outputCentre (o)), false, flat);
+        }
+
+        auto& outJacks = rackPanel.jackPanel();
+        for (int n = 0; n < numSlots; ++n)
+            if (const int flat = cableModel.flatInput (rackJacks, n); flat >= 0)
+            {
+                layer.placeInput (flat, layer.getLocalPoint (&outJacks, outJacks.inputCentre (n)));
+                layer.setInputGrabbable (flat, true);
+            }
+
+        layer.jacksMoved (delta, [this] (int input) { return inSlots (input); });
+    }
+
+    RackProcessor& rack;
+
+public:
+    StatusBar status;
+
+private:
+    PresetBar presetBar;
+
+public:
+    BarButton zoomOut, zoomReadout, zoomIn, zoomFit;
+
+private:
+    ScrollArea viewport;
+    Stack stack;
+    std::array<std::unique_ptr<SlotView>, numSlots> slots;
+    RackPanel rackPanel;
+    RackCableModel cableModel;
+    PatchPanel layer;
+    int lastScroll = 0;
+};
+
+// ---------------------------------------------------------------- The window
+
+namespace
+{
+double widthFit (int windowWidth) { return juce::jlimit (minZoom, maxZoom, (double) windowWidth / (double) width); }
+double fitZoom (int windowWidth, int windowHeight)
+{
+    return juce::jlimit (minZoom, maxZoom, std::min ((double) windowWidth / (double) width, (double) windowHeight / (double) fitHeight));
+}
+} // namespace
+
+RackEditor::RackEditor (RackProcessor& p)
+    : EditorBase (p), rack (p)
+{
+    setLookAndFeel (&lookAndFeel);
+    content = std::make_unique<Content> (p);
+    addAndMakeVisible (*content);
+
+    const auto settings = rack.getWindowSettings();
+    zoomFits = settings.getProperty (fitProperty, true);
+    zoomManual = juce::jlimit (minZoom, maxZoom, (double) settings.getProperty (zoomProperty, 1.0));
+
+    content->zoomOut.onClick = [this] { stepZoom (-1); };
+    content->zoomIn.onClick = [this] { stepZoom (1); };
+    content->zoomWheel() = [this] (int direction) { stepZoom (direction); };
+    content->zoomFit.onClick = [this] { fit(); };
 
     rack.contentsChanged.addChangeListener (this);
+
     setResizable (true, false);
-    setSize (900, 640);
-    refresh();
+    setResizeLimits (750, 600, 3000, 2400);
+    setSize (juce::jlimit (750, 3000, (int) settings.getProperty (widthProperty, 1200)),
+             juce::jlimit (600, 2400, (int) settings.getProperty (heightProperty, 900)));
+    setWantsKeyboardFocus (true);
+    rack.windowCaughtUp();
 }
 
 RackEditor::~RackEditor()
 {
     rack.contentsChanged.removeChangeListener (this);
-    panels.clear(); // every instrument editor goes before the instruments can
+    content.reset();
+    setLookAndFeel (nullptr);
+}
+
+double RackEditor::currentZoom() const
+{
+    return zoomFits ? fitZoom (getWidth(), getHeight()) : juce::jlimit (minZoom, widthFit (getWidth()), zoomManual);
+}
+
+void RackEditor::stepZoom (int direction)
+{
+    // The next step up or down from where the zoom is now, never wider than the window.
+    const int now = juce::roundToInt (currentZoom() * 100.0);
+    int pick = direction > 0 ? zoomSteps[std::size (zoomSteps) - 1] : zoomSteps[0];
+    if (direction > 0)
+    {
+        for (const int s : zoomSteps)
+            if (s > now) { pick = s; break; }
+    }
+    else
+    {
+        for (auto it = std::rbegin (zoomSteps); it != std::rend (zoomSteps); ++it)
+            if (*it < now) { pick = *it; break; }
+    }
+    zoomFits = false;
+    zoomManual = juce::jlimit (minZoom, widthFit (getWidth()), pick / 100.0);
+    rack.setWindowSetting (fitProperty, false);
+    rack.setWindowSetting (zoomProperty, zoomManual);
+    resized();
+}
+
+void RackEditor::fit()
+{
+    zoomFits = true;
+    rack.setWindowSetting (fitProperty, true);
+    resized();
 }
 
 void RackEditor::paint (juce::Graphics& g)
 {
-    g.fillAll (juce::Colour (0xff141416));
-    g.setColour (juce::Colours::white);
-    g.setFont (juce::FontOptions (18.0f, juce::Font::bold));
-    g.drawText ("OMEGA RACK", 16, 8, 300, 28, juce::Justification::centredLeft);
-    g.setColour (juce::Colours::grey);
-    g.setFont (juce::FontOptions (12.0f));
-    g.drawText ("Temporary window: the rack's own panel comes in the next stage", 16, 34, 600, 18, juce::Justification::centredLeft);
-    g.drawText (omega::EditorBase::versionText(), getWidth() - 420, 8, 404, 18, juce::Justification::centredRight);
-    g.drawText ("MASTER", 16, getHeight() - 40, 80, 24, juce::Justification::centredLeft);
+    g.fillAll (colour::window);
 }
 
 void RackEditor::resized()
 {
-    int y = 64;
-    for (auto& r : rows)
-    {
-        r.name.setBounds (16, y, 60, 26);
-        r.type.setBounds (80, y, 170, 26);
-        r.panel.setBounds (256, y, 60, 26);
-        r.midi.setBounds (322, y, 80, 26);
-        r.level.setBounds (412, y, 220, 26);
-        r.pan.setBounds (640, y, 150, 26);
-        r.mute.setBounds (798, y, 44, 26);
-        r.solo.setBounds (844, y, 44, 26);
-        y += 32;
-    }
-    addCableButton.setBounds (16, y + 8, 140, 26);
-    removeCableButton.setBounds (162, y + 8, 140, 26);
-    cableList.setBounds (16, y + 40, getWidth() - 32, getHeight() - y - 92);
-    master.setBounds (96, getHeight() - 40, 300, 24);
-}
-
-void RackEditor::refresh()
-{
-    closePanelsNotInRack();
-    for (int s = 0; s < numSlots; ++s)
-    {
-        auto& r = rows[(size_t) s];
-        auto* p = rack.instrument (s);
-        r.type.setButtonText (p != nullptr ? p->getName() : juce::String ("(empty)"));
-        r.panel.setEnabled (p != nullptr);
-        const int ch = rack.midiChannel (s);
-        r.midi.setButtonText (ch == RackProcessor::midiAllChannels ? juce::String ("MIDI all") : "MIDI " + juce::String (ch));
-    }
-    juce::String text;
-    for (const auto& c : rack.getCables())
-        text << describe (c) << "\n";
-    cableList.setText (text.isEmpty() ? juce::String ("No cables between instruments.") : text, false);
-}
-
-void RackEditor::closePanelsNotInRack()
-{
-    for (auto it = panels.begin(); it != panels.end();)
-    {
-        bool present = false;
-        for (int s = 0; s < numSlots; ++s)
-            present = present || rack.instrument (s) == it->first;
-        it = present ? std::next (it) : panels.erase (it);
-    }
-}
-
-void RackEditor::chooseInstrument (int slot)
-{
-    juce::PopupMenu menu;
-    const auto& types = instrumentTypes();
-    for (int t = 0; t < (int) types.size(); ++t)
-        menu.addItem (t + 1, types[(size_t) t].info->name, true, rack.instrumentType (slot) == types[(size_t) t].info->typeId);
-    menu.addSeparator();
-    menu.addItem (100, "Empty", true, rack.instrument (slot) == nullptr);
-    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (rows[(size_t) slot].type), [this, slot] (int result)
-    {
-        if (result == 100)
-            rack.setInstrument (slot, {});
-        else if (result > 0)
-            rack.setInstrument (slot, instrumentTypes()[(size_t) result - 1].info->typeId);
-    });
-}
-
-void RackEditor::chooseMidi (int slot)
-{
-    juce::PopupMenu menu;
-    menu.addItem (100, "All channels", true, rack.midiChannel (slot) == RackProcessor::midiAllChannels);
-    for (int ch = 1; ch <= 16; ++ch)
-        menu.addItem (ch, "Channel " + juce::String (ch), true, rack.midiChannel (slot) == ch);
-    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (rows[(size_t) slot].midi), [this, slot] (int result)
-    {
-        if (result > 0)
-            rack.setMidiChannel (slot, result == 100 ? RackProcessor::midiAllChannels : result);
-    });
-}
-
-void RackEditor::openPanel (int slot)
-{
-    auto* p = rack.instrument (slot);
-    if (p == nullptr)
+    if (content == nullptr || getWidth() <= 0)
         return;
-    if (auto it = panels.find (p); it != panels.end())
-    {
-        it->second->toFront (true);
-        return;
-    }
-    panels[p] = std::make_unique<PanelWindow> (*this, *p, slotName (slot) + ": " + p->getName());
+    const double zoom = currentZoom();
+    const int contentHeight = (int) std::floor (getHeight() / zoom);
+    content->setBounds (0, 0, width, contentHeight);
+    content->setTransform (juce::AffineTransform::scale ((float) zoom).translated ((float) (getWidth() - width * zoom) * 0.5f, 0.0f));
+    content->setZoomText (zoomFits, zoom);
+    rack.setWindowSetting (widthProperty, getWidth());
+    rack.setWindowSetting (heightProperty, getHeight());
 }
 
-juce::String RackEditor::describe (const RackCable& c) const
+bool RackEditor::keyPressed (const juce::KeyPress& key)
 {
-    const auto end = [this] (int slot, const juce::String& jack, bool output)
-    {
-        if (slot == rackJacks)
-            return juce::String ("Rack ") + rack.rackJackLayout().input (rack.rackJackLayout().findInput (jack.toStdString())).label;
-        auto* p = rack.instrument (slot);
-        if (p == nullptr)
-            return slotName (slot) + " " + jack;
-        auto& bay = p->patchBay();
-        const int index = output ? bay.findOutput (jack.toStdString()) : bay.findInput (jack.toStdString());
-        const auto label = index < 0 ? jack : juce::String (output ? bay.output (index).label : bay.input (index).label);
-        return slotName (slot) + " " + p->getName() + " " + label;
-    };
-    return end (c.fromSlot, c.fromJack, true) + "  ->  " + end (c.toSlot, c.toJack, false);
+    if (! key.getModifiers().isCommandDown())
+        return false;
+    const auto c = key.getTextCharacter();
+    const int code = key.getKeyCode();
+    if (c == '=' || c == '+' || code == '=')
+        content->zoomIn.onClick();
+    else if (c == '-' || code == '-')
+        content->zoomOut.onClick();
+    else if (c == '0' || code == '0')
+        content->zoomFit.onClick();
+    else
+        return false;
+    return true;
 }
 
-void RackEditor::addCable()
+void RackEditor::changeListenerCallback (juce::ChangeBroadcaster*)
 {
-    // First the output, then the input: two menus, one per end.
-    juce::PopupMenu from;
-    for (int s = 0; s < numSlots; ++s)
-        if (auto* p = rack.instrument (s))
-        {
-            juce::PopupMenu jacks;
-            auto& bay = p->patchBay();
-            for (int o = 0; o < bay.numOutputs(); ++o)
-                if (! bay.output (o).hidden)
-                    jacks.addItem (s * 1000 + o + 1, bay.output (o).label);
-            from.addSubMenu (slotName (s) + ": " + p->getName(), jacks);
-        }
-    if (from.getNumItems() == 0)
-        return;
-
-    from.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (addCableButton), [this] (int picked)
-    {
-        if (picked <= 0)
-            return;
-        const int fromSlot = (picked - 1) / 1000, fromOutput = (picked - 1) % 1000;
-        auto* source = rack.instrument (fromSlot);
-        if (source == nullptr)
-            return;
-        const auto fromJack = juce::String (source->patchBay().output (fromOutput).id);
-
-        juce::PopupMenu to;
-        for (int s = 0; s < numSlots; ++s)
-            if (auto* p = rack.instrument (s))
-            {
-                juce::PopupMenu jacks;
-                auto& bay = p->patchBay();
-                for (int i = 0; i < bay.numInputs(); ++i)
-                    jacks.addItem (s * 1000 + i + 1, bay.input (i).label);
-                to.addSubMenu (slotName (s) + ": " + p->getName(), jacks);
-            }
-        juce::PopupMenu outs;
-        for (int i = 0; i < rack.rackJackLayout().numInputs(); ++i)
-            outs.addItem (rackJacks * 1000 + i + 1, rack.rackJackLayout().input (i).label);
-        to.addSubMenu ("Rack outputs", outs);
-
-        to.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (addCableButton), [this, fromSlot, fromJack] (int dest)
-        {
-            if (dest <= 0)
-                return;
-            const int toSlot = (dest - 1) / 1000, toInput = (dest - 1) % 1000;
-            juce::String toJack;
-            if (toSlot == rackJacks)
-                toJack = rack.rackJackLayout().input (toInput).id;
-            else if (auto* p = rack.instrument (toSlot))
-                toJack = p->patchBay().input (toInput).id;
-            rack.addCable ({ fromSlot, fromJack, toSlot, toJack, juce::Colour (0xffd8352a) });
-        });
-    });
-}
-
-void RackEditor::removeCable()
-{
-    const auto& all = rack.getCables();
-    if (all.empty())
-        return;
-    juce::PopupMenu menu;
-    for (int i = 0; i < (int) all.size(); ++i)
-        menu.addItem (i + 1, describe (all[(size_t) i]));
-    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (removeCableButton), [this] (int result)
-    {
-        const auto& now = rack.getCables();
-        if (result > 0 && result <= (int) now.size())
-        {
-            const auto c = now[(size_t) result - 1];
-            rack.removeCable (c.toSlot, c.toJack);
-        }
-    });
+    content->rackChanged();
 }
 } // namespace omega::rack

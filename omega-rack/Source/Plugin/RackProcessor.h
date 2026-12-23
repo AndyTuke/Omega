@@ -78,6 +78,13 @@ public:
 
     // Something in the rack changed (slots, cables, a loaded state): the editor rebuilds from here.
     juce::ChangeBroadcaster contentsChanged;
+    // The rack's window has rebuilt from every change so far: an instrument it held can be freed.
+    void windowCaughtUp();
+
+    // How the rack's window was left (zoom, folds, scroll, size): saved with the rack, not parameters.
+    // Read as a copy; written one property at a time (a host may save from another thread).
+    juce::ValueTree getWindowSettings() const;
+    void setWindowSetting (const juce::Identifier&, const juce::var&);
 
 protected:
     void writeExtraState (juce::ValueTree&) const override;
@@ -104,6 +111,7 @@ private:
     {
         std::unique_ptr<omega::SynthProcessor> instance;
         std::uint64_t safeAfter; // freed once the audio thread has taken this snapshot or a later one
+        std::uint64_t generation; // and once the rack's window has caught up with this change
     };
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
@@ -134,6 +142,8 @@ private:
     std::vector<RackStackLink> stackLinks;
     std::vector<std::unique_ptr<Snapshot>> snapshots; // published, oldest first; the last is the newest
     std::vector<Retired> retired;
+    std::uint64_t contentsGeneration = 0, windowSeenGeneration = 0;
+    juce::ValueTree windowSettings { "Window" };
     std::uint64_t nextSequence = 1;
 
     // The hand-over: the newest snapshot not yet taken, and the sequence the audio thread plays from.

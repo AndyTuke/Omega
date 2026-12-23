@@ -74,13 +74,14 @@ public:
     std::function<void (juce::Graphics&)> extras;
     juce::String title, subtitleTop, subtitleBottom;
     int titleX = 165, titleY = 584, markX = 650;
+    bool showVersion = true; // not inside another window, which shows its own
 
     void paint (juce::Graphics& g) override
     {
         g.fillAll (colour::window);
-        paintPanel (g);
-        paintWood (g);
-        paintScrews (g);
+        OmegaLookAndFeel::drawPanelBackdrop (g, referenceWidth, 640, cheek);
+        for (const auto p : { juce::Point<float> (44, 14), { referenceWidth - 44.0f, 14 }, { 44, 626 }, { referenceWidth - 44.0f, 626 } })
+            OmegaLookAndFeel::drawScrew (g, p, 8.0f);
 
         g.setColour (colour::text);
         for (const auto& l : lines)
@@ -104,52 +105,14 @@ public:
         paintTitle (g);
 
         // Top right: which build this is, so a test build can be told from the one before.
+        if (! showVersion)
+            return;
         g.setColour (colour::textDim);
         g.setFont (panelFont (10.5f, false));
         g.drawText (omega::EditorBase::versionText(), referenceWidth - cheek - 420, 3, 410, 14, juce::Justification::centredRight, false);
     }
 
 private:
-    void paintPanel (juce::Graphics& g) const
-    {
-        const juce::Rectangle<float> body ((float) cheek, 0.0f, (float) (referenceWidth - 2 * cheek), 640.0f);
-        g.setGradientFill (juce::ColourGradient (colour::panelTop, 0.0f, 0.0f, colour::panelBottom, 0.0f, 640.0f, false));
-        g.fillRect (body);
-        g.setColour (juce::Colours::white.withAlpha (0.06f));
-        g.drawRect (body, 1.0f);
-    }
-
-    void paintWood (juce::Graphics& g) const
-    {
-        juce::Random grain (7);
-        for (const int x : { 0, referenceWidth - cheek })
-        {
-            const juce::Rectangle<float> r ((float) x, 0.0f, (float) cheek, 640.0f);
-            g.setGradientFill (juce::ColourGradient (colour::woodLight, r.getX(), 0.0f, colour::woodDark, r.getRight(), 0.0f, false));
-            g.fillRect (r);
-            for (int i = 0; i < 16; ++i)
-            {
-                g.setColour (juce::Colours::black.withAlpha (0.10f + grain.nextFloat() * 0.12f));
-                const float gx = r.getX() + 1.0f + grain.nextFloat() * (r.getWidth() - 2.0f);
-                g.drawLine (gx, 0.0f, gx + (grain.nextFloat() - 0.5f) * 4.0f, 640.0f, 0.6f + grain.nextFloat());
-            }
-        }
-    }
-
-    void paintScrews (juce::Graphics& g) const
-    {
-        for (const auto p : { juce::Point<int> (44, 14), { referenceWidth - 44, 14 }, { 44, 626 }, { referenceWidth - 44, 626 } })
-        {
-            g.setColour (juce::Colour (0xff050506));
-            g.fillEllipse ((float) p.x - 8.0f, (float) p.y - 8.0f, 16.0f, 16.0f);
-            g.setColour (juce::Colour (0xff3a3b3f));
-            g.drawEllipse ((float) p.x - 8.0f, (float) p.y - 8.0f, 16.0f, 16.0f, 1.2f);
-            g.setColour (juce::Colour (0xff1c1c1e));
-            g.drawLine ((float) p.x - 4.0f, (float) p.y, (float) p.x + 4.0f, (float) p.y, 2.0f);
-            g.drawLine ((float) p.x, (float) p.y - 4.0f, (float) p.x, (float) p.y + 4.0f, 2.0f);
-        }
-    }
-
     static void paintHostJack (juce::Graphics& g, const juce::String& text, juce::Point<int> p)
     {
         g.setColour (colour::text);
@@ -455,10 +418,10 @@ void PanelEditor::lightRow (std::vector<juce::Point<int>> centres, juce::Colour 
 
 void PanelEditor::patchBay (const PatchBay& layout, std::initializer_list<JackPlace> jacks)
 {
-    if (patchPanel == nullptr)
+    if (patchArea == nullptr)
     {
-        patchPanel = std::make_unique<PatchPanel> (state(), layout, "cable.", status);
-        patchPanel->setBounds (0, 0, referenceWidth, referenceHeight);
+        patchArea = std::make_unique<PatchPanel> (state(), layout, "cable.", status);
+        patchArea->setBounds (0, 0, referenceWidth, referenceHeight);
     }
     for (const auto& j : jacks)
     {
@@ -469,9 +432,9 @@ void PanelEditor::patchBay (const PatchBay& layout, std::initializer_list<JackPl
         if (index < 0)
             continue;
         if (j.output)
-            patchPanel->placeOutput (index, centre);
+            patchArea->placeOutput (index, centre);
         else
-            patchPanel->placeInput (index, centre);
+            patchArea->placeInput (index, centre);
         bayBounds = bayBounds.isEmpty() ? juce::Rectangle<int> (centre.x, centre.y, 1, 1) : bayBounds.getUnion (juce::Rectangle<int> (centre.x, centre.y, 1, 1));
     }
 
@@ -491,10 +454,18 @@ void PanelEditor::timerCallback()
         onTimer();
 }
 
+void PanelEditor::showInside (StatusBar& windowStatus)
+{
+    status.forwardTo (&windowStatus);
+    content->showVersion = false;
+    content->repaint();
+    if (patchArea != nullptr)
+        patchArea->setJacksOnly (true);
+}
 void PanelEditor::finish (int presetBarX, int presetBarWidth)
 {
-    if (patchPanel != nullptr)
-        content->addAndMakeVisible (*patchPanel);
+    if (patchArea != nullptr)
+        content->addAndMakeVisible (*patchArea);
 
     status.setBounds (12, 642, referenceWidth - 24, size::statusHeight);
     content->addAndMakeVisible (status);

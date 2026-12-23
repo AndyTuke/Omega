@@ -24,6 +24,8 @@ public:
     // Moves the ends (pinned) and advances the physics one frame.
     void step (juce::Point<float> from, juce::Point<float> to);
     bool isMoving() const noexcept { return movement > 0.03f; }
+    // Carries the whole rope along (both its ends moved by the same amount), so it does not swing.
+    void shift (juce::Point<float> delta);
     const std::array<juce::Point<float>, numPoints>& points() const noexcept { return pos; }
 
 private:
@@ -71,6 +73,16 @@ public:
 
     // The model's jacks changed and every jack was rebuilt, unplaced: place them all again.
     std::function<void()> onJacksRebuilt;
+
+    // The jacks were placed again (the window scrolled, or a panel moved): the cables follow. The
+    // ropes of inputs for which carried() is true moved with both their ends, by delta, and are
+    // carried along unchanged instead of swinging.
+    void jacksMoved (juce::Point<float> delta = {}, std::function<bool (int input)> carried = {});
+
+    // Where a cable's rope, and a jack's plugs, may be drawn (this panel's coordinates); the whole
+    // panel when not set. The rack cuts off cables whose jacks have scrolled out of view.
+    std::function<juce::Rectangle<int> (int input)> ropeArea;
+    std::function<juce::Rectangle<int> (bool isOutput, int index)> plugArea;
 
     void paintOverChildren (juce::Graphics&) override;
     bool hitTest (int x, int y) override;

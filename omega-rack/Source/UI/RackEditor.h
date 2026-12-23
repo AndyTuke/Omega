@@ -3,17 +3,18 @@
 #include "Plugin/RackProcessor.h"
 
 #include <UI/EditorBase.h>
+#include <UI/OmegaLookAndFeel.h>
 
-#include <array>
-#include <map>
 #include <memory>
 
 namespace omega::rack
 {
-// A plain, temporary window for stage R2, so the rack engine can be tried before the real rack
-// window (stage R3: the instruments' panels stacked, cables drawn across them). One row per slot:
-// the instrument (click to choose), its panel in a window of its own, its MIDI channel and its
-// mixer channel; below, the cables between instruments, added and removed from menus.
+// The Omega Rack window (docs/rack/design-ui.md): the rack bar along the top, the slots in one
+// column that scrolls (each a header rail, then its instrument's own panel, a blank plate when
+// empty, or nothing when folded), the rack panel (OUT 1 to 8 and the mixer) and one status bar
+// pinned at the bottom. One cable layer over the slots and the rack panel draws every cable and takes
+// every patching gesture, inside a panel or between panels. Everything is laid out in reference
+// pixels, 1500 wide, and scaled as a whole by the zoom.
 class RackEditor : public omega::EditorBase, private juce::ChangeListener
 {
 public:
@@ -22,35 +23,20 @@ public:
 
     void paint (juce::Graphics&) override;
     void resized() override;
+    bool keyPressed (const juce::KeyPress&) override;
+
+    class Content;
 
 private:
-    struct Row
-    {
-        juce::Label name;
-        juce::TextButton type, panel, midi;
-        juce::Slider level, pan;
-        juce::ToggleButton mute { "M" }, solo { "S" };
-        std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> levelAttachment, panAttachment;
-        std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> muteAttachment, soloAttachment;
-    };
-    class PanelWindow;
-
-    void changeListenerCallback (juce::ChangeBroadcaster*) override { refresh(); }
-    void refresh();
-    void chooseInstrument (int slot);
-    void chooseMidi (int slot);
-    void openPanel (int slot);
-    void closePanelsNotInRack();
-    void addCable();
-    void removeCable();
-    juce::String describe (const RackCable&) const;
+    void changeListenerCallback (juce::ChangeBroadcaster*) override;
+    double currentZoom() const;
+    void stepZoom (int direction);
+    void fit();
 
     RackProcessor& rack;
-    std::array<Row, numSlots> rows;
-    juce::TextButton addCableButton { "Add cable..." }, removeCableButton { "Remove cable..." };
-    juce::TextEditor cableList;
-    juce::Slider master;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> masterAttachment;
-    std::map<omega::SynthProcessor*, std::unique_ptr<PanelWindow>> panels;
+    omega::ui::OmegaLookAndFeel lookAndFeel;
+    std::unique_ptr<Content> content;
+    bool zoomFits = true;    // Fit: follows the window
+    double zoomManual = 1.0; // otherwise
 };
 } // namespace omega::rack
