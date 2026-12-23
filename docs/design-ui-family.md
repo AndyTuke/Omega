@@ -1,6 +1,6 @@
 # Omega design system
 
-Owner: the `ux-steward` (Sid). Read before any UI work. Product layouts live in `docs/<product>/design-ui.md`.
+Owner: the `ux-steward` (Sid). Read before any UI work. Product layouts live in `docs/<product>/design-ui.md` where one exists (first: [rack/design-ui.md](rack/design-ui.md)); the instruments' panel layouts are still in their code and `design.md`.
 
 ## Principles
 
@@ -63,6 +63,47 @@ How a jack, plug and cable behave on every panel, and on the Omega Rack's cable 
 
 **Menus.** Right-click an input: as today (Unplug, Cable colour, Choose source). Right-click an output: a header `VCA feeds`, one submenu per cable named by its input (Unplug, Cable colour), then `Unplug all`.
 
+### Across panels (Omega Rack)
+
+In the rack window every jack of every shown panel, and of the rack's own panel, is on **one cable layer**, and every rule above holds across panels unchanged: one input, one cable; stacks on any jack mixing cables inside one instrument and cables between instruments; Ctrl-drag; drop rules; colours; the same rope.
+
+- **One owner for all drawing and gestures.** Inside the rack an instrument panel's own patch panel draws nothing and takes no mouse events: the rack's layer draws every cable (inside one panel or between two) and handles every press, drag, drop, hover and menu on every jack, writing an instrument's cable parameter for a cable inside it and the rack's cable list for a cable between slots. The panel only supplies where its jacks are and what they are called. Two layers (each panel's own for its cables, an overlay for cables between panels) are refused: a jack's stack would be drawn by two components that must agree on its order, a drag would have to change owner when it leaves its panel, the newest cable would not always be on top, and an output's menu and hover text would each know only half its cables. How the one layer is built (the shared `PatchPanel` taught several patch bays, or a shared cable model under it) is the architecture's call; it is the shared component, not a rack copy.
+- **Drawing order:** every rope above every panel and rail, newest on top, whichever kind. The layer is clipped to the slot stack and the rack panel; a rope never crosses the rack bar or the status bar.
+- **An end scrolled out of view:** the rope runs on to the jack's real position and is cut off by the edge of the stack, so it points where it goes. No edge markers; hovering the jack at the other end names it.
+- **An end in a folded slot:** drawn as its plug stack on the slot's header rail, at the jack's own x, on the rail's centre line. Those plugs are not grabbed; hover says `1 DFAM is folded: VCA. Show the panel to move this cable`.
+- **Dragging near an edge** of the slot stack (within 48 reference pixels of its top or bottom) scrolls it, faster the nearer the edge, up to 1200 reference pixels a second. Resting on a folded slot's rail for 600 ms during a drag shows its panel.
+- **Names.** A jack in the same slot as the jack being hovered or dragged is named bare (`VCF CUTOFF`); a jack in another slot by slot number, instrument and jack (`3 MOTHER-32 VCF CUTOFF`); a rack jack as `RACK OUT 1`. Every hover, drop and menu text above uses these, for example `Drop to patch VCA into 3 MOTHER-32 VCF CUTOFF` or `VCA (output): feeds VCF CUTOFF, 3 MOTHER-32 VCO 1 FM. ...`.
+- **Choose source** on an input lists the instrument's own outputs as today, then one submenu per other loaded slot (`2 DFAM`) with its outputs.
+- **The rack's OUT jacks** are inputs. Hover with no cable: `OUT 1 (input to mixer channel 1): plays slot 1's DFAM until a cable is patched. Drag to an output to patch` (`plays nothing` for an empty slot). With a cable, as any input.
+
+## Panels inside another window
+
+How an instrument's panel appears inside the Omega Rack (and any future host window). The panel is the instrument's own editor, not a redrawing of it.
+
+- Shown at **1500 x 640** reference pixels: the panel itself, with its own preset bar. Its status strip (reference y 640 to 668) is not shown and its version text is not drawn; the host window shows both once.
+- **Every status message goes to the host window's one status bar.** The panel's controls report exactly as in their own window; only where the text appears changes. Applies to every instrument editor (`PanelEditor` and `LabyrinthEditor` alike).
+- It is scaled only by the host window's zoom and is not resizable on its own. Nothing else changes: same controls, same gestures, same look.
+
+**Panel backdrop.** The black panel, walnut cheeks (`PanelEditor::cheek` 22) and screws (14 from the top and bottom edges, 44 in from the ends) are one shared drawing for a panel of any height, used by the instrument panels, the rack's own panel and the rack's empty-slot plates. Its screw colours and edge highlight become tokens (`colour::screwHead`, `colour::screwRim`, `colour::screwSlot`, `strength::panelEdge` 0.06) when it is made shared.
+
+## Bar buttons
+
+Buttons on the window's chrome (the preset bar's arrows and SAVE, the rack bar's zoom, the slot header rails) are one shared bar button, the preset bar's look: a rounded rectangle (radius 3) filled `colour::barButton`, `colour::barButtonHover` under the pointer, a 1 px `colour::knobRim` outline, centred text 11.5 in `colour::text`. Height 22 on rails, 26 on bars. On a panel's face a button is always an `LedButton`, never a bar button. A bar button reports to the status bar on hover and after a click, `NAME:  value  |  what a click does`.
+
+## Omega Rack tokens
+
+New in `omega-core/UI/Theme.h` for the rack window ([rack/design-ui.md](rack/design-ui.md)):
+
+| Token | Value | Use |
+|---|---|---|
+| `colour::railTop` | `0xff2a2b2f` | slot header rail, top of its gradient |
+| `colour::railBottom` | `0xff17181a` | slot header rail, bottom |
+| `colour::railEdge` | `0xff3c3d42` | 1 px line along the rail's top |
+| `colour::barButton` | `0xff17181a` | bar button fill (the preset bar's current literal) |
+| `colour::barButtonHover` | `0xff2c2d31` | bar button under the pointer (the preset bar's current literal) |
+| `colour::muteLit` | `0xffe5534b` | a lit MUTE |
+| `colour::soloLit` | `0xffe8a33d` | a lit SOLO |
+
 ## To decide (first UI rulings)
 
 Colour palette and accent per product, typography, reference window size and scaling steps, knob sizes, the jack look, step-sequencer button look. (The toggle switch and the cable interaction are decided above.)
@@ -73,3 +114,7 @@ One line per ruling: date, question, answer, section changed.
 
 - 2026-12-23. Switch graphics "can be improved" (outside feedback): draw the toggles as chrome bat toggles seen from above, with a smaller nut than a jack, shading and shadows, position names printed by `selector` at the bat's reach, a target covering them, and `NAME: value` in the status bar. Section "Toggle switch".
 - 2026-12-23. Stackable cables (outside feedback): outputs show a visible stack of plugs; Ctrl-drag (Cmd on Mac) on a cabled input stacks a new cable with the same source; Ctrl-drag on an output lifts a plug; stacked cables re-draw from their output when the cable below is unplugged; no summing. Section "Patch cables".
+- 2026-12-23. Omega Rack window (R3): one column of panels, slot 1 at the top, scrolling vertically only; rack bar pinned at the top, rack panel (OUT jacks, mixer, macro space) and one status bar pinned at the bottom; zoom 50% to width fit, Fit by default; slot header rails with fold, MIDI, CHANGE, REMOVE (both ask first); empty slots load from four LED buttons. Layout in [rack/design-ui.md](rack/design-ui.md).
+- 2026-12-23. Cables in the rack: one layer owns every jack and every cable (inside a panel or between panels); the two-layer split is refused. Ends scrolled away are cut off at the edge; ends in folded slots sit on the rail; edge auto-scroll while dragging; other slots' jacks named `3 MOTHER-32 VCF CUTOFF`. Section "Across panels (Omega Rack)".
+- 2026-12-23. A panel inside another window: 1500 x 640, no status strip or version text, its messages go to the window's one status bar; the panel backdrop is one shared drawing for any height. Section "Panels inside another window".
+- 2026-12-23. Chrome buttons are one shared bar button (the preset bar's look, its literals made tokens); panel faces keep LED buttons. Mixer uses `PanelKnob` knobs, no faders (no fader control in the family). Sections "Bar buttons", "Omega Rack tokens".
