@@ -6,6 +6,7 @@
 #include <Audio/ControlMaps.h>
 #include <Audio/Drift.h>
 #include <Audio/DcBlocker.h>
+#include "RetriggerClick.h"
 #include <Audio/LadderFilter.h>
 #include <Audio/SwitchFade.h>
 #include <Audio/SubDivider.h>
@@ -207,6 +208,7 @@ void envelopeDecaysFortyDecibelsInItsDecayTime()
 {
     omega::DecayEnvelope env;
     env.prepare (sr);
+    env.setRounded (false);
     env.setDecaySeconds (0.1);
     env.trigger (1.0f);
 
@@ -234,7 +236,7 @@ void envelopeVelocityScalesThePeak()
     float peak = 0.0f;
     for (int i = 0; i < 1000; ++i)
         peak = std::max (peak, env.next());
-    CHECK (near (peak, 0.5, 0.001));
+    CHECK (near (peak, 0.5, 0.02));
 }
 
 void envelopeRetriggerNeverJumps()
@@ -290,6 +292,45 @@ void aWeakerRetriggerGlidesDown()
     ad.setAttackSeconds (0.001);
     ad.setDecaySeconds (2.0);
     CHECK (largestStepOnAWeakerHit (ad) < 0.1f);
+}
+
+// A low sine under each envelope, struck again while it sounds: rounding must take the click right
+// down, and a very short hit must still reach its full level.
+template <typename Envelope>
+void checkRounding (const char* name)
+{
+    double click[2] = {};
+    for (const bool rounded : { false, true })
+    {
+        Envelope env;
+        env.prepare (sr);
+        env.setRounded (rounded);
+        env.setDecaySeconds (0.3);
+        double phase = 0.0;
+        click[rounded] = omega::tests::retriggerClickDb (
+            sr, [&] { phase += 6.283185307179586 * 60.0 / sr; return env.next() * std::sin (phase); }, [&] { env.trigger(); });
+    }
+    std::printf ("%s retrigger click: plain %.1f dB, rounded %.1f dB\n", name, click[0], click[1]);
+    CHECK (click[1] < -48.0);
+    CHECK (click[1] < click[0] - 15.0);
+
+    Envelope tick;
+    tick.prepare (sr);
+    tick.setDecaySeconds (0.005);
+    tick.trigger();
+    float peak = 0.0f;
+    for (int i = 0; i < 2400; ++i)
+        peak = std::max (peak, tick.next());
+    CHECK (peak > 0.93f);
+    for (int i = 0; i < 48000; ++i)
+        tick.next();
+    CHECK (tick.getLevel() == 0.0f);
+}
+
+void roundedEnvelopesDoNotClick()
+{
+    checkRounding<omega::DecayEnvelope> ("DecayEnvelope");
+    checkRounding<omega::AdEnvelope> ("AdEnvelope");
 }
 
 // --- State-variable filter ---
@@ -689,6 +730,7 @@ void adEnvelopeAttackThenDecay()
 {
     omega::AdEnvelope env;
     env.prepare (sr);
+    env.setRounded (false);
     env.setAttackSeconds (0.01);
     env.setDecaySeconds (0.1);
     env.trigger();
@@ -824,6 +866,7 @@ int main()
     envelopeVelocityScalesThePeak();
     envelopeRetriggerNeverJumps();
     aWeakerRetriggerGlidesDown();
+    roundedEnvelopesDoNotClick();
     filterLowPassAndHighPassSplitTheSpectrum();
     filterBandPassPeaksAtTheCutoff();
     filterResonancePeaksWithoutThinningTheBass();

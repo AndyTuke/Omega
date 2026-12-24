@@ -58,6 +58,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout Mother32Processor::createLay
         assigns.add (name);
     addChoice (layout, "assign", "Assign Output", assigns, 0);
     addToggle (layout, "hostSync", "Sync To Host", true);
+    addToggle (layout, "smooth", "Smooth Envelopes", true);
     addChoice (layout, "hostSteps", "Host Steps Per Quarter", { "1", "2", "4", "8" }, 2);
     addToggle (layout, "shift", "Shift (hold)", false);
     addToggle (layout, "hold", "Hold (hold)", false);
@@ -85,6 +86,7 @@ Mother32Processor::Mother32Processor() : SynthProcessor (product, stateType, cre
     tempoInput = parameterPointer ("tempoInput");
     assign = parameterPointer ("assign");
     hostSync = parameterPointer ("hostSync");
+    smooth = parameterPointer ("smooth");
     hostSteps = parameterPointer ("hostSteps");
     shift = parameterPointer ("shift");
     holdButton = parameterPointer ("hold");
@@ -130,6 +132,7 @@ Settings Mother32Processor::readSettings() const
     s.assignMode = juce::jlimit (0, 15, (int) assign->load());
     s.holdButton = holdButton->load() > 0.5f;
     s.hostSync = hostSync->load() > 0.5f && canSyncToHost();
+    s.smooth = smooth->load() > 0.5f;
     s.hostPulsesPerQuarter = hostStepChoices[juce::jlimit (0, 3, (int) hostSteps->load())];
     return s;
 }

@@ -3,9 +3,9 @@ Build the Omega plugins. Default to **Debug** (a normal code change). Build **Re
 ## Sequence
 
 0. **Source checks first:** `pwsh tests/scripts/check-comment-refs.ps1 -Quiet` (no backlog numbers in source comments). A FAIL is fixed before building: reword the comment, keep the reason, drop the number.
-1. **Reconfigure first, always:** `cmake -B build` (fast; skipping it ships stale generated files).
-2. **Focused Debug** (normal work on one or two plugins): build only those plugins' targets, all in one command (e.g. `cmake --build build --config Debug --target <product>_VST3 <product>_CLAP`). This increments the number by exactly 1. Build and test only when really required.
-2b. **Stage-boundary Debug** (a stage closing, or when Andy says so; all products): `cmake --build build --config Debug`. This increments the number by exactly 1. Tests run in the daily full sweep or when a result is needed to decide the next step (docs/workflow-pace.md), not as part of every build.
+1. **Reconfigure first, always:** `cmake -B build` (fast; skipping it ships stale generated files). `scripts/build-debug.ps1` does it for you.
+2. **Focused Debug** (normal work on one or two plugins): `scripts/build-debug.ps1 <product>_VST3, <product>_CLAP` from PowerShell. Plain `cmake --build` with several targets runs one build for each and bumps the number each time. This increments the number by exactly 1. Build and test only when really required.
+2b. **Stage-boundary Debug** (a stage closing, or when Andy says so; all products): `scripts/build-debug.ps1`. This increments the number by exactly 1. Tests run in the daily full sweep or when a result is needed to decide the next step (docs/workflow-pace.md), not as part of every build.
 3. **Full build** (only if asked: "full" or "release"): `cmake --build build --config Debug && cmake --build build --config Release`
    - **Always build the whole configuration, never single format targets, for a Release or full build.** Every product ships VST3 + CLAP. **Run the build from the PowerShell tool**: Git Bash rewrites `/m` into `M:/` and MSBuild fails with nothing built. Check the exit code, and check that every product has both a `.vst3` and a `.clap` under `build/<product>/<product>_artefacts/Release/` before reporting done.
 

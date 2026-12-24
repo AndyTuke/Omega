@@ -23,6 +23,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout DfamProcessor::createLayout(
     addChoice (layout, "seqPitchMod", "Seq Pitch Mod", { "VCO 1+2", "Off", "VCO 2" }, 0);
     addToggle (layout, "run", "Run / Stop", true);
     addToggle (layout, "hostSync", "Sync To Host", true);
+    addToggle (layout, "smooth", "Smooth Envelopes", true);
     addChoice (layout, "hostSteps", "Host Steps Per Quarter", { "1", "2", "4", "8" }, 2);
     addToggle (layout, "advance", "Advance (press)", false);
     addToggle (layout, "trigger", "Trigger (press)", false);
@@ -44,6 +45,7 @@ DfamProcessor::DfamProcessor() : SynthProcessor (product, stateType, createLayou
     seqPitchMod = parameterPointer ("seqPitchMod");
     run = parameterPointer ("run");
     hostSync = parameterPointer ("hostSync");
+    smooth = parameterPointer ("smooth");
     hostSteps = parameterPointer ("hostSteps");
     cacheButton ("advance");
     cacheButton ("trigger");
@@ -79,6 +81,7 @@ Settings DfamProcessor::readSettings() const
     s.seqPitchMod = (SeqPitchMod) juce::jlimit (0, 2, (int) seqPitchMod->load());
     s.run = run->load() > 0.5f;
     s.hostSync = hostSync->load() > 0.5f && canSyncToHost();
+    s.smooth = smooth->load() > 0.5f;
     s.hostPulsesPerQuarter = hostStepChoices[juce::jlimit (0, 3, (int) hostSteps->load())];
     return s;
 }

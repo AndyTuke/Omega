@@ -12,7 +12,7 @@ Owner: the `architecture-steward` (Ted). Read before naming a class, file, folde
 | Moog Labyrinth | Omega Labyrinth | `omega-labyrinth` | `omega::labyrinth` | `labyrinth` | `Olab` | `com.transwarp.omega-labyrinth` | `docs/labyrinth/` |
 | none (container) | Omega Rack | `omega-rack` | `omega::rack` | (not an instrument) | `Orck` | `com.transwarp.omega-rack` | `docs/rack/` |
 
-Instrument names are "Omega" plus the reference instrument's name, kept as an unofficial fan project with the disclaimer in README.md and THIRD_PARTY_NOTICES.txt (owner ruling 2026-12-22, [design-plugin-family.md](design-plugin-family.md), "Reference, not copy"). Omega Rack named by the owner 2026-12-23.
+Instrument names are "Omega" plus the reference instrument's name, kept as an unofficial fan project with the disclaimer in README.md and THIRD_PARTY_NOTICES.txt (owner ruling 2026-12-22, [design-plugin-family.md](design-plugin-family.md), "Clones of hardware Andy likes"). Omega Rack named by the owner 2026-12-23.
 
 Rules: a product name never contains the manufacturer's brand name (Moog), and a product named after a reference instrument is added to the disclaimer. Folders are lower-case with hyphens (`omega-<name>`); the namespace is `omega::<name>` with hyphens as underscores; plugin codes are four characters, unique in the family, starting with an upper-case letter; CLAP ids are `com.transwarp.<folder>`; the type id (`ProductInfo::typeId`, how a saved rack names an instrument) is the namespace name and never changes once released; the docs folder is `docs/<type id>/` (`docs/rack/` for the rack). The manufacturer code `TDP1` and company name are set once in the root CMakeLists.txt.
 

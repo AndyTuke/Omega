@@ -31,6 +31,7 @@ struct Settings
     int egMode = 1;                                     // 0 off, 1 on, 2 held
     bool triggerButton = false, resetButton = false;    // held while pressed
     bool xorLogic = false, drift = true, hostSync = true;
+    bool smooth = true;             // envelopes with rounded corners (CornerRounder)
     int hostPulsesPerQuarter = 4;
 };
 

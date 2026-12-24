@@ -43,6 +43,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout SubharmoniconProcessor::crea
     addToggle (layout, "xorLogic", "Rhythm Logic XOR", false);
     addToggle (layout, "drift", "Oscillator Drift", true);
     addToggle (layout, "hostSync", "Sync To Host", true);
+    addToggle (layout, "smooth", "Smooth Envelopes", true);
     addChoice (layout, "hostSteps", "Host Steps Per Quarter", { "1", "2", "4", "8" }, 2);
     addToggle (layout, "play", "Play (press)", false);
     addToggle (layout, "next", "Next (press)", false);
@@ -68,6 +69,7 @@ SubharmoniconProcessor::SubharmoniconProcessor() : SynthProcessor (product, stat
     xorLogic = parameterPointer ("xorLogic");
     drift = parameterPointer ("drift");
     hostSync = parameterPointer ("hostSync");
+    smooth = parameterPointer ("smooth");
     hostSteps = parameterPointer ("hostSteps");
     for (int s = 0; s < numSequencers; ++s)
         for (int a = 0; a < numAssigns; ++a)
@@ -117,6 +119,7 @@ Settings SubharmoniconProcessor::readSettings() const
     s.xorLogic = xorLogic->load() > 0.5f;
     s.drift = drift->load() > 0.5f;
     s.hostSync = hostSync->load() > 0.5f && canSyncToHost();
+    s.smooth = smooth->load() > 0.5f;
     s.hostPulsesPerQuarter = hostStepChoices[juce::jlimit (0, 3, (int) hostSteps->load())];
     return s;
 }

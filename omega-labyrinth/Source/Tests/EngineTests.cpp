@@ -4,6 +4,7 @@
 #include "Audio/LabyrinthEngine.h"
 #include "Audio/VcwFolder.h"
 
+#include <Tests/RetriggerClick.h>
 #include <Tests/TestSupport.h>
 
 #include <algorithm>
@@ -607,8 +608,59 @@ void biasStaysCentred()
     CHECK (std::fabs (sum / rate) < 0.01);
 }
 
+// The family's retrigger check (RetriggerClick.h), with SMOOTH off as the proof that it can hear a click.
+void retriggeringASoundingNoteDoesNotClick()
+{
+    double click[2] = {};
+    for (const bool smooth : { false, true })
+    {
+        using namespace omega::labyrinth;
+        Settings s;
+        s.run = false;
+        s.smooth = smooth;
+        s.knobs[vcoFreq] = 60.0f;
+        s.knobs[blend] = 1.0f;
+        s.knobs[vcfCutoff] = 300.0f;
+        s.knobs[eg2Decay] = 0.3f;
+        for (const int off : { vcfEg1Amt, vcfSeq2Amt, vcoEg1Amt, vcoSeq1Amt, modVcoFmAmt, noiseLvl, modVcoLvl, ringModLvl, resonance })
+            s.knobs[(size_t) off] = 0.0f;
+        auto engine = makeEngine (s);
+        click[smooth] = omega::tests::retriggerClickDb (rate, [&] { return engine.tick(); }, [&] { engine.noteOn (60); });
+    }
+    std::printf ("retrigger click: SMOOTH off %.1f dB, on %.1f dB\n", click[0], click[1]);
+    CHECK (click[1] < -45.0);
+    CHECK (click[1] < click[0] - 10.0);
+}
+
+// SEQ1 stepping the fold amount while a note rings, the volume held open so only the fold moves.
+void foldStepsDoNotClick()
+{
+    using namespace omega::labyrinth;
+    double click[2] = {};
+    for (const bool smooth : { false, true })
+    {
+        Settings s;
+        s.smooth = smooth;
+        s.knobs[vcoFreq] = 60.0f;
+        s.knobs[blend] = 0.0f;
+        s.knobs[vcwFold] = 0.2f;
+        s.knobs[vcwSeq1Amt] = 0.3f;
+        s.knobs[tempo] = 8.0f;
+        for (const int off : { vcwEg1Amt, vcoEg1Amt, vcoSeq1Amt, modVcoFmAmt, noiseLvl, modVcoLvl, ringModLvl })
+            s.knobs[(size_t) off] = 0.0f;
+        auto engine = makeEngine (s);
+        engine.setCable (LabyrinthEngine::inVcwVcaCv, 2); // the +5 V rail
+        engine.endCableChanges();
+        click[smooth] = omega::tests::retriggerClickDb (rate, [&] { return engine.tick(); }, [] {});
+    }
+    std::printf ("fold step click: SMOOTH off %.1f dB, on %.1f dB\n", click[0], click[1]);
+    CHECK (click[1] < click[0] - 10.0);
+}
+
 int main()
 {
+    foldStepsDoNotClick();
+    retriggeringASoundingNoteDoesNotClick();
     biasStaysCentred();
     orderSwitchDoesNotClick();
     sequencersLockToTheHostTimeline();

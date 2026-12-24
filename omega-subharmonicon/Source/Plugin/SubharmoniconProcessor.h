@@ -40,7 +40,7 @@ private:
     SubharmoniconEngine engine;
     std::vector<std::atomic<float>*> knobParameters;
     std::atomic<float>*wave1 = nullptr, *wave2 = nullptr, *quantize = nullptr, *seqOct = nullptr, *egMode = nullptr,
-        *triggerButton = nullptr, *resetButton = nullptr, *xorLogic = nullptr, *drift = nullptr, *hostSync = nullptr,
+        *triggerButton = nullptr, *resetButton = nullptr, *xorLogic = nullptr, *drift = nullptr, *hostSync = nullptr, *smooth = nullptr,
         *hostSteps = nullptr;
     std::atomic<float>* assignParameters[numSequencers][numAssigns] {};
     std::atomic<float>* rhythmParameters[numRhythms][numSequencers] {};

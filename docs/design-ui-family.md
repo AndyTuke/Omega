@@ -5,7 +5,7 @@ Owner: the `ux-steward` (Sid). Read before any UI work. Product layouts live in 
 ## Principles
 
 - One design system for the whole family: each plugin is recognisably Omega, and the controls a user learns in one work the same in the others.
-- Panels are laid out the way a player of the reference instrument expects to find things (sections and signal flow), drawn in Omega's own style: no copied panel artwork, logos or trademarks.
+- Panels are laid out the way a player of the reference instrument expects to find things (sections and signal flow), and look as close to it as is practical (owner, 2026-12-24); makers' logos stay out while the repository is public.
 - All colours, sizes, fonts and strengths are tokens in the shared LookAndFeel in `omega-core/UI`; drawing code uses tokens, never literals.
 - Standard controls (knob, switch, step button, jack, patch cable, value readout) are shared components; never a one-off copy.
 - Every control reports its name and value to the status bar.

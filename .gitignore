@@ -4,6 +4,7 @@ out/
 
 # Local witness of the last Debug build number (written by IncrementBuildNumber.cmake)
 .last_debug_build
+.last_debug_build_id
 
 # Compiled files
 *.exe

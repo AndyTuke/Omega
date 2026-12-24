@@ -23,6 +23,7 @@ struct Settings
     std::array<float, numKnobs> knobs {};
     bool vco1Square = false, vco2Square = false, hardSync = false, highPass = false, slowVcaAttack = false;
     bool run = true, hostSync = true;
+    bool smooth = true;             // envelopes with rounded corners (CornerRounder)
     SeqPitchMod seqPitchMod = SeqPitchMod::both;
     int hostPulsesPerQuarter = 4;
 };

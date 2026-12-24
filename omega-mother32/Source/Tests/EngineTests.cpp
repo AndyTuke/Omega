@@ -3,6 +3,7 @@
 
 #include "Audio/Mother32Engine.h"
 
+#include <Tests/RetriggerClick.h>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -561,8 +562,46 @@ void lostNoteOffsAreReleased()
     CHECK (rig.out (outEg) > 5.0f);
 }
 
+// The family's retrigger check (RetriggerClick.h), with SMOOTH off as the proof that it can hear a click.
+void retriggeringASoundingNoteDoesNotClick()
+{
+    double click[2] = {};
+    for (const bool smooth : { false, true })
+    {
+        Rig rig;
+        rig.stop();
+        rig.knob (cutoff, 80.0f);
+        rig.knob (resonance, 0.0f);
+        rig.knob (vcfModAmount, 0.0f);
+        rig.knob (vcoModAmount, 0.0f);
+        rig.knob (attack, 0.001f);
+        rig.knob (decay, 0.3f);
+        rig.settings.smooth = smooth;
+        rig.apply();
+        rig.run (0.05);
+        int keyUp = 0; // samples until the key goes down again
+        click[smooth] = omega::tests::retriggerClickDb (
+            sr,
+            [&]
+            {
+                if (keyUp > 0 && --keyUp == 0)
+                    rig.engine.noteOn (36, 90);
+                return rig.engine.tick();
+            },
+            [&]
+            {
+                rig.engine.noteOff (36);
+                keyUp = 3;
+            });
+    }
+    std::printf ("retrigger click: SMOOTH off %.1f dB, on %.1f dB\n", click[0], click[1]);
+    CHECK (click[1] < -45.0);
+    CHECK (click[1] < click[0] - 10.0);
+}
+
 int main()
 {
+    retriggeringASoundingNoteDoesNotClick();
     vcaModeSwitchDoesNotClick();
     aNarrowPulseReachesTheAmplifierCentred();
     lostNoteOffsAreReleased();

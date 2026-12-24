@@ -472,6 +472,11 @@ void LabyrinthEditor::addScaleAndHostButtons()
         drift.setHint ("DRIFT: the two oscillators' tuning wanders a few cents, as analogue oscillators do", &status);
         drift.onDown = [this] (bool) { setChoice ("drift", choiceOf ("drift") == 0 ? 1 : 0); };
         watch ("drift", [&drift] (float v) { drift.setLit (v > 0.5f); });
+
+        auto& smooth = addLed ("SMOOTH", 895, 604, LedButton::Look::black, colour::accent, 20, 72);
+        smooth.setHint ("SMOOTH: rounds the envelopes off as an analogue synth's capacitors do, so notes run together without a click. Off is the old sound, to compare", &status);
+        smooth.onDown = [this] (bool) { setChoice ("smooth", choiceOf ("smooth") == 0 ? 1 : 0); };
+        watch ("smooth", [&smooth] (float v) { smooth.setLit (v > 0.5f); });
     }
 }
 

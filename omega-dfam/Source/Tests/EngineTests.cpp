@@ -3,6 +3,7 @@
 
 #include "Audio/DfamEngine.h"
 
+#include <Tests/RetriggerClick.h>
 #include <Plugin/KnobSpec.h>
 
 #include <algorithm>
@@ -419,8 +420,32 @@ void filterModeSwitchDoesNotClick()
     CHECK (switched < steady + 0.01f);
 }
 
+// The family's retrigger check (RetriggerClick.h), with SMOOTH off as the proof that it can hear a click.
+void retriggeringASoundingNoteDoesNotClick()
+{
+    double click[2] = {};
+    for (const bool smooth : { false, true })
+    {
+        Rig rig;
+        auto& k = rig.settings.knobs;
+        k[vco1Freq] = 60.0f;
+        k[cutoff] = 300.0f;
+        k[vcaDecay] = 0.3f;
+        for (const int off : { vco2Level, noiseLevel, vcfEgAmt, vco1EgAmt, noiseVcfMod, resonance })
+            k[(size_t) off] = 0.0f;
+        rig.settings.smooth = smooth;
+        rig.apply();
+        rig.peak (0.05); // the knobs glide to their new positions
+        click[smooth] = omega::tests::retriggerClickDb (sr, [&] { return rig.engine.tick(); }, [&] { rig.engine.press (Button::trigger); });
+    }
+    std::printf ("retrigger click: SMOOTH off %.1f dB, on %.1f dB\n", click[0], click[1]);
+    CHECK (click[1] < -45.0);
+    CHECK (click[1] < click[0] - 10.0);
+}
+
 int main()
 {
+    retriggeringASoundingNoteDoesNotClick();
     filterModeSwitchDoesNotClick();
     volumeAutomationDoesNotStep();
     sequencerLocksToTheHostTimeline();

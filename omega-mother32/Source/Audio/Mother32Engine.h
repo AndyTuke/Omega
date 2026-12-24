@@ -36,6 +36,7 @@ struct Settings
     int assignMode = 0;
     bool holdButton = false;        // HOLD: repeat the current step
     bool hostSync = true;
+    bool smooth = true;             // envelopes with rounded corners (CornerRounder)
     int hostPulsesPerQuarter = 4;
 };
 

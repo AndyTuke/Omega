@@ -1,0 +1,26 @@
+# One Debug build: everything, or just the targets named. The build number goes up by exactly 1.
+#   scripts/build-debug.ps1
+#   scripts/build-debug.ps1 omega-dfam_VST3, omega-dfam_CLAP
+param([string[]] $Target = @(), [string] $Log = "$PSScriptRoot/../build/build-debug.log")
+
+Push-Location "$PSScriptRoot/.."
+try
+{
+    cmake -B build *> $Log
+    if ($LASTEXITCODE -ne 0) { Get-Content $Log -Tail 20; exit 1 }
+
+    # Shared by every target of this build; see cmake/IncrementBuildNumber.cmake.
+    $env:OMEGA_BUILD_ID = [guid]::NewGuid().ToString()
+    $options = if ($Target) { @('--target') + $Target } else { @() }
+    cmake --build build --config Debug --parallel @options *>> $Log
+    $result = $LASTEXITCODE
+
+    Select-String -Path $Log -Pattern ' error |warning C' | Select-Object -First 20 | ForEach-Object Line
+    "Build $(if ($result) { 'FAILED' } else { 'succeeded' }), number $(Get-Content build_number.txt) (log: $Log)"
+    exit $result
+}
+finally
+{
+    $env:OMEGA_BUILD_ID = $null
+    Pop-Location
+}

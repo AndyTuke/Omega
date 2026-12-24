@@ -16,11 +16,13 @@ A family of Windows VST3 + CLAP synth and sequencer plugins, each modelled on a 
 
 Product names, plugin codes and folder names are set by the owner and recorded in [design-naming.md](design-naming.md) before a product folder is created.
 
-## Reference, not copy
+## Clones of hardware Andy likes
+
+**Owner ruling 2026-12-24:** Omega is now a home for shameless software clones of hardware Andy likes, for him and a few friends, for the fun of it. Copy the sound, behaviour, names, panel layout and look as closely as is practical. This replaces the older ruling below where they differ. **While the repository is public,** the makers' manuals, photos, logos and firmware still stay out of it.
 
 **Owner ruling 2026-12-22:** Omega is public on GitHub under GPLv3 (released from v0.1.2) as an unofficial fan project. The instruments keep the reference instruments' names: Omega DFAM, Omega Mother-32, Omega Subharmonicon, Omega Labyrinth. README.md and THIRD_PARTY_NOTICES.txt carry the disclaimer: Omega is not made by, endorsed by or connected with Moog Music Inc.; DFAM, Mother-32, Subharmonicon, Labyrinth and Moog are trademarks of Moog Music Inc., used only to say which instrument each plugin is modelled on. Any new product named after a reference instrument is added to that disclaimer in both files. The Moog brand name itself is not used in a product name, plugin ID or binary.
 
-The plugins reproduce how the reference instruments **behave and sound**. They do not copy panel artwork, logos or manual text. UI is Omega's own design system ([design-ui-family.md](design-ui-family.md)); manuals are written fresh by the `docs-steward`. Moog's manuals and panel photos are never committed: [reference/](reference/README.md) links to Moog's pages instead.
+The plugins reproduce how the reference instruments **behave and sound**. Panels follow the original's look closely, on Omega's own design system ([design-ui-family.md](design-ui-family.md)); manuals are written fresh by the `docs-steward`. Moog's manuals and panel photos are never committed: [reference/](reference/README.md) links to Moog's pages instead.
 
 ## Monorepo shape
 
@@ -79,7 +81,7 @@ Owner direction 2026-12-21: oscillators, filters, envelopes and the rest are wri
 - Signals are normalised: audio from -1 to +1 stands for the reference instrument's +/-5 V; a block that outputs a control level (envelope) gives 0 to 1 and the instrument scales it to volts. Pitch control is 1 V per octave.
 - A new block is written for the second instrument that needs it, or straight away when it is clearly generic (an owner call, as with the wavefolder).
 
-Current blocks: `Oscillator` (sine, triangle, band-limited saw and pulse, phase modulation, hard sync), `ToneNoise`/`WhiteNoise`, `DecayEnvelope`, `StateVariableFilter`, `Wavefolder`, `softClip`, `vca`, `Smoother`, `SmoothedKnobs`, `SwitchFade` (a short crossfade for a panel switch), `DcBlocker` (centres the sound before an amplifier), pitch helpers. Added for the DFAM, Subharmonicon and Mother-32 (2026-12-22): `LadderFilter` (Huovilainen ladder, low-pass and high-pass taps), `AdEnvelope` (attack-decay, optionally held), `SubDivider` (exact undertones), `ControlMaps` (exponential and octave knob maps). Still to write when needed: ADSR envelope.
+Current blocks: `Oscillator` (sine, triangle, band-limited saw and pulse, phase modulation, hard sync), `ToneNoise`/`WhiteNoise`, `DecayEnvelope`, `StateVariableFilter`, `Wavefolder`, `softClip`, `vca`, `Smoother`, `SmoothedKnobs`, `SwitchFade` (a short crossfade for a panel switch), `DcBlocker` (centres the sound before an amplifier), `CornerRounder` (rounds envelopes and stepped voltages so notes run together without a click; inside both envelopes; every instrument's tests run `Tests/RetriggerClick.h`), pitch helpers. Added for the DFAM, Subharmonicon and Mother-32 (2026-12-22): `LadderFilter` (Huovilainen ladder, low-pass and high-pass taps), `AdEnvelope` (attack-decay, optionally held), `SubDivider` (exact undertones), `ControlMaps` (exponential and octave knob maps). Still to write when needed: ADSR envelope.
 
 ## Shared synth shell (omega-core)
 

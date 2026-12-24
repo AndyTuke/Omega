@@ -119,6 +119,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout LabyrinthProcessor::createLa
     addToggle (layout, "hostSync", "Sync To Host", true);
     addToggle (layout, "resetRecalls", "Reset Jack Recalls Buffer", false);
     addToggle (layout, "drift", "Oscillator Drift", true);
+    addToggle (layout, "smooth", "Smooth Envelopes", true);
     addChoice (layout, "hostSteps", "Host Steps Per Quarter", juce::StringArray { "1", "2", "4", "8" }, 2);
 
     for (const auto& spec : buttonSpecs)
@@ -156,6 +157,7 @@ LabyrinthProcessor::LabyrinthProcessor()
     hostStepsParameter = parameterPointer ("hostSteps");
     resetRecallsParameter = parameterPointer ("resetRecalls");
     driftParameter = parameterPointer ("drift");
+    smoothParameter = parameterPointer ("smooth");
 
     // In the order of buttonSpecs, so a press's index names its button.
     for (const auto& spec : buttonSpecs)
@@ -189,6 +191,7 @@ Settings LabyrinthProcessor::readSettings() const
     s.hostSync = hostSyncParameter->load() > 0.5f && canSyncToHost();
     s.resetRecallsBuffer = resetRecallsParameter->load() > 0.5f;
     s.drift = driftParameter->load() > 0.5f;
+    s.smooth = smoothParameter->load() > 0.5f;
     s.hostPulsesPerQuarter = hostStepChoices[juce::jlimit (0, 3, (int) hostStepsParameter->load())];
     return s;
 }

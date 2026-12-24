@@ -50,6 +50,8 @@ The living design for this product: behaviour, structure and decisions. **Kept c
 | 2026-12-24 | The sound is centred (anything below about 3 Hz removed) just before the amplifier; the jacks before it are not | BIAS pushes the fold off centre, and each hit then thumped |
 | 2026-12-24 | ORDER dips the output for about 5 ms each way and rewires while it is silent | The two paths swap places, so there is no pair of signals to crossfade; rewiring mid-wave clicked |
 | 2026-12-24 | Loading a preset fades the old sound out, changes everything at once, and fades the new one in, about 5 ms each way | The new settings landed one by one on a sounding note, which clicked |
+| 2026-12-24 | Each envelope's corners are rounded by two 0.2 ms stages (`CornerRounder`), as the capacitors on an analogue synth's control lines do; the rise takes 1 ms, was 0.3. SMOOTH on the panel switches it off, for comparing | A note over a sounding one clicked at -19 dB, now -52 dB. The envelope is rounded rather than the VCA, so audio patched into its jack is untouched. The switch goes once Andy has chosen |
+| 2026-12-24 | SEQ1's steps into the fold amount are rounded the same way | A step folded the wave differently in one sample, which clicked: -17 dB, now -42 dB |
 
 ## Behaviour
 

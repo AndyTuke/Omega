@@ -96,6 +96,7 @@ void DfamEditor::addSequencer()
     printLabel ("VELOCITY", X (527) - 52, Y (690), 11.0f);
 
     // Setup switches, along the foot of the panel.
+    toggle ("smooth", "SMOOTH", 950, 604, 72).setHint ("SMOOTH: rounds the envelopes off as an analogue synth's capacitors do, so notes run together without a click. Off is the old sound, to compare", &status);
     toggle ("hostSync", "HOST SYNC", 1035, 604, 72).setHint ("HOST SYNC: step from the host's tempo and position instead of TEMPO", &status);
     cycle ("hostSteps", "STEPS / BEAT", 1130, 604, 72).setHint ("STEPS / BEAT: how many steps fit in a beat when synced to the host", &status);
 }

@@ -61,6 +61,7 @@ Normalling: TRIGGER from the sequencer clock, VELOCITY from the step's velocity,
 | 2026-12-24 | The sound is centred (anything below about 3 Hz removed) just before the amplifier; the jacks before it are not | The DFAM's own sound is already centred; an off-centre signal patched into EXT AUDIO would thump on each hit |
 | 2026-12-24 | The VCO waveform and VCF mode switches crossfade over about 5 ms | They jumped to a different signal mid-wave, which clicked |
 | 2026-12-24 | Loading a preset fades the old sound out, changes everything at once, and fades the new one in, about 5 ms each way | The new settings landed one by one on a sounding note, which clicked |
+| 2026-12-24 | Each envelope's corners are rounded by two 0.2 ms stages (`CornerRounder`), as the capacitors on an analogue synth's control lines do; SMOOTH on the panel switches it off, for comparing | A note over a sounding one clicked at -31 dB, now -48 dB. The envelope is rounded rather than the VCA, so audio patched into its jack is untouched. The switch goes once Andy has chosen |
 
 ## Not modelled
 

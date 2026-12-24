@@ -126,6 +126,7 @@ void SubharmoniconEditor::addOscillators()
     toggle ("hostSync", "HOST SYNC", 700, 604, 72).setHint ("HOST SYNC: step from the host's tempo and position instead of TEMPO", &status);
     cycle ("hostSteps", "CLOCKS / BEAT", 790, 604, 80).setHint ("CLOCKS / BEAT: base clock pulses per beat when synced to the host", &status);
     toggle ("xorLogic", "RHYTHM XOR", 880, 604, 72).setHint ("RHYTHM XOR: rhythms that coincide cancel instead of merging (the default is OR)", &status);
+    toggle ("smooth", "SMOOTH", 1030, 604, 60).setHint ("SMOOTH: rounds the envelopes off as an analogue synth's capacitors do, so notes run together without a click. Off is the old sound, to compare", &status);
     toggle ("drift", "DRIFT", 960, 604, 60).setHint ("DRIFT: the two oscillators' tuning wanders a few cents, as analogue oscillators do", &status);
 }
 

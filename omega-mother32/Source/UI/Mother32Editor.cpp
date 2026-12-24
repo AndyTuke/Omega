@@ -149,6 +149,7 @@ void Mother32Editor::addExtraStrip()
     cycle ("hostSteps", "STEPS / BEAT", 1030, 596, 80, false).setHint ("STEPS / BEAT: sequencer steps per quarter note when synced to the host", &status);
     cycle ("tempoInput", "TEMPO JACK", 1117, 596, 76, false).setHint ("TEMPO JACK: the TEMPO input takes a control voltage for the speed, or a clock for each step", &status);
     cycle ("assign", "ASSIGN OUT", 1220, 596, 100, false).setHint ("ASSIGN OUT: what the ASSIGN jack carries (the real one is set from a MIDI program change)", &status);
+    toggle ("smooth", "SMOOTH", 1380, 596, 60).setHint ("SMOOTH: rounds the envelopes off as an analogue synth's capacitors do, so notes run together without a click. Off is the old sound, to compare", &status);
     knob ("swing", "SWING", 1310, 596, 44);
 
     const auto previous = onTimer;

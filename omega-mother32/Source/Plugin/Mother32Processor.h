@@ -50,7 +50,7 @@ private:
     std::vector<std::atomic<float>*> knobParameters;
     std::atomic<float>*vcoWave = nullptr, *vcoModSource = nullptr, *vcoModDest = nullptr, *vcfMode = nullptr,
         *vcfModSource = nullptr, *vcfModPolarity = nullptr, *lfoWave = nullptr, *sustain = nullptr, *vcaMode = nullptr,
-        *tempoInput = nullptr, *assign = nullptr, *hostSync = nullptr, *hostSteps = nullptr, *shift = nullptr, *holdButton = nullptr;
+        *tempoInput = nullptr, *assign = nullptr, *hostSync = nullptr, *smooth = nullptr, *hostSteps = nullptr, *shift = nullptr, *holdButton = nullptr;
 
     std::atomic<std::uint32_t> view0 { 0 }, view1 { 0 };
     std::atomic<bool> lfoView { false }, midiClockView { false };

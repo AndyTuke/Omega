@@ -77,6 +77,8 @@ void DfamEngine::setSettings (const Settings& s)
     settings = s;
     smoothedKnobs.setTargets (settings.knobs);
     clock.setHostSync (s.hostSync, (double) s.hostPulsesPerQuarter);
+    for (auto* envelope : { &vcoEg, &vcfEg, &vcaEg })
+        envelope->setRounded (s.smooth);
 }
 
 void DfamEngine::press (Button button)

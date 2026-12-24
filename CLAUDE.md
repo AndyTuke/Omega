@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Family-wide guidance for Claude Code working in the Omega monorepo: a family of Windows VST3 + CLAP + Standalone synth and sequencer plugins built on JUCE. **Product-specific rules live in each plugin's own CLAUDE.md** (`<product>/CLAUDE.md`); read the one for the product you're working on as well as this file.
+Family-wide guidance for Claude Code working in the Omega monorepo: a family of Windows VST3 + CLAP + Standalone synth and sequencer plugins built on JUCE, close software clones of hardware Andy likes, for him and a few friends (owner, 2026-12-24). **Product-specific rules live in each plugin's own CLAUDE.md** (`<product>/CLAUDE.md`); read the one for the product you're working on as well as this file.
 
 ## Monorepo layout
 
@@ -50,7 +50,7 @@ Report results to Andy in chat. The backlog (through the `backlog-steward`) is t
 **Procedure lives in the `/build` and `/release` commands** ([.claude/commands/build.md](.claude/commands/build.md), [.claude/commands/release.md](.claude/commands/release.md)). The invariants that hold on every build:
 
 - **Always reconfigure first** (`cmake -B build`): generated files go stale otherwise.
-- **When a build is wanted → a Debug build only.** **Every Debug build increments the number by exactly 1**, whichever plugins it builds (owner, 2026-12-24): each one is a distinct build to test. While working on one or two plugins, build just those targets; build all products at a stage boundary. **Never bump `build_number.txt` manually.**
+- **When a build is wanted → a Debug build only.** **Every Debug build increments the number by exactly 1**, whichever plugins it builds (owner, 2026-12-24): each one is a distinct build to test. Build with `scripts/build-debug.ps1`, naming targets while working on one or two plugins and none at a stage boundary: plain CMake bumps the number once per target named. **Never bump `build_number.txt` manually.**
 - **Release builds only when the owner says so**: reuses the last Debug number, never increments; **Release ≤ last Debug** (a higher Release aborts with FATAL_ERROR: surface it, don't work around it).
 - **A Release or full build covers every format of every product**: VST3 + CLAP + Standalone. When copying builds to D:\Dev\VSTTest, copy the standalone .exe too. Build the whole configuration from the PowerShell tool (Git Bash mangles `/m`).
 - **Report the number read from `omega-core/Plugin/BuildNumber.h` *after* the final build**, never an intermediate log value.
@@ -129,6 +129,7 @@ Product design docs live under `docs/<product>/` and are linked from the product
 
 ## Critical architectural rules (family-wide)
 
+- **Shared lessons first:** `D:\Dev\lessons\audio.md` holds the sound rules for all of Andy's projects (clicks, knobs, switches, preset loads). Follow it from the first version of a new engine, run `Tests/RetriggerClick.h` in its tests, and add to it when a general problem is fixed.
 - **Everything in APVTS**: if a parameter isn't in the ValueTree it won't save.
 - **Audio thread never allocates**: all allocation in `prepareToPlay`, never in `processBlock`. No locks the UI can hold, no logging, no I/O on the audio thread.
 - **Parameter pointers are cached** (`ProcessorBase::parameterPointer`) once at construction or bind time, never looked up per block.

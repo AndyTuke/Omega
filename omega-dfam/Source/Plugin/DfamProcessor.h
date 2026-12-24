@@ -39,7 +39,7 @@ private:
     DfamEngine engine;
     std::vector<std::atomic<float>*> knobParameters;
     std::atomic<float>*vco1Wave = nullptr, *vco2Wave = nullptr, *hardSync = nullptr, *vcfMode = nullptr, *vcaAttack = nullptr,
-        *seqPitchMod = nullptr, *run = nullptr, *hostSync = nullptr, *hostSteps = nullptr;
+        *seqPitchMod = nullptr, *run = nullptr, *hostSync = nullptr, *smooth = nullptr, *hostSteps = nullptr;
 
     std::atomic<int> stepView { 0 };
     std::atomic<bool> runningView { true }, midiClockView { false };

@@ -80,6 +80,8 @@ void SubharmoniconEngine::setSettings (const Settings& s)
     settings = s;
     smoothedKnobs.setTargets (settings.knobs);
     clock.setHostSync (s.hostSync, (double) s.hostPulsesPerQuarter);
+    for (auto* envelope : { &vcfEg, &vcaEg })
+        envelope->setRounded (s.smooth);
 }
 
 void SubharmoniconEngine::press (Button button)

@@ -10,6 +10,7 @@ User-facing changes per plugin. `/notes` adds lines to each product's **Next rel
 - **Fixed:** a quiet hit straight after a loud one no longer clicks. (32)
 - **Fixed:** moving or automating a knob no longer crackles. (33)
 - **Fixed:** flicking the waveform or filter mode switches, and loading a preset while playing, no longer clicks. (36)
+- **Improved:** notes run into each other smoothly, as on an analogue synth, with no click when one starts over another. SMOOTH on the panel switches this off so you can compare. (37)
 
 ### v0.1.11 · released 23 December 2026
 
@@ -36,6 +37,7 @@ First release.
 - **Fixed:** notes no longer start and end with a low thump when the pulse wave is narrow. (34)
 - **Fixed:** notes no longer hang when the DAW sends All Notes Off, or stops and restarts audio. (35)
 - **Fixed:** flicking the waveform, filter mode or VCA mode switches, and loading a preset while playing, no longer clicks. (36)
+- **Improved:** notes run into each other smoothly, as on an analogue synth, with no click when one starts over another. SMOOTH on the panel switches this off so you can compare. (37)
 
 ### v0.1.11 · released 23 December 2026
 
@@ -62,6 +64,7 @@ First release.
 - **Fixed:** notes no longer start and end with a low thump when a voltage is patched into a PWM jack. (34)
 - **Fixed:** notes no longer hang when the DAW sends All Notes Off, or stops and restarts audio. (35)
 - **Fixed:** flicking a waveform switch, and loading a preset while playing, no longer clicks. (36)
+- **Improved:** notes run into each other smoothly, as on an analogue synth, with no click when one starts over another. SMOOTH on the panel switches this off so you can compare. (37)
 
 ### v0.1.11 · released 23 December 2026
 
@@ -86,6 +89,7 @@ First release.
 - **Fixed:** a quiet hit straight after a loud one no longer clicks. (32)
 - **Fixed:** notes no longer start and end with a low thump when BIAS is turned up. (34)
 - **Fixed:** flicking the ORDER switch, and loading a preset while playing, no longer clicks. (36)
+- **Improved:** notes run into each other smoothly, as on an analogue synth, with no click when one starts over another. SMOOTH on the panel switches this off so you can compare. Sequencer steps into the wavefolder are smoothed too. (37)
 
 ### v0.1.11 · released 23 December 2026
 

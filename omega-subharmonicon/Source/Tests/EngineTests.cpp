@@ -2,6 +2,7 @@
 
 #include "Audio/SubharmoniconEngine.h"
 
+#include <Tests/RetriggerClick.h>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -416,8 +417,51 @@ void lostNoteOffsAreReleased()
     CHECK (! gate());
 }
 
+// The family's retrigger check (RetriggerClick.h), with SMOOTH off as the proof that it can hear a click.
+void retriggeringASoundingNoteDoesNotClick()
+{
+    double click[2] = {};
+    for (const bool smooth : { false, true })
+    {
+        Rig rig;
+        rig.knob (vco1Freq, 60.0f);
+        rig.knob (cutoff, 100.0f);
+        for (const int off : { vco2Level, vco1Sub1Level, vco1Sub2Level, vco2Sub1Level, vco2Sub2Level, vcfEgAmt, resonance })
+            rig.knob (off, 0.0f);
+        rig.knob (vcaAttack, 0.001f);
+        rig.knob (vcaDecay, 0.3f);
+        rig.settings.smooth = smooth;
+        rig.apply();
+        if (rig.engine.isPlaying())
+            rig.engine.press (Button::play);
+        rig.run (0.05);
+        int pressed = 0; // samples until the button is let go
+        click[smooth] = omega::tests::retriggerClickDb (
+            sr,
+            [&]
+            {
+                if (pressed > 0 && --pressed == 0)
+                {
+                    rig.settings.triggerButton = false;
+                    rig.apply();
+                }
+                return rig.engine.tick();
+            },
+            [&]
+            {
+                pressed = 300;
+                rig.settings.triggerButton = true;
+                rig.apply();
+            });
+    }
+    std::printf ("retrigger click: SMOOTH off %.1f dB, on %.1f dB\n", click[0], click[1]);
+    CHECK (click[1] < -45.0);
+    CHECK (click[1] < click[0] - 10.0);
+}
+
 int main()
 {
+    retriggeringASoundingNoteDoesNotClick();
     lostNoteOffsAreReleased();
     volumeAutomationDoesNotStep();
     sequencersLockToTheHostTimeline();

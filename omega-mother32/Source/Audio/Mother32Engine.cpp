@@ -80,6 +80,7 @@ void Mother32Engine::setSettings (const Settings& s)
     settings = s;
     smoothedKnobs.setTargets (settings.knobs);
     clock.setHostSync (s.hostSync, (double) s.hostPulsesPerQuarter);
+    eg.setRounded (s.smooth);
 }
 
 void Mother32Engine::setSequencerState (const SequencerState& incoming) noexcept

@@ -61,7 +61,7 @@ private:
     std::vector<std::atomic<float>*> knobParameters;
     std::atomic<float>*orderParameter = nullptr, *scaleParameter = nullptr, *runParameter = nullptr,
         *chainParameter = nullptr, *triggerParameter = nullptr, *unipolarParameter = nullptr,
-        *hostSyncParameter = nullptr, *hostStepsParameter = nullptr, *resetRecallsParameter = nullptr, *driftParameter = nullptr;
+        *hostSyncParameter = nullptr, *hostStepsParameter = nullptr, *resetRecallsParameter = nullptr, *driftParameter = nullptr, *smoothParameter = nullptr;
     std::array<std::atomic<float>*, 2> bitFlipParameters {};
 
     void publishPanelView() noexcept;

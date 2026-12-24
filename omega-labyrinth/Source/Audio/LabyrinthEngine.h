@@ -112,6 +112,7 @@ private:
     Oscillator vco, modVco;
     ToneNoise noise;
     DecayEnvelope eg1, eg2;
+    CornerRounder foldSteps; // SEQ1's steps on their way to the fold amount
     VcwFolder folder;
     Drift vcoDrift, modVcoDrift;
     StateVariableFilter filter;

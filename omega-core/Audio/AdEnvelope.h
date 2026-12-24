@@ -1,5 +1,7 @@
 #pragma once
 
+#include "CornerRounder.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -11,19 +13,23 @@ namespace omega
 //   - optionally a trigger that arrives during the attack is ignored (the Subharmonicon's envelopes)
 // The attack charges like a capacitor aimed above full level, so it is quick at first and ends
 // crisply; the decay falls exponentially, its time being how long the level takes to fall 40 dB
-// (to 1%). Output is 0 up to the peak given with the trigger (at most 1).
+// (to 1%). Output is 0 up to the peak given with the trigger (at most 1), its corners rounded so that
+// a note started over a sounding one does not click.
 class AdEnvelope
 {
 public:
     void prepare (double newSampleRate) noexcept
     {
         sampleRate = newSampleRate;
+        rounder.prepare (sampleRate);
         setAttackSeconds (attackSeconds);
         setDecaySeconds (decaySeconds);
         reset();
     }
 
-    void reset() noexcept { level = 0.0f; peak = 1.0f; stage = Stage::idle; gateHeld = false; forcedOpen = false; }
+    void reset() noexcept { level = 0.0f; peak = 1.0f; stage = Stage::idle; gateHeld = false; forcedOpen = false; rounder.reset(); }
+
+    void setRounded (bool rounded) noexcept { rounder.setOn (rounded); }
 
     void setAttackSeconds (double seconds) noexcept
     {
@@ -78,16 +84,34 @@ public:
 
     float next() noexcept
     {
+        advance();
+        return rounder.process (level);
+    }
+
+    float getLevel() const noexcept { return rounder.get (level); }
+    bool isAttacking() const noexcept { return stage == Stage::attack; }
+    bool isActive() const noexcept { return stage != Stage::idle; }
+
+private:
+    enum class Stage { idle, attack, hold, decay };
+    static constexpr float overshoot = 1.2f;
+
+    void advance() noexcept
+    {
         switch (stage)
         {
             case Stage::idle:
                 break;
 
             case Stage::attack:
-                level += attackCoefficient * (attackTarget - level);
+                if (level != peak)
+                    level += attackCoefficient * (attackTarget - level);
                 if (falling ? level <= peak : level >= peak)
                 {
                     level = peak;
+                    // Let the rounded level arrive first, or a very short decay would never reach its peak.
+                    if (std::fabs (rounder.get (level) - peak) > 0.05f * peak)
+                        break;
                     stage = (gateHeld || forcedOpen) ? Stage::hold : Stage::decay;
                 }
                 break;
@@ -111,16 +135,7 @@ public:
                 }
                 break;
         }
-        return level;
     }
-
-    float getLevel() const noexcept { return level; }
-    bool isAttacking() const noexcept { return stage == Stage::attack; }
-    bool isActive() const noexcept { return stage != Stage::idle; }
-
-private:
-    enum class Stage { idle, attack, hold, decay };
-    static constexpr float overshoot = 1.2f;
 
     // A weaker hit can arrive while the level is still above its peak: the attack then glides down to
     // it, aimed the same way past the peak, as dropping there at once would click.
@@ -131,6 +146,7 @@ private:
         stage = Stage::attack;
     }
 
+    CornerRounder rounder;
     double sampleRate = 44100.0, attackSeconds = 0.005, decaySeconds = 0.3;
     float level = 0.0f, peak = 1.0f, attackTarget = overshoot, attackCoefficient = 0.01f, decayCoefficient = 0.999f;
     Stage stage = Stage::idle;

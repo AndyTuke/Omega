@@ -81,6 +81,7 @@ void LabyrinthEngine::prepare (double engineSampleRate)
     noise.setSeed (0x1234ABCDu);
     eg1.prepare (sampleRate);
     eg2.prepare (sampleRate);
+    foldSteps.prepare (sampleRate);
     filter.prepare (sampleRate);
     filter.setSaturation (filterHeadroom);
     folder.reset();
@@ -118,6 +119,9 @@ void LabyrinthEngine::setSettings (const Settings& newSettings)
 {
     settings = newSettings;
     smoothed.setTargets (settings.knobs);
+    eg1.setRounded (settings.smooth);
+    eg2.setRounded (settings.smooth);
+    foldSteps.setOn (settings.smooth);
 
     internalClock.setRateHz ((double) settings.knobs[tempo]);
     hostClock.setPulsesPerQuarter ((double) settings.hostPulsesPerQuarter);
@@ -356,7 +360,7 @@ float LabyrinthEngine::tick() noexcept
 
         const float amount = knob (vcwFold)
                              + knob (vcwEg1Amt) * bay.read (inFold) / egFullScaleVolts
-                             + knob (vcwSeq1Amt) * seq1Cv / voltsPerUnit;
+                             + knob (vcwSeq1Amt) * foldSteps.process (seq1Cv) / voltsPerUnit;
         folder.setGain (1.0f + maxFoldGain * std::clamp (amount, 0.0f, 1.0f));
         folder.setBias (knob (vcwBias) * maxBias);
         return folder.process (input);
