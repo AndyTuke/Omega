@@ -3,10 +3,12 @@
 #include "Audio/DfamParams.h"
 
 #include <Audio/AdEnvelope.h>
+#include <Audio/DcBlocker.h>
 #include <Audio/LadderFilter.h>
 #include <Audio/Noise.h>
 #include <Audio/Oscillator.h>
 #include <Audio/SmoothedKnobs.h>
+#include <Audio/SwitchFade.h>
 #include <Modulation/EdgeDetector.h>
 #include <Modulation/PatchBay.h>
 #include <Sequencer/TransportClock.h>
@@ -84,6 +86,8 @@ private:
     Oscillator osc1, osc2;
     WhiteNoise noise;
     LadderFilter filter;
+    DcBlocker vcaInput;
+    SwitchFade vco1Square, vco2Square, highPass;
     AdEnvelope vcoEg, vcfEg, vcaEg;
     TransportClock clock;
     EdgeDetector clockEdge, triggerEdge, runEdge;

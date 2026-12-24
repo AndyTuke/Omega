@@ -32,11 +32,11 @@ jobs:
           ref: ${{ steps.juce.outputs.version }}
           path: JUCE
 
-      # Focused so CI never moves the shared build number; a Release build reuses it anyway.
+      # A Release build never moves the shared build number.
       - name: Configure
         env:
           CXXFLAGS: /MP   # added to CMake's default MSVC flags (setting CMAKE_CXX_FLAGS would replace them)
-        run: cmake -B build -DOMEGA_FOCUSED_BUILD=ON
+        run: cmake -B build
 
       - name: Build Release plugins
         run: >

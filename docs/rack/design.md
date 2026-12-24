@@ -33,6 +33,7 @@ The living design for this product; **kept current as the product is built** (ow
 - **Clock.** Every slot follows the host's transport and tempo (in the Standalone, each instrument's own clock, as today). An instrument's sequencer can also be clocked from another instrument's clock or trigger output with a cable.
 - **MIDI.** One MIDI input. Each slot has a MIDI channel setting, 1 to 16 or All. The default is the slot's own number (slot 1 hears channel 1).
 - **Saving.** A project or rack preset holds the instrument in each slot with all its settings, the cables between instruments, the mixer and (later) the macros. A project also reopens the window as it was left: zoom, folded slots, scroll position, window size. Rack presets live in `Documents\Omega\Presets\Omega Rack`. Each panel's preset bar reads and writes that instrument's own preset folder, so presets are shared between an instrument's own plugin and the rack.
+- **Changing what is loaded while playing** (2026-12-24). An instrument being removed or replaced fades out over about 5 ms before it goes, and the new one fades in; the other slots play on untouched. Plugging and unplugging a cable still takes effect at once, as on hardware.
 - **CPU.** Eight full slots run eight engines at twice the host rate. This is checked in stage R5. If eight Labyrinths are too heavy, the fix is in the engines, not a lower slot count.
 
 ## Stages

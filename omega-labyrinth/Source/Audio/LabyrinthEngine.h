@@ -3,11 +3,13 @@
 #include "Audio/LabyrinthParams.h"
 #include "Sequencer/GenerativeSequencer.h"
 
+#include <Audio/DcBlocker.h>
 #include <Audio/Envelope.h>
 #include <Audio/Noise.h>
 #include <Audio/Oscillator.h>
 #include <Audio/SmoothedKnobs.h>
 #include <Audio/StateVariableFilter.h>
+#include <Audio/SwitchFade.h>
 #include <Audio/Drift.h>
 #include "Audio/VcwFolder.h"
 #include <Modulation/EdgeDetector.h>
@@ -113,6 +115,13 @@ private:
     VcwFolder folder;
     Drift vcoDrift, modVcoDrift;
     StateVariableFilter filter;
+    DcBlocker vcwVcaInput, vcfVcaInput;
+
+    // ORDER rewires the two paths, so it can't crossfade: the output dips to silence, the new order is
+    // taken, and it comes back.
+    Order orderInUse = Order::parallel;
+    SwitchFade orderFade;
+    bool justPrepared = true;
     EdgeDetector triggerEdge, eg2Edge, syncEdge, resetEdge;
 
     // Clocking and sequencing.

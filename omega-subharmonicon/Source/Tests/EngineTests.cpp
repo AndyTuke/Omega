@@ -301,7 +301,7 @@ void mixerLevelsSetWhatIsHeard()
         rig.knob (vco1Level + c, 0.0f);
     rig.settings.egMode = 2;
     rig.apply();
-    rig.run (0.05); // the knobs glide to their new positions
+    rig.run (0.5); // the knobs glide down and the last of the sound dies away
     CHECK (rig.peak (0.5) < 1.0e-4);
     rig.knob (vco2Sub2Level, 1.0f);
     rig.apply();
@@ -400,8 +400,25 @@ void volumeAutomationDoesNotStep()
     CHECK (largestStep (true) < steady + 0.01f);
 }
 
+void lostNoteOffsAreReleased()
+{
+    Rig rig;
+    rig.settings.egMode = 0; // only the key opens the gate
+    rig.apply();
+    const auto gate = [&rig] { rig.run (0.01); return rig.engine.patchBay().readOutput (outTrigger) > 2.5f; };
+    rig.engine.noteOn (60);
+    CHECK (gate());
+    rig.engine.allNotesOff();
+    CHECK (! gate());
+    rig.engine.noteOn (60);
+    CHECK (gate());
+    rig.engine.prepare (sr); // the host stops and restarts audio
+    CHECK (! gate());
+}
+
 int main()
 {
+    lostNoteOffsAreReleased();
     volumeAutomationDoesNotStep();
     sequencersLockToTheHostTimeline();
     subOscillatorsAreExactUndertones();

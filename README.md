@@ -51,7 +51,7 @@ What's new in each release: [docs/release-notes.md](docs/release-notes.md).
 
 1. Check out the JUCE tag named in `juce-version.txt` and set `JUCE_PATH` to it.
 2. Clone with submodules: `git clone --recursive https://github.com/AndyTuke/Omega.git`
-3. `cmake -B build -DOMEGA_FOCUSED_BUILD=ON`, then `cmake --build build --config Release`
+3. `cmake -B build`, then `cmake --build build --config Release`
 4. `./scripts/package-release.ps1` makes the same zips as a release, in `dist/`.
 
 See [CLAUDE.md](CLAUDE.md) for the development process, build rules and layout.

@@ -4,6 +4,7 @@
 #include "Plugin/KnobSpec.h"
 #include "Plugin/ProcessorBase.h"
 
+#include <Audio/SwitchFade.h>
 #include <Modulation/PatchBay.h>
 
 #include <juce_dsp/juce_dsp.h>
@@ -50,16 +51,29 @@ public:
     // decimates: this plugin's processBlock, or the rack. Off the audio thread.
     void prepareLockstep (double hostSampleRate, int maxBlockSize);
 
-    // Once per block, before any sample: read parameters into the engine, apply cables, read the host's transport.
-    virtual void beginBlock (int numSamples) = 0;
-    virtual float tickEngine() noexcept = 0;                 // one engine-rate sample
+    // Once per block, before any sample: the panel into the engine, and the host's transport. While a
+    // preset loads the panel is left alone until the sound has faded out, then taken all at once.
+    void beginBlock (int numSamples);
+    // One engine-rate sample with those fades: what a listener hears.
+    float nextSample() noexcept { return tickEngine() * outputFade.next (! waitingForSilence && ! leaving); }
+    virtual float tickEngine() noexcept = 0;                 // one engine-rate sample, unfaded
     virtual void handleMidi (const juce::MidiMessage&) = 0;  // at its sample position
     virtual void endBlock() {}                               // publish what the panel shows
     virtual PatchBay& patchBay() noexcept = 0;               // the engine's jacks, for cables from outside
 
+    // Omega Rack swapping an instrument while it plays (audio thread): the old one fades out before it
+    // goes, the new one fades in.
+    void fadeOutToLeave() noexcept { leaving = true; }
+    void fadeIn() noexcept { outputFade.startFromOff(); }
+    bool isSilenced() const noexcept { return outputFade.isOff(); }
+
 protected:
     // Called when the sample rate is known: the engine runs at kEngineOversampling times the host rate.
     virtual void prepareEngine (double engineSampleRate) = 0;
+
+    // Read the parameters, cables, button presses and any loaded pattern into the engine.
+    virtual void readPanel() = 0;
+    virtual void setHostTransport (double ppq, double bpm, bool playing) noexcept = 0;
 
     virtual const std::vector<FactoryPreset>& presetTable() const = 0;
     virtual void applyPresetExtras (const FactoryPreset&) {} // pattern data and the like
@@ -86,6 +100,11 @@ protected:
 private:
     std::unique_ptr<juce::dsp::Oversampling<float>> oversampling;
     juce::AudioBuffer<float> silence, mono;
+
+    bool panelMayChange() noexcept;
+    SwitchFade outputFade;
+    bool justPrepared = true, waitingForSilence = false, leaving = false;
+    std::uint32_t loadsTaken = 0; // of loadsFinished, those the engine is playing
 
     // One piece of a host block, at most the prepared block size long, starting at `start`.
     void processChunk (juce::AudioBuffer<float>&, int start, int numSamples, const juce::MidiBuffer&) noexcept;

@@ -83,16 +83,11 @@ Settings DfamProcessor::readSettings() const
     return s;
 }
 
-void DfamProcessor::beginBlock (int)
+void DfamProcessor::readPanel()
 {
     engine.setSettings (readSettings());
     applyCables (engine.patchBay());
     pollPresses ([this] (int button) { engine.press (button == 0 ? Button::advance : Button::trigger); });
-
-    double ppq = 0.0, bpm = 120.0;
-    bool playing = false;
-    if (getHostTransport (ppq, bpm, playing))
-        engine.setHostTransport (ppq, bpm, playing);
 }
 
 void DfamProcessor::handleMidi (const juce::MidiMessage& message)

@@ -134,22 +134,22 @@ Settings Mother32Processor::readSettings() const
     return s;
 }
 
-void Mother32Processor::beginBlock (int)
+void Mother32Processor::readPanel()
 {
     exchangeSequencerState();
     engine.setSettings (readSettings());
     applyCables (engine.patchBay());
     const bool shifted = shift->load() > 0.5f;
     pollPresses ([this, shifted] (int button) { engine.press ((PanelButton) button, shifted); });
-
-    double ppq = 0.0, bpm = 120.0;
-    bool playing = false;
-    if (getHostTransport (ppq, bpm, playing))
-        engine.setHostTransport (ppq, bpm, playing);
 }
 
 void Mother32Processor::handleMidi (const juce::MidiMessage& m)
 {
+    if (m.isAllNotesOff() || m.isAllSoundOff())
+    {
+        engine.allNotesOff();
+        return;
+    }
     if (m.isNoteOn())                   engine.noteOn (m.getNoteNumber(), m.getVelocity());
     else if (m.isNoteOff())             engine.noteOff (m.getNoteNumber());
     else if (m.isPitchWheel())          engine.setMidiControl (MidiValue::midiBend, (float) (m.getPitchWheelValue() - 8192) / 8192.0f);

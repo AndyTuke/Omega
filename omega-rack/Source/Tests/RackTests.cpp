@@ -1026,7 +1026,7 @@ void checkSlotChangesWhilePlaying()
     juce::ValueTree held = rack->instrument (0)->getState().state;
     CHECK (held.getReferenceCount() > 1);
     rack->setInstrument (0, "mother32");
-    process (*rack, defaultBlock, 1, after); // the audio thread takes the new contents
+    process (*rack, defaultBlock, 2, after); // one block fades the old one out, the next takes the new contents
     // Freed by the rack's own timer, within a second, with nothing else happening.
     waitForRackTimer (held);
     std::printf ("  taken-out instrument: %d reference(s) left after playing on\n", held.getReferenceCount());
@@ -1052,6 +1052,105 @@ void checkSlotChangesWhilePlaying()
     CHECK (allFinite (loadedOut[mainLeft]) && peak (loadedOut[mainLeft]) > silenceThreshold);
     CHECK (heldLoad.getReferenceCount() == 1);
     rack->releaseResources();
+}
+
+// The biggest sample-to-sample change in one channel, from `start` on.
+float largestStep (const std::vector<float>& channel, size_t start)
+{
+    float largest = 0.0f;
+    for (size_t i = std::max<size_t> (start, 1); i < channel.size(); ++i)
+        largest = std::max (largest, std::abs (channel[i] - channel[i - 1]));
+    return largest;
+}
+
+// A Mother-32 droning a low, dark note with its amplifier always open: any sudden change shows as a step.
+void setUpDrone (omega::SynthProcessor& p)
+{
+    const auto set = [&p] (const char* id, float value)
+    {
+        auto* parameter = p.getState().getParameter (id);
+        CHECK (parameter != nullptr);
+        if (parameter != nullptr)
+            parameter->setValueNotifyingHost (parameter->convertTo0to1 (value));
+    };
+    set ("vcaMode", 1.0f);
+    set ("cutoff", 150.0f);
+    set ("vcfModAmount", 0.0f);
+}
+
+void checkSwapsAndLoadsWhilePlayingDoNotClick()
+{
+    // Taking a sounding instrument out fades it; block sizes shorter and longer than the fade.
+    for (const int block : { 64, 512, 2048 })
+    {
+        auto rack = makeRack ({ "mother32" });
+        setUpDrone (*rack->instrument (0));
+        prepare (*rack, defaultRate, block);
+        Channels out;
+        process (*rack, block, 24000 / block, out);
+        const auto before = out[mainLeft].size();
+        const float steady = largestStep (out[mainLeft], before / 2);
+        CHECK (peak (out[mainLeft]) > 0.05f);
+        rack->setInstrument (0, {});
+        process (*rack, block, 4096 / block + 2, out);
+        CHECK (largestStep (out[mainLeft], before / 2) < steady + 0.01f);
+        CHECK (std::abs (out[mainLeft].back()) < silenceThreshold);
+        rack->releaseResources();
+    }
+
+    // Loading a preset over a sounding one: the old sound fades first, then the whole preset lands.
+    omega::mother32::Mother32Processor synth;
+    synth.setCanSyncToHost (false);
+    setUpDrone (synth);
+    prepare (synth, defaultRate, defaultBlock);
+    Channels out;
+    process (synth, defaultBlock, 50, out);
+    const auto before = out[0].size();
+    const float steady = largestStep (out[0], before / 2);
+    synth.getPresets().loadInit(); // amplifier back on its envelope
+    CHECK (synth.getState().getRawParameterValue ("vcaMode")->load() < 0.5f);
+    process (synth, defaultBlock, 1, out);
+    CHECK (largestStep (out[0], before / 2) < steady + 0.01f);
+    CHECK (std::abs (out[0].back()) < silenceThreshold);
+    Channels after;
+    process (synth, defaultBlock, 100, after);
+    CHECK (peak (after[0]) > silenceThreshold); // and the new sound does come in
+}
+
+void checkAllNotesOffReachesTheInstruments()
+{
+    for (const int controller : { 120, 123 }) // all sound off, all notes off
+        for (const auto* type : { "mother32", "subharmonicon" })
+        {
+            auto rack = makeRack ({ type });
+            auto& p = *rack->instrument (0);
+            const auto set = [&p] (const char* id, float value)
+            {
+                if (auto* parameter = p.getState().getParameter (id))
+                    parameter->setValueNotifyingHost (parameter->convertTo0to1 (value));
+            };
+            set ("sustain", 1.0f);  // Mother-32: a held key holds the envelope
+            set ("runStop", 0.0f);
+            set ("egMode", 0.0f);   // Subharmonicon: only the key opens the envelopes
+            prepare (*rack, defaultRate, defaultBlock);
+            const int gate = p.patchBay().findOutput (std::string (type) == "mother32" ? "gate" : "trigger");
+            Channels out;
+            process (*rack, defaultBlock, 4, out, [&] (int b, juce::MidiBuffer& m)
+            {
+                if (b == 0 && std::string (type) == "mother32")
+                    m.addEvent (juce::MidiMessage::midiStop(), 0); // stop its sequencer, so the key plays
+                if (b == 1)
+                    m.addEvent (juce::MidiMessage::noteOn (1, 48, 0.8f), 0);
+            });
+            CHECK (p.patchBay().readOutput (gate) > 2.5f);
+            process (*rack, defaultBlock, 2, out, [&] (int b, juce::MidiBuffer& m)
+            {
+                if (b == 0)
+                    m.addEvent (juce::MidiMessage::controllerEvent (1, controller, 0), 0);
+            });
+            CHECK (p.patchBay().readOutput (gate) < 0.1f);
+            rack->releaseResources();
+        }
 }
 
 // ---------------------------------------------------------------- Sample rates
@@ -2554,6 +2653,8 @@ int main()
         { "save and load render identically", checkSaveLoadRendersIdentically },
         { "instrument state round trip", checkInstrumentStateRoundTrip },
         { "slot changes while playing", checkSlotChangesWhilePlaying },
+        { "swaps and preset loads while playing do not click", checkSwapsAndLoadsWhilePlayingDoNotClick },
+        { "all notes off reaches the instruments", checkAllNotesOffReachesTheInstruments },
         { "second sample rate", checkSecondSampleRate },
         { "cable layer: numbering", checkCableModelNumbering },
         { "cable layer: one choice encoding", checkCableModelChoiceEncoding },

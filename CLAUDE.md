@@ -50,7 +50,7 @@ Report results to Andy in chat. The backlog (through the `backlog-steward`) is t
 **Procedure lives in the `/build` and `/release` commands** ([.claude/commands/build.md](.claude/commands/build.md), [.claude/commands/release.md](.claude/commands/release.md)). The invariants that hold on every build:
 
 - **Always reconfigure first** (`cmake -B build`): generated files go stale otherwise.
-- **When a build is wanted → a Debug build only**, all products. Every full Debug build **increments the number by exactly 1**. While working on one or two plugins, `-DOMEGA_FOCUSED_BUILD=ON` builds just those targets without incrementing it; the full Debug build of all products at a stage boundary is the one that increments. **Never bump `build_number.txt` manually.**
+- **When a build is wanted → a Debug build only.** **Every Debug build increments the number by exactly 1**, whichever plugins it builds (owner, 2026-12-24): each one is a distinct build to test. While working on one or two plugins, build just those targets; build all products at a stage boundary. **Never bump `build_number.txt` manually.**
 - **Release builds only when the owner says so**: reuses the last Debug number, never increments; **Release ≤ last Debug** (a higher Release aborts with FATAL_ERROR: surface it, don't work around it).
 - **A Release or full build covers every format of every product**: VST3 + CLAP + Standalone. When copying builds to D:\Dev\VSTTest, copy the standalone .exe too. Build the whole configuration from the PowerShell tool (Git Bash mangles `/m`).
 - **Report the number read from `omega-core/Plugin/BuildNumber.h` *after* the final build**, never an intermediate log value.

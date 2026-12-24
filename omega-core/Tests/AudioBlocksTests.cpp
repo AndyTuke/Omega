@@ -5,7 +5,9 @@
 #include <Audio/AdEnvelope.h>
 #include <Audio/ControlMaps.h>
 #include <Audio/Drift.h>
+#include <Audio/DcBlocker.h>
 #include <Audio/LadderFilter.h>
+#include <Audio/SwitchFade.h>
 #include <Audio/SubDivider.h>
 #include <Audio/Envelope.h>
 #include <Audio/Noise.h>
@@ -626,6 +628,61 @@ void ladderFilterHighPassRemovesTheBass()
     CHECK (high > 0.5);
 }
 
+// --- DC blocker and switch fade ---
+
+void dcBlockerTakesTheOffsetAndLeavesTheBass()
+{
+    omega::DcBlocker blocker;
+    blocker.prepare (sr);
+    double sum = 0.0;
+    float peak = 0.0f;
+    const int total = (int) sr; // a 30 Hz sine sitting at +0.6
+    for (int i = 0; i < 2 * total; ++i)
+    {
+        const float out = blocker.process (0.6f + 0.3f * (float) std::sin (6.283185307179586 * 30.0 * i / sr));
+        if (i >= total)
+        {
+            sum += out;
+            peak = std::max (peak, std::fabs (out));
+        }
+    }
+    CHECK (std::fabs (sum / total) < 0.001);
+    CHECK (near (peak, 0.3, 0.01));
+}
+
+void switchFadeStartsInPlaceThenGlides()
+{
+    omega::SwitchFade fade;
+    fade.prepare (sr, 0.005);
+    CHECK (fade.next (true) == 1.0f); // no fade as playback starts
+    float previous = 1.0f;
+    int samples = 0;
+    while (! fade.isOff() && samples < 10000)
+    {
+        const float v = fade.next (false);
+        CHECK (previous - v < 0.01f);
+        previous = v;
+        ++samples;
+    }
+    CHECK (near (samples / sr, 0.005, 0.0005));
+}
+
+void oscillatorBlendEndsAreTheShapesThemselves()
+{
+    omega::Oscillator plain, blended;
+    for (auto* o : { &plain, &blended })
+    {
+        o->prepare (sr);
+        o->setFrequency (440.0);
+    }
+    for (int i = 0; i < 1000; ++i)
+    {
+        const float amount = i < 500 ? 0.0f : 1.0f;
+        CHECK (plain.next (i < 500 ? omega::Waveform::saw : omega::Waveform::pulse)
+               == blended.nextBlend (omega::Waveform::saw, omega::Waveform::pulse, amount));
+    }
+}
+
 // --- AD envelope ---
 
 void adEnvelopeAttackThenDecay()
@@ -785,6 +842,9 @@ int main()
     ladderFilterResonancePeaksAndSelfOscillates();
     ladderFilterFallsSilentAtEveryCutoff();
     ladderFilterHighPassRemovesTheBass();
+    dcBlockerTakesTheOffsetAndLeavesTheBass();
+    switchFadeStartsInPlaceThenGlides();
+    oscillatorBlendEndsAreTheShapesThemselves();
     adEnvelopeAttackThenDecay();
     adEnvelopeGateHoldsAtThePeak();
     adEnvelopeCanIgnoreTriggersDuringAttack();

@@ -84,6 +84,7 @@ void PresetManager::loadFactory (int index)
     const auto names = factoryNames();
     if (! juce::isPositiveAndBelow (index, names.size()))
         return;
+    const ProcessorBase::ScopedLoad load (processor); // Init and the preset over it land together
     processor.restoreDefaultState();
     processor.applyFactoryPreset (index);
     setCurrentName (names[index]);

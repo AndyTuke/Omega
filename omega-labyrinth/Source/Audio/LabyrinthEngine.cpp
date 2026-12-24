@@ -84,6 +84,10 @@ void LabyrinthEngine::prepare (double engineSampleRate)
     filter.prepare (sampleRate);
     filter.setSaturation (filterHeadroom);
     folder.reset();
+    vcwVcaInput.prepare (sampleRate);
+    vcfVcaInput.prepare (sampleRate);
+    orderFade.prepare (sampleRate);
+    justPrepared = true;
     vcoDrift.prepare (sampleRate, 0x51A7E5u);
     modVcoDrift.prepare (sampleRate, 0x0C7A11u);
     vcoDrift.setDepthCents (driftCents);
@@ -371,8 +375,13 @@ float LabyrinthEngine::tick() noexcept
         return out.low + (out.band - out.low) * knob (filterMode);
     };
 
+    const float orderLevel = orderFade.next (justPrepared || settings.order == orderInUse);
+    if (justPrepared || orderFade.isOff())
+        orderInUse = settings.order;
+    justPrepared = false;
+
     float vcwPath = 0.0f, vcfPath = 0.0f;
-    switch (settings.order)
+    switch (orderInUse)
     {
         case Order::parallel:
             vcwPath = runFolder (mix4);
@@ -389,10 +398,10 @@ float LabyrinthEngine::tick() noexcept
     }
 
     // --- Output: each path's VCA, the blend between them, then volume.
-    const float vcwOut = vca (vcwPath, bay.read (inVcwVcaCv));
-    const float vcfOut = vca (vcfPath, bay.read (inVcfVcaCv));
+    const float vcwOut = vca (vcwVcaInput.process (vcwPath), bay.read (inVcwVcaCv));
+    const float vcfOut = vca (vcfVcaInput.process (vcfPath), bay.read (inVcfVcaCv));
     const float blendAmount = std::clamp (knob (blend) + bay.read (inBlend) / (2.0f * voltsPerUnit), 0.0f, 1.0f);
-    const float out = softClip ((vcwOut * (1.0f - blendAmount) + vcfOut * blendAmount) * knob (volume));
+    const float out = softClip ((vcwOut * (1.0f - blendAmount) + vcfOut * blendAmount) * knob (volume)) * orderLevel;
     bay.write (outVca, out * voltsPerUnit);
 
     // --- Utility mixer: not connected to anything inside, only to the jacks.

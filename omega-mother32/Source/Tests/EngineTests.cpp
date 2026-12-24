@@ -483,8 +483,89 @@ void volumeAutomationDoesNotStep()
     CHECK (largestStep (true) < steady + 0.01f);
 }
 
+// `previous` carries over between calls, so a jump at the very first sample counts.
+float largestStepOver (Rig& rig, int samples, float& previous)
+{
+    float largest = 0.0f;
+    for (int i = 0; i < samples; ++i)
+    {
+        const float v = rig.engine.tick();
+        largest = std::max (largest, std::fabs (v - previous));
+        previous = v;
+    }
+    return largest;
+}
+
+// VCA MODE between the envelope (closed here) and always on.
+void vcaModeSwitchDoesNotClick()
+{
+    Rig rig;
+    rig.stop();
+    rig.settings.vcaOn = true;
+    rig.knob (cutoff, 200.0f);
+    rig.knob (vcfModAmount, 0.0f);
+    rig.apply();
+    rig.run (0.05);
+    float previous = rig.engine.tick();
+    const float steady = largestStepOver (rig, 9600, previous);
+    float switched = 0.0f;
+    for (int flip = 0; flip < 20; ++flip)
+    {
+        rig.settings.vcaOn = ! rig.settings.vcaOn;
+        rig.apply();
+        switched = std::max (switched, largestStepOver (rig, 2311, previous));
+    }
+    CHECK (switched < steady + 0.01f);
+}
+
+// A narrow pulse sits far off centre; by the amplifier that must be gone, or every note would thump.
+void aNarrowPulseReachesTheAmplifierCentred()
+{
+    Rig rig;
+    rig.stop();
+    rig.settings.vcoPulse = true;
+    rig.settings.vcaOn = true;
+    rig.knob (pulseWidth, 0.8f);
+    rig.knob (resonance, 0.0f);
+    rig.apply();
+    rig.run (0.5);
+    double sum = 0.0;
+    for (int i = 0; i < 96000; ++i)
+    {
+        rig.engine.tick();
+        sum += rig.out (outVca) / 5.0;
+    }
+    CHECK (std::fabs (sum / 96000.0) < 0.01);
+}
+
+void lostNoteOffsAreReleased()
+{
+    Rig rig;
+    rig.stop();
+    rig.engine.noteOn (48, 100);
+    rig.run (0.01);
+    CHECK (rig.out (outGate) > 2.5f);
+    rig.engine.allNotesOff();
+    rig.run (0.01);
+    CHECK (rig.out (outGate) < 0.1f);
+
+    // The same when the host stops and restarts audio, and the next key opens the envelope again.
+    rig.engine.noteOn (48, 100);
+    rig.run (0.01);
+    rig.engine.prepare (sr);
+    rig.stop();
+    rig.run (0.01);
+    CHECK (rig.out (outGate) < 0.1f);
+    rig.engine.noteOn (48, 100);
+    rig.run (0.01);
+    CHECK (rig.out (outEg) > 5.0f);
+}
+
 int main()
 {
+    vcaModeSwitchDoesNotClick();
+    aNarrowPulseReachesTheAmplifierCentred();
+    lostNoteOffsAreReleased();
     volumeAutomationDoesNotStep();
     sequencerLocksToTheHostTimeline();
     keyboardPlaysTheOscillatorAtConcertPitch();

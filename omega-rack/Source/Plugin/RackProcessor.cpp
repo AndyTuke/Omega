@@ -459,10 +459,42 @@ bool RackProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
 
 void RackProcessor::takeNewSnapshot() noexcept
 {
-    auto* next = pending.exchange (nullptr);
+    if (auto* next = pending.exchange (nullptr))
+        playSnapshot (*next);
+}
+
+void RackProcessor::takeNewSnapshotWhenSilent() noexcept
+{
+    // Safe to read before it is taken: only snapshots older than the one in use are ever freed.
+    auto* next = pending.load();
     if (next == nullptr)
         return;
-    current = next;
+
+    if (current != nullptr)
+    {
+        bool silent = true;
+        for (size_t s = 0; s < current->slots.size(); ++s)
+            if (auto* old = current->slots[s]; old != nullptr && old != next->slots[s])
+            {
+                old->fadeOutToLeave();
+                silent = silent && old->isSilenced();
+            }
+        if (! silent)
+            return;
+    }
+
+    const auto* before = current;
+    if (! pending.compare_exchange_strong (next, nullptr))
+        return; // the rack changed again meanwhile: look at the newer one next block
+    for (size_t s = 0; s < next->slots.size(); ++s)
+        if (auto* fresh = next->slots[s]; fresh != nullptr && before != nullptr && fresh != before->slots[s])
+            fresh->fadeIn();
+    playSnapshot (*next);
+}
+
+void RackProcessor::playSnapshot (Snapshot& next) noexcept
+{
+    current = &next;
 
     // External inputs: on exactly where a cable from another instrument (or to an OUT jack) lands.
     for (auto* p : current->slots)
@@ -506,7 +538,7 @@ void RackProcessor::tickAll (int i) noexcept
     for (int slot = 0; slot < numSlots; ++slot)
     {
         auto* p = s.slots[(size_t) slot];
-        outJacks.write (slot, p != nullptr ? p->tickEngine() : 0.0f);
+        outJacks.write (slot, p != nullptr ? p->nextSample() : 0.0f);
     }
 
     for (int out = 0; out < numSlots; ++out)
@@ -532,7 +564,7 @@ void RackProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBu
     const int numSamples = buffer.getNumSamples();
     buffer.clear();
 
-    takeNewSnapshot();
+    takeNewSnapshotWhenSilent();
     if (current == nullptr || decimators[0] == nullptr)
     {
         midi.clear();

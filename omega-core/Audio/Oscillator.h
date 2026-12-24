@@ -42,6 +42,23 @@ public:
         return out;
     }
 
+    // What next() would give for this waveform, without moving on: for crossfading two shapes.
+    float peek (Waveform waveform, float phaseModulation = 0.0f) const noexcept
+    {
+        const double t = phase + (double) phaseModulation;
+        return shape (waveform, t - std::floor (t));
+    }
+
+    // One sample part way between two shapes: 0 is all `from`, 1 all `to`.
+    float nextBlend (Waveform from, Waveform to, float amount, float phaseModulation = 0.0f) noexcept
+    {
+        if (amount <= 0.0f)
+            return next (from, phaseModulation);
+        const float a = amount < 1.0f ? peek (from, phaseModulation) : 0.0f;
+        const float b = next (to, phaseModulation);
+        return amount < 1.0f ? a + (b - a) * amount : b;
+    }
+
 private:
     // The residual that smooths a step discontinuity, applied in the one sample either side of it.
     static float polyBlep (double t, double dt) noexcept

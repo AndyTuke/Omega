@@ -58,6 +58,9 @@ Normalling: TRIGGER from the sequencer clock, VELOCITY from the step's velocity,
 | 2026-12-24 | The ladder's resonance is corrected above a fifth of the engine rate, by a fit measured on our own filter | The published fit rings there, beyond hearing, at everyday resonance; before that a wrong coefficient made the wide-open filter stick at a constant level |
 | 2026-12-24 | Knobs glide over about 5 ms, except the sequencer's step knobs | The host sends a moving knob once per block, which crackled; a hit takes its step's velocity at one instant, so that must not lag |
 | 2026-12-24 | A weaker hit while the last one still rings glides down to its level over the attack time | Dropping there at once clicked |
+| 2026-12-24 | The sound is centred (anything below about 3 Hz removed) just before the amplifier; the jacks before it are not | The DFAM's own sound is already centred; an off-centre signal patched into EXT AUDIO would thump on each hit |
+| 2026-12-24 | The VCO waveform and VCF mode switches crossfade over about 5 ms | They jumped to a different signal mid-wave, which clicked |
+| 2026-12-24 | Loading a preset fades the old sound out, changes everything at once, and fades the new one in, about 5 ms each way | The new settings landed one by one on a sounding note, which clicked |
 
 ## Not modelled
 

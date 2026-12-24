@@ -194,11 +194,13 @@ Settings LabyrinthProcessor::readSettings() const
 }
 
 // Hand a loaded pattern to the engine and publish the current one for saving, without ever waiting.
-void LabyrinthProcessor::exchangeSequencerState()
+void LabyrinthProcessor::exchangeSequencerState (bool takeLoaded)
 {
     const juce::SpinLock::ScopedTryLockType lock (stateLock);
     if (! lock.isLocked())
         return;
+    if (hasIncomingState && ! takeLoaded)
+        return; // a loaded pattern lands with the rest of its preset, when the panel is next read
 
     if (hasIncomingState)
     {
@@ -304,18 +306,13 @@ void LabyrinthProcessor::applyFactoryPreset (int index)
     loadSequencerState (pattern);
 }
 
-void LabyrinthProcessor::beginBlock (int)
+void LabyrinthProcessor::readPanel()
 {
-    exchangeSequencerState();
+    exchangeSequencerState (true);
 
     engine.setSettings (readSettings());
     applyCables (engine.patchBay());
     pollPresses ([this] (int i) { engine.press (buttonSpecs[i].button); });
-
-    double ppq = 0.0, bpm = 120.0;
-    bool playing = false;
-    if (getHostTransport (ppq, bpm, playing))
-        engine.setHostTransport (ppq, bpm, playing);
 }
 
 void LabyrinthProcessor::handleMidi (const juce::MidiMessage& message)
@@ -329,7 +326,7 @@ void LabyrinthProcessor::handleMidi (const juce::MidiMessage& message)
 
 void LabyrinthProcessor::endBlock()
 {
-    exchangeSequencerState();
+    exchangeSequencerState (false);
     publishPanelView();
 }
 

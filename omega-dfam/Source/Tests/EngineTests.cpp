@@ -240,7 +240,7 @@ void cablesRoutePatchPoints()
     }
     muted.cable (inExtAudio, 0); // the 0 V rail
     noisy.peak (0.05); // the knobs glide to their new positions
-    muted.peak (0.05);
+    muted.peak (0.5);  // and what was sounding before the cable went in dies away
     noisy.engine.press (Button::trigger);
     muted.engine.press (Button::trigger);
     CHECK (noisy.peak (0.2) > 0.02);
@@ -382,8 +382,46 @@ void volumeAutomationDoesNotStep()
     CHECK (largestStep (true) < steady + 0.01f);
 }
 
+// `previous` carries over between calls, so a jump at the very first sample counts.
+float largestStepOver (Rig& rig, int samples, float& previous)
+{
+    float largest = 0.0f;
+    for (int i = 0; i < samples; ++i)
+    {
+        const float v = rig.engine.tick();
+        largest = std::max (largest, std::fabs (v - previous));
+        previous = v;
+    }
+    return largest;
+}
+
+// Low-pass to high-pass and back on a ringing note: a crossfade, not a jump.
+void filterModeSwitchDoesNotClick()
+{
+    Rig rig;
+    rig.settings.knobs[(size_t) vco1Freq] = 60.0f;
+    rig.settings.knobs[(size_t) vco2Level] = 0.0f;
+    rig.settings.knobs[(size_t) cutoff] = 300.0f;
+    rig.settings.knobs[(size_t) vcfEgAmt] = 0.0f;
+    rig.settings.knobs[(size_t) vcaDecay] = 10.0f;
+    rig.apply();
+    rig.engine.press (Button::trigger);
+    rig.peak (0.05);
+    float previous = rig.engine.tick();
+    const float steady = largestStepOver (rig, 9600, previous);
+    float switched = 0.0f;
+    for (int flip = 0; flip < 20; ++flip)
+    {
+        rig.settings.highPass = ! rig.settings.highPass;
+        rig.apply();
+        switched = std::max (switched, largestStepOver (rig, 2311, previous));
+    }
+    CHECK (switched < steady + 0.01f);
+}
+
 int main()
 {
+    filterModeSwitchDoesNotClick();
     volumeAutomationDoesNotStep();
     sequencerLocksToTheHostTimeline();
     silentUntilTriggeredThenDecays();

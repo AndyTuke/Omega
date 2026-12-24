@@ -9,6 +9,7 @@ User-facing changes per plugin. `/notes` adds lines to each product's **Next rel
 - **Fixed:** opening the filter right up no longer jams it, which gave a loud thump or silence. Resonance now stays strong at high cutoffs, so bright, resonant patches sound more resonant than before. (31)
 - **Fixed:** a quiet hit straight after a loud one no longer clicks. (32)
 - **Fixed:** moving or automating a knob no longer crackles. (33)
+- **Fixed:** flicking the waveform or filter mode switches, and loading a preset while playing, no longer clicks. (36)
 
 ### v0.1.11 · released 23 December 2026
 
@@ -32,6 +33,9 @@ First release.
 
 - **Fixed:** opening the filter right up no longer jams it, which gave a loud thump or silence. Resonance now stays strong at high cutoffs, so bright, resonant patches sound more resonant than before. (31)
 - **Fixed:** moving or automating a knob no longer crackles. (33)
+- **Fixed:** notes no longer start and end with a low thump when the pulse wave is narrow. (34)
+- **Fixed:** notes no longer hang when the DAW sends All Notes Off, or stops and restarts audio. (35)
+- **Fixed:** flicking the waveform, filter mode or VCA mode switches, and loading a preset while playing, no longer clicks. (36)
 
 ### v0.1.11 · released 23 December 2026
 
@@ -55,6 +59,9 @@ First release.
 
 - **Fixed:** opening the filter right up no longer jams it, which gave a loud thump or silence. Resonance now stays strong at high cutoffs, so bright, resonant patches sound more resonant than before. (31)
 - **Fixed:** moving or automating a knob no longer crackles. (33)
+- **Fixed:** notes no longer start and end with a low thump when a voltage is patched into a PWM jack. (34)
+- **Fixed:** notes no longer hang when the DAW sends All Notes Off, or stops and restarts audio. (35)
+- **Fixed:** flicking a waveform switch, and loading a preset while playing, no longer clicks. (36)
 
 ### v0.1.11 · released 23 December 2026
 
@@ -77,6 +84,8 @@ First release.
 ### Next release · In testing
 
 - **Fixed:** a quiet hit straight after a loud one no longer clicks. (32)
+- **Fixed:** notes no longer start and end with a low thump when BIAS is turned up. (34)
+- **Fixed:** flicking the ORDER switch, and loading a preset while playing, no longer clicks. (36)
 
 ### v0.1.11 · released 23 December 2026
 
@@ -100,6 +109,8 @@ First release.
 ### Next release · In testing
 
 - **Fixed:** the instruments' filter, click and knob fixes listed under each of them apply in the rack too. (31, 32, 33)
+- **Fixed:** the thump and hanging-note fixes listed under each instrument apply in the rack too. (34, 35)
+- **Fixed:** removing or swapping an instrument while it plays no longer clicks. (36)
 
 ### v0.1.11 · released 23 December 2026
 

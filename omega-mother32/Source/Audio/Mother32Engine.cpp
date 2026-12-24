@@ -55,6 +55,9 @@ void Mother32Engine::prepare (double engineSampleRate)
     sawOsc.prepare (sampleRate);
     pulseOsc.prepare (sampleRate);
     filter.prepare (sampleRate);
+    vcaInput.prepare (sampleRate);
+    for (auto* fade : { &vcoPulse, &highPass, &vcaOn })
+        fade->prepare (sampleRate);
     eg.prepare (sampleRate);
     clock.prepare (sampleRate);
     for (auto* edge : { &clockEdge, &runEdge, &resetEdge, &gateEdge })
@@ -67,6 +70,8 @@ void Mother32Engine::prepare (double engineSampleRate)
     pitchVolts = pitchTarget = 0.0f;
     accentLevel = 0.0f;
     lfoPhase = 0.0;
+    allNotesOff(); // a note-off lost while audio was stopped must not leave a note hanging
+    egGateWasHigh = false;
     resetSequence();
 }
 
@@ -144,6 +149,14 @@ void Mother32Engine::noteOff (int midiNote) noexcept
         liveGate = false;
         transposeSemitones = 0;
     }
+}
+
+void Mother32Engine::allNotesOff() noexcept
+{
+    keysHeld.fill (false);
+    heldCount = 0;
+    liveGate = false;
+    transposeSemitones = 0;
 }
 
 void Mother32Engine::setTargetPitch (int note, bool glided) noexcept
@@ -355,7 +368,7 @@ float Mother32Engine::tick() noexcept
 
     // --- The mixer: VCO against noise (or the external input), the MIX CV adds to the knob ---
     const float mixAmount = clamp01 (k[Knob::mix] + bay.read (inMixCv) / 5.0f);
-    const float oscillator = settings.vcoPulse ? pulse : saw;
+    const float oscillator = saw + (pulse - saw) * vcoPulse.next (settings.vcoPulse);
     const float mixed = softClip (oscillator * (1.0f - mixAmount) + bay.read (inExtAudio) / 5.0f * mixAmount);
 
     // --- The ladder filter: its cutoff jack, the modulator and the accent move the cutoff ---
@@ -370,13 +383,13 @@ float Mother32Engine::tick() noexcept
     filter.setCutoff ((double) k[Knob::cutoff] * std::exp2 (cutoffOctaves));
     filter.setResonance (std::min ((k[Knob::resonance] + bay.read (inVcfRes) / 5.0f) * 1.35f, 1.2f));
     const float lowPass = filter.process (mixed);
-    const float filtered = settings.highPass ? filter.highPass() : lowPass;
+    const float filtered = lowPass + (filter.highPass() - lowPass) * highPass.next (settings.highPass);
     bay.write (outVcf, filtered * 5.0f);
 
     // --- The amplifier: the envelope through VCA CV (normalled), or always open; accent adds a boost ---
     const float envelopeGain = clamp01 (bay.read (inVcaCv) / egFullScale);
-    const float gain = (settings.vcaOn ? 1.0f : envelopeGain) * (1.0f + accentLevel * 0.35f);
-    const float voice = filtered * gain;
+    const float gain = (envelopeGain + (1.0f - envelopeGain) * vcaOn.next (settings.vcaOn)) * (1.0f + accentLevel * 0.35f);
+    const float voice = vcaInput.process (filtered) * gain;
     bay.write (outVca, voice * 5.0f);
 
     // --- The voltage-controlled mixer and the splitter, and the ASSIGN jack ---

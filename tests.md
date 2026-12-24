@@ -38,7 +38,7 @@ All results below: focused Debug build (build 2, not bumped), run 2026-12-23 by 
 
 ## Tools (not tests)
 
-Programs that render a window to a PNG so a layout can be looked at without a host. They check nothing and are not registered with CTest; build each with the focused Debug target (`cmake --build build --config Debug --target <tool> -- /m /v:minimal`).
+Programs that render a window to a PNG so a layout can be looked at without a host. They check nothing and are not registered with CTest; build each on its own (this moves the build number up by one, as every Debug build does) (`cmake --build build --config Debug --target <tool> -- /m /v:minimal`).
 
 | Tool | Source | What it does |
 |---|---|---|

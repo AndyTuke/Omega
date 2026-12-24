@@ -57,6 +57,10 @@ Normalling: EXT AUDIO is fed by NOISE; VCA CV by EG; VCO 1V/OCT by KB; VCO MOD b
 | 2026-12-22 | Host-synced sequencers lock to the timeline: step from the song position on every transport start, loop or jump | Owner: the sequencers should lock into the timeline where possible. Only the play position is set; continuous play still steps pulse by pulse |
 | 2026-12-24 | The ladder's resonance is corrected above a fifth of the engine rate, by a fit measured on our own filter | The published fit rings there, beyond hearing, at everyday resonance; before that a wrong coefficient made the wide-open filter stick at a constant level |
 | 2026-12-24 | Knobs glide over about 5 ms | The host sends a moving knob once per block, which crackled |
+| 2026-12-24 | The sound is centred (anything below about 3 Hz removed) just before the amplifier; the jacks before it are not | A narrow pulse sits far off centre, so each note opened and closed with a thump. Loud narrow pulses still lean a little to one side after the output stage saturates; removing that later would not soften the start of a note |
+| 2026-12-24 | The VCO waveform, VCF mode and VCA mode switches crossfade over about 5 ms | They jumped to a different signal mid-wave, which clicked |
+| 2026-12-24 | Loading a preset fades the old sound out, changes everything at once, and fades the new one in, about 5 ms each way | The new settings landed one by one on a sounding note, which clicked |
+| 2026-12-24 | All Notes Off and All Sound Off release every held key, and so does the host stopping and restarting audio | A note-off lost on the way left the note hanging |
 
 ## Not modelled
 

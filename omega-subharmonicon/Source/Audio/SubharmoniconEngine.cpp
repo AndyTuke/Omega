@@ -55,6 +55,10 @@ void SubharmoniconEngine::prepare (double engineSampleRate)
     drifts[0].prepare (sampleRate, 101u);
     drifts[1].prepare (sampleRate, 202u);
     filter.prepare (sampleRate);
+    vcaInput.prepare (sampleRate);
+    for (auto* fades : { &mainSaw, &subSaw })
+        for (auto& fade : *fades)
+            fade.prepare (sampleRate);
     for (auto* eg : { &vcfEg, &vcaEg })
     {
         eg->prepare (sampleRate);
@@ -67,6 +71,7 @@ void SubharmoniconEngine::prepare (double engineSampleRate)
     playing = true;
     seqTriggerSamples = buttonTriggerSamples = controlCounter = 0;
     busWasHigh = egWasHeld = false;
+    allNotesOff(); // a note-off lost while audio was stopped must not leave a note hanging
     resetSequencers();
 }
 
@@ -100,6 +105,12 @@ void SubharmoniconEngine::noteOff (int midiNote) noexcept
     if (notesHeld[(size_t) midiNote])
         --heldCount;
     notesHeld[(size_t) midiNote] = false;
+}
+
+void SubharmoniconEngine::allNotesOff() noexcept
+{
+    notesHeld.fill (false);
+    heldCount = 0;
 }
 
 void SubharmoniconEngine::resetSequencers() noexcept
@@ -362,12 +373,17 @@ float SubharmoniconEngine::tick() noexcept
             width = 0.5f + 0.4f * sub1Saw;
         vco[i].setPulseWidth (width);
 
-        const float main = vco[i].next (wave == 2 ? Waveform::saw : Waveform::pulse);
+        const float main = vco[i].nextBlend (Waveform::pulse, Waveform::saw, mainSaw[i].next (wave == 2));
         const bool wrapped = vco[i].getPhase() < phase;
 
+        const float subSawAmount = subSaw[i].next (wave != 0);
         float sub[2];
         for (size_t m = 0; m < 2; ++m)
-            sub[m] = wave == 0 ? subs[i][m].pulse (phase, increment, width) : subs[i][m].saw (phase, increment);
+        {
+            const float square = subSawAmount < 1.0f ? subs[i][m].pulse (phase, increment, width) : 0.0f;
+            const float saw = subSawAmount > 0.0f ? subs[i][m].saw (phase, increment) : 0.0f;
+            sub[m] = square + (saw - square) * subSawAmount;
+        }
         for (auto& s : subs[i])
             s.advance (wrapped);
 
@@ -392,7 +408,7 @@ float SubharmoniconEngine::tick() noexcept
     const float filtered = filter.process (mixed);
 
     const float gain = std::clamp ((vcaLevel * egFullScale + bay.read (inVca)) / egFullScale, 0.0f, 1.0f);
-    const float voice = filtered * gain;
+    const float voice = vcaInput.process (filtered) * gain;
     bay.write (outVca, voice * 5.0f);
     return softClip (voice * k[volume] * 2.0f);
 }

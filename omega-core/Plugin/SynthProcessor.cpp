@@ -143,6 +143,35 @@ void SynthProcessor::prepareLockstep (double hostSampleRate, int maxBlockSize)
     setRateAndBufferSizeDetails (hostSampleRate, maxBlockSize);
     prepareEngine (hostSampleRate * kEngineOversampling);
     syncButtons();
+    outputFade.prepare (hostSampleRate * kEngineOversampling);
+    justPrepared = true;
+    waitingForSilence = leaving = false;
+}
+
+// False while a loaded preset has to wait: its load is not finished, or the old sound is still fading.
+bool SynthProcessor::panelMayChange() noexcept
+{
+    // In this order: a load that ends between the two reads is then waited for, not missed.
+    const bool loading = loadsUnderWay.load() > 0;
+    const auto finished = loadsFinished.load();
+
+    if (! justPrepared && (loading || (finished != loadsTaken && ! outputFade.isOff())))
+        return false;
+    justPrepared = false; // nothing has sounded yet, so there was nothing to fade
+    loadsTaken = finished;
+    return true;
+}
+
+void SynthProcessor::beginBlock (int)
+{
+    waitingForSilence = ! panelMayChange();
+    if (! waitingForSilence)
+        readPanel();
+
+    double ppq = 0.0, bpm = 120.0;
+    bool playing = false;
+    if (getHostTransport (ppq, bpm, playing))
+        setHostTransport (ppq, bpm, playing);
 }
 
 void SynthProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
@@ -199,7 +228,7 @@ void SynthProcessor::processChunk (juce::AudioBuffer<float>& buffer, int start, 
     {
         end = std::max (end, position); // an event out of order never runs time backwards
         for (int i = position * kEngineOversampling; i < end * kEngineOversampling; ++i)
-            highData[i] = tickEngine();
+            highData[i] = nextSample();
         position = end;
     };
 

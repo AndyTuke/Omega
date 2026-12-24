@@ -3,10 +3,12 @@
 #include "Audio/SubharmoniconParams.h"
 
 #include <Audio/AdEnvelope.h>
+#include <Audio/DcBlocker.h>
 #include <Audio/Drift.h>
 #include <Audio/LadderFilter.h>
 #include <Audio/Oscillator.h>
 #include <Audio/SmoothedKnobs.h>
+#include <Audio/SwitchFade.h>
 #include <Audio/SubDivider.h>
 #include <Modulation/EdgeDetector.h>
 #include <Modulation/PatchBay.h>
@@ -65,6 +67,7 @@ public:
     void press (Button);
     void noteOn (int midiNote) noexcept;
     void noteOff (int midiNote) noexcept;
+    void allNotesOff() noexcept;
     void setHostTransport (double ppq, double bpm, bool hostPlaying) noexcept { clock.setHostTransport (ppq, bpm, hostPlaying); }
     void midiClockPulse() noexcept { clock.midiClockPulse(); }
     void midiStart() noexcept { clock.midiStart(); playing = true; resetSequencers(); }
@@ -98,6 +101,8 @@ private:
     std::array<std::array<SubDivider, 2>, 2> subs;
     std::array<Drift, 2> drifts;
     LadderFilter filter;
+    DcBlocker vcaInput;
+    std::array<SwitchFade, 2> mainSaw, subSaw; // the WAVE switch, as the shapes it gives an oscillator and its subs
     AdEnvelope vcfEg, vcaEg;
     TransportClock clock;
     EdgeDetector clockEdge, playEdge, resetEdge, resetButtonEdge, triggerEdge;

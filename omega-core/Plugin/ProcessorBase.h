@@ -6,6 +6,7 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 
 #include <atomic>
+#include <cstdint>
 #include <limits>
 #include <memory>
 
@@ -68,6 +69,19 @@ public:
 
     PresetManager& getPresets() noexcept { return presets; }
 
+    // Marks a preset or project load from its first change to its last, so the audio thread can fade
+    // the sound out first and then take the whole of it at once. Loads may nest.
+    class ScopedLoad
+    {
+    public:
+        explicit ScopedLoad (ProcessorBase& p) noexcept : processor (p) { ++processor.loadsUnderWay; }
+        ~ScopedLoad() { ++processor.loadsFinished; --processor.loadsUnderWay; }
+
+    private:
+        ProcessorBase& processor;
+        JUCE_DECLARE_NON_COPYABLE (ScopedLoad)
+    };
+
     // Presets a product ships with, listed read-only before the user's own. Each is applied on top
     // of the default state, so a product only names what differs from Init. Message thread only.
     virtual juce::StringArray getFactoryPresetNames() const { return {}; }
@@ -85,6 +99,8 @@ protected:
     std::atomic<float>* parameterPointer (const juce::String& id) const;
 
     juce::AudioProcessorValueTreeState apvts;
+    std::atomic<int> loadsUnderWay { 0 };
+    std::atomic<std::uint32_t> loadsFinished { 0 };
 
 private:
     const ProductInfo productInfo;

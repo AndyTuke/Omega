@@ -41,6 +41,7 @@ bool ProcessorBase::restoreStateFromXml (const juce::XmlElement& xml)
     // The extra state is read from the loaded tree itself, not apvts.state, which another thread's
     // load could reassign meanwhile.
     const auto tree = juce::ValueTree::fromXml (xml);
+    const ScopedLoad load (*this);
     {
         const juce::ScopedLock lock (treeLock);
         apvts.replaceState (tree);

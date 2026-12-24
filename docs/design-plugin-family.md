@@ -79,7 +79,7 @@ Owner direction 2026-12-21: oscillators, filters, envelopes and the rest are wri
 - Signals are normalised: audio from -1 to +1 stands for the reference instrument's +/-5 V; a block that outputs a control level (envelope) gives 0 to 1 and the instrument scales it to volts. Pitch control is 1 V per octave.
 - A new block is written for the second instrument that needs it, or straight away when it is clearly generic (an owner call, as with the wavefolder).
 
-Current blocks: `Oscillator` (sine, triangle, band-limited saw and pulse, phase modulation, hard sync), `ToneNoise`/`WhiteNoise`, `DecayEnvelope`, `StateVariableFilter`, `Wavefolder`, `softClip`, `vca`, `Smoother`, `SmoothedKnobs`, pitch helpers. Added for the DFAM, Subharmonicon and Mother-32 (2026-12-22): `LadderFilter` (Huovilainen ladder, low-pass and high-pass taps), `AdEnvelope` (attack-decay, optionally held), `SubDivider` (exact undertones), `ControlMaps` (exponential and octave knob maps). Still to write when needed: ADSR envelope.
+Current blocks: `Oscillator` (sine, triangle, band-limited saw and pulse, phase modulation, hard sync), `ToneNoise`/`WhiteNoise`, `DecayEnvelope`, `StateVariableFilter`, `Wavefolder`, `softClip`, `vca`, `Smoother`, `SmoothedKnobs`, `SwitchFade` (a short crossfade for a panel switch), `DcBlocker` (centres the sound before an amplifier), pitch helpers. Added for the DFAM, Subharmonicon and Mother-32 (2026-12-22): `LadderFilter` (Huovilainen ladder, low-pass and high-pass taps), `AdEnvelope` (attack-decay, optionally held), `SubDivider` (exact undertones), `ControlMaps` (exponential and octave knob maps). Still to write when needed: ADSR envelope.
 
 ## Shared synth shell (omega-core)
 
@@ -88,7 +88,7 @@ The patchable synths (DFAM, Subharmonicon, Mother-32) share `Plugin/SynthProcess
 **Engine interface** (ruling 2026-12-23). `SynthProcessor`'s engine hooks are its public interface for anyone that drives the engine, which is its own `processBlock` and the rack. No separate "instrument" interface class: there is one implementer, and every instrument is a `SynthProcessor`.
 
 - `prepareLockstep (double hostSampleRate, int maxBlockSize)` (public, non-virtual): sets the processor's rate and block size, calls `prepareEngine (hostSampleRate * kEngineOversampling)` and re-syncs the buttons. `prepareToPlay` calls it, then builds its own oversampler.
-- `beginBlock (numSamples)`, `tickEngine()`, `handleMidi (message)`, `endBlock()`: unchanged in meaning, made public.
+- `beginBlock (numSamples)`, `nextSample()`, `handleMidi (message)`, `endBlock()`: what a driver calls. `beginBlock` is the shell's own (2026-12-24): an instrument supplies `readPanel()`, which the shell holds back while a preset is loading, and `setHostTransport()`. `nextSample()` is the instrument's `tickEngine()` through the output fade, which covers preset loads and an instrument leaving the rack (`fadeOutToLeave()`, `isSilenced()`, `fadeIn()`).
 - `patchBay()` (new, pure virtual, public): the engine's patch bay, so a driver can read any output and write external inputs.
 - `kEngineOversampling = 2`: **one engine rate for the whole family.** Lockstep needs every instrument at the same rate; a product that wanted more would have to raise it for all.
 - Host transport: the driver forwards its play head with `setPlayHead()` each block (as `juce::AudioProcessorGraph` does), so `getHostTransport` works unchanged. `canSyncToHost()` reads a flag the driver can set (`setCanSyncToHost`), not the instance's own `wrapperType`, which is meaningless for an instance the rack creates.

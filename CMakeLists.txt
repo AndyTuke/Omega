@@ -40,9 +40,7 @@ if(NOT OMEGA_JUCE_FOUND VERSION_EQUAL OMEGA_JUCE_PIN)
 endif()
 message(STATUS "JUCE ${OMEGA_JUCE_FOUND} (matches juce-version.txt)")
 
-# Focused builds reuse the current build number; a full Debug build bumps it by exactly 1 (CLAUDE.md, Build workflow).
-option(OMEGA_FOCUSED_BUILD "Focused Debug build: do not increment the build number" OFF)
-
+# Every Debug build bumps the build number by exactly 1 (CLAUDE.md, Build workflow).
 # The configured build number feeds each plugin's VERSION; BuildNumber.h, written at build time, is the runtime truth.
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/build_number.txt" OMEGA_BUILD_NUMBER)
 string(STRIP "${OMEGA_BUILD_NUMBER}" OMEGA_BUILD_NUMBER)
@@ -57,7 +55,6 @@ endif()
 add_custom_target(increment_build_number
     COMMAND ${CMAKE_COMMAND}
         -DBUILD_CONFIG=$<CONFIG>
-        -DFOCUSED_BUILD=${OMEGA_FOCUSED_BUILD}
         -DSTAMP_FILE=${OMEGA_STAMP_DIR}/OmegaBuildStamp.h
         -DGIT_EXECUTABLE=${GIT_EXECUTABLE}
         -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/IncrementBuildNumber.cmake"

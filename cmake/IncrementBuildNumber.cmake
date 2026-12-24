@@ -13,8 +13,8 @@ file(READ "${ROOT_DIR}/version.txt" VERSION_BASE)
 string(STRIP "${VERSION_BASE}" VERSION_BASE)
 
 # Versioning policy (owner rules):
-#   Debug   — every full Debug build increments by exactly 1 and records the witness.
-#   Focused — a focused Debug build reuses the current number.
+#   Debug   — EVERY Debug build increments by exactly 1, whichever plugins it builds, and records
+#             the witness: each is a distinct, testable artefact with its own number.
 #   Release — never increments; reuses the last Debug number. A Release number higher than
 #             the last Debug is impossible unless the counter moved without a Debug build, so stop.
 if(BUILD_CONFIG STREQUAL "Release")
@@ -29,8 +29,6 @@ if(BUILD_CONFIG STREQUAL "Release")
         endif()
     endif()
     set(BUMP_NOTE "release — reusing #${BUILD_NUMBER}")
-elseif(FOCUSED_BUILD)
-    set(BUMP_NOTE "focused debug — reusing #${BUILD_NUMBER}")
 else()
     math(EXPR BUILD_NUMBER "${BUILD_NUMBER} + 1")
     file(WRITE "${COUNTER_FILE}"   "${BUILD_NUMBER}")
@@ -46,7 +44,7 @@ file(WRITE "${HEADER_FILE}"
     "#define OMEGA_VERSION_STRING OMEGA_VERSION_BASE \".0.\" OMEGA_STR(BUILD_NUMBER)\n")
 
 # Build stamp: when and from which commit this binary was built, so the owner can tell one test
-# build from the next even while focused builds share a number. Written to the build tree, not the
+# build from the next at a glance. Written to the build tree, not the
 # repo, because it changes on every build.
 if(STAMP_FILE)
     string(TIMESTAMP BUILD_TIME "%d %b %Y %H:%M")

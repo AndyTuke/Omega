@@ -53,6 +53,9 @@ void DfamEngine::prepare (double engineSampleRate)
     osc1.prepare (sampleRate);
     osc2.prepare (sampleRate);
     filter.prepare (sampleRate);
+    vcaInput.prepare (sampleRate);
+    for (auto* fade : { &vco1Square, &vco2Square, &highPass })
+        fade->prepare (sampleRate);
     for (auto* eg : { &vcoEg, &vcfEg, &vcaEg })
     {
         eg->prepare (sampleRate);
@@ -210,13 +213,14 @@ float DfamEngine::tick() noexcept
     osc2.setFrequency ((double) k[vco2Freq] * std::exp2 (oct2));
 
     const double phaseBefore = osc1.getPhase();
-    const float wave1 = osc1.next (settings.vco1Square ? Waveform::pulse : Waveform::triangle);
+    const float wave1 = osc1.nextBlend (Waveform::triangle, Waveform::pulse, vco1Square.next (settings.vco1Square));
     if (settings.hardSync && osc1.getPhase() < phaseBefore)
         osc2.syncReset();
 
     // Linear FM from oscillator 1: the amount knob and the jack add.
     const float fmIndex = clamp01 (k[fmAmt] + bay.read (inFmAmt) / 8.0f);
-    const float wave2 = osc2.next (settings.vco2Square ? Waveform::pulse : Waveform::triangle, fmIndex * fmIndex * 1.5f * wave1);
+    const float wave2 = osc2.nextBlend (Waveform::triangle, Waveform::pulse, vco2Square.next (settings.vco2Square),
+                                        fmIndex * fmIndex * 1.5f * wave1);
     bay.write (outVco1, wave1 * 5.0f);
     bay.write (outVco2, wave2 * 5.0f);
 
@@ -231,11 +235,11 @@ float DfamEngine::tick() noexcept
     filter.setCutoff ((double) k[cutoff] * std::exp2 (cutoffOctaves));
     filter.setResonance (std::min (k[resonance] * 1.35f, 1.2f));
     const float lowPass = filter.process (mixed);
-    const float filtered = settings.highPass ? filter.highPass() : lowPass;
+    const float filtered = lowPass + (filter.highPass() - lowPass) * highPass.next (settings.highPass);
 
     // --- The amplifier: the VCA EG (0 to 8 V) plus the VCA CV jack ---
     const float gain = std::clamp ((vcaLevel * egFullScale + bay.read (inVcaCv)) / egFullScale, 0.0f, 1.0f);
-    const float voice = filtered * gain;
+    const float voice = vcaInput.process (filtered) * gain;
     bay.write (outVca, voice * 5.0f);
 
     return softClip (voice * k[volume] * 2.0f);

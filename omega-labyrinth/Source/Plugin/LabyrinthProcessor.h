@@ -40,7 +40,8 @@ public:
 
 protected:
     void prepareEngine (double engineSampleRate) override { engine.prepare (engineSampleRate); }
-    void beginBlock (int numSamples) override;
+    void readPanel() override;
+    void setHostTransport (double ppq, double bpm, bool playing) noexcept override { engine.setHostTransport (ppq, bpm, playing); }
     float tickEngine() noexcept override { return engine.tick(); }
     void handleMidi (const juce::MidiMessage&) override;
     void endBlock() override;
@@ -51,7 +52,7 @@ protected:
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
     Settings readSettings() const;
-    void exchangeSequencerState();
+    void exchangeSequencerState (bool takeLoaded);
     void loadSequencerState (const SequencerState&);
 
     LabyrinthEngine engine;

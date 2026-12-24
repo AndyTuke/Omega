@@ -161,7 +161,9 @@ private:
     void timerCallback() override;
 
     // --- Audio thread ---
-    void takeNewSnapshot() noexcept;
+    void takeNewSnapshot() noexcept;            // at once: no audio is running
+    void takeNewSnapshotWhenSilent() noexcept;  // while playing: once what it takes out has faded
+    void playSnapshot (Snapshot&) noexcept;
     void tickAll (int highIndex) noexcept;
     void sendMidi (const juce::MidiMessage&) noexcept;
     void readMixer() noexcept;

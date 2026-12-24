@@ -4,10 +4,12 @@
 #include "Sequencer/Mother32Sequencer.h"
 
 #include <Audio/AdEnvelope.h>
+#include <Audio/DcBlocker.h>
 #include <Audio/LadderFilter.h>
 #include <Audio/Noise.h>
 #include <Audio/Oscillator.h>
 #include <Audio/SmoothedKnobs.h>
+#include <Audio/SwitchFade.h>
 #include <Modulation/EdgeDetector.h>
 #include <Modulation/PatchBay.h>
 #include <Sequencer/Random.h>
@@ -68,6 +70,7 @@ public:
     void press (PanelButton, bool shift);
     void noteOn (int midiNote, int velocity) noexcept;
     void noteOff (int midiNote) noexcept;
+    void allNotesOff() noexcept;
     void setMidiControl (MidiValue which, float value) noexcept { midiValues[(size_t) which] = value; }
     void setHostTransport (double ppq, double bpm, bool hostPlaying) noexcept { clock.setHostTransport (ppq, bpm, hostPlaying); }
     void midiClockPulse() noexcept { clock.midiClockPulse(); }
@@ -111,6 +114,8 @@ private:
     Oscillator sawOsc, pulseOsc;
     WhiteNoise noise;
     LadderFilter filter;
+    DcBlocker vcaInput;
+    SwitchFade vcoPulse, highPass, vcaOn;
     AdEnvelope eg;
     TransportClock clock;
     EdgeDetector clockEdge, runEdge, resetEdge, gateEdge;

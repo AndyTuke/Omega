@@ -121,20 +121,20 @@ Settings SubharmoniconProcessor::readSettings() const
     return s;
 }
 
-void SubharmoniconProcessor::beginBlock (int)
+void SubharmoniconProcessor::readPanel()
 {
     engine.setSettings (readSettings());
     applyCables (engine.patchBay());
     pollPresses ([this] (int button) { engine.press (button == 0 ? Button::play : Button::next); });
-
-    double ppq = 0.0, bpm = 120.0;
-    bool playing = false;
-    if (getHostTransport (ppq, bpm, playing))
-        engine.setHostTransport (ppq, bpm, playing);
 }
 
 void SubharmoniconProcessor::handleMidi (const juce::MidiMessage& message)
 {
+    if (message.isAllNotesOff() || message.isAllSoundOff())
+    {
+        engine.allNotesOff();
+        return;
+    }
     if (message.isNoteOn())                engine.noteOn (message.getNoteNumber());
     else if (message.isNoteOff())          engine.noteOff (message.getNoteNumber());
     else if (message.isMidiClock())        engine.midiClockPulse();

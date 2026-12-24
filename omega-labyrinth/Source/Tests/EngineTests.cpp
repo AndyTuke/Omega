@@ -557,8 +557,60 @@ void sequencersLockToTheHostTimeline()
     }
 }
 
+// ORDER rewires the two paths while a note rings: the output dips rather than jumping.
+void orderSwitchDoesNotClick()
+{
+    using namespace omega::labyrinth;
+    Settings s;
+    s.knobs[eg2Decay] = 5.0f;
+    s.knobs[vcwFold] = 0.8f;
+    s.knobs[vcfCutoff] = 500.0f;
+    s.knobs[vcoFreq] = 60.0f;
+    s.knobs[vcoSeq1Amt] = 0.0f;
+    s.knobs[vcoEg1Amt] = 0.0f;
+    const auto largestStep = [&s] (bool flip)
+    {
+        s.order = Order::parallel;
+        auto engine = makeEngine (s);
+        float previous = 0.0f, largest = 0.0f;
+        for (int i = 0; i < (int) rate; ++i)
+        {
+            if (flip && i % 4801 == 4800)
+            {
+                s.order = s.order == Order::parallel ? Order::vcfToVcw : Order::parallel;
+                engine.setSettings (s);
+            }
+            const float v = engine.tick();
+            largest = std::max (largest, std::fabs (v - previous));
+            previous = v;
+        }
+        return largest;
+    };
+    // The other order folds a different signal, so it has steeper slopes of its own.
+    CHECK (largestStep (true) < 3.0f * largestStep (false) + 0.01f);
+}
+
+// BIAS pushes the fold off centre; that must not reach the output, or every hit would thump.
+void biasStaysCentred()
+{
+    using namespace omega::labyrinth;
+    Settings s;
+    s.knobs[vcwBias] = 0.6f;
+    s.knobs[blend] = 0.0f;
+    s.knobs[vcwFold] = 0.0f;
+    s.knobs[vcwEg1Amt] = 0.0f;
+    s.knobs[eg2Decay] = 5.0f;
+    auto engine = makeEngine (s);
+    double sum = 0.0;
+    for (int i = 0; i < (int) rate; ++i)
+        sum += engine.tick();
+    CHECK (std::fabs (sum / rate) < 0.01);
+}
+
 int main()
 {
+    biasStaysCentred();
+    orderSwitchDoesNotClick();
     sequencersLockToTheHostTimeline();
     defaultSettingsMakeSound();
     zeroVolumeIsSilent();

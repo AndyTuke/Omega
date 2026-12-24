@@ -37,9 +37,9 @@ jobs:
           pwsh tests/scripts/check-instrument-boundary.ps1
           pwsh tests/scripts/check-backlog.ps1
 
-      # Focused so CI never moves the shared build number.
+      # A Release build never moves the shared build number.
       - name: Configure
-        run: cmake -B build -DOMEGA_FOCUSED_BUILD=ON
+        run: cmake -B build
 
       - name: Build
         run: cmake --build build --config Release
