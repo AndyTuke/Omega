@@ -57,6 +57,8 @@ Normalling: the VCO 1 input also drives VCO 2 until a cable is in VCO 2's. Every
 | 2026-12-22 | HOST SYNC is on by default | As the Labyrinth: the plugin follows the host when loaded |
 | 2026-12-22 | PLAY, NEXT are press-parameters; RESET and TRIGGER are held parameters | RESET's hold behaviour and TRIGGER's gate behaviour need the level, not just the edge |
 | 2026-12-22 | Host-synced sequencers lock to the timeline: step from the song position on every transport start, loop or jump | Owner: the sequencers should lock into the timeline where possible. Only the play position is set; continuous play still steps pulse by pulse |
+| 2026-12-24 | The ladder's resonance is corrected above a fifth of the engine rate, by a fit measured on our own filter | The published fit rings there, beyond hearing, at everyday resonance; before that a wrong coefficient made the wide-open filter stick at a constant level |
+| 2026-12-24 | Knobs glide over about 5 ms, except the dividers and step knobs | The host sends a moving knob once per block, which crackled; a gliding divider would pass through the numbers in between |
 
 ## Not modelled
 

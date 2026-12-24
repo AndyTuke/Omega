@@ -8,7 +8,8 @@ namespace omega
 // A decay-only envelope (no sustain): a trigger jumps the level up over a very short ramp,
 // then it falls exponentially. The decay time is how long the level takes to fall 40 dB
 // (to 1% of its peak). Output is 0 up to the trigger's velocity (at most 1); the instrument
-// scales it to volts. Retriggering mid-decay ramps from the current level, so it never clicks.
+// scales it to volts. Retriggering mid-decay ramps from the current level, up or down to the new
+// peak, so it never clicks.
 class DecayEnvelope
 {
 public:
@@ -20,7 +21,7 @@ public:
         reset();
     }
 
-    void reset() noexcept { level = 0.0f; peak = 0.0f; rising = false; }
+    void reset() noexcept { level = 0.0f; peak = 0.0f; ramping = false; }
 
     void setDecaySeconds (double seconds) noexcept
     {
@@ -31,18 +32,20 @@ public:
     void trigger (float velocity = 1.0f) noexcept
     {
         peak = std::clamp (velocity, 0.0f, 1.0f);
-        rising = true;
+        ramping = true;
+        falling = level > peak; // a weaker hit while the last one still rings
+        rampStep = attackStep * (falling ? peak - level : peak);
     }
 
     float next() noexcept
     {
-        if (rising)
+        if (ramping)
         {
-            level += attackStep * peak;
-            if (level >= peak)
+            level += rampStep;
+            if (falling ? level <= peak : level >= peak)
             {
                 level = peak;
-                rising = false;
+                ramping = false;
             }
         }
         else
@@ -58,7 +61,7 @@ public:
 
 private:
     double sampleRate = 44100.0, decaySeconds = 0.3;
-    float level = 0.0f, peak = 0.0f, coefficient = 0.999f, attackStep = 0.1f;
-    bool rising = false;
+    float level = 0.0f, peak = 0.0f, coefficient = 0.999f, attackStep = 0.1f, rampStep = 0.0f;
+    bool ramping = false, falling = false;
 };
 } // namespace omega

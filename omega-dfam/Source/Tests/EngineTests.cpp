@@ -239,6 +239,8 @@ void cablesRoutePatchPoints()
         r->apply();
     }
     muted.cable (inExtAudio, 0); // the 0 V rail
+    noisy.peak (0.05); // the knobs glide to their new positions
+    muted.peak (0.05);
     noisy.engine.press (Button::trigger);
     muted.engine.press (Button::trigger);
     CHECK (noisy.peak (0.2) > 0.02);
@@ -349,8 +351,40 @@ void sequencerLocksToTheHostTimeline()
     CHECK (between.engine.currentStep() == 5);
 }
 
+// A moving knob arrives as one jump per block; the output must glide, not step.
+void volumeAutomationDoesNotStep()
+{
+    Rig rig;
+    rig.settings.knobs[(size_t) cutoff] = 200.0f;
+    rig.settings.knobs[(size_t) vcfEgAmt] = 0.0f;
+    rig.settings.knobs[(size_t) vcaDecay] = 10.0f;
+    rig.apply();
+    rig.engine.press (Button::trigger);
+    rig.peak (0.05);
+    const auto largestStep = [&rig] (bool move)
+    {
+        float previous = rig.engine.tick(), largest = 0.0f;
+        for (int i = 0; i < 48000; ++i)
+        {
+            if (move && i % 1024 == 0)
+            {
+                rig.settings.knobs[(size_t) volume] = (i / 1024) % 2 == 0 ? 0.3f : 0.7f;
+                rig.apply();
+            }
+            const float v = rig.engine.tick();
+            largest = std::max (largest, std::fabs (v - previous));
+            previous = v;
+        }
+        return largest;
+    };
+    const float steady = largestStep (false);
+    CHECK (steady > 0.0f);
+    CHECK (largestStep (true) < steady + 0.01f);
+}
+
 int main()
 {
+    volumeAutomationDoesNotStep();
     sequencerLocksToTheHostTimeline();
     silentUntilTriggeredThenDecays();
     defaultPatchIsAComfortableLevel();

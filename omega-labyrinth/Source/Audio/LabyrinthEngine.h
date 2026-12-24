@@ -6,7 +6,7 @@
 #include <Audio/Envelope.h>
 #include <Audio/Noise.h>
 #include <Audio/Oscillator.h>
-#include <Audio/Smoother.h>
+#include <Audio/SmoothedKnobs.h>
 #include <Audio/StateVariableFilter.h>
 #include <Audio/Drift.h>
 #include "Audio/VcwFolder.h"
@@ -105,8 +105,7 @@ private:
     Settings settings;
 
     double sampleRate = 48000.0;
-    std::array<Smoother, numKnobs> smoothers;
-    std::array<float, numKnobs> smoothed {};
+    SmoothedKnobs<numKnobs> smoothed;
 
     Oscillator vco, modVco;
     ToneNoise noise;

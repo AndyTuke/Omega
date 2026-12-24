@@ -46,6 +46,7 @@ SubharmoniconEngine::SubharmoniconEngine() : bay (makePatchBay())
 void SubharmoniconEngine::prepare (double engineSampleRate)
 {
     sampleRate = engineSampleRate;
+    smoothedKnobs.prepare (sampleRate, settings.knobs);
     for (auto& osc : vco)
         osc.prepare (sampleRate);
     for (auto& pair : subs)
@@ -72,6 +73,7 @@ void SubharmoniconEngine::prepare (double engineSampleRate)
 void SubharmoniconEngine::setSettings (const Settings& s)
 {
     settings = s;
+    smoothedKnobs.setTargets (settings.knobs);
     clock.setHostSync (s.hostSync, (double) s.hostPulsesPerQuarter);
 }
 
@@ -210,7 +212,7 @@ void SubharmoniconEngine::updateControlRate() noexcept
 
 float SubharmoniconEngine::tick() noexcept
 {
-    const auto& k = settings.knobs;
+    const auto& k = smoothedKnobs.next();
 
     // --- Transport: PLAY and RESET ---
     if (bay.isCabled (inPlay))

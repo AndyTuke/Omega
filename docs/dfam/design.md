@@ -55,6 +55,9 @@ Normalling: TRIGGER from the sequencer clock, VELOCITY from the step's velocity,
 | 2026-12-22 | HOST SYNC is on by default, as in the Labyrinth | Owner: the VST should sync to the host when loaded |
 | 2026-12-22 | The mixer saturates with the shared soft clip and the ladder's own saturation does the rest | No public circuit data; kept simple and tuned by ear |
 | 2026-12-22 | Host-synced sequencers lock to the timeline: step from the song position on every transport start, loop or jump | Owner: the sequencers should lock into the timeline where possible. Only the play position is set; continuous play still steps pulse by pulse |
+| 2026-12-24 | The ladder's resonance is corrected above a fifth of the engine rate, by a fit measured on our own filter | The published fit rings there, beyond hearing, at everyday resonance; before that a wrong coefficient made the wide-open filter stick at a constant level |
+| 2026-12-24 | Knobs glide over about 5 ms, except the sequencer's step knobs | The host sends a moving knob once per block, which crackled; a hit takes its step's velocity at one instant, so that must not lag |
+| 2026-12-24 | A weaker hit while the last one still rings glides down to its level over the attack time | Dropping there at once clicked |
 
 ## Not modelled
 

@@ -49,6 +49,7 @@ DfamEngine::DfamEngine() : bay (makePatchBay())
 void DfamEngine::prepare (double engineSampleRate)
 {
     sampleRate = engineSampleRate;
+    smoothedKnobs.prepare (sampleRate, settings.knobs);
     osc1.prepare (sampleRate);
     osc2.prepare (sampleRate);
     filter.prepare (sampleRate);
@@ -71,6 +72,7 @@ void DfamEngine::prepare (double engineSampleRate)
 void DfamEngine::setSettings (const Settings& s)
 {
     settings = s;
+    smoothedKnobs.setTargets (settings.knobs);
     clock.setHostSync (s.hostSync, (double) s.hostPulsesPerQuarter);
 }
 
@@ -116,7 +118,7 @@ void DfamEngine::updateControlRate() noexcept
 
 float DfamEngine::tick() noexcept
 {
-    const auto& k = settings.knobs;
+    const auto& k = smoothedKnobs.next();
 
     // --- The clock and the transport ---
     const bool externalClock = bay.isCabled (inAdvClock);
@@ -163,8 +165,9 @@ float DfamEngine::tick() noexcept
         manualTriggerSamples = (int) (0.004 * sampleRate);
     pendingAdvance = pendingTrigger = false;
 
-    stepPitch = k[(size_t) (pitch1 + step)];
-    stepVelocity = k[(size_t) (velocity1 + step)];
+    // Straight from the panel, not gliding: a hit takes its step's velocity at one instant.
+    stepPitch = settings.knobs[(size_t) (pitch1 + step)];
+    stepVelocity = settings.knobs[(size_t) (velocity1 + step)];
     bay.write (outPitch, stepPitch + transpose);
     bay.write (outVelocity, stepVelocity);
     bay.write (outSeqVelocity, stepVelocity);

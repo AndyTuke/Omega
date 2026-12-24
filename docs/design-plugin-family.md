@@ -74,12 +74,12 @@ Owner direction 2026-12-21: oscillators, filters, envelopes and the rest are wri
 
 - Plain header-only C++ with no JUCE dependency, so each block has a unit test that measures what it produces.
 - `prepare (sampleRate)` once, off the audio thread; `reset()` clears state; no block allocates after that.
-- Setters (`setFrequency`, `setCutoff`, `setDecaySeconds`, ...) are cheap and safe to call every sample; they take effect immediately, and the caller smooths them if a jump would click (`Smoother`).
+- Setters (`setFrequency`, `setCutoff`, `setDecaySeconds`, ...) are cheap and safe to call every sample; they take effect immediately, and the caller smooths them if a jump would click (`Smoother`). An engine plays its knobs through `SmoothedKnobs`, which glides the whole panel over about 5 ms; dividers and sequencer step values are read straight from the settings.
 - Audio and CV run per sample: generators have `next()`, processors have `process (in)`.
 - Signals are normalised: audio from -1 to +1 stands for the reference instrument's +/-5 V; a block that outputs a control level (envelope) gives 0 to 1 and the instrument scales it to volts. Pitch control is 1 V per octave.
 - A new block is written for the second instrument that needs it, or straight away when it is clearly generic (an owner call, as with the wavefolder).
 
-Current blocks: `Oscillator` (sine, triangle, band-limited saw and pulse, phase modulation, hard sync), `ToneNoise`/`WhiteNoise`, `DecayEnvelope`, `StateVariableFilter`, `Wavefolder`, `softClip`, `vca`, `Smoother`, pitch helpers. Added for the DFAM, Subharmonicon and Mother-32 (2026-12-22): `LadderFilter` (Huovilainen ladder, low-pass and high-pass taps), `AdEnvelope` (attack-decay, optionally held), `SubDivider` (exact undertones), `ControlMaps` (exponential and octave knob maps). Still to write when needed: ADSR envelope.
+Current blocks: `Oscillator` (sine, triangle, band-limited saw and pulse, phase modulation, hard sync), `ToneNoise`/`WhiteNoise`, `DecayEnvelope`, `StateVariableFilter`, `Wavefolder`, `softClip`, `vca`, `Smoother`, `SmoothedKnobs`, pitch helpers. Added for the DFAM, Subharmonicon and Mother-32 (2026-12-22): `LadderFilter` (Huovilainen ladder, low-pass and high-pass taps), `AdEnvelope` (attack-decay, optionally held), `SubDivider` (exact undertones), `ControlMaps` (exponential and octave knob maps). Still to write when needed: ADSR envelope.
 
 ## Shared synth shell (omega-core)
 

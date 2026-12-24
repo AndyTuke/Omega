@@ -6,6 +6,7 @@
 #include <Audio/Drift.h>
 #include <Audio/LadderFilter.h>
 #include <Audio/Oscillator.h>
+#include <Audio/SmoothedKnobs.h>
 #include <Audio/SubDivider.h>
 #include <Modulation/EdgeDetector.h>
 #include <Modulation/PatchBay.h>
@@ -90,6 +91,7 @@ private:
 
     PatchBay bay;
     Settings settings;
+    SmoothedKnobs<numKnobs> smoothedKnobs; // what tick() plays from
     double sampleRate = 96000.0;
 
     std::array<Oscillator, 2> vco;

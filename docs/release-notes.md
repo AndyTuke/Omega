@@ -6,7 +6,9 @@ User-facing changes per plugin. `/notes` adds lines to each product's **Next rel
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** opening the filter right up no longer jams it, which gave a loud thump or silence. Resonance now stays strong at high cutoffs, so bright, resonant patches sound more resonant than before. (31)
+- **Fixed:** a quiet hit straight after a loud one no longer clicks. (32)
+- **Fixed:** moving or automating a knob no longer crackles. (33)
 
 ### v0.1.11 · released 23 December 2026
 
@@ -28,7 +30,8 @@ First release.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** opening the filter right up no longer jams it, which gave a loud thump or silence. Resonance now stays strong at high cutoffs, so bright, resonant patches sound more resonant than before. (31)
+- **Fixed:** moving or automating a knob no longer crackles. (33)
 
 ### v0.1.11 · released 23 December 2026
 
@@ -50,7 +53,8 @@ First release.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** opening the filter right up no longer jams it, which gave a loud thump or silence. Resonance now stays strong at high cutoffs, so bright, resonant patches sound more resonant than before. (31)
+- **Fixed:** moving or automating a knob no longer crackles. (33)
 
 ### v0.1.11 · released 23 December 2026
 
@@ -72,7 +76,7 @@ First release.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** a quiet hit straight after a loud one no longer clicks. (32)
 
 ### v0.1.11 · released 23 December 2026
 
@@ -95,7 +99,7 @@ First release.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** the instruments' filter, click and knob fixes listed under each of them apply in the rack too. (31, 32, 33)
 
 ### v0.1.11 · released 23 December 2026
 

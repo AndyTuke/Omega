@@ -70,8 +70,6 @@ LabyrinthEngine::LabyrinthEngine()
     bay.setNormalFromInput (inEg2Trig, inTrigger);
 
     setSettings (Settings());
-    for (int i = 0; i < numKnobs; ++i)
-        smoothers[(size_t) i].snapTo (settings.knobs[(size_t) i]);
 }
 
 void LabyrinthEngine::prepare (double engineSampleRate)
@@ -91,12 +89,7 @@ void LabyrinthEngine::prepare (double engineSampleRate)
     vcoDrift.setDepthCents (driftCents);
     modVcoDrift.setDepthCents (driftCents);
     internalClock.prepare (sampleRate);
-    for (int i = 0; i < numKnobs; ++i)
-    {
-        smoothers[(size_t) i].prepare (sampleRate, 0.005);
-        smoothers[(size_t) i].snapTo (settings.knobs[(size_t) i]);
-        smoothed[(size_t) i] = settings.knobs[(size_t) i];
-    }
+    smoothed.prepare (sampleRate, settings.knobs);
     internalClock.setRateHz ((double) settings.knobs[tempo]);
 
     pulseLength = std::max (1, (int) (triggerPulseSeconds * sampleRate));
@@ -120,8 +113,7 @@ void LabyrinthEngine::prepare (double engineSampleRate)
 void LabyrinthEngine::setSettings (const Settings& newSettings)
 {
     settings = newSettings;
-    for (int i = 0; i < numKnobs; ++i)
-        smoothers[(size_t) i].setTarget (settings.knobs[(size_t) i]);
+    smoothed.setTargets (settings.knobs);
 
     internalClock.setRateHz ((double) settings.knobs[tempo]);
     hostClock.setPulsesPerQuarter ((double) settings.hostPulsesPerQuarter);
@@ -214,8 +206,7 @@ void LabyrinthEngine::stepSequencer (int k) noexcept
 
 float LabyrinthEngine::tick() noexcept
 {
-    for (int i = 0; i < numKnobs; ++i)
-        smoothed[(size_t) i] = smoothers[(size_t) i].next();
+    smoothed.next();
 
     // --- Clock: free-running TEMPO, or the host's musical position.
     float clockVolts = 0.0f;

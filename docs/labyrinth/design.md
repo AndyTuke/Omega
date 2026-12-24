@@ -46,6 +46,7 @@ The living design for this product: behaviour, structure and decisions. **Kept c
 | 2026-12-21 | The manual's twelve example patches ship as read-only factory presets (`Source/Plugin/LabyrinthFactoryPresets.h`), listed under "Factory" in the preset menu, each applied on top of Init | Owner. Knob positions were measured from the manual's drawings by script, so they are close rather than exact; positions at the very ends of travel snap to exactly 0 or 1, so a fully clockwise SEQ AMT tracks 1 V/oct |
 | 2026-12-21 | Where a drawing shows a sequencer with no bits lit and CORRUPT at zero (THE OOZE, TWINKLE TOES SEQ2), that sequencer keeps the factory pattern; where the manual names no scale the preset uses Init's (Major); A SIMPLE START's bits follow the manual's text, not its drawing, where they differ | Otherwise those patches would be silent; the text is the more deliberate source |
 | 2026-12-22 | Host-synced sequencers lock to the timeline: step from the song position on every transport start, loop or jump | Owner: the sequencers should lock into the timeline where possible. Only the play position is set; continuous play still steps pulse by pulse |
+| 2026-12-24 | A weaker hit while the last one still rings glides down to its level in about 0.3 ms | Dropping there at once clicked |
 
 ## Behaviour
 

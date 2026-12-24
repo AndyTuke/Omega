@@ -55,6 +55,8 @@ Normalling: EXT AUDIO is fed by NOISE; VCA CV by EG; VCO 1V/OCT by KB; VCO MOD b
 | 2026-12-22 | The nine presets are rebuilt from the patch sheets' names | The sheets are drawings without notes; the sounds follow the usual technique for each name |
 | 2026-12-22 | HOST SYNC is on by default | As the Labyrinth: the plugin follows the host when loaded |
 | 2026-12-22 | Host-synced sequencers lock to the timeline: step from the song position on every transport start, loop or jump | Owner: the sequencers should lock into the timeline where possible. Only the play position is set; continuous play still steps pulse by pulse |
+| 2026-12-24 | The ladder's resonance is corrected above a fifth of the engine rate, by a fit measured on our own filter | The published fit rings there, beyond hearing, at everyday resonance; before that a wrong coefficient made the wide-open filter stick at a constant level |
+| 2026-12-24 | Knobs glide over about 5 ms | The host sends a moving knob once per block, which crackled |
 
 ## Not modelled
 

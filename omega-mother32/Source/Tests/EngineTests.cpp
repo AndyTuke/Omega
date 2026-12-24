@@ -321,11 +321,11 @@ void voltageControlledMixerCrossfades()
     rig.stop();
     rig.knob (vcMix, 0.5f);
     rig.apply();
-    rig.run (0.01);
+    rig.run (0.05); // the knob glides to its new position
     CHECK (std::fabs (rig.out (outVcMix) - 2.5f) < 0.01f);  // half way from 0 V to +5 V
     rig.knob (vcMix, 1.0f);
     rig.apply();
-    rig.run (0.01);
+    rig.run (0.05);
     CHECK (std::fabs (rig.out (outVcMix) - 5.0f) < 0.01f);
 }
 
@@ -452,8 +452,40 @@ void sequencerLocksToTheHostTimeline()
     CHECK (looped.engine.playStep() == 0);
 }
 
+// A moving knob arrives as one jump per block; the output must glide, not step.
+void volumeAutomationDoesNotStep()
+{
+    Rig rig;
+    rig.stop();
+    rig.settings.vcaOn = true;
+    rig.knob (cutoff, 200.0f);
+    rig.knob (vcfModAmount, 0.0f);
+    rig.apply();
+    rig.run (0.05);
+    const auto largestStep = [&rig] (bool move)
+    {
+        float previous = rig.engine.tick(), largest = 0.0f;
+        for (int i = 0; i < 48000; ++i)
+        {
+            if (move && i % 1024 == 0)
+            {
+                rig.settings.knobs[(size_t) volume] = (i / 1024) % 2 == 0 ? 0.3f : 0.7f;
+                rig.apply();
+            }
+            const float v = rig.engine.tick();
+            largest = std::max (largest, std::fabs (v - previous));
+            previous = v;
+        }
+        return largest;
+    };
+    const float steady = largestStep (false);
+    CHECK (steady > 0.0f);
+    CHECK (largestStep (true) < steady + 0.01f);
+}
+
 int main()
 {
+    volumeAutomationDoesNotStep();
     sequencerLocksToTheHostTimeline();
     keyboardPlaysTheOscillatorAtConcertPitch();
     frequencyKnobTunesByAnOctave();

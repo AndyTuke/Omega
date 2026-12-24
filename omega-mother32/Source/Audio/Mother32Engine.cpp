@@ -51,6 +51,7 @@ Mother32Engine::Mother32Engine() : bay (makePatchBay()), state (makeDefaultState
 void Mother32Engine::prepare (double engineSampleRate)
 {
     sampleRate = engineSampleRate;
+    smoothedKnobs.prepare (sampleRate, settings.knobs);
     sawOsc.prepare (sampleRate);
     pulseOsc.prepare (sampleRate);
     filter.prepare (sampleRate);
@@ -72,6 +73,7 @@ void Mother32Engine::prepare (double engineSampleRate)
 void Mother32Engine::setSettings (const Settings& s)
 {
     settings = s;
+    smoothedKnobs.setTargets (settings.knobs);
     clock.setHostSync (s.hostSync, (double) s.hostPulsesPerQuarter);
 }
 
@@ -239,7 +241,7 @@ float Mother32Engine::assignOutput (bool clockHigh) noexcept
 
 float Mother32Engine::tick() noexcept
 {
-    const auto& k = settings.knobs;
+    const auto& k = smoothedKnobs.next();
 
     // --- Transport jacks ---
     if (runEdge.process (bay.read (inRunStop)))

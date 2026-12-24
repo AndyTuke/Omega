@@ -301,6 +301,7 @@ void mixerLevelsSetWhatIsHeard()
         rig.knob (vco1Level + c, 0.0f);
     rig.settings.egMode = 2;
     rig.apply();
+    rig.run (0.05); // the knobs glide to their new positions
     CHECK (rig.peak (0.5) < 1.0e-4);
     rig.knob (vco2Sub2Level, 1.0f);
     rig.apply();
@@ -369,8 +370,39 @@ void sequencersLockToTheHostTimeline()
         }
 }
 
+// A moving knob arrives as one jump per block; the output must glide, not step.
+void volumeAutomationDoesNotStep()
+{
+    Rig rig;
+    rig.settings.egMode = 2; // held open
+    rig.knob (cutoff, 200.0f);
+    rig.knob (vcfEgAmt, 0.0f);
+    rig.apply();
+    rig.run (0.05);
+    const auto largestStep = [&rig] (bool move)
+    {
+        float previous = rig.engine.tick(), largest = 0.0f;
+        for (int i = 0; i < 48000; ++i)
+        {
+            if (move && i % 1024 == 0)
+            {
+                rig.settings.knobs[(size_t) volume] = (i / 1024) % 2 == 0 ? 0.3f : 0.7f;
+                rig.apply();
+            }
+            const float v = rig.engine.tick();
+            largest = std::max (largest, std::fabs (v - previous));
+            previous = v;
+        }
+        return largest;
+    };
+    const float steady = largestStep (false);
+    CHECK (steady > 0.0f);
+    CHECK (largestStep (true) < steady + 0.01f);
+}
+
 int main()
 {
+    volumeAutomationDoesNotStep();
     sequencersLockToTheHostTimeline();
     subOscillatorsAreExactUndertones();
     sequencerPitchFollowsTheQuantizeSetting();

@@ -255,6 +255,41 @@ void envelopeRetriggerNeverJumps()
     CHECK (largestStep < 0.1f);
 }
 
+// The biggest one-sample change after a full hit is followed, while it still rings, by a weak one.
+template <typename Envelope>
+float largestStepOnAWeakerHit (Envelope& env)
+{
+    env.trigger (1.0f);
+    for (int i = 0; i < 4800; ++i)
+        env.next();
+    float previous = env.getLevel(), largestStep = 0.0f;
+    CHECK (previous > 0.6f);
+    env.trigger (0.3f);
+    for (int i = 0; i < 480; ++i)
+    {
+        const float v = env.next();
+        largestStep = std::max (largestStep, std::fabs (v - previous));
+        previous = v;
+    }
+    CHECK (previous <= 0.3f); // it did come down to the weaker hit
+    CHECK (previous > 0.25f);
+    return largestStep;
+}
+
+void aWeakerRetriggerGlidesDown()
+{
+    omega::DecayEnvelope decay;
+    decay.prepare (sr);
+    decay.setDecaySeconds (2.0);
+    CHECK (largestStepOnAWeakerHit (decay) < 0.1f);
+
+    omega::AdEnvelope ad;
+    ad.prepare (sr);
+    ad.setAttackSeconds (0.001);
+    ad.setDecaySeconds (2.0);
+    CHECK (largestStepOnAWeakerHit (ad) < 0.1f);
+}
+
 // --- State-variable filter ---
 
 void filterLowPassAndHighPassSplitTheSpectrum()
@@ -553,6 +588,31 @@ void ladderFilterResonancePeaksAndSelfOscillates()
     CHECK (maxLate < 4.0f);
 }
 
+// Wide open, the filter must fall silent once its input stops: neither stuck at a constant level nor
+// ringing above hearing, at any resonance short of self-oscillation.
+void ladderFilterFallsSilentAtEveryCutoff()
+{
+    for (const double rate : { 88200.0, 96000.0, 192000.0 })
+        for (const double cutoff : { 1000.0, 8000.0, 16000.0, 20000.0, 26000.0, 32000.0, 80000.0 })
+            for (const float resonance : { 0.3f, 0.6f, 0.9f })
+            {
+                omega::LadderFilter filter;
+                filter.prepare (rate);
+                filter.setCutoff (cutoff);
+                filter.setResonance (resonance);
+                const int burst = (int) (0.05 * rate), total = (int) (0.5 * rate);
+                float late = 0.0f;
+                for (int i = 0; i < total; ++i)
+                {
+                    const float in = i < burst ? 0.5f * (float) std::sin (6.283185307179586 * 200.0 * i / rate) : 0.0f;
+                    const float out = filter.process (in);
+                    if (i > total - burst)
+                        late = std::max (late, std::fabs (out));
+                }
+                CHECK (late < 1.0e-3f);
+            }
+}
+
 void ladderFilterHighPassRemovesTheBass()
 {
     omega::LadderFilter filter;
@@ -706,6 +766,7 @@ int main()
     envelopeDecaysFortyDecibelsInItsDecayTime();
     envelopeVelocityScalesThePeak();
     envelopeRetriggerNeverJumps();
+    aWeakerRetriggerGlidesDown();
     filterLowPassAndHighPassSplitTheSpectrum();
     filterBandPassPeaksAtTheCutoff();
     filterResonancePeaksWithoutThinningTheBass();
@@ -722,6 +783,7 @@ int main()
     smootherConvergesToItsTarget();
     ladderFilterRollsOffAtTwentyFourDbPerOctave();
     ladderFilterResonancePeaksAndSelfOscillates();
+    ladderFilterFallsSilentAtEveryCutoff();
     ladderFilterHighPassRemovesTheBass();
     adEnvelopeAttackThenDecay();
     adEnvelopeGateHoldsAtThePeak();

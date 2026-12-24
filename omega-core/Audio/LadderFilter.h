@@ -41,7 +41,16 @@ public:
         // Fitted polynomials from the paper: the stage coefficient that gives the wanted cutoff,
         // and the feedback gain that puts self-oscillation at resonance 1 for that cutoff.
         g = 0.9892 * wc - 0.4342 * wc * wc + 0.1381 * wc * wc * wc - 0.0202 * wc * wc * wc * wc;
-        feedbackScale = 1.0029 + 0.0526 * wc - 0.926 * wc * wc + 0.0218 * wc * wc * wc;
+        feedbackScale = 1.0029 + 0.0526 * wc - 0.0926 * wc * wc + 0.0218 * wc * wc * wc;
+
+        // Above a fifth of the sample rate the paper's fit gives too much feedback and the filter
+        // would ring, beyond hearing, at everyday resonance; this measured fit brings the edge back to 1.
+        constexpr double fitLimit = 1.244;
+        if (wc > fitLimit)
+        {
+            const double past = wc - fitLimit;
+            feedbackScale /= 1.0 + 0.742 * past + 0.808 * past * past;
+        }
     }
 
     // 0 to about 1.1; 1 is the edge of self-oscillation.

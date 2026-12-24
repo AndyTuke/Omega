@@ -40,14 +40,14 @@ public:
 
     void setIgnoreTriggersDuringAttack (bool ignore) noexcept { ignoreDuringAttack = ignore; }
 
-    // Starts attack then decay. Retriggering mid-decay rises from the current level.
+    // Starts attack then decay. Retriggering mid-decay moves from the current level, up or down.
     void trigger (float newPeak = 1.0f) noexcept
     {
         if (ignoreDuringAttack && stage == Stage::attack)
             return;
         peak = std::clamp (newPeak, 0.0f, 1.0f);
         gateHeld = false;
-        stage = Stage::attack;
+        startAttack();
     }
 
     // A gate going high: attack, then hold. gateOff() starts the decay.
@@ -60,7 +60,7 @@ public:
         }
         peak = std::clamp (newPeak, 0.0f, 1.0f);
         gateHeld = true;
-        stage = Stage::attack;
+        startAttack();
     }
 
     void gateOff() noexcept { gateHeld = false; }
@@ -71,7 +71,7 @@ public:
         if (held && ! forcedOpen)
         {
             peak = 1.0f;
-            stage = Stage::attack;
+            startAttack();
         }
         forcedOpen = held;
     }
@@ -84,8 +84,8 @@ public:
                 break;
 
             case Stage::attack:
-                level += attackCoefficient * (peak * overshoot - level);
-                if (level >= peak)
+                level += attackCoefficient * (attackTarget - level);
+                if (falling ? level <= peak : level >= peak)
                 {
                     level = peak;
                     stage = (gateHeld || forcedOpen) ? Stage::hold : Stage::decay;
@@ -100,7 +100,7 @@ public:
             case Stage::decay:
                 if (gateHeld || forcedOpen)
                 {
-                    stage = Stage::attack; // a gate that returned during the decay opens it again
+                    startAttack(); // a gate that returned during the decay opens it again
                     break;
                 }
                 level *= decayCoefficient;
@@ -122,9 +122,18 @@ private:
     enum class Stage { idle, attack, hold, decay };
     static constexpr float overshoot = 1.2f;
 
+    // A weaker hit can arrive while the level is still above its peak: the attack then glides down to
+    // it, aimed the same way past the peak, as dropping there at once would click.
+    void startAttack() noexcept
+    {
+        falling = level > peak;
+        attackTarget = falling ? peak - (overshoot - 1.0f) * (level - peak) : peak * overshoot;
+        stage = Stage::attack;
+    }
+
     double sampleRate = 44100.0, attackSeconds = 0.005, decaySeconds = 0.3;
-    float level = 0.0f, peak = 1.0f, attackCoefficient = 0.01f, decayCoefficient = 0.999f;
+    float level = 0.0f, peak = 1.0f, attackTarget = overshoot, attackCoefficient = 0.01f, decayCoefficient = 0.999f;
     Stage stage = Stage::idle;
-    bool gateHeld = false, forcedOpen = false, ignoreDuringAttack = false;
+    bool gateHeld = false, forcedOpen = false, ignoreDuringAttack = false, falling = false;
 };
 } // namespace omega

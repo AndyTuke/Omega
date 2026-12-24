@@ -7,6 +7,7 @@
 #include <Audio/LadderFilter.h>
 #include <Audio/Noise.h>
 #include <Audio/Oscillator.h>
+#include <Audio/SmoothedKnobs.h>
 #include <Modulation/EdgeDetector.h>
 #include <Modulation/PatchBay.h>
 #include <Sequencer/Random.h>
@@ -100,6 +101,7 @@ private:
 
     PatchBay bay;
     Settings settings;
+    SmoothedKnobs<numKnobs> smoothedKnobs; // what tick() plays from
     double sampleRate = 96000.0;
 
     SequencerState state;
