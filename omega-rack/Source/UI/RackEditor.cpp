@@ -59,7 +59,7 @@ void drawRail (juce::Graphics& g, juce::Rectangle<float> r)
     g.drawHorizontalLine ((int) r.getY(), r.getX(), r.getRight());
     if (r.getHeight() >= 20.0f)
         for (const float x : { r.getX() + size::railScrewInset, r.getRight() - size::railScrewInset })
-            OmegaLookAndFeel::drawScrew (g, { x, r.getCentreY() }, size::railScrewRadius);
+            art::screw (g, { x, r.getCentreY() }, size::railScrewRadius);
 }
 
 void printText (juce::Graphics& g, const juce::String& text, int x, int y, float size, bool bold = true)
@@ -156,6 +156,7 @@ public:
 
         // The macro area holds the panel's title until the macros arrive (R5).
         OmegaLookAndFeel::drawPanelTitle (g, "OMEGA RACK", "EIGHT-SLOT", "INSTRUMENT RACK", { 1160, 56 }, 1298, 104);
+        art::paintShadows (g, *this);
     }
 
 private:
@@ -243,6 +244,7 @@ public:
     void paint (juce::Graphics& g) override
     {
         OmegaLookAndFeel::drawPanelBackdrop (g, width, plateHeight, cheek);
+        art::paintShadows (g, *this);
     }
 
 private:
@@ -504,8 +506,8 @@ public:
     void paintOverChildren (juce::Graphics& g) override
     {
         const float h = (float) getHeight();
-        OmegaLookAndFeel::drawWoodCheek (g, { 0.0f, 0.0f, (float) cheek, h }, true, 0.0f);
-        OmegaLookAndFeel::drawWoodCheek (g, { (float) (width - cheek), 0.0f, (float) cheek, h }, false, 0.0f);
+        art::wood (g, { 0.0f, 0.0f, (float) cheek, h }, true, 0.0f);
+        art::wood (g, { (float) (width - cheek), 0.0f, (float) cheek, h }, false, 0.0f);
     }
 };
 
@@ -657,7 +659,7 @@ public:
         drawRail (g, { 0.0f, 0.0f, (float) width, (float) barHeight });
         g.setColour (colour::textDim);
         g.setFont (panelFont (size::versionFont, false));
-        g.drawText (omega::EditorBase::versionText(), 1200, 0, width - cheek - 1200, barHeight, juce::Justification::centredRight, false);
+        g.drawText (omega::EditorBase::versionText(), 1200, 0, width - cheek - 30 - 1200, barHeight, juce::Justification::centredRight, false);
     }
 
 private:

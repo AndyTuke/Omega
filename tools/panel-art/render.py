@@ -1,0 +1,500 @@
+# Renders the panel's parts as photographs: every knob, jack, switch, button and screw is a 3D model
+# lit by one studio set-up, seen straight on. A part's shadow on the panel is a picture of its own
+# (shadow-*), which the panel draws, as a control can only draw inside its own bounds. Run by
+# render.ps1; the pictures go to omega-core/UI/Art and are built into the plugins.
+# One Blender unit is one reference pixel. Light comes from the top left, as everywhere on the panels.
+import bpy, math, random, sys, os
+from mathutils import Vector
+
+args = sys.argv[sys.argv.index('--') + 1:]
+OUT, SAMPLES = args[0], int(args[1])
+ONLY = args[2].split(',') if len(args) > 2 and args[2] else None
+SCALE = 3         # picture pixels per reference pixel
+SHADOW_SCALE = 2  # shadows are soft, so fewer will do
+PI, TAU = math.pi, 2 * math.pi
+
+# ------------------------------------------------------------------ materials
+def material(name, base, metallic=0.0, rough=0.4, spec=0.5, aniso=0.0, bump=None, clearcoat=0.0):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    n, l = m.node_tree.nodes, m.node_tree.links
+    p = n['Principled BSDF']
+    p.inputs['Base Color'].default_value = (*base, 1)
+    p.inputs['Metallic'].default_value = metallic
+    p.inputs['Roughness'].default_value = rough
+    p.inputs['Specular'].default_value = spec
+    p.inputs['Clearcoat'].default_value = clearcoat
+    if aniso:  # turned metal: the highlight fans out from the centre
+        p.inputs['Anisotropic'].default_value = aniso
+        t = n.new('ShaderNodeTangent')
+        t.direction_type, t.axis = 'RADIAL', 'Z'
+        l.new(t.outputs[0], p.inputs['Tangent'])
+    if bump:
+        kind, scale, strength, distance = bump
+        c = n.new('ShaderNodeTexCoord')
+        b = n.new('ShaderNodeBump')
+        b.inputs['Strength'].default_value, b.inputs['Distance'].default_value = strength, distance
+        if kind == 'rings':  # the lathe's fine circles: noise that varies only with radius
+            ln = n.new('ShaderNodeVectorMath'); ln.operation = 'LENGTH'
+            sep = n.new('ShaderNodeSeparateXYZ'); com = n.new('ShaderNodeCombineXYZ')
+            l.new(c.outputs['Object'], sep.inputs[0])
+            l.new(sep.outputs[0], com.inputs[0]); l.new(sep.outputs[1], com.inputs[1])
+            l.new(com.outputs[0], ln.inputs[0])
+            t = n.new('ShaderNodeTexNoise'); t.noise_dimensions = '1D'
+            t.inputs['Scale'].default_value, t.inputs['Detail'].default_value = scale, 4
+            l.new(ln.outputs['Value'], t.inputs['W'])
+        else:
+            t = n.new('ShaderNodeTexNoise')
+            t.inputs['Scale'].default_value, t.inputs['Detail'].default_value = scale, 3
+            l.new(c.outputs['Object'], t.inputs['Vector'])
+        l.new(t.outputs['Fac'], b.inputs['Height'])
+        l.new(b.outputs[0], p.inputs['Normal'])
+    return m
+
+def emission(name, colour, strength):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    n = m.node_tree.nodes
+    n.clear()
+    e, o = n.new('ShaderNodeEmission'), n.new('ShaderNodeOutputMaterial')
+    e.inputs[0].default_value, e.inputs[1].default_value = (*colour, 1), strength
+    m.node_tree.links.new(e.outputs[0], o.inputs[0])
+    return m
+
+# ------------------------------------------------------------------ shapes
+def mesh(name, verts, faces, mat, smooth=True, angle=35):
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    me.update()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    o.data.materials.append(mat)
+    if smooth:
+        for f in me.polygons:
+            f.use_smooth = True
+        me.use_auto_smooth = True
+        me.auto_smooth_angle = math.radians(angle)
+    return o
+
+# Turned on a lathe: a profile of (radius, height) points from the outside bottom to the middle top.
+# shape(angle, radius, height) may pull the radius in and out, for scallops, ridges and flats.
+def lathe(name, profile, mat, segments=256, shape=None, angle=35):
+    v, f, k = [], [], len(profile)
+    for s in range(segments):
+        a = TAU * s / segments
+        for r, z in profile:
+            q = r if shape is None else shape(a, r, z)
+            v.append((q * math.cos(a), q * math.sin(a), z))
+    for s in range(segments):
+        t = (s + 1) % segments
+        for i in range(k - 1):
+            f.append((s * k + i, t * k + i, t * k + i + 1, s * k + i + 1))
+    return mesh(name, v, f, mat, angle=angle)
+
+def painted(o, colour):
+    # Gives a mesh its own light, colour(angle, radius) at each point: for what a small set can't light.
+    layer = o.data.vertex_colors.new(name='light')
+    for loop in o.data.loops:
+        v = o.data.vertices[loop.vertex_index].co
+        c = colour(math.atan2(v.y, v.x), math.hypot(v.x, v.y))
+        layer.data[loop.index].color = (*c, 1)
+    m = bpy.data.materials.new('painted')
+    m.use_nodes = True
+    n, l = m.node_tree.nodes, m.node_tree.links
+    n.clear()
+    a, e, out = n.new('ShaderNodeVertexColor'), n.new('ShaderNodeEmission'), n.new('ShaderNodeOutputMaterial')
+    a.layer_name = 'light'
+    l.new(a.outputs[0], e.inputs[0]); l.new(e.outputs[0], out.inputs[0])
+    o.data.materials.clear(); o.data.materials.append(m)
+
+def moulded(corners, radius, profile, mat, angle=50):
+    # A flat shape with rounded corners, built up through (inset, height) steps and closed on top.
+    n, k = len(corners), 12
+    def outline(q):
+        pts = []
+        for i, (x, y) in enumerate(corners):
+            (px, py), (nx, ny) = corners[i - 1], corners[(i + 1) % n]
+            a0, a1 = math.atan2(-(x - px), y - py), math.atan2(-(nx - x), ny - y)
+            # a0 to a1: the outward directions of the two sides that meet here
+            while a1 < a0: a1 += TAU
+            pts += [(x + q * math.cos(a0 + (a1 - a0) * j / k), y + q * math.sin(a0 + (a1 - a0) * j / k)) for j in range(k + 1)]
+        return pts
+    v, f = [], []
+    for inset, z in profile:
+        v += [(x, y, z) for x, y in outline(radius - inset)]
+    m = n * (k + 1)
+    for ring in range(len(profile) - 1):
+        f += [(ring * m + i, ring * m + (i + 1) % m, (ring + 1) * m + (i + 1) % m, (ring + 1) * m + i) for i in range(m)]
+    f.append(tuple(range((len(profile) - 1) * m, len(profile) * m)))
+    return mesh('moulded', v, f, mat, angle=angle)
+
+def rounded(r, z, bevel, steps=6, r0=None):
+    """Profile of a disc's edge: up the side, round the corner, in to the middle."""
+    pts = [(r if r0 is None else r0, 0)]
+    for i in range(steps + 1):
+        a = PI / 2 * i / steps
+        pts.append((r - bevel + bevel * math.cos(a), z - bevel + bevel * math.sin(a)))
+    return pts
+
+def hexagon(flat_radius):
+    # The distance to a hexagon's edge at an angle, points at left and right as on the panels.
+    return lambda a: flat_radius * math.cos(PI / 6) / math.cos((a % (PI / 3)) - PI / 6)
+
+def hex_nut(radius, height, mat, hole, turn=0.0):
+    # A flat top whose corners are turned off by a shallow cone, as nuts are made: seen from above, six
+    # straight edges and a bright circle that just touches them.
+    h, circle, segments = hexagon(radius), radius * math.cos(PI / 6) * 0.985, 384
+    top = lambda q: height - max(0.0, q - circle) * 0.62
+    v, f = [], []
+    for s in range(segments):
+        a = TAU * s / segments
+        edge = h(a - math.radians(turn))
+        rings = [(edge, 0.0), (edge, top(edge) - 0.25), (edge - 0.25, top(edge - 0.25))]
+        if edge - 0.3 > circle:
+            rings.append((circle + (edge - 0.25 - circle) * 0.5, top(circle + (edge - 0.25 - circle) * 0.5)))
+        else:
+            rings.append((edge - 0.27, top(edge - 0.27)))
+        rings += [(min(circle, edge - 0.3), height), (hole + 0.5, height), (hole, height - 0.5), (hole, 0.0)]
+        v += [(q * math.cos(a), q * math.sin(a), z) for q, z in rings]
+    k = 8
+    for s in range(segments):
+        t = (s + 1) % segments
+        f += [(s * k + i, t * k + i, t * k + i + 1, s * k + i + 1) for i in range(k - 1)]
+    return mesh('nut', v, f, mat, angle=20)
+
+# ------------------------------------------------------------------ the studio
+def studio():
+    s = bpy.context.scene
+    for o in list(bpy.data.objects):
+        bpy.data.objects.remove(o)
+    s.render.engine = 'CYCLES'
+    s.cycles.device = 'CPU'
+    s.cycles.samples = SAMPLES
+    s.cycles.max_bounces = 8
+    s.cycles.sample_clamp_indirect = 4
+    s.view_layers[0].cycles.use_denoising = True
+    s.render.film_transparent = True
+    s.render.image_settings.file_format = 'PNG'
+    s.render.image_settings.color_mode = 'RGBA'
+    s.render.image_settings.compression = 100
+    s.view_settings.view_transform = 'Standard'
+    s.view_settings.look = 'None'
+
+    # The room: dark, a little lighter overhead, so metal facing the camera has something to reflect.
+    w = bpy.data.worlds.new('room')
+    s.world = w
+    w.use_nodes = True
+    n, l = w.node_tree.nodes, w.node_tree.links
+    c, sep, ramp = n.new('ShaderNodeTexCoord'), n.new('ShaderNodeSeparateXYZ'), n.new('ShaderNodeValToRGB')
+    l.new(c.outputs['Generated'], sep.inputs[0])
+    l.new(sep.outputs[2], ramp.inputs[0])
+    l.new(ramp.outputs[0], n['Background'].inputs[0])
+    n['Background'].inputs[1].default_value = 1.0
+    e = ramp.color_ramp.elements
+    e[0].position, e[0].color = 0.0, (0.02, 0.02, 0.022, 1)
+    e[1].position, e[1].color = 1.0, (0.30, 0.305, 0.315, 1)
+    m = e.new(0.75); m.color = (0.09, 0.09, 0.095, 1)
+
+    def soft_box(at, size, size_y, power, colour=(1, 1, 1)):
+        d = bpy.data.lights.new('box', 'AREA')
+        d.shape, d.size, d.size_y, d.energy, d.color = 'RECTANGLE', size, size_y, power, colour
+        o = bpy.data.objects.new('box', d)
+        s.collection.objects.link(o)
+        o.location = at
+        o.rotation_euler = (Vector((0, 0, 0)) - Vector(at)).to_track_quat('-Z', 'Y').to_euler()
+        return o
+    soft_box((-190, 250, 300), 150, 110, 1.75e6, (1.0, 0.975, 0.94))  # the key, up and left
+    soft_box((300, 60, 190), 60, 260, 3.6e5, (0.88, 0.94, 1.0))       # a cool strip on the right, for edges
+    soft_box((-60, -330, 170), 260, 50, 1.6e5)                         # a faint fill from below
+    # Overhead, to the left: flat faces mirror its near edge, so metal shades from bright to dark
+    # across its own width as real metal under a lamp does. It is only seen in reflections.
+    top = soft_box((-95, 62, 230), 150, 150, 3.3e5, (1.0, 0.99, 0.97))
+    top.rotation_euler = (0, 0, math.radians(-33))
+    top.cycles_visibility.diffuse = False
+
+def windows():
+    # What gloss black shows: a tall soft window either side, seen only in reflections.
+    s = bpy.context.scene
+    for at, w, h, power in (((-330, 190, 330), 170, 210, 2.4e6), ((300, 230, 330), 150, 170, 1.5e6)):
+        d = bpy.data.lights.new('window', 'AREA')
+        d.shape, d.size, d.size_y, d.energy = 'RECTANGLE', w, h, power
+        o = bpy.data.objects.new('window', d)
+        s.collection.objects.link(o)
+        o.location = at
+        o.rotation_euler = (Vector((0, 0, 0)) - Vector(at)).to_track_quat('-Z', 'Y').to_euler()
+        o.cycles_visibility.diffuse = False
+
+def shoot(name, half_w, half_h=None, scale=SCALE):
+    s = bpy.context.scene
+    half_h = half_w if half_h is None else half_h
+    cam = bpy.data.cameras.new('cam')
+    cam.type, cam.ortho_scale, cam.clip_end = 'ORTHO', 2 * max(half_w, half_h), 2000
+    o = bpy.data.objects.new('cam', cam)
+    s.collection.objects.link(o)
+    o.location = (0, 0, 800)
+    s.camera = o
+    s.render.resolution_x, s.render.resolution_y = int(2 * half_w * scale), int(2 * half_h * scale)
+    s.render.resolution_percentage = 100
+    # Written under another name first, so a picture that is there is always a whole one.
+    s.render.filepath = os.path.join(OUT, 'unfinished.png')
+    bpy.ops.render.render(write_still=True)
+    os.replace(s.render.filepath, os.path.join(OUT, name + '.png'))
+    print('RENDERED', name, flush=True)
+
+def floor():
+    # The panel itself, there only to catch shadows.
+    o = mesh('floor', [(-300, -300, 0), (300, -300, 0), (300, 300, 0), (-300, 300, 0)], [(0, 1, 2, 3)],
+             material('floor', (0.02, 0.02, 0.02)), smooth=False)
+    o.cycles.is_shadow_catcher = True
+    # Light from the floor's own faint surface would tint the parts, so only shadows show.
+    return o
+
+# ------------------------------------------------------------------ what they are made of
+def nickel(rough=0.16): return material('nickel', (0.80, 0.765, 0.70), 1.0, rough)
+def plated(): return material('plated', (0.78, 0.745, 0.68), 1.0, 0.24, bump=('noise', 1.4, 0.05, 0.12))
+def chrome(rough=0.13): return material('chrome', (0.80, 0.80, 0.81), 1.0, rough, bump=('noise', 0.6, 0.06, 0.2))
+def black_plastic(rough=0.38): return material('plastic', (0.014, 0.014, 0.015), 0.0, rough, 0.75, bump=('noise', 3.0, 0.10, 0.06))
+def spun_aluminium(): return material('spun', (0.86, 0.865, 0.875), 1.0, 0.30, aniso=0.85, bump=('rings', 1.6, 0.16, 0.10))
+def white_paint(): return material('white', (0.86, 0.86, 0.84), 0.0, 0.5, 0.3)
+def dark_hole(): return material('hole', (0.002, 0.002, 0.002), 0.0, 0.6, 0.2)
+
+# ------------------------------------------------------------------ parts
+
+
+def cap(radius, z):
+    # The turned metal cap. Its fine circles spread the lamps into two bright fans, left and right, across
+    # the whole face, which no small set of lamps gives; so the light on it is painted on.
+    rnd = random.Random(7)
+    tone = [1.0 + 0.06 * (rnd.random() - 0.5) for _ in range(64)]
+    def light(a, q):
+        side = math.cos(a + math.radians(14)) ** 2
+        t = max(0.0, min(1.0, (side - 0.30) / 0.42))
+        v = 0.57 + 0.38 * t * t * (3 - 2 * t) + 0.035 * math.sin(6 * a + 0.8) + 0.03 * math.sin(a)
+        v *= tone[min(63, int(q / radius * 64))]
+        v = min(1.0, v) ** 2.2
+        return (v, v * 1.0, v * 1.005)
+    face = lathe('face', [((radius - 1.0) * (1 - i / 64.0) + 0.01, z) for i in range(65)], nickel(), 360)
+    painted(face, light)
+    lathe('edge', [(radius, z - 5.0), (radius, z - 0.9), (radius - 0.35, z - 0.25), (radius - 1.0, z)], material('edge', (0.86, 0.865, 0.875), 1.0, 0.2), 256)
+
+FLUTES, KNOB_FRAMES = 8, 10  # the knob repeats every 45 degrees; the pictures are 4.5 apart
+
+def big_knob(frame):
+    # A gloss black round skirt of radius 40, a fluted body standing on it, and a turned metal cap.
+    turn = -math.radians(360.0 / FLUTES * frame / KNOB_FRAMES)
+    gloss = material('gloss', (0.007, 0.007, 0.0075), 0.0, 0.13, 0.65)
+    def flutes(a, r, z):
+        if r < 26.5 or r > 35.5:
+            return r
+        depth = 2.7 * min(1.0, (35.5 - r) / 3.0, (r - 26.5) / 2.0)
+        return r - depth * (0.5 - 0.5 * math.cos(FLUTES * (a - turn)))
+    prof = [(40.0, 0.0), (40.0, 1.4), (39.6, 2.1), (38.8, 2.5), (36.8, 3.4), (35.4, 4.2), (34.0, 5.4), (33.0, 7.2), (32.4, 10.0), (32.0, 14.0), (31.7, 18.0),
+            (31.4, 19.6), (30.8, 20.8), (30.0, 21.5), (29.0, 21.8), (27.6, 21.9), (26.6, 21.8), (25.9, 21.2), (25.7, 20.0), (0.01, 20.0)]
+    lathe('body', prof, gloss, 480, flutes, 60)
+    cap(25.2, 24.6)
+
+def small_knob():
+    # Radius 17: a plain gloss black cylinder whose edge catches the light.
+    gloss = material('gloss', (0.010, 0.010, 0.011), 0.0, 0.16, 0.7)
+    lathe('knob', [(17.0, 0.0), (17.0, 13.0), (16.75, 13.8), (16.2, 14.4), (15.2, 14.7), (12.0, 14.75), (0.01, 14.6)], gloss, 256, None, 60)
+
+def jack(turn):
+    # The nut is wherever the spanner left it; a stepped, polished collar stands up through it.
+    hex_nut(17.6, 4.6, plated(), 13.4, turn)
+    prof = [(13.6, 0.0), (13.6, 5.2), (13.4, 5.9), (12.9, 6.3), (12.3, 6.2), (11.9, 5.7), (11.6, 5.8), (11.4, 6.8), (11.0, 7.5), (10.3, 7.8),
+            (9.6, 7.5), (9.1, 6.7), (8.9, 5.4), (8.8, -2.0)]
+    lathe('collar', prof, nickel(0.17), 256, None, 50)
+    lathe('socket', [(8.9, 4.6), (8.6, 2.0), (8.4, -2.0), (0.01, -2.0)], dark_hole(), 96)
+    lathe('spring', [(6.4, -1.9), (6.1, -1.4), (5.5, -1.4), (5.2, -1.9)], material('contact', (0.05, 0.04, 0.03), 1.0, 0.5), 96)
+
+def toggle(direction):
+    # A short bat toggle: nut, stepped bushing with a dark well, and a lever leaning up (1), down (-1) or straight at the eye (0).
+    hex_nut(13.0, 3.4, plated(), 9.6, 14)
+    prof = [(9.8, 0.0), (9.8, 3.9), (9.5, 4.5), (8.8, 4.8), (8.2, 4.5), (8.0, 4.4), (7.8, 5.6), (7.3, 6.3), (6.5, 6.5), (5.8, 6.1), (5.5, 5.2)]
+    lathe('bushing', prof, nickel(0.18), 192, None, 50)
+    lathe('well', [(5.6, 5.4), (5.4, 3.0), (0.01, 3.0)], dark_hole(), 96)
+    length, tip, base = 17.0, 3.5, 2.2
+    prof = [(base, -2.0), (base, 0.0)]
+    for i in range(1, 9):
+        t = i / 8.0
+        prof.append((base + (tip - base) * t ** 1.4, (length - tip) * t))
+    for i in range(1, 11):
+        a = PI / 2 * i / 10
+        prof.append((max(0.01, tip * math.cos(a)), length - tip + tip * math.sin(a)))
+    bat = lathe('bat', prof, nickel(0.2), 128, None, 60)
+    bat.location = (0, 0, 4.0)
+    bat.rotation_euler = (-direction * math.radians(40), 0, 0)
+
+def screw(turn):
+    # Black oxide pan head, radius 8, with a cross cut in it.
+    head = lathe('head', [(8.0, 0.0), (8.0, 0.9), (7.7, 1.7), (6.9, 2.5), (5.6, 3.1), (3.6, 3.5), (0.01, 3.6)],
+                 material('oxide', (0.17, 0.165, 0.155), 1.0, 0.25, bump=('noise', 1.5, 0.1, 0.1)), 128, None, 60)
+    # The cross is laid over the head as dark, sloping-sided slots.
+    hole = dark_hole()
+    lip = material('lip', (0.42, 0.41, 0.39), 1.0, 0.22)
+    for a in (turn, turn + PI / 2):
+        for w, l, z, m in ((1.10, 4.5, 3.72, lip), (0.78, 4.1, 3.76, hole)):
+            pts = [(-l, -w * 0.55), (-l * 0.55, -w), (l * 0.55, -w), (l, -w * 0.55), (l, w * 0.55), (l * 0.55, w), (-l * 0.55, w), (-l, w * 0.55)]
+            c, s = math.cos(a), math.sin(a)
+            zz = lambda x: z - 0.006 * x * x
+            mesh('slot', [(x * c - y * s, x * s + y * c, zz(x)) for x, y in pts], [tuple(range(8))], m, smooth=False)
+
+def black_button():
+    # Radius 10: a small gloss black button in a thin ring, dished where the finger goes.
+    lathe('ring', [(10.9, 0), (10.9, 1.0), (10.6, 1.4), (10.1, 1.4), (9.9, 0.6)], material('ring', (0.10, 0.10, 0.105), 1.0, 0.35), 128)
+    lathe('cap', [(9.6, 0.0), (9.6, 4.0), (9.3, 4.8), (8.6, 5.3), (7.6, 5.35), (5.0, 4.3), (3.4, 4.0), (0.01, 3.9)],
+          black_plastic(0.22), 192, None, 60)
+
+KEY = [(-6.0, -5.0), (6.0, -5.0), (6.0, 5.0), (-6.0, 5.0)]     # the corners' centres, 4 in from the edges
+WIDE = [(-15.0, -7.0), (15.0, -7.0), (15.0, 7.0), (-15.0, 7.0)]  # 36 by 20, 3 in
+ARROW = [(5.4, -6.4), (5.4, 6.4), (-5.6, 0.0)]
+
+def key(kind, corners):  # a rubber key, square, wide or an arrow, in its cut-out
+    corner = 3.0 if corners is WIDE else 4.0
+    if kind == 'body':
+        moulded(corners, corner, [(-1.2, 0.05), (-1.2, 0.1)], dark_hole())
+    moulded(corners, corner, [(0.0, 0.0), (0.0, 3.6), (0.15, 4.2), (0.6, 4.7), (1.3, 4.9)], tinted(kind, 0.34))
+
+# Parts that come in many colours are shot twice, once for their colour (white, no shine) and once for
+# their shine alone (black, glossy); the plugin tints the first and adds the second.
+# The dishes and domes below are shaped to catch the lamp.
+def tinted(kind, rough):
+    return material('body', (0.66, 0.66, 0.66), 0.0, 0.7, 0.0) if kind == 'body' else material('shine', (0, 0, 0), 0.0, rough, 0.5, clearcoat=0.4)
+
+def ring(kind):  # the black ring round one: plain black in the colour picture, so it is never tinted
+    return dark_hole() if kind == 'body' else black_plastic(0.3)
+
+def round_button(kind):   # a coloured button, radius 10
+    lathe('ring', [(11.6, 0), (11.6, 0.8), (11.2, 1.3), (10.4, 1.3), (10.2, 0.4)], ring(kind), 128)
+    lathe('cap', [(9.9, 0.0), (9.9, 3.8), (9.6, 4.8), (8.9, 5.5), (7.6, 6.0), (4.0, 6.5), (0.01, 6.7)], tinted(kind, 0.14), 192, None, 60)
+
+def pad(kind):   # the big trigger and run buttons, radius 22
+    lathe('ring', [(23.6, 0), (23.6, 0.8), (23.3, 1.2), (22.8, 1.2), (22.5, 0.4)], ring(kind), 192)
+    lathe('pad', [(22.0, 0.0), (22.0, 5.6), (21.8, 6.3), (21.2, 6.8), (20.2, 7.0), (0.01, 7.1)], tinted(kind, 0.36), 256, None, 60)
+
+def lens(kind):  # a light, radius 8: a clear dome in a black ring
+    lathe('ring', [(9.1, 0), (9.1, 1.0), (8.7, 1.5), (8.2, 1.5), (8.0, 0.8)], ring(kind), 128)
+    prof = [(7.9, 0.0)] + [(7.9 * math.cos(PI / 2 * i / 14) + (0.01 if i == 14 else 0), 1.0 + 4.6 * math.sin(PI / 2 * i / 14)) for i in range(15)]
+    lathe('dome', prof, tinted(kind, 0.08), 192, None, 80)
+
+def plug_collar():  # a plug's metal collar, radius 10
+    lathe('collar', [(10.0, 2.0), (10.0, 13.0), (9.7, 14.0), (9.0, 14.5), (7.4, 14.6), (7.0, 13.4)], chrome(0.16), 192,
+          lambda a, r, z: r - (0.22 * (0.5 - 0.5 * math.cos(44 * a)) if r > 9.8 else 0.0), 40)
+
+def plug_cap(kind):  # and the coloured cap on it, radius 7, with the socket another lead goes in
+    lathe('cap', [(7.1, 12.0), (7.1, 18.5), (6.8, 19.6), (6.0, 20.3), (4.6, 20.5), (2.7, 20.5), (2.3, 20.2), (2.2, 19.0)], tinted(kind, 0.16), 192, None, 60)
+    lathe('hole', [(2.35, 20.1), (2.2, 18.0), (0.01, 18.0)], dark_hole(), 64)
+
+# The walnut ends: a real board, 22 wide, with its outer edge rounded over, lit like everything else.
+def wood(left):
+    m = material('walnut', (0.2, 0.1, 0.05), 0.0, 0.36, 0.45)
+    n, l = m.node_tree.nodes, m.node_tree.links
+    p = n['Principled BSDF']
+    c, mp = n.new('ShaderNodeTexCoord'), n.new('ShaderNodeMapping')
+    mp.inputs['Scale'].default_value = (1.0, 0.030, 1.0)
+    mp.inputs['Location'].default_value = (0.0 if left else 71.3, 0.0 if left else 13.7, 0.0)
+    l.new(c.outputs['Object'], mp.inputs[0])
+    def noise(scale, detail, distortion, vec=mp.outputs[0], rough=0.5):
+        t = n.new('ShaderNodeTexNoise')
+        t.inputs['Scale'].default_value, t.inputs['Detail'].default_value = scale, detail
+        t.inputs['Distortion'].default_value, t.inputs['Roughness'].default_value = distortion, rough
+        l.new(vec, t.inputs['Vector'])
+        return t.outputs['Fac']
+    def ramp(src, stops):
+        r = n.new('ShaderNodeValToRGB')
+        e = r.color_ramp.elements
+        e[0].position, e[0].color = stops[0][0], (*stops[0][1], 1)
+        e[1].position, e[1].color = stops[-1][0], (*stops[-1][1], 1)
+        for q, col in stops[1:-1]:
+            e.new(q).color = (*col, 1)
+        l.new(src, r.inputs[0])
+        return r.outputs[0]
+    def mix(kind, amount, a, b):
+        x = n.new('ShaderNodeMixRGB'); x.blend_type = kind
+        x.inputs[0].default_value = amount
+        l.new(a, x.inputs[1]); l.new(b, x.inputs[2])
+        return x.outputs[0]
+    figure = ramp(noise(0.16, 5, 1.2), [(0.30, (0.135, 0.047, 0.022)), (0.44, (0.205, 0.075, 0.036)), (0.56, (0.270, 0.104, 0.050)), (0.72, (0.165, 0.058, 0.027))])
+    grain = ramp(noise(1.5, 6, 0.5, rough=0.65), [(0.34, (0.60, 0.55, 0.52)), (0.52, (0.92, 0.92, 0.92)), (0.70, (1.12, 1.08, 1.02))])
+    pore_map = n.new('ShaderNodeMapping'); pore_map.inputs['Scale'].default_value = (2.6, 0.09, 1.0)
+    l.new(c.outputs['Object'], pore_map.inputs[0])
+    pore_noise = noise(1.7, 2, 0.0, pore_map.outputs[0])
+    pores = ramp(pore_noise, [(0.30, (0.28, 0.24, 0.22)), (0.39, (1, 1, 1))])
+    colour = mix('MULTIPLY', 0.85, mix('MULTIPLY', 0.9, figure, grain), pores)
+    l.new(colour, p.inputs['Base Color'])
+    b = n.new('ShaderNodeBump'); b.inputs['Strength'].default_value, b.inputs['Distance'].default_value = 0.35, 0.25
+    l.new(pores, b.inputs['Height'])
+    l.new(b.outputs[0], p.inputs['Normal'])
+
+    # Its cross-section: flat on top, a generous round on the outside, a small one against the panel.
+    w, h, big, small = 22.0, 14.0, 7.0, 1.4
+    prof = [(-w / 2, -40.0)]
+    for i in range(13):
+        a = PI - PI / 2 * i / 12
+        prof.append((-w / 2 + big + big * math.cos(a), h - big + big * math.sin(a)))
+    for i in range(7):
+        a = PI / 2 - PI / 2 * i / 6
+        prof.append((w / 2 - small + small * math.cos(a), h - small + small * math.sin(a)))
+    prof.append((w / 2, -40.0))
+    if not left:
+        prof = [(-x, z) for x, z in reversed(prof)]
+    L = WOOD_LENGTH / 2 + 5
+    v = [(x, y, z) for y in (-L, L) for x, z in prof]
+    k = len(prof)
+    mesh('board', v, [(i, i + 1, k + i + 1, k + i) for i in range(k - 1)], m, angle=30)
+WOOD_LENGTH = 640
+
+# ------------------------------------------------------------------ the shoot
+def sun_like():
+    # The boards are long, so they get even light down their whole length instead of the small set's.
+    s = bpy.context.scene
+    for o in [o for o in bpy.data.objects if o.type == 'LIGHT']:
+        bpy.data.objects.remove(o)
+    for direction, strength, angle, colour in (((-0.55, 0.62, 1.0), 3.0, 14, (1.0, 0.975, 0.94)), ((1.0, 0.15, 0.6), 0.5, 20, (0.88, 0.94, 1.0))):
+        d = bpy.data.lights.new('sun', 'SUN')
+        d.energy, d.angle, d.color = strength, math.radians(angle), colour
+        o = bpy.data.objects.new('sun', d)
+        s.collection.objects.link(o)
+        o.rotation_euler = Vector(direction).to_track_quat('Z', 'Y').to_euler()
+
+NUT_TURNS, SCREW_TURNS = (0, 11, 24, 47), (0.32, 0.95, 1.4)
+
+# name, model, half the picture's width and height
+parts = [('knob-small', small_knob, 18, 18)]
+parts += [('knob-big-%d' % f, lambda f=f: big_knob(f), 42, 42) for f in range(KNOB_FRAMES)]
+parts += [('jack-%d' % i, lambda t=t: jack(t), 19, 19) for i, t in enumerate(NUT_TURNS)]
+parts += [('screw-%d' % i, lambda t=t: screw(t), 9, 9) for i, t in enumerate(SCREW_TURNS)]
+parts += [('toggle-up', lambda: toggle(1), 15, 18), ('toggle-middle', lambda: toggle(0), 15, 18), ('toggle-down', lambda: toggle(-1), 15, 18),
+          ('button-black', black_button, 12, 12)]
+for name, model, half in (('cap', round_button, 13), ('pad', pad, 25), ('lens', lens, 10), ('plug', plug_cap, 11), ('key', lambda k: key(k, KEY), 13),
+                          ('key-left', lambda k: key(k, ARROW), 13), ('key-right', lambda k: key(k, [(-x, -y) for x, y in ARROW]), 13)):
+    parts += [(name + '-' + kind, lambda model=model, kind=kind: model(kind), half, half) for kind in ('body', 'shine')]
+parts += [('key-wide-' + kind, lambda kind=kind: key(kind, WIDE), 20, 13) for kind in ('body', 'shine')]
+parts += [('plug-collar', plug_collar, 11, 11),
+          ('wood-left', lambda: wood(True), 11, WOOD_LENGTH / 2), ('wood-right', lambda: wood(False), 11, WOOD_LENGTH / 2)]
+shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small', small_knob, 40, 40),
+           ('shadow-toggle-up', lambda: toggle(1), 36, 40), ('shadow-toggle-middle', lambda: toggle(0), 36, 40),
+           ('shadow-toggle-down', lambda: toggle(-1), 36, 40), ('shadow-screw', lambda: screw(0), 16, 16), ('shadow-button-black', black_button, 24, 24),
+           ('shadow-cap', lambda: round_button('body'), 24, 24), ('shadow-pad', lambda: pad('body'), 42, 42), ('shadow-lens', lambda: lens('body'), 18, 18),
+           ('shadow-key', lambda: key('body', KEY), 24, 24), ('shadow-key-left', lambda: key('body', ARROW), 24, 24),
+           ('shadow-key-right', lambda: key('body', [(-x, -y) for x, y in ARROW]), 24, 24), ('shadow-key-wide', lambda: key('body', WIDE), 34, 24), ('shadow-plug', plug_collar, 34, 34)]
+shadows += [('shadow-jack-%d' % i, lambda t=t: jack(t), 28, 28) for i, t in enumerate(NUT_TURNS)]
+
+for name, build, half_w, half_h in parts + shadows:
+    if ONLY and not any(name.startswith(o) for o in ONLY):
+        continue
+    if os.path.exists(os.path.join(OUT, name + '.png')):
+        continue  # done by a run that crashed later (render.ps1)
+    studio()
+    if name.startswith('wood'):
+        sun_like()
+    if name.startswith('knob'):
+        windows()
+    build()
+    shadow = name.startswith('shadow')
+    if shadow:
+        for o in bpy.data.objects:  # the part still blocks the light, but is not in the picture
+            if o.type == 'MESH':
+                o.cycles_visibility.camera = False
+        floor()
+    shoot(name, half_w, half_h, SHADOW_SCALE if shadow else SCALE)

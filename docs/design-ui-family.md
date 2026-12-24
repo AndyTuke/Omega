@@ -11,18 +11,29 @@ Owner: the `ux-steward` (Sid). Read before any UI work. Product layouts live in 
 - Every control reports its name and value to the status bar.
 - The editor scales as a whole; layouts are defined at one reference size.
 
+## Photographic parts
+
+Everything that stands on a panel is a picture of a real-looking part, not a drawing: a 3D model of it, rendered with one set of studio lights from the top left (`tools/panel-art`: `render.ps1` runs Blender and writes `omega-core/UI/Art`, which is built into the plugins). `omega-core/UI/PanelArt` places the pictures; controls and panels only call it. Never draw a part with gradients in a control. The models are ours, matched by eye to photos of the real instruments; no photo goes in the repo.
+
+| Part | How it looks | Notes |
+|---|---|---|
+| Big knob | gloss black round skirt, eight-sided fluted body, turned aluminium cap with two bright fans | ten pictures 4.5 degrees apart, so the flutes turn while the light on them stays put; two white dots, drawn over it, show the setting. Used when the knob and its scale are 55 or more across |
+| Small knob | plain gloss black cylinder, bright edge | a short thick white line shows the setting |
+| Jack | nickel hex nut, stepped polished collar, black hole; corner radius `size::jackNutRadius` 15.5 | nuts sit at one of four angles, as tightened by hand |
+| Toggle switch | nut, collar with a dark well, short bat lever; `size::switchNutRadius` 13 | a picture per position |
+| Buttons | grey rubber key (square, wide, arrows), flat round pad, small domed cap, small black button | coloured ones are two pictures: one multiplied by the colour, one (the shine) added. Lit: brighter (`strength::litGain`), with a hot centre |
+| Lights | clear dome in a black ring; lit ones throw a glow | |
+| Screws | dark nickel, cross slot, one of three angles | |
+| Plugs, walnut | see Patch cables and Walnut cheeks | |
+
+- **Shadows** belong to the panel: a control can only draw inside its own bounds, so one that stands up is an `art::ShadowCaster` and the panel calls `art::paintShadows` after its printing. A control whose shadow changes (a switch) repaints the panel round it.
+- **Knob scales** (`OmegaLookAndFeel::Scale`, set with `PanelKnob::setScale`): `fine` (eleven marks, five fine ones between each; what a big knob gets), `ring` (marks inside a circle), `marks` (eleven marks), `none` (small knobs; one that goes both ways keeps its middle mark). Which knob has which follows the real panels.
+- **Keys** (`LedButton::Look`): `key`, `keyLeft`, `keyRight` have their name printed above (Mother-32); `keyNamed` and `keyWide` have it printed on them (Subharmonicon). Grey `colour::keyGrey` when off, the button's colour when on.
+- **Lettering** is Bahnschrift drawn 0.8 as wide and slightly taller, close to the originals' condensed face (`panelFont`).
+
 ## Toggle switch
 
-The panels' two- and three-position toggles (`ThreeWaySwitch`, placed by `PanelEditor::selector`) are drawn as the reference instruments' miniature chrome bat toggles, seen from above. The drawing lives in one shared function in `OmegaLookAndFeel` (`drawToggleSwitch (g, centre, positions, position)`); the switch component only calls it. Every size and strength below is a token in `omega-core/UI/Theme.h`, drawn at the reference size (the editor scales as a whole).
-
-| Part | Drawing | Tokens |
-|---|---|---|
-| Shadow on the panel | a circle under the nut, offset down-right | `size::shadowDx` 2, `size::shadowDy` 3, `strength::dropShadow` 0.45 (black) |
-| Hex nut | six-sided, smaller than a jack's so a switch never reads as a jack; gradient top-left light to bottom-right dark, thin dark outline | `size::switchNutRadius` 11; `colour::jackNut` to `colour::jackNutDark`; outline 1 px black at `strength::nutOutline` 0.6 |
-| Bushing | a round threaded collar on the nut | `size::switchBushingRadius` 7; gradient `colour::capDark` to `colour::jackNutDark`; outline as the nut |
-| Bat (end positions) | a tapered chrome lever from the bushing centre to the position, narrow at the base and wider at the tip (the tip is nearer the eye); shaded across its width, light on the left; its shadow is drawn first, offset like the nut's | `size::switchPitch` 20 (centre to tip); `size::switchBatBase` 2.5 and `size::switchBatTip` 3.5 (half-widths); `colour::capLight` to `colour::capDark` |
-| Bat tip | a ball on the end of the bat, lit from the top-left, dark outline | `size::switchTipRadius` 4.5; radial `colour::capLight` (highlight at a third of the radius up-left) to `colour::capDark`; outline 1 px `colour::knobBody` |
-| Middle position (three-way) | the bat points at the viewer: only the tip ball, centred on the bushing and a quarter larger, with its shadow | `size::switchTipRadius` x 1.25 |
+The panels' two- and three-position toggles (`ThreeWaySwitch`, placed by `PanelEditor::selector`) are pictures (above). The names' spacing is `size::switchPitch` 20.
 
 - **Position names** are printed by `PanelEditor::selector` itself, not placed by hand: one name per position, centred on the bat tip's height (top `-switchPitch`, middle 0, bottom `+switchPitch` for both two- and three-position switches), on the side the original prints them, the near edge `size::switchLegendGap` 22 from the switch centre. They stay plain printed text; the selected name is not lit (the original's look).
 - **Target.** The switch's bounds cover the switch and its printed names; the height is `3 * switchPitch` (60) for both kinds, so each position's share of the height is centred on its name. Click a name or anywhere in its share, drag, or scroll.
@@ -53,7 +64,7 @@ How a jack, plug and cable behave on every panel, and on the Omega Rack's cable 
 - Dropped anywhere else (not on a jack), a lifted cable is unplugged ("Cable unplugged" in the status bar); a new cable just disappears. A drop that would make a stack loop (a cable stacked, through others, on itself) is refused and the plug springs back.
 - When an input's cable is unplugged or re-sourced by the user (drag, right-click Unplug, the source menu), the cables stacked on it keep their own source and are re-drawn from that output, at the top of its stack; their stack link is cleared. A stack link made invalid any other way (automation, a preset, the host) is ignored, not cleared, so the cable is drawn from its output.
 
-**The cable's look.** A thick, smooth lead (`size::cableWidth` 6) in muted colours (the twelve swatches: red, orange, yellow, green, teal, blue, purple, pink, brown, grey, white, black; `colour::cableDefault` the red): a soft two-step shadow on the panel offset down-right (`size::cableShadowDx` 1.5, `size::cableShadowDy` 3.5), a dark edge, the body, a darker underside and a thin shine along the top, and a short thicker boot (13 pixels) where it leaves each plug.
+**The cable's look.** A round rubber lead (`size::cableWidth` 6.5) in muted colours (the twelve swatches: red, orange, yellow, green, teal, blue, purple, pink, brown, grey, white, black; `colour::cableDefault` the red): strokes one inside another, each nearer the light and lighter, a thin shine along the top, a soft shadow on the panel (`size::cableShadowDx` 2.5, `size::cableShadowDy` 5), and a thicker sleeve (13 pixels) at each plug. The plug is a picture: a metal collar and a cap in the cable's colour.
 
 **While dragging**, a lifted cable is drawn in its own colour; a new one (stacked or not) in `colour::cableDefault`. The status bar says what a drop will do on the jack under the pointer, for example `Drop to patch VCA into VCF CUTOFF` or `Drop to stack on VCF CUTOFF (reads VCA)`.
 
@@ -88,9 +99,9 @@ How an instrument's panel appears inside the Omega Rack (and any future host win
 - **Every status message goes to the host window's one status bar.** The panel's controls report exactly as in their own window; only where the text appears changes. Applies to every instrument editor (`PanelEditor` and `LabyrinthEditor` alike).
 - It is scaled only by the host window's zoom and is not resizable on its own. Nothing else changes: same controls, same gestures, same look.
 
-**Walnut cheeks.** One shared drawing (`OmegaLookAndFeel::drawWoodCheek`): a rounded end, darkest at both edges and lightest a little in from the outside, with broad soft bands of figure and about 25 fine grain lines that wander slowly down the length, a shadow line against the panel and a faint highlight on the outer edge. The grain is placed by height, so cheeks drawn one under another join up; in the rack one strip runs unbroken down each side of the whole column of slots.
+**Walnut cheeks.** A picture of a board 640 long with its outer edge rounded over (`art::wood`). It is placed by height, and every second board is upside down so the grain carries on, so cheeks drawn one under another join up; in the rack one strip runs unbroken down each side of the whole column of slots.
 
-**Panel backdrop.** The black panel, walnut cheeks (`PanelEditor::cheek` 22) and screws (14 from the top and bottom edges, 44 in from the ends) are one shared drawing for a panel of any height, used by the instrument panels, the rack's own panel and the rack's empty-slot plates. Its screw colours and edge highlight are tokens (`colour::screwHead`, `colour::screwRim`, `colour::screwSlot`, `strength::panelEdge` 0.06). The screws are part of that one drawing, not placed by each caller: radius 8, 44 in from the ends; four, 14 from the top and bottom edges, on a panel 100 or more high; two on the centre line on a lower one (the rack's empty-slot plate). Rails take the same screw at radius 6.
+**Panel backdrop.** The black panel, walnut cheeks (`PanelEditor::cheek` 22) and screws (14 from the top and bottom edges, 44 in from the ends) are one shared drawing for a panel of any height, used by the instrument panels, the rack's own panel and the rack's empty-slot plates. The face is satin black, lighter towards the lamp (`colour::panelLit`, `panelFace`, `panelShade`) with a faint grain (`art::paintTexture`); the case's lip (`size::caseLip` 5) runs along the top and bottom with a groove inside it, and the walnut ends shade the face beside them. The screws are part of that one drawing, not placed by each caller: radius 8, 44 in from the ends; four, 14 from the top and bottom edges, on a panel 100 or more high; two on the centre line on a lower one (the rack's empty-slot plate). Rails take the same screw at radius 6.
 
 **Panel title.** The title (`OMEGA MOTHER-32`, 24 bold), its rule, the two-line subtitle (11 bold) and the `omega` mark (40 plain) are one shared drawing, each line as wide as its text (measured, never a fixed box, so `SEMI-MODULAR ANALOG PERCUSSION SYNTHESIZER` is never cut off), given the title's top-left and the mark's centre x and top y; the instruments put the mark on the title's row, the rack under it. No window prints a title of its own.
 
@@ -114,11 +125,10 @@ New in `omega-core/UI/Theme.h` for the rack window ([rack/design-ui.md](rack/des
 | `colour::muteLit` | `0xffe5534b` | a lit MUTE |
 | `colour::soloLit` | `0xffe8a33d` | a lit SOLO |
 | `colour::ownOutLit` | `0xff4fb3c8` | a lit OWN OUT (cool blue-green: a routing state, kept apart from the warm MUTE and SOLO) |
-| `colour::woodDeep` | `0xff3a2414` | the walnut's dark grain lines and the cheek's rounded edges |
 
 ## To decide (first UI rulings)
 
-Colour palette and accent per product, typography, reference window size and scaling steps, knob sizes, the jack look, step-sequencer button look. (The toggle switch and the cable interaction are decided above.)
+Colour palette and accent per product, typography, reference window size and scaling steps, knob sizes. (The parts' look and the cable interaction are decided above.)
 
 ## Design rulings
 
@@ -135,3 +145,4 @@ One line per ruling: date, question, answer, section changed.
 - 2026-12-23. Rack R3 re-review: the panel subtitle is measured, never cut off (DFAM's read `SYNTHE`); drag auto-scroll never runs below the slot stack (the OUT row is a drop target); Ctrl and the wheel zooms anywhere in the rack window, controls pass it on; the drag, latch and sag constants become Theme tokens. Sections "Panel title", "Across panels"; [rack/design-ui.md](rack/design-ui.md) "Zoom and scrolling".
 - 2026-12-23. LED buttons and indicator lights keep a margin round their face for what they draw outside it (a lit glow, a pad's black ring), so nothing is cut off; clicks and the no-overlap rule use the face only (`LedButton::boundsFor`, `IndicatorLight::boundsFor`). Owner's report that some lights were cut off.
 - 2026-12-23. Rack cables, walnut and OWN OUT review: `colour::ownOutLit` 0xff4fb3c8 accepted (a routing state, cool, apart from the warm MUTE red and SOLO amber); OWN OUT at x + 60 clears the next OUT jack; the cable and plug shading strengths (shadow, edge, underside, shine, boot length, plug shadow and highlight) must be `Theme.h` tokens like every other strength. Section "Omega Rack tokens".
+- 2026-12-24. Panels look photographic (owner: "metal looks metal, wood looks wood", 3D, with light and shadow): parts are pictures rendered from our own 3D models instead of drawings, shadows are drawn by the panel, and scales, keys and lettering follow the owner's photos of the four instruments. Replaces the drawn chrome toggle and drawn walnut of 2026-12-23. Section "Photographic parts".

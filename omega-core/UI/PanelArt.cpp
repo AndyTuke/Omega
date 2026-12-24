@@ -1,0 +1,295 @@
+#include "UI/PanelArt.h"
+#include "UI/Theme.h"
+
+#include <PanelArtData.h>
+
+#include <map>
+
+namespace omega::ui::art
+{
+namespace
+{
+constexpr float partScale = 3.0f, shadowScale = 2.0f; // picture pixels per reference pixel, as in render.py
+
+// A picture and its half, quarter ... sizes. Drawing from the size just above the one needed keeps
+// small parts smooth instead of sparkling.
+struct Picture
+{
+    std::vector<juce::Image> sizes;
+};
+
+juce::Image halved (const juce::Image& source)
+{
+    const int sw = source.getWidth(), sh = source.getHeight();
+    juce::Image result (juce::Image::ARGB, (sw + 1) / 2, (sh + 1) / 2, true);
+    const juce::Image::BitmapData from (source, juce::Image::BitmapData::readOnly);
+    juce::Image::BitmapData to (result, juce::Image::BitmapData::writeOnly);
+    for (int y = 0; y < result.getHeight(); ++y)
+        for (int x = 0; x < result.getWidth(); ++x)
+        {
+            int a = 0, r = 0, g = 0, b = 0;
+            for (int dy = 0; dy < 2; ++dy)
+                for (int dx = 0; dx < 2; ++dx)
+                    if (2 * x + dx < sw && 2 * y + dy < sh)
+                    {
+                        const auto& p = *(const juce::PixelARGB*) from.getPixelPointer (2 * x + dx, 2 * y + dy);
+                        a += p.getAlpha(); r += p.getRed(); g += p.getGreen(); b += p.getBlue();
+                    }
+            const auto mean = [] (int sum) { return (juce::uint8) ((sum + 2) / 4); };
+            ((juce::PixelARGB*) to.getPixelPointer (x, y))->setARGB (mean (a), mean (r), mean (g), mean (b));
+        }
+    return result;
+}
+
+Picture withSizes (juce::Image image)
+{
+    Picture p;
+    p.sizes.push_back (std::move (image));
+    while (std::min (p.sizes.back().getWidth(), p.sizes.back().getHeight()) > 16)
+        p.sizes.push_back (halved (p.sizes.back()));
+    return p;
+}
+
+// Every picture used so far, shared by all the editors in this process and freed with JUCE's GUI.
+class Store : private juce::DeletedAtShutdown
+{
+public:
+    JUCE_DECLARE_SINGLETON_INLINE (Store, false)
+    ~Store() override { clearSingletonInstance(); }
+
+    const Picture& plain (const juce::String& name)
+    {
+        auto& p = pictures[name];
+        if (p.sizes.empty())
+            p = withSizes (load (name));
+        return p;
+    }
+
+    // <name>-body in a colour (its pictured brightness times gain), with <name>-shine added over it.
+    const Picture& tinted (const juce::String& name, juce::Colour colour, float gain)
+    {
+        auto& p = pictures[name + colour.toString() + juce::String (gain, 2)];
+        if (! p.sizes.empty())
+            return p;
+
+        auto body = load (name + "-body");
+        const auto shine = load (name + "-shine");
+        jassert (body.getBounds() == shine.getBounds());
+        {
+            juce::Image::BitmapData to (body, juce::Image::BitmapData::readWrite);
+            const juce::Image::BitmapData from (shine, juce::Image::BitmapData::readOnly);
+            const float red = colour.getFloatRed() * gain, green = colour.getFloatGreen() * gain, blue = colour.getFloatBlue() * gain;
+            for (int y = 0; y < body.getHeight(); ++y)
+                for (int x = 0; x < body.getWidth(); ++x)
+                {
+                    auto& b = *(juce::PixelARGB*) to.getPixelPointer (x, y);
+                    const auto& s = *(const juce::PixelARGB*) from.getPixelPointer (x, y);
+                    const int a = std::max (b.getAlpha(), s.getAlpha());
+                    const auto mix = [a] (float base, int added) { return (juce::uint8) std::min (a, juce::roundToInt (base) + added); };
+                    b.setARGB ((juce::uint8) a, mix (red * b.getRed(), s.getRed()), mix (green * b.getGreen(), s.getGreen()),
+                               mix (blue * b.getBlue(), s.getBlue()));
+                }
+        }
+        p = withSizes (std::move (body));
+        return p;
+    }
+
+private:
+    static juce::Image load (const juce::String& name)
+    {
+        int size = 0;
+        const auto resource = name.removeCharacters ("-") + "_png";
+        const auto* data = omega_panel_art::getNamedResource (resource.toRawUTF8(), size);
+        jassert (data != nullptr);
+        return juce::ImageFileFormat::loadFrom (data, (size_t) size).convertedToFormat (juce::Image::ARGB);
+    }
+
+    std::map<juce::String, Picture> pictures;
+};
+
+// Draws a picture made at `pixels` per reference pixel, `scale` times its natural size, turned a little.
+void place (juce::Graphics& g, const Picture& picture, float pixels, juce::Point<float> centre, float scale, float turn = 0.0f)
+{
+    const float screenPixels = scale * g.getInternalContext().getPhysicalPixelScaleFactor();
+    size_t level = 0;
+    float levelPixels = pixels;
+    while (level + 1 < picture.sizes.size() && levelPixels * 0.5f >= screenPixels * 0.98f)
+    {
+        ++level;
+        levelPixels *= 0.5f;
+    }
+    const auto& full = picture.sizes.front();
+    const float half = levelPixels / pixels * 0.5f;
+    juce::Graphics::ScopedSaveState saved (g);
+    g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+    g.setOpacity (1.0f);
+    g.drawImageTransformed (picture.sizes[level],
+                            juce::AffineTransform::translation (-half * (float) full.getWidth(), -half * (float) full.getHeight())
+                                .rotated (turn)
+                                .scaled (scale / levelPixels)
+                                .translated (centre));
+}
+
+void part (juce::Graphics& g, const juce::String& name, juce::Point<float> centre, float scale, float turn = 0.0f)
+{
+    place (g, Store::getInstance()->plain (name), partScale, centre, scale, turn);
+}
+
+void shadow (juce::Graphics& g, const juce::String& name, juce::Point<float> centre, float scale)
+{
+    place (g, Store::getInstance()->plain ("shadow-" + name), shadowScale, centre, scale);
+}
+
+// The radii the models were built with (render.py).
+constexpr float bigKnobRadius = 40.0f, smallKnobRadius = 17.0f, screwRadius = 8.0f, buttonRadius = 10.0f, padRadius = 22.0f,
+                lensRadius = 8.0f, jackNutRadius = 17.6f, plugCollarRadius = 10.0f, boardLength = 640.0f, boardWidth = 22.0f;
+constexpr float switchScale = size::switchNutRadius / 13.0f;
+constexpr float jackScale = size::jackNutRadius / jackNutRadius, plugScale = size::plugRadius / plugCollarRadius;
+
+// A knob repeats itself every few degrees, and is pictured at steps between, so its ridges turn while
+// the light on it stays put; the picture nearest the angle is turned the last degree or so.
+void knob (juce::Graphics& g, const char* name, int repeats, int frames, juce::Point<float> centre, float scale, float angle)
+{
+    const float step = juce::MathConstants<float>::twoPi / (float) (repeats * frames);
+    const int nearest = juce::roundToInt (angle / step);
+    part (g, name + juce::String (juce::negativeAwareModulo (nearest, frames)), centre, scale, angle - (float) nearest * step);
+}
+
+void button (juce::Graphics& g, const char* name, juce::Point<float> centre, float scale, juce::Colour colour, bool lit, float litRadius)
+{
+    place (g, Store::getInstance()->tinted (name, colour, lit ? strength::litGain : strength::unlitGain), partScale, centre, scale);
+    if (! lit)
+        return;
+    // Lit from inside: brightest in the middle.
+    juce::ColourGradient core (colour.interpolatedWith (juce::Colours::white, 0.75f).withAlpha (strength::litCore), centre.x, centre.y,
+                               colour.withAlpha (0.0f), centre.x + litRadius, centre.y, true);
+    g.setGradientFill (core);
+    g.fillEllipse (juce::Rectangle<float> (2.0f * litRadius, 2.0f * litRadius).withCentre (centre));
+}
+
+int nutAngle (int which) { return juce::negativeAwareModulo (which * 7 + which / 3, 4); }
+
+struct KeyPicture { const char* name; float width, height; };
+KeyPicture keyPicture (Key k)
+{
+    switch (k)
+    {
+        case Key::wide: return { "key-wide", 36.0f, 20.0f };
+        case Key::left: return { "key-left", 20.0f, 20.0f };
+        case Key::right: return { "key-right", 20.0f, 20.0f };
+        case Key::square: break;
+    }
+    return { "key", 20.0f, 18.0f };
+}
+
+const char* batName (Bat bat) { return bat == Bat::up ? "toggle-up" : bat == Bat::down ? "toggle-down" : "toggle-middle"; }
+
+void addShadows (juce::Graphics& g, const juce::Component& parent)
+{
+    for (auto* child : parent.getChildren())
+    {
+        if (! child->isVisible() || child->getAlpha() <= 0.0f)
+            continue;
+        juce::Graphics::ScopedSaveState saved (g);
+        g.setOrigin (child->getPosition());
+        if (const auto* caster = dynamic_cast<const ShadowCaster*> (child))
+            if (g.clipRegionIntersects (child->getLocalBounds().expanded (shadowReach)))
+                caster->paintShadow (g);
+        addShadows (g, *child);
+    }
+}
+} // namespace
+
+void bigKnob (juce::Graphics& g, juce::Point<float> c, float r, float angle) { knob (g, "knob-big-", 8, 10, c, r / bigKnobRadius, angle); }
+void smallKnob (juce::Graphics& g, juce::Point<float> c, float r) { part (g, "knob-small", c, r / smallKnobRadius); }
+void bigKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-big", c, r / bigKnobRadius); }
+void smallKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-small", c, r / smallKnobRadius); }
+
+void jack (juce::Graphics& g, juce::Point<float> c, int which) { part (g, "jack-" + juce::String (nutAngle (which)), c, jackScale); }
+void jackShadow (juce::Graphics& g, juce::Point<float> c, int which) { shadow (g, "jack-" + juce::String (nutAngle (which)), c, jackScale); }
+
+void toggle (juce::Graphics& g, juce::Point<float> c, Bat bat) { part (g, batName (bat), c, switchScale); }
+void toggleShadow (juce::Graphics& g, juce::Point<float> c, Bat bat) { shadow (g, batName (bat), c, switchScale); }
+
+void screw (juce::Graphics& g, juce::Point<float> c, float r)
+{
+    shadow (g, "screw", c, r / screwRadius);
+    // Turned to one of three angles, the same each time for a given place.
+    part (g, "screw-" + juce::String (juce::negativeAwareModulo (juce::roundToInt (c.x) * 7 + juce::roundToInt (c.y), 3)), c, r / screwRadius);
+}
+
+void blackButton (juce::Graphics& g, juce::Point<float> c, float r) { part (g, "button-black", c, r / buttonRadius); }
+void colouredButton (juce::Graphics& g, juce::Point<float> c, float r, juce::Colour colour, bool lit) { button (g, "cap", c, r / buttonRadius, colour, lit, r); }
+void pad (juce::Graphics& g, juce::Point<float> c, float r, juce::Colour colour, bool lit) { button (g, "pad", c, r / padRadius, colour, lit, r); }
+void blackButtonShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "button-black", c, r / buttonRadius); }
+void colouredButtonShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "cap", c, r / buttonRadius); }
+void padShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "pad", c, r / padRadius); }
+
+float keyWidth (Key k, float height)
+{
+    const auto p = keyPicture (k);
+    return p.width * height / p.height;
+}
+void key (juce::Graphics& g, juce::Point<float> c, float height, Key k, juce::Colour colour, bool lit)
+{
+    const auto p = keyPicture (k);
+    button (g, p.name, c, height / p.height, colour, lit, height * 0.5f);
+}
+void keyShadow (juce::Graphics& g, juce::Point<float> c, float height, Key k)
+{
+    const auto p = keyPicture (k);
+    shadow (g, p.name, c, height / p.height);
+}
+
+void glow (juce::Graphics& g, juce::Point<float> c, float radius, juce::Colour colour)
+{
+    juce::ColourGradient light (colour.withAlpha (strength::glow), c.x, c.y, colour.withAlpha (0.0f), c.x + radius, c.y, true);
+    light.addColour (0.55, colour.withAlpha (strength::glow * 0.75f));
+    g.setGradientFill (light);
+    g.fillEllipse (juce::Rectangle<float> (2.0f * radius, 2.0f * radius).withCentre (c));
+}
+
+void lens (juce::Graphics& g, juce::Point<float> c, float r, juce::Colour colour, bool lit, float glowRadius)
+{
+    shadow (g, "lens", c, r / lensRadius);
+    if (lit)
+        glow (g, c, glowRadius, colour);
+    button (g, "lens", c, r / lensRadius, colour, lit, r);
+}
+
+void plug (juce::Graphics& g, juce::Point<float> c, juce::Colour colour)
+{
+    shadow (g, "plug", c, plugScale);
+    part (g, "plug-collar", c, plugScale);
+    place (g, Store::getInstance()->tinted ("plug", colour, 1.0f), partScale, c, plugScale);
+}
+
+void wood (juce::Graphics& g, juce::Rectangle<float> r, bool leftSide, float yOrigin)
+{
+    juce::Graphics::ScopedSaveState saved (g);
+    g.reduceClipRegion (r.toNearestIntEdges());
+    const auto clip = g.getClipBounds().toFloat();
+
+    // One board after another, every second one upside down, so each starts with the grain the last ended on.
+    const auto& picture = Store::getInstance()->plain (leftSide ? "wood-left" : "wood-right");
+    const int first = (int) std::floor ((clip.getY() + yOrigin) / boardLength), last = (int) std::floor ((clip.getBottom() + yOrigin) / boardLength);
+    for (int i = first; i <= last; ++i)
+    {
+        juce::Graphics::ScopedSaveState board (g);
+        const float middle = ((float) i + 0.5f) * boardLength - yOrigin;
+        g.addTransform (juce::AffineTransform::scale (r.getWidth() / boardWidth, i % 2 != 0 ? -1.0f : 1.0f, r.getCentreX(), middle));
+        place (g, picture, partScale, { r.getCentreX(), middle }, 1.0f);
+    }
+}
+
+void paintTexture (juce::Graphics& g, juce::Rectangle<float> r)
+{
+    juce::Graphics::ScopedSaveState saved (g);
+    g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+    const auto& tile = Store::getInstance()->plain ("paint").sizes.front();
+    g.setFillType (juce::FillType (tile, juce::AffineTransform::scale (size::paintTexturePixel)));
+    g.fillRect (r);
+}
+
+void paintShadows (juce::Graphics& g, const juce::Component& panel) { addShadows (g, panel); }
+} // namespace omega::ui::art

@@ -9,6 +9,7 @@ using namespace omega::ui;
 namespace
 {
 constexpr int bigKnob = 84, midKnob = 58, smallKnob = 40;
+using Scale = omega::ui::OmegaLookAndFeel::Scale;
 constexpr double stepX[] = { 527, 677, 826, 975, 1122, 1270, 1420, 1569 };
 } // namespace
 
@@ -28,10 +29,10 @@ void DfamEditor::addControls()
     // Oscillators: the decay and amounts of the VCO envelope, then the two frequencies.
     knob ("vcoDecay", "VCO DECAY", X (122), Y (150), midKnob);
     knob ("vco1EgAmt", "VCO 1 EG AMOUNT", X (413), Y (150), midKnob);
-    knob ("vco1Freq", "VCO 1 FREQUENCY", X (560), Y (150), bigKnob);
+    knob ("vco1Freq", "VCO 1 FREQUENCY", X (560), Y (150), bigKnob).setScale (Scale::ring);
     knob ("fmAmt", "1>2 FM AMOUNT", X (122), Y (375), midKnob);
     knob ("vco2EgAmt", "VCO 2 EG AMOUNT", X (413), Y (375), midKnob);
-    knob ("vco2Freq", "VCO 2 FREQUENCY", X (560), Y (375), bigKnob);
+    knob ("vco2Freq", "VCO 2 FREQUENCY", X (560), Y (375), bigKnob).setScale (Scale::ring);
 
     // Mixer.
     knob ("vco1Level", "VCO 1", X (846), Y (130), smallKnob);
@@ -70,7 +71,7 @@ void DfamEditor::addControls()
 
 void DfamEditor::addSequencer()
 {
-    knob ("tempo", "TEMPO", X (310), Y (545), bigKnob);
+    knob ("tempo", "TEMPO", X (310), Y (545), bigKnob).setScale (Scale::ring);
 
     auto& triggerPad = press ("trigger", "TRIGGER", X (140), Y (560), LedButton::Look::pad, colour::padGrey, 44, 70);
     triggerPad.setHint ("TRIGGER: fire the three envelopes now (works while stopped)", &status);
@@ -80,7 +81,7 @@ void DfamEditor::addSequencer()
     runPad.onDown = [this] (bool) { setChoice ("run", choiceOf ("run") == 0 ? 1 : 0); };
     onTimer = [this, &runPad] { runPad.setLit (processor.isRunning()); };
 
-    press ("advance", "ADVANCE", X (378), Y (690), LedButton::Look::black, colour::accent);
+    press ("advance", "ADVANCE", X (378), Y (690), LedButton::Look::pad, colour::padBlack, 44, 70);
 
     std::vector<juce::Point<int>> lights;
     for (int i = 0; i < numSteps; ++i)

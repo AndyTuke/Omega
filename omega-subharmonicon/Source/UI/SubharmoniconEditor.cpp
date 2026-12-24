@@ -9,6 +9,7 @@ using namespace omega::ui;
 namespace
 {
 constexpr int bigKnob = 70, midKnob = 56, smallKnob = 50;
+using Scale = omega::ui::OmegaLookAndFeel::Scale;
 constexpr double stepX[] = { 289, 398, 508, 617 };
 } // namespace
 
@@ -34,7 +35,7 @@ void SubharmoniconEditor::addSequencers()
         std::vector<juce::Point<int>> lights;
         for (int i = 0; i < stepsPerSequencer; ++i)
         {
-            knob (knobSpecs[seq1Step1 + s * stepsPerSequencer + i].id, "STEP " + juce::String (i + 1), X (stepX[i]), Y (y), 40);
+            knob (knobSpecs[seq1Step1 + s * stepsPerSequencer + i].id, "STEP " + juce::String (i + 1), X (stepX[i]), Y (y), 40).setScale (Scale::marks);
             lights.push_back ({ X (stepX[i]), Y (y + 52) });
         }
         lightRow (lights, colour::bitOn, [this, s] { return (processor.stepLights() >> (s * 4)) & 0xfu; }, 12);
@@ -47,28 +48,28 @@ void SubharmoniconEditor::addSequencers()
     for (int n = 0; n < numRhythms; ++n)
     {
         const double x = stepX[n];
-        knob (knobSpecs[rhythm1 + n].id, "RHYTHM " + juce::String (n + 1), X (x), Y (705), 44);
-        toggle (juce::String ("rhythm") + juce::String (n + 1) + "Seq1", "SEQ 1", X (x), Y (780), 50);
-        toggle (juce::String ("rhythm") + juce::String (n + 1) + "Seq2", "SEQ 2", X (x), Y (832), 50);
+        knob (knobSpecs[rhythm1 + n].id, "RHYTHM " + juce::String (n + 1), X (x), Y (705), 44).setScale (Scale::ring);
+        toggle (juce::String ("rhythm") + juce::String (n + 1) + "Seq1", "SEQ 1", X (x), Y (780), 50).setLook (LedButton::Look::keyWide, 27);
+        toggle (juce::String ("rhythm") + juce::String (n + 1) + "Seq2", "SEQ 2", X (x), Y (832), 50).setLook (LedButton::Look::keyWide, 27);
     }
 }
 
 void SubharmoniconEditor::addTransport()
 {
-    knob ("tempo", "TEMPO", X (333), Y (975), bigKnob);
+    knob ("tempo", "TEMPO", X (333), Y (975), bigKnob).setScale (Scale::ring);
 
-    hold ("reset", "RESET", X (465), Y (928), LedButton::Look::black, colour::accent, 20)
+    hold ("reset", "RESET", X (465), Y (928), LedButton::Look::keyNamed, colour::accent, 32)
         .setHint ("RESET: back to step 1; hold it to keep both sequencers on step 1 while the envelopes keep firing", &status);
-    press ("next", "NEXT", X (615), Y (928), LedButton::Look::black, colour::accent, 20, 50);
+    press ("next", "NEXT", X (615), Y (928), LedButton::Look::keyNamed, colour::accent, 32, 50);
 
-    auto& eg = led ("EG", X (540), Y (928), LedButton::Look::black, colour::accent, 20, 50);
+    auto& eg = led ("EG", X (540), Y (928), LedButton::Look::keyNamed, colour::accent, 32, 50);
     eg.setHint ("EG: off (steps do not fire the envelopes), on, or held (envelopes held open); click to step through", &status);
     eg.onDown = [this] (bool secondary) { setChoice ("egMode", (choiceOf ("egMode") + (secondary ? 2 : 1)) % 3); };
 
-    auto& play = press ("play", "PLAY", X (483), Y (996), LedButton::Look::pad, colour::padRed, 40, 56);
+    auto& play = press ("play", "PLAY", X (483), Y (996), LedButton::Look::keyWide, colour::padRed, 32, 62);
     play.setHint ("PLAY: start or stop the sequencers and the clock", &status);
 
-    hold ("trigger", "TRIGGER", X (591), Y (996), LedButton::Look::pad, colour::padGrey, 40)
+    hold ("trigger", "TRIGGER", X (591), Y (996), LedButton::Look::keyWide, colour::accent, 32)
         .setHint ("TRIGGER: fire the envelopes (a held gate when EG is off)", &status);
 
     int blink = 0;
@@ -85,7 +86,7 @@ void SubharmoniconEditor::addOscillators()
 {
     // The header over the two oscillators, with a rule either side of its name.
     const int headerX = X (1108);
-    printLabel ("OSCILLATORS", headerX - 52, Y (330) - 2, 12.0f);
+    printLabel ("OSCILLATORS", headerX, Y (330) + 12, 12.0f);
     printLine (X (700), Y (330) + 12, headerX - 62, Y (330) + 12);
     printLine (headerX + 62, Y (330) + 12, X (1500), Y (330) + 12);
 
@@ -95,13 +96,13 @@ void SubharmoniconEditor::addOscillators()
         const double sub1X = v == 0 ? 823 : 1232, sub2X = v == 0 ? 985 : 1393;
         const juce::String n (v + 1);
 
-        knob (v == 0 ? "vco1Freq" : "vco2Freq", "VCO " + n + " FREQ", X (freqX), Y (462), bigKnob);
+        knob (v == 0 ? "vco1Freq" : "vco2Freq", "VCO " + n + " FREQ", X (freqX), Y (462), bigKnob).setScale (Scale::ring);
         // The switch's three positions are printed on the side away from the frequency knob.
         selector (v == 0 ? "wave1" : "wave2", X (switchX), Y (462), { 0, 1, 2 }, { "SQUARE", "PWM", "SAW" },
                   v == 0 ? Side::left : Side::right,
                   "VCO " + n + " WAVE: square on all three (top), square with saw subs and sub 1 pulse-width modulating it (middle), saw on all three (bottom)");
-        knob (knobSpecs[vco1Sub1 + v * 2].id, "SUB 1 FREQ", X (sub1X), Y (611), smallKnob);
-        knob (knobSpecs[vco1Sub2 + v * 2].id, "SUB 2 FREQ", X (sub2X), Y (611), smallKnob);
+        knob (knobSpecs[vco1Sub1 + v * 2].id, "SUB 1 FREQ", X (sub1X), Y (611), smallKnob).setScale (Scale::ring);
+        knob (knobSpecs[vco1Sub2 + v * 2].id, "SUB 2 FREQ", X (sub2X), Y (611), smallKnob).setScale (Scale::ring);
 
         knob (knobSpecs[vco1Level + v * 3].id, "VCO " + n + " LEVEL", X (freqX - 1), Y (860), smallKnob - 4);
         knob (knobSpecs[vco1Sub1Level + v * 3].id, "SUB 1 LEVEL", X (sub1X), Y (993), smallKnob - 4);
@@ -113,15 +114,15 @@ void SubharmoniconEditor::addOscillators()
         const char* const ids1[] = { "seq1Osc", "seq1Sub1", "seq1Sub2" };
         const char* const ids2[] = { "seq2Osc", "seq2Sub1", "seq2Sub2" };
         for (int a = 0; a < 3; ++a)
-            toggle (v == 0 ? ids1[a] : ids2[a], names[a], X (assignX[a]), Y (760), 50);
+            toggle (v == 0 ? ids1[a] : ids2[a], names[a], X (assignX[a]), Y (760), 50).setLook (LedButton::Look::keyNamed, 30);
         printLabel ("SEQ " + n + " ASSIGN", X (assignX[1]), Y (760) - 44, 11.0f);
-        printBox ({ X (assignX[0]) - 30, Y (760) - 34, X (assignX[2]) - X (assignX[0]) + 60, 50 });
+        printBox ({ X (assignX[0]) - 30, Y (760) - 34, X (assignX[2]) - X (assignX[0]) + 60, 56 });
     }
 
     choiceLamps ("seqOct", X (1097) - 26, Y (519) - 74, { "+/-5", "+/-2", "+/-1" }, "SEQ OCT: how far a step knob's full turn moves pitch", 0, 56, 14);
     choiceLamps ("quantize", X (1097) - 26, Y (854) - 88, { "12-ET", "8-ET", "12-JI", "8-JI" }, "QUANTIZE: snap the sequencers' pitches to 12 or 8 notes, equal or just tuned (the button below turns it off)", 1, 56, 14);
-    cycle ("seqOct", "SEQ OCT", X (1097), Y (519), 64).setHint ("SEQ OCT: how far a step knob's full turn moves pitch (+/-5, 2 or 1 octaves)", &status);
-    cycle ("quantize", "QUANTIZE", X (1097), Y (854), 64).setHint ("QUANTIZE: snap the sequencers' pitches to 12 or 8 notes, equal or just tuned", &status);
+    cycle ("seqOct", "SEQ OCT", X (1097), Y (519), 64).setLook (LedButton::Look::keyWide, 27).setHint ("SEQ OCT: how far a step knob's full turn moves pitch (+/-5, 2 or 1 octaves)", &status);
+    cycle ("quantize", "QUANTIZE", X (1097), Y (854), 64).setLook (LedButton::Look::keyWide, 27).setHint ("QUANTIZE: snap the sequencers' pitches to 12 or 8 notes, equal or just tuned", &status);
 
     toggle ("hostSync", "HOST SYNC", 700, 604, 72).setHint ("HOST SYNC: step from the host's tempo and position instead of TEMPO", &status);
     cycle ("hostSteps", "CLOCKS / BEAT", 790, 604, 80).setHint ("CLOCKS / BEAT: base clock pulses per beat when synced to the host", &status);
@@ -137,10 +138,10 @@ void SubharmoniconEditor::addFilterSection()
     knob ("resonance", "RESONANCE", X (1596), Y (585), midKnob);
     knob ("vcfEgAmt", "VCF EG AMT", X (1769), Y (585), midKnob);
     printBipolar (X (1769), Y (585), midKnob);
-    knob ("vcfAttack", "VCF ATTACK", X (1596), Y (805), midKnob);
-    knob ("vcfDecay", "VCF DECAY", X (1769), Y (805), midKnob);
-    knob ("vcaAttack", "VCA ATTACK", X (1596), Y (985), midKnob);
-    knob ("vcaDecay", "VCA DECAY", X (1769), Y (985), midKnob);
+    knob ("vcfAttack", "VCF ATTACK", X (1596), Y (805), midKnob).setScale (Scale::ring);
+    knob ("vcfDecay", "VCF DECAY", X (1769), Y (805), midKnob).setScale (Scale::ring);
+    knob ("vcaAttack", "VCA ATTACK", X (1596), Y (985), midKnob).setScale (Scale::ring);
+    knob ("vcaDecay", "VCA DECAY", X (1769), Y (985), midKnob).setScale (Scale::ring);
 }
 
 void SubharmoniconEditor::addPatchJacks()

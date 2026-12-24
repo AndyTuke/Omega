@@ -1,5 +1,6 @@
 #include "UI/PanelControls.h"
 #include "UI/OmegaLookAndFeel.h"
+#include "UI/PanelArt.h"
 #include "UI/Theme.h"
 
 namespace omega::ui
@@ -145,6 +146,18 @@ juce::Rectangle<int> PanelKnob::boundsFor (juce::Point<int> centre, int d)
     return { centre.x - d / 2, centre.y - d / 2, d, d };
 }
 
+void PanelKnob::paintShadow (juce::Graphics& g) const
+{
+    const auto r = getLocalBounds().toFloat();
+    OmegaLookAndFeel::drawKnobShadow (g, r.getCentre(), std::min (r.getWidth(), r.getHeight()) * 0.5f, slider);
+}
+
+void PanelKnob::setScale (OmegaLookAndFeel::Scale scale)
+{
+    slider.getProperties().set (OmegaLookAndFeel::scaleProperty, (int) scale);
+    slider.repaint();
+}
+
 void PanelKnob::announce()
 {
     status.show (parameter->getName (60) + ":  " + parameter->getCurrentValueAsText());
@@ -181,6 +194,46 @@ void LedButton::setReadout (const juce::String& text)
     }
 }
 
+art::Key LedButton::keyShape() const
+{
+    return look == Look::keyLeft ? art::Key::left : look == Look::keyRight ? art::Key::right : look == Look::keyWide ? art::Key::wide : art::Key::square;
+}
+
+LedButton& LedButton::setLook (Look newLook, int newDiameter)
+{
+    const auto centre = getPosition() + buttonCentre().roundToInt();
+    const auto face = faceBounds();
+    const bool withReadout = face.getHeight() > above + diameter + 2;
+    look = newLook;
+    diameter = newDiameter;
+    margin = haloMargin (diameter);
+    const bool key = look != Look::coloured && look != Look::black && look != Look::pad;
+    const int width = std::max (face.getWidth(), key ? (int) std::ceil (art::keyWidth (keyShape(), (float) diameter)) : diameter);
+    above = printedOnKey() ? 0 : labelSpace;
+    setBounds (juce::Rectangle<int> (centre.x - width / 2, centre.y - above - diameter / 2 - 1, width, above + diameter + 2 + (withReadout ? readoutSpace : 0))
+                   .expanded (margin));
+    repaint();
+    return *this;
+}
+
+juce::Point<float> LedButton::buttonCentre() const
+{
+    return { (float) getWidth() * 0.5f, (float) (margin + above) + (float) diameter * 0.5f + 1.0f };
+}
+
+void LedButton::paintShadow (juce::Graphics& g) const
+{
+    const float r = (float) diameter * 0.5f;
+    if (look == Look::coloured)
+        art::colouredButtonShadow (g, buttonCentre(), r);
+    else if (look == Look::black)
+        art::blackButtonShadow (g, buttonCentre(), r);
+    else if (look == Look::pad)
+        art::padShadow (g, buttonCentre(), r);
+    else
+        art::keyShadow (g, buttonCentre(), (float) diameter, keyShape());
+}
+
 void LedButton::paint (juce::Graphics& g)
 {
     // Drawn in the face's own coordinates; the margin round it takes the glow.
@@ -188,61 +241,51 @@ void LedButton::paint (juce::Graphics& g)
     const int faceWidth = getWidth() - 2 * margin;
     g.setColour (colour::text);
     g.setFont (panelFont (size::labelFont));
-    g.drawFittedText (label, 0, 0, faceWidth, labelSpace, juce::Justification::centred, 1, 0.8f);
+    if (! printedOnKey())
+        g.drawFittedText (label, 0, 0, faceWidth, labelSpace, juce::Justification::centred, 1, 0.8f);
 
-    const auto c = juce::Point<float> ((float) faceWidth * 0.5f, (float) labelSpace + (float) diameter * 0.5f + 1.0f);
+    const auto c = buttonCentre() - juce::Point<float> ((float) margin, (float) margin);
     const float r = (float) diameter * 0.5f;
-
+    const bool bright = lit || down;
     switch (look)
     {
         case Look::coloured:
-        {
-            const bool bright = down || lit;
+            if (bright)
+                art::glow (g, c, r * glowScale, colour);
+            art::colouredButton (g, c, r, colour, bright);
+            break;
+        case Look::black:
+            art::blackButton (g, c, r);
             if (bright)
             {
-                g.setColour (colour.withAlpha (0.30f));
-                g.fillEllipse (c.x - r * glowScale, c.y - r * glowScale, r * 2.0f * glowScale, r * 2.0f * glowScale);
-            }
-            g.setColour (juce::Colours::black);
-            g.fillEllipse (c.x - r - ringEdge, c.y - r - ringEdge, (r + ringEdge) * 2.0f, (r + ringEdge) * 2.0f);
-            g.setGradientFill (juce::ColourGradient (colour.brighter (bright ? 0.5f : 0.1f), c.x - r * 0.4f, c.y - r * 0.5f,
-                                                     colour.darker (bright ? 0.1f : 0.5f), c.x + r, c.y + r, true));
-            g.fillEllipse (c.x - r, c.y - r, r * 2.0f, r * 2.0f);
-            break;
-        }
-        case Look::black:
-        {
-            g.setGradientFill (juce::ColourGradient (juce::Colour (0xff303034), c.x - r * 0.5f, c.y - r * 0.6f,
-                                                     juce::Colour (0xff050506), c.x + r, c.y + r, true));
-            g.fillEllipse (c.x - r, c.y - r, r * 2.0f, r * 2.0f);
-            g.setColour (colour::knobRim);
-            g.drawEllipse (c.x - r, c.y - r, r * 2.0f, r * 2.0f, 1.2f);
-            if (lit || down)
-            {
-                g.setColour (colour.withAlpha (0.35f));
-                g.fillEllipse (c.x - r * 0.7f, c.y - r * 0.7f, r * 1.4f, r * 1.4f);
+                art::glow (g, c, r * 0.8f, colour);
+                art::glow (g, c, r * 0.8f, colour);
                 g.setColour (colour);
-                g.fillEllipse (c.x - r * 0.28f, c.y - r * 0.28f, r * 0.56f, r * 0.56f);
+                g.fillEllipse (juce::Rectangle<float> (r * 0.56f, r * 0.56f).withCentre (c));
+                g.setColour (juce::Colours::white.withAlpha (strength::litCore));
+                g.fillEllipse (juce::Rectangle<float> (r * 0.26f, r * 0.26f).withCentre (c));
             }
             break;
-        }
         case Look::pad:
-        {
-            const bool bright = lit || down;
-            g.setColour (juce::Colours::black);
-            g.fillEllipse (c.x - r - padRing, c.y - r - padRing, (r + padRing) * 2.0f, (r + padRing) * 2.0f);
-            g.setGradientFill (juce::ColourGradient (colour.brighter (bright ? 0.4f : 0.0f), c.x - r * 0.4f, c.y - r * 0.5f,
-                                                     colour.darker (bright ? 0.2f : 0.55f), c.x + r, c.y + r, true));
-            g.fillEllipse (c.x - r, c.y - r, r * 2.0f, r * 2.0f);
+            art::pad (g, c, r, colour, bright);
             break;
-        }
+        default:
+            art::key (g, c, (float) diameter, keyShape(), bright ? colour : colour::keyGrey, bright);
+            if (printedOnKey())
+            {
+                g.setColour (colour::keyInk);
+                g.setFont (panelFont (size::keyFont));
+                const auto room = juce::Rectangle<float> (art::keyWidth (keyShape(), (float) diameter) - 4.0f, (float) diameter).withCentre (c);
+                g.drawFittedText (label, room.toNearestInt(), juce::Justification::centred, 1, 0.7f);
+            }
+            break;
     }
 
     if (readout.isNotEmpty())
     {
         g.setColour (colour::accent);
         g.setFont (panelFont (10.0f));
-        g.drawText (readout, 0, labelSpace + diameter + 2, faceWidth, readoutSpace, juce::Justification::centred);
+        g.drawText (readout, 0, above + diameter + 2, faceWidth, readoutSpace, juce::Justification::centred);
     }
 }
 
@@ -301,16 +344,9 @@ void IndicatorLight::setLit (bool on)
 
 void IndicatorLight::paint (juce::Graphics& g)
 {
-    const auto r = getLocalBounds().toFloat().reduced (1.0f + (float) halo);
-    if (lit)
-    {
-        g.setColour (colour.withAlpha (0.3f));
-        g.fillEllipse (r.expanded ((float) halo));
-    }
-    g.setColour (juce::Colours::black);
-    g.fillEllipse (r);
-    g.setColour (lit ? colour : colour::ledOff.brighter (0.2f));
-    g.fillEllipse (r.reduced (1.5f));
+    const auto r = getLocalBounds().toFloat();
+    const float whole = r.getWidth() * 0.5f;
+    art::lens (g, r.getCentre(), whole - (float) halo - 1.0f, lit ? colour : colour.interpolatedWith (colour::ledOff, strength::lampOff), lit, whole);
 }
 
 // ---------------------------------------------------------------- ChoiceLamps
@@ -334,16 +370,7 @@ void ChoiceLamps::paint (juce::Graphics& g)
     {
         const bool on = i == selected;
         const float cy = (float) i * (float) rowHeight + (float) rowHeight * 0.5f;
-        const juce::Rectangle<float> dot (4.0f, cy - 4.0f, 8.0f, 8.0f);
-        if (on)
-        {
-            g.setColour (colour::accent.withAlpha (0.3f));
-            g.fillEllipse (dot.expanded (2.0f));
-        }
-        g.setColour (juce::Colours::black);
-        g.fillEllipse (dot);
-        g.setColour (on ? colour::accent : colour::ledOff.brighter (0.2f));
-        g.fillEllipse (dot.reduced (1.2f));
+        art::lens (g, { 8.0f, cy }, 3.6f, on ? colour::accent : colour::accent.interpolatedWith (colour::ledOff, strength::lampOff), on, 7.0f);
         g.setColour (colour::text);
         g.setFont (panelFont (9.5f, false));
         g.drawText (labels[i], 18, i * rowHeight, getWidth() - 18, rowHeight, juce::Justification::centredLeft, false);
@@ -372,16 +399,27 @@ void ThreeWaySwitch::setPosition (int p)
     {
         position = p;
         repaint();
+        if (auto* panel = getParentComponent()) // the lever's shadow falls outside the switch
+            panel->repaint (getBounds().expanded (art::shadowReach));
     }
 }
 
-void ThreeWaySwitch::paint (juce::Graphics& g)
+juce::Point<float> ThreeWaySwitch::switchCentre() const
 {
-    auto c = getLocalBounds().toFloat().getCentre();
-    if (switchX >= 0)
-        c.x = (float) switchX;
-    OmegaLookAndFeel::drawToggleSwitch (g, c, positions, position);
+    const auto c = getLocalBounds().toFloat().getCentre();
+    return { switchX >= 0 ? (float) switchX : c.x, c.y };
 }
+
+namespace
+{
+art::Bat batAt (int positions, int position)
+{
+    return position == 0 ? art::Bat::up : positions == 3 && position == 1 ? art::Bat::middle : art::Bat::down;
+}
+} // namespace
+
+void ThreeWaySwitch::paint (juce::Graphics& g) { art::toggle (g, switchCentre(), batAt (positions, position)); }
+void ThreeWaySwitch::paintShadow (juce::Graphics& g) const { art::toggleShadow (g, switchCentre(), batAt (positions, position)); }
 
 void ThreeWaySwitch::showStatus()
 {
@@ -497,20 +535,8 @@ void StepRow::paint (juce::Graphics& g)
         const bool write = (shownWord >> (16 + step)) & 1u;
 
         const auto lit = play ? colour::playHead : on ? colour::bitOn : juce::Colour();
-        if (! lit.isTransparent())
-        {
-            g.setColour (lit.withAlpha (0.28f));
-            g.fillEllipse (cx - r * glowScale, cy - r * glowScale, r * glowScale * 2.0f, r * glowScale * 2.0f);
-        }
-        g.setColour (juce::Colours::black);
-        g.fillEllipse (cx - r - 1.0f, cy - r - 1.0f, (r + 1.0f) * 2.0f, (r + 1.0f) * 2.0f);
-        g.setColour (lit.isTransparent() ? (inside ? colour::bitOff : colour::bitOff.darker (0.7f)) : lit);
-        g.fillEllipse (cx - r, cy - r, r * 2.0f, r * 2.0f);
-        if (! lit.isTransparent())
-        {
-            g.setColour (juce::Colours::white.withAlpha (0.45f));
-            g.fillEllipse (cx - r * 0.45f, cy - r * 0.65f, r * 0.7f, r * 0.55f);
-        }
+        const bool shining = ! lit.isTransparent();
+        art::lens (g, { cx, cy }, r, shining ? lit : inside ? colour::bitOff : colour::bitOff.darker (0.7f), shining, r * glowScale);
         if (play && on) // the head is on a step that is on: keep both readable
         {
             g.setColour (colour::bitOn);

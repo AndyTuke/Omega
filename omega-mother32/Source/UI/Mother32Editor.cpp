@@ -8,7 +8,8 @@ using namespace omega::ui;
 
 namespace
 {
-constexpr int bigKnob = 66, midKnob = 56;
+constexpr int bigKnob = 66, midKnob = 56, keyHeight = 26;
+using Scale = omega::ui::OmegaLookAndFeel::Scale;
 const char* const noteNames[] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
 
 juce::String noteText (int midi)
@@ -32,10 +33,10 @@ Mother32Editor::Mother32Editor (Mother32Processor& p)
 void Mother32Editor::addSynthKnobs()
 {
     // Row 1: the oscillator, the mixer, the filter and the output.
-    knob ("frequency", "FREQUENCY", X (160), Y (130), bigKnob);
+    knob ("frequency", "FREQUENCY", X (160), Y (130), bigKnob).setScale (Scale::ring);
     selector ("vcoWave", X (350), Y (130), { 1, 0 }, { "PULSE", "SAW" }, Side::right,
               "VCO WAVE: pulse (top) or sawtooth (bottom) from the oscillator into the mixer");
-    knob ("pulseWidth", "PULSE WIDTH", X (520), Y (130), midKnob);
+    knob ("pulseWidth", "PULSE WIDTH", X (520), Y (130), midKnob).setScale (Scale::ring);
     knob ("mix", "MIX", X (690), Y (130), midKnob);
     printEnds (X (690), Y (130), midKnob, "VCO", "NOISE / EXT");
     knob ("cutoff", "CUTOFF", X (945), Y (130), bigKnob);
@@ -62,8 +63,8 @@ void Mother32Editor::addSynthKnobs()
               "VCF MOD POLARITY: positive (top) or negative (bottom)");
 
     // Row 3: tempo, the LFO and the envelope.
-    knob ("tempo", "TEMPO / GATE LENGTH", X (290), Y (485), midKnob);
-    knob ("lfoRate", "LFO RATE", X (525), Y (485), midKnob);
+    knob ("tempo", "TEMPO / GATE LENGTH", X (290), Y (485), midKnob).setScale (Scale::ring);
+    knob ("lfoRate", "LFO RATE", X (525), Y (485), midKnob).setScale (Scale::ring);
     lamp (X (622), Y (485), colour::bitOn, [this] { return processor.lfoIsPositive(); }, 14);
     selector ("lfoWave", X (712), Y (485), { 1, 0 }, { "SQ", "TRI" }, Side::right,
               "LFO WAVE: square (top) or triangle (bottom)");
@@ -77,23 +78,23 @@ void Mother32Editor::addSynthKnobs()
 void Mother32Editor::addSequencerButtons()
 {
     using B = PanelButton;
-    const auto button = [this] (B b, const char* label, int x, int y, LedButton::Look look = LedButton::Look::black, int width = 54) -> LedButton&
+    const auto button = [this] (B b, const char* label, int x, int y, LedButton::Look look = LedButton::Look::key, int width = 54) -> LedButton&
     {
-        return press (buttonId (b), label, x, y, look, colour::accent, 20, width);
+        return press (buttonId (b), label, x, y, look, colour::accent, keyHeight, width);
     };
 
-    hold ("hold", "HOLD / REST", X (283), Y (610), LedButton::Look::black, colour::accent, 20)
+    hold ("hold", "HOLD / REST", X (283), Y (610), LedButton::Look::key, colour::accent, keyHeight)
         .setHint ("HOLD: keep repeating the current step", &status);
-    button (B::pattern, "PATTERN (BANK)", X (463), Y (610), LedButton::Look::black, 80).setHint ("PATTERN: then press a step button to pick one of its eight patterns (with SHIFT, one of the eight banks)", &status);
-    auto& resetButton = button (B::reset, "RESET / ACCENT", X (283), Y (688), LedButton::Look::black, 72);
+    button (B::pattern, "PATTERN (BANK)", X (463), Y (610), LedButton::Look::key, 80).setHint ("PATTERN: then press a step button to pick one of its eight patterns (with SHIFT, one of the eight banks)", &status);
+    auto& resetButton = button (B::reset, "RESET / ACCENT", X (283), Y (688), LedButton::Look::key, 72);
     resetButton.setHint ("RESET: back to step 1 (with SHIFT, ACCENT: accent the notes you record)", &status);
-    hold ("shift", "(SHIFT)", X (376), Y (688), LedButton::Look::black, colour::accent, 20)
+    hold ("shift", "(SHIFT)", X (376), Y (688), LedButton::Look::key, colour::accent, keyHeight)
         .setHint ("SHIFT: hold it for the second job of RUN/STOP (record), RESET (accent) and PATTERN (bank)", &status);
-    auto& run = button (B::runStop, "RUN / STOP (REC)", X (463), Y (688), LedButton::Look::black, 76);
+    auto& run = button (B::runStop, "RUN / STOP (REC)", X (463), Y (688), LedButton::Look::key, 76);
     run.setHint ("RUN/STOP: start or stop the sequencer (with SHIFT, record)", &status);
-    auto& kb = button (B::kbMode, "(KB)", X (590), Y (688));
+    auto& kb = button (B::kbMode, "(KB)", X (590), Y (688), LedButton::Look::keyLeft);
     kb.setHint ("KB: the keyboard plays the synth, or records notes when recording", &status);
-    auto& stepMode = button (B::stepMode, "(STEP)", X (688), Y (688));
+    auto& stepMode = button (B::stepMode, "(STEP)", X (688), Y (688), LedButton::Look::keyRight);
     stepMode.setHint ("STEP: the step buttons edit the pattern", &status);
 
     // The four pages of eight steps, and where the pattern ends.
@@ -110,7 +111,7 @@ void Mother32Editor::addSequencerButtons()
     for (int i = 0; i < 8; ++i)
     {
         const double x = 808 + 93.0 * i;
-        stepButtons[i] = &button ((B) ((int) B::step1 + i), juce::String (i + 1).toRawUTF8(), X (x), Y (683), LedButton::Look::pad);
+        stepButtons[i] = &button ((B) ((int) B::step1 + i), juce::String (i + 1).toRawUTF8(), X (x), Y (683));
         stepButtons[i]->setHint ("STEP " + juce::String (i + 1) + ": switch the step on or off, or edit it with the buttons beneath", &status);
         playLights.push_back ({ X (x), Y (730) });
         patternLights.push_back ({ X (533.0 + 29.7 * i), Y (605) });
@@ -118,7 +119,7 @@ void Mother32Editor::addSequencerButtons()
     lightRow (playLights, colour::bitOn, [this] { auto w = processor.viewWord0(); return ((w >> 8) | (w >> 16)) & 0xffu; }, 12);
     for (int i = 0; i < 8; ++i)
         printLegend (juce::String (i + 1), X (533.0 + 29.7 * i) - 3, Y (605) + 10, 8.5f);
-    printLabel ("OCTAVE / LOCATION", X (533.0), Y (605) - 28, 9.5f);
+    printLabel ("OCTAVE / LOCATION", X (533.0 + 29.7 * 3.5), Y (605) - 20, 9.5f);
     lightRow (patternLights, colour::accent, [this] { return 1u << (processor.viewWord1() & 7u); }, 10);
 
     onTimer = [this, stepButtons, pageButtons, &run, &kb, &stepMode, &setEnd]

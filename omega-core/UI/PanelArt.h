@@ -1,0 +1,64 @@
+#pragma once
+
+#include <juce_gui_basics/juce_gui_basics.h>
+
+// The panels' photographic parts: pictures rendered from 3D models (tools/panel-art), placed by their
+// centre. Sizes are given as the part's own radius in reference pixels. Message thread only.
+namespace omega::ui::art
+{
+void bigKnob (juce::Graphics&, juce::Point<float> centre, float skirtRadius, float angle);   // its setting dots are the caller's
+void smallKnob (juce::Graphics&, juce::Point<float> centre, float radius);                 // and its pointer line
+void bigKnobShadow (juce::Graphics&, juce::Point<float> centre, float skirtRadius);
+void smallKnobShadow (juce::Graphics&, juce::Point<float> centre, float radius);
+
+// A jack's nut sits at whatever angle it was tightened to: `which` (any number) picks one.
+void jack (juce::Graphics&, juce::Point<float> centre, int which);
+void jackShadow (juce::Graphics&, juce::Point<float> centre, int which);
+
+enum class Bat { up, middle, down };
+void toggle (juce::Graphics&, juce::Point<float> centre, Bat);
+void toggleShadow (juce::Graphics&, juce::Point<float> centre, Bat);
+
+// A screw with its shadow.
+void screw (juce::Graphics&, juce::Point<float> centre, float radius);
+
+// Buttons. A lit one glows from inside; the light it throws round itself is glow().
+void blackButton (juce::Graphics&, juce::Point<float> centre, float radius);
+void colouredButton (juce::Graphics&, juce::Point<float> centre, float radius, juce::Colour, bool lit);
+void pad (juce::Graphics&, juce::Point<float> centre, float radius, juce::Colour, bool lit);
+void blackButtonShadow (juce::Graphics&, juce::Point<float> centre, float radius);
+void colouredButtonShadow (juce::Graphics&, juce::Point<float> centre, float radius);
+void padShadow (juce::Graphics&, juce::Point<float> centre, float radius);
+
+// A rubber key of the given height: 1.1 times as wide, 1.8 times as wide, or an arrow.
+enum class Key { square, wide, left, right };
+float keyWidth (Key, float height);
+void key (juce::Graphics&, juce::Point<float> centre, float height, Key, juce::Colour, bool lit);
+void keyShadow (juce::Graphics&, juce::Point<float> centre, float height, Key);
+
+// A small domed light with its shadow, and the light it throws when lit, out to glowRadius.
+void lens (juce::Graphics&, juce::Point<float> centre, float radius, juce::Colour, bool lit, float glowRadius);
+// Light thrown round something lit, fading to nothing at the radius.
+void glow (juce::Graphics&, juce::Point<float> centre, float radius, juce::Colour);
+
+// A cable's plug seen from above: a metal collar and a cap in the cable's colour, with its shadow.
+void plug (juce::Graphics&, juce::Point<float> centre, juce::Colour);
+
+// A walnut board down the left or right of r. yOrigin is r's height on the window above this
+// component's top, so boards drawn by different components one under another join up.
+void wood (juce::Graphics&, juce::Rectangle<float> r, bool leftSide, float yOrigin);
+// The fine grain of the panel's satin black paint, over whatever colour is already in r.
+void paintTexture (juce::Graphics&, juce::Rectangle<float> r);
+
+// A control that stands up from the panel. A control can only draw inside its own bounds, so the panel
+// draws the shadows, under every control.
+struct ShadowCaster
+{
+    virtual ~ShadowCaster() = default;
+    virtual void paintShadow (juce::Graphics&) const = 0; // in the control's own coordinates
+};
+// The shadows of every visible control at any depth in the panel, drawn in the panel's coordinates.
+void paintShadows (juce::Graphics&, const juce::Component& panel);
+// The furthest a shadow reaches past its control, in reference pixels.
+inline constexpr int shadowReach = 45;
+} // namespace omega::ui::art

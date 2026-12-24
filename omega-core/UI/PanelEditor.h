@@ -65,7 +65,7 @@ protected:
     void paintExtras (std::function<void (juce::Graphics&)> painter);     // anything else printed on the panel
 
     // --- Controls (x, y are the control's centre) ---
-    void knob (const juce::String& id, const juce::String& label, int x, int y, int diameter, int labelDx = 0, int labelDy = 0);
+    PanelKnob& knob (const juce::String& id, const juce::String& label, int x, int y, int diameter, int labelDx = 0, int labelDy = 0);
     LedButton& led (const juce::String& label, int x, int y, LedButton::Look, juce::Colour, int diameter = 20, int width = 54, bool readout = false);
     LedButton& toggle (const juce::String& id, const juce::String& label, int x, int y, int width = 54, juce::Colour = colour::accent);
     LedButton& hold (const juce::String& id, const juce::String& label, int x, int y, LedButton::Look, juce::Colour, int diameter);

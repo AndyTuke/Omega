@@ -1,5 +1,8 @@
 #pragma once
 
+#include "UI/OmegaLookAndFeel.h"
+#include "UI/PanelArt.h"
+
 #include <juce_audio_utils/juce_audio_utils.h>
 
 #include <functional>
@@ -66,7 +69,7 @@ private:
 
 // A knob wired to one parameter. Its printed name is drawn by the panel, not by the knob, so the
 // panel can put it wherever the original has it. Drag to turn, double-click for the default.
-class PanelKnob : public juce::Component
+class PanelKnob : public juce::Component, public art::ShadowCaster
 {
 public:
     PanelKnob (juce::AudioProcessorValueTreeState&, const juce::String& parameterId, StatusBar&);
@@ -80,6 +83,8 @@ public:
     void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
 
     static juce::Rectangle<int> boundsFor (juce::Point<int> knobCentre, int diameter);
+    void setScale (OmegaLookAndFeel::Scale); // what is printed round it
+    void paintShadow (juce::Graphics&) const override;
 
 private:
     // A slider that leaves the wheel alone while the window is scrolling.
@@ -102,17 +107,24 @@ private:
 
 // A round button with its label above and an optional read-out below. What a click means is up to
 // the owner: toggle, hold, press or cycle.
-class LedButton : public juce::Component
+class LedButton : public juce::Component, public art::ShadowCaster
 {
 public:
     enum class Look
     {
         coloured,   // a lit coloured disc (LENGTH, BIT SHIFT, BIT FLIP): bright while pressed
         black,      // a black button with a small light that shows it is on (BUFFER, RESET, CHAIN SEQ)
-        pad         // a big round pad (TRIGGER, RUN / STOP)
+        pad,        // a big round pad (TRIGGER, RUN / STOP)
+        key,        // a grey rubber key, its name printed above it (the Mother-32's)
+        keyLeft,    // ... shaped as an arrow
+        keyRight,
+        keyNamed,   // a key with its name printed on it (the Subharmonicon's)
+        keyWide     // ... and nearly twice as wide as high
     };
 
     LedButton (const juce::String& label, juce::Colour colour, Look look, int diameter);
+
+    LedButton& setLook (Look, int diameter); // changes a placed button; its centre stays. A key's diameter is its height
 
     std::function<void (bool secondary)> onDown; // secondary: right-click or shift-click
     std::function<void()> onUp;
@@ -150,6 +162,7 @@ public:
     bool hitTest (int x, int y) override { return getLocalBounds().reduced (margin).contains (x, y); }
 
     void paint (juce::Graphics&) override;
+    void paintShadow (juce::Graphics&) const override;
     void mouseDown (const juce::MouseEvent&) override;
     void mouseUp (const juce::MouseEvent&) override;
     void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
@@ -157,11 +170,16 @@ public:
     void mouseExit (const juce::MouseEvent&) override;
 
 private:
+    juce::Point<float> buttonCentre() const;
+    art::Key keyShape() const;
+    bool printedOnKey() const { return look == Look::keyNamed || look == Look::keyWide; }
+
     juce::String label, readout, hint;
     std::function<juce::String()> hintFor;
     juce::Colour colour;
     Look look;
     int diameter, margin;
+    int above = labelSpace; // the room over the button for its name
     bool lit = false, down = false;
     StatusBar* status = nullptr;
 };
@@ -213,7 +231,7 @@ private:
 // A two- or three-position toggle switch (the ORDER switch, the DFAM's wave switches), drawn at the
 // centre of its bounds. The bounds can be made larger than the switch so its printed position
 // names are part of the target: click or drag to a position's share of the height, or scroll.
-class ThreeWaySwitch : public juce::Component
+class ThreeWaySwitch : public juce::Component, public art::ShadowCaster
 {
 public:
     explicit ThreeWaySwitch (StatusBar&, int numPositions = 3);
@@ -230,6 +248,7 @@ public:
     void setSwitchX (int xInComponent) { switchX = xInComponent; }
 
     void paint (juce::Graphics&) override;
+    void paintShadow (juce::Graphics&) const override;
     void mouseDown (const juce::MouseEvent&) override;
     void mouseDrag (const juce::MouseEvent&) override;
     void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
@@ -237,6 +256,7 @@ public:
     void mouseExit (const juce::MouseEvent&) override { status.show ({}); }
 
 private:
+    juce::Point<float> switchCentre() const;
     StatusBar& status;
     juce::String hint;
     std::function<juce::String()> describe;

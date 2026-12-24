@@ -1,4 +1,5 @@
 #include "UI/PanelEditor.h"
+#include "UI/PanelArt.h"
 #include "Plugin/ProcessorBase.h"
 
 namespace omega::ui
@@ -27,20 +28,7 @@ public:
         {
             const bool on = (shown >> i) & 1u;
             const auto c = (points[i] - getPosition()).toFloat();
-            if (on)
-            {
-                g.setColour (colour.withAlpha (0.28f));
-                g.fillEllipse (c.x - r * 1.7f, c.y - r * 1.7f, r * 3.4f, r * 3.4f);
-            }
-            g.setColour (juce::Colours::black);
-            g.fillEllipse (c.x - r - 1.0f, c.y - r - 1.0f, (r + 1.0f) * 2.0f, (r + 1.0f) * 2.0f);
-            g.setColour (on ? colour : colour::bitOff.darker (0.5f));
-            g.fillEllipse (c.x - r, c.y - r, r * 2.0f, r * 2.0f);
-            if (on)
-            {
-                g.setColour (juce::Colours::white.withAlpha (0.45f));
-                g.fillEllipse (c.x - r * 0.45f, c.y - r * 0.65f, r * 0.7f, r * 0.55f);
-            }
+            art::lens (g, c, r, on ? colour : colour::bitOff.darker (0.5f), on, r * 1.7f);
         }
     }
 
@@ -100,6 +88,7 @@ public:
             paintHostJack (g, j.first, j.second);
         if (extras)
             extras (g);
+        art::paintShadows (g, *this);
         OmegaLookAndFeel::drawPanelTitle (g, title, subtitleTop, subtitleBottom, { titleX, titleY }, markX, titleY);
 
         // Top right: which build this is, so a test build can be told from the one before.
@@ -107,7 +96,7 @@ public:
             return;
         g.setColour (colour::textDim);
         g.setFont (panelFont (size::versionFont, false));
-        g.drawText (omega::EditorBase::versionText(), referenceWidth - cheek - 420, 3, 410, 14, juce::Justification::centredRight, false);
+        g.drawText (omega::EditorBase::versionText(), referenceWidth - cheek - 460, 3, 410, 14, juce::Justification::centredRight, false);
     }
 
 private:
@@ -117,12 +106,8 @@ private:
         g.setFont (panelFont (10.0f));
         g.drawText (text, p.x - 70, p.y - 39, 140, 16, juce::Justification::centred, false);
         const juce::Point<float> c ((float) p.x, (float) p.y);
-        juce::Path hex;
-        hex.addPolygon (c, 6, 15.0f, juce::MathConstants<float>::pi / 6.0f);
-        g.setGradientFill (juce::ColourGradient (colour::jackNut, c.x - 15.0f, c.y - 15.0f, colour::jackNutDark, c.x + 15.0f, c.y + 15.0f, false));
-        g.fillPath (hex);
-        g.setColour (colour::jackHole);
-        g.fillEllipse (c.x - 7.5f, c.y - 7.5f, 15.0f, 15.0f);
+        art::jackShadow (g, c, p.x);
+        art::jack (g, c, p.x);
         g.setColour (colour::textDim.withAlpha (0.8f));
         g.setFont (panelFont (8.5f, false));
         g.drawText ("host", p.x - 70, p.y + 16, 140, 16, juce::Justification::centred, false);
@@ -187,7 +172,7 @@ void PanelEditor::printBox (juce::Rectangle<int> area, float)
 void PanelEditor::printEnds (int x, int y, int diameter, const juce::String& left, const juce::String& right, bool top)
 {
     const int d = (int) std::lround (diameter * 1.22);   // the knob as drawn, ring included
-    const int dy = top ? -d / 2 + 2 : d / 2 - 6;
+    const int dy = top ? -d / 2 + 2 : d / 2 - 2;
     const int dx = (int) (d * 0.42);
     printLegend (left, x - dx - (left.length() > 3 ? 8 : 0), y + dy, 9.0f);
     printLegend (right, x + dx + (right.length() > 3 ? 8 : 0), y + dy, 9.0f);
@@ -245,7 +230,7 @@ void PanelEditor::watch (const juce::String& id, std::function<void (float)> onC
     watchers.back()->sendInitialUpdate();
 }
 
-void PanelEditor::knob (const juce::String& id, const juce::String& label, int x, int y, int diameter, int labelDx, int labelDy)
+PanelKnob& PanelEditor::knob (const juce::String& id, const juce::String& label, int x, int y, int diameter, int labelDx, int labelDy)
 {
     // A product states a knob's size as its body in the manual's picture; the tick ring round it adds a fifth.
     diameter = (int) std::lround (diameter * 1.22);
@@ -255,6 +240,7 @@ void PanelEditor::knob (const juce::String& id, const juce::String& label, int x
     knobs.push_back (std::move (k));
     if (label.isNotEmpty())
         printLabel (label, x + labelDx, y - diameter / 2 - 10 + labelDy, diameter >= 80 ? 13.0f : 11.0f);
+    return *knobs.back();
 }
 
 LedButton& PanelEditor::led (const juce::String& label, int x, int y, LedButton::Look look, juce::Colour colour, int diameter, int width, bool readout)
@@ -263,6 +249,8 @@ LedButton& PanelEditor::led (const juce::String& label, int x, int y, LedButton:
     b->setBounds (LedButton::boundsFor ({ x, y }, diameter, width, readout));
     b->setHint (label, &status);
     content->addAndMakeVisible (*b);
+    if (look == LedButton::Look::keyNamed || look == LedButton::Look::keyWide)
+        b->setLook (look, diameter); // no room needed above it
     leds.push_back (std::move (b));
     return *leds.back();
 }
@@ -347,9 +335,9 @@ void PanelEditor::selector (const juce::String& id, int x, int y, std::vector<in
         widest = std::max (widest, (int) std::ceil (juce::GlyphArrangement::getStringWidth (panelFont (size::switchLegendFont, false), names[p])));
     }
 
-    // The target: the switch (with its shadow) and its names, three pitches tall and centred on the
+    // The target: the switch and its names, three pitches tall and centred on the
     // switch so each position's share of the height holds its name.
-    const int body = (int) std::ceil (size::switchNutRadius + size::shadowDx) + 1;
+    const int body = (int) std::ceil (size::switchNutRadius) + 1;
     const int nameReach = widest > 0 ? size::switchLegendGap + widest : body;
     const int left = side == Side::left ? x - nameReach : x - body;
     const int right = side == Side::left ? x + body : x + nameReach;

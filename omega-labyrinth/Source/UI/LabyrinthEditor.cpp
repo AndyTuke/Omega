@@ -62,13 +62,14 @@ public:
             g.drawText (l.text, l.x - 90, l.y - 8, 180, 16, juce::Justification::centred, false);
         }
         paintTitle (g);
+        art::paintShadows (g, *this);
 
         // Top right: which build this is, so a test build can be told from the one before.
         if (! showVersion)
             return;
         g.setColour (colour::textDim);
         g.setFont (panelFont (size::versionFont, false));
-        g.drawText (omega::EditorBase::versionText(), referenceWidth - cheek - 420, 3, 410, 14, juce::Justification::centredRight, false);
+        g.drawText (omega::EditorBase::versionText(), referenceWidth - cheek - 460, 3, 410, 14, juce::Justification::centredRight, false);
     }
 
 private:
@@ -84,7 +85,7 @@ private:
     {
         for (const auto p : { juce::Point<int> (99, 34), { 523, 36 }, { 972, 36 }, { 1398, 34 },
                               { 99, 607 }, { 527, 607 }, { 972, 606 }, { 1398, 606 } })
-            OmegaLookAndFeel::drawScrew (g, p.toFloat(), 10.0f);
+            art::screw (g, p.toFloat(), 10.0f);
     }
 
     // The thin line from each EG amount knob out to its sequencer amount knob, ending in an arrow.
@@ -167,29 +168,15 @@ private:
         g.setColour (colour::text);
         text (g, "MIDI", 1225, 508, 10.0f);
         const juce::Point<float> c (1225.0f, 539.0f);
-        juce::Path hex;
-        hex.addPolygon (c, 6, 15.0f, juce::MathConstants<float>::pi / 6.0f);
-        g.setGradientFill (juce::ColourGradient (colour::jackNut, c.x - 15.0f, c.y - 15.0f, colour::jackNutDark, c.x + 15.0f, c.y + 15.0f, false));
-        g.fillPath (hex);
-        g.setColour (colour::jackHole);
-        g.fillEllipse (c.x - 7.5f, c.y - 7.5f, 15.0f, 15.0f);
+        art::jackShadow (g, c, 1);
+        art::jack (g, c, 1);
         g.setColour (colour::textDim.withAlpha (0.8f));
         text (g, "host", 1225, 563, 8.5f, false);
     }
 
     void paintTitle (juce::Graphics& g) const
     {
-        g.setColour (colour::text);
-        g.setFont (panelFont (24.0f));
-        g.drawText ("OMEGA LABYRINTH", 165, 584, 260, 28, juce::Justification::centredLeft, false);
-        g.drawLine (430.0f, 586.0f, 430.0f, 610.0f, 1.4f);
-        g.setFont (panelFont (11.0f));
-        g.drawText ("PARALLEL GENERATIVE", 442, 584, 200, 14, juce::Justification::centredLeft, false);
-        g.drawText ("ANALOG SYNTHESIZER", 442, 598, 200, 14, juce::Justification::centredLeft, false);
-
-        // The maker's mark: plain lowercase, not the original maker's logo.
-        g.setFont (markFont());
-        g.drawText ("omega", 650, 576, 200, 46, juce::Justification::centred, false);
+        OmegaLookAndFeel::drawPanelTitle (g, "OMEGA LABYRINTH", "PARALLEL GENERATIVE", "ANALOG SYNTHESIZER", { 165, 584 }, 750, 584);
     }
 };
 
@@ -348,6 +335,8 @@ void LabyrinthEditor::addKnob (int knob, const juce::String& label, int x, int y
 {
     auto k = std::make_unique<PanelKnob> (processor.getState(), knobSpecs[(size_t) knob].id, status);
     k->setBounds (PanelKnob::boundsFor ({ x, y }, diameter));
+    if (knob == vcoFreq || knob == modVcoFreq || knob == tempo)
+        k->setScale (OmegaLookAndFeel::Scale::ring);
     content->addAndMakeVisible (*k);
     knobs.push_back (std::move (k));
     content->labels.push_back ({ label, labelX, labelY, diameter >= 100 ? 14.0f : 11.5f });

@@ -1,9 +1,10 @@
 // Renders a plugin's editor to a PNG so a layout change can be looked at without a host. Shared by
 // every product's preview program: the product links its plugin target, which supplies
 // createPluginFilter().
-// Usage: <preview> <output.png> [preset N] [cable <inputId> <outputLabel>] [click x y] [hit x y]
+// Usage: <preview> <output.png> [preset N] [cable <inputId> <outputLabel>] [click x y] [hit x y] [scale S]
 //   "preset N" loads factory preset N and prints its cables; "cable" patches one input before drawing;
-//   "click" presses the mouse at a reference-pixel position; "hit" reports what is there.
+//   "click" presses the mouse at a reference-pixel position; "hit" reports what is there; "scale" draws S times
+//   the size (1), as on a high-resolution screen. The time to draw the whole panel is printed.
 #include <Plugin/ProcessorBase.h>
 #include <UI/PanelEditor.h>
 
@@ -79,7 +80,14 @@ int main (int argc, char** argv)
         }
     }
 
-    const auto image = editor->createComponentSnapshot (editor->getLocalBounds(), true, 1.0f);
+    float scale = 1.0f;
+    for (int i = 2; i + 1 < argc; ++i)
+        if (juce::String (argv[i]) == "scale")
+            scale = juce::jlimit (0.25f, 4.0f, juce::String (argv[i + 1]).getFloatValue());
+    auto image = editor->createComponentSnapshot (editor->getLocalBounds(), true, scale);
+    const auto start = juce::Time::getMillisecondCounterHiRes(); // the second time: the pictures are loaded by now
+    image = editor->createComponentSnapshot (editor->getLocalBounds(), true, scale);
+    std::printf ("drawn in %.0f ms\n", juce::Time::getMillisecondCounterHiRes() - start);
     juce::File (juce::String::fromUTF8 (argv[1])).deleteFile();
     juce::FileOutputStream out (juce::File (juce::String::fromUTF8 (argv[1])));
     juce::PNGImageFormat().writeImageToStream (image, out);
