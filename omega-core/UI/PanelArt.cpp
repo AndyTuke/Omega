@@ -98,7 +98,8 @@ private:
     static juce::Image load (const juce::String& name)
     {
         int size = 0;
-        const auto resource = name.removeCharacters ("-") + "_png";
+        // Parts are PNGs; a whole face, which has nothing to see through, is a JPEG.
+        const auto resource = name.removeCharacters ("-") + (name.startsWith ("face-") ? "_jpg" : "_png");
         const auto* data = omega_panel_art::getNamedResource (resource.toRawUTF8(), size);
         jassert (data != nullptr);
         return juce::ImageFileFormat::loadFrom (data, (size_t) size).convertedToFormat (juce::Image::ARGB);
@@ -141,7 +142,7 @@ void shadow (juce::Graphics& g, const juce::String& name, juce::Point<float> cen
 }
 
 // The radii the models were built with (render.py).
-constexpr float bigKnobRadius = 40.0f, smallKnobRadius = 17.0f, screwRadius = 8.0f, buttonRadius = 10.0f, padRadius = 22.0f,
+constexpr float bigKnobRadius = 40.0f, smallKnobRadius = 17.0f, skirtedKnobRadius = 23.0f, screwRadius = 8.0f, buttonRadius = 10.0f, padRadius = 22.0f,
                 lensRadius = 8.0f, jackNutRadius = 17.6f, plugCollarRadius = 10.0f, boardLength = 640.0f, boardWidth = 22.0f;
 constexpr float switchScale = size::switchNutRadius / 13.0f;
 constexpr float jackScale = size::jackNutRadius / jackNutRadius, plugScale = size::plugRadius / plugCollarRadius;
@@ -202,6 +203,8 @@ void addShadows (juce::Graphics& g, const juce::Component& parent)
 
 void bigKnob (juce::Graphics& g, juce::Point<float> c, float r, float angle) { knob (g, "knob-big-", 8, 10, c, r / bigKnobRadius, angle); }
 void smallKnob (juce::Graphics& g, juce::Point<float> c, float r) { part (g, "knob-small", c, r / smallKnobRadius); }
+void skirtedKnob (juce::Graphics& g, juce::Point<float> c, float r) { part (g, "knob-skirted", c, r / skirtedKnobRadius); }
+void skirtedKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-skirted", c, r / skirtedKnobRadius); }
 void bigKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-big", c, r / bigKnobRadius); }
 void smallKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-small", c, r / smallKnobRadius); }
 
@@ -210,6 +213,14 @@ void jackShadow (juce::Graphics& g, juce::Point<float> c, int which) { shadow (g
 
 void toggle (juce::Graphics& g, juce::Point<float> c, Bat bat) { part (g, batName (bat), c, switchScale); }
 void toggleShadow (juce::Graphics& g, juce::Point<float> c, Bat bat) { shadow (g, batName (bat), c, switchScale); }
+
+void faderCap (juce::Graphics& g, juce::Point<float> c, bool upright)
+{
+    const juce::String name = upright ? "fader-up" : "fader-across";
+    shadow (g, name, c, 1.0f);
+    glow (g, c, size::faderGlow, colour::faderLight);
+    part (g, name, c, 1.0f);
+}
 
 void screw (juce::Graphics& g, juce::Point<float> c, float r)
 {
@@ -280,6 +291,12 @@ void wood (juce::Graphics& g, juce::Rectangle<float> r, bool leftSide, float yOr
         g.addTransform (juce::AffineTransform::scale (r.getWidth() / boardWidth, i % 2 != 0 ? -1.0f : 1.0f, r.getCentreX(), middle));
         place (g, picture, partScale, { r.getCentreX(), middle }, 1.0f);
     }
+}
+
+void face (juce::Graphics& g, const juce::String& name, juce::Rectangle<float> r)
+{
+    const auto& picture = Store::getInstance()->plain ("face-" + name);
+    place (g, picture, (float) picture.sizes.front().getWidth() / r.getWidth(), r.getCentre(), 1.0f);
 }
 
 void paintTexture (juce::Graphics& g, juce::Rectangle<float> r)

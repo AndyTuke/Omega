@@ -3,6 +3,7 @@
 #include "Plugin/DfamProcessor.h"
 #include "Plugin/LabyrinthProcessor.h"
 #include "Plugin/Mother32Processor.h"
+#include "Plugin/Sds3Processor.h"
 #include "Plugin/SubharmoniconProcessor.h"
 
 namespace omega::rack
@@ -14,6 +15,7 @@ const std::vector<InstrumentType>& instrumentTypes()
         { &mother32::Mother32Processor::product,           [] { return std::make_unique<mother32::Mother32Processor>(); } },
         { &subharmonicon::SubharmoniconProcessor::product, [] { return std::make_unique<subharmonicon::SubharmoniconProcessor>(); } },
         { &labyrinth::LabyrinthProcessor::product,         [] { return std::make_unique<labyrinth::LabyrinthProcessor>(); } },
+        { &sds3::Sds3Processor::product,                   [] { return std::make_unique<sds3::Sds3Processor>(); } },
     };
     return types;
 }

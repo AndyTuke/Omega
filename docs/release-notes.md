@@ -128,6 +128,14 @@ First release.
 - **New:** the full Labyrinth: two voices, the two generative sequencers, the wavefolder and filter, and the complete patch bay.
 - **New:** factory presets from the manual, HOST SYNC, MIDI clock and RESET, and a Standalone app.
 
+## Omega SDS-3
+
+### Next release · In testing
+
+- **New:** a four-channel analogue drum synth after the Behringer SDS-3. Each channel has a tone and noise blend, a decay from 50 ms to 7 s, an upward or downward pitch bend and an impact click. A shared LFO reaches audio speeds for bells and gongs, and RUN gives every hit a new random pitch. (39)
+- **New:** play it from MIDI (C, C#, D and D# in any octave are channels 1 to 4), with its HIT buttons, or by patching another instrument's trigger into a MIC jack. (39)
+- **New:** eight factory presets, from disco toms to thunder. (39)
+
 ## Omega Rack
 
 ### Next release · In testing

@@ -1,6 +1,6 @@
 # Packages the Release build of every Omega product into one zip each, in <OutDir>:
 #   Omega-DFAM-Windows.zip, Omega-Mother-32-Windows.zip, Omega-Subharmonicon-Windows.zip,
-#   Omega-Labyrinth-Windows.zip, Omega-Rack-Windows.zip
+#   Omega-Labyrinth-Windows.zip, Omega-SDS-3-Windows.zip, Omega-Rack-Windows.zip
 # Each holds the VST3 bundle, the CLAP file, the Standalone app, an install note and the licence files,
 # and the product's user manual where it has one (docs/<product>/<name> User Manual.docx).
 # The zip names carry no version so a "latest release" download link never changes; the version is
@@ -20,6 +20,7 @@ $products = @(
     @{ folder = "omega-mother32";      name = "Omega Mother-32";     zip = "Omega-Mother-32";     docs = "mother32" },
     @{ folder = "omega-subharmonicon"; name = "Omega Subharmonicon"; zip = "Omega-Subharmonicon"; docs = "subharmonicon" },
     @{ folder = "omega-labyrinth";     name = "Omega Labyrinth";     zip = "Omega-Labyrinth";     docs = "labyrinth" },
+    @{ folder = "omega-sds3";          name = "Omega SDS-3";         zip = "Omega-SDS-3";         docs = "sds3" },
     @{ folder = "omega-rack";          name = "Omega Rack";          zip = "Omega-Rack";          docs = "rack" }
 )
 
@@ -54,7 +55,7 @@ Then rescan plug-ins in your DAW.
 Standalone app: open Options > Audio/MIDI Settings, pick your audio output and tick
 your MIDI keyboard. The sequencers run from their own clock when no host is playing.
 
-Unofficial fan project, not made by or connected with Moog Music.
+Unofficial fan project, not made by or connected with Moog Music, Simmons or Behringer.
 Source and the manual links: https://github.com/AndyTuke/Omega
 "@ | Set-Content -Encoding utf8 (Join-Path $dir "Read me.txt")
 

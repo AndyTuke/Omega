@@ -67,12 +67,13 @@ private:
     bool hover = false;
 };
 
-// A knob wired to one parameter. Its printed name is drawn by the panel, not by the knob, so the
+// A knob or a fader wired to one parameter. Its printed name is drawn by the panel, not by the knob, so the
 // panel can put it wherever the original has it. Drag to turn, double-click for the default.
 class PanelKnob : public juce::Component, public art::ShadowCaster
 {
 public:
-    PanelKnob (juce::AudioProcessorValueTreeState&, const juce::String& parameterId, StatusBar&);
+    enum class Kind { knob, faderAcross, faderUp };
+    PanelKnob (juce::AudioProcessorValueTreeState&, const juce::String& parameterId, StatusBar&, Kind = Kind::knob);
 
     void resized() override { slider.setBounds (getLocalBounds()); }
     void mouseEnter (const juce::MouseEvent&) override { announce(); }
@@ -83,6 +84,7 @@ public:
     void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
 
     static juce::Rectangle<int> boundsFor (juce::Point<int> knobCentre, int diameter);
+    void setBody (OmegaLookAndFeel::Body);
     void setScale (OmegaLookAndFeel::Scale); // what is printed round it
     void paintShadow (juce::Graphics&) const override;
 

@@ -53,7 +53,7 @@ protected:
     int Y (double pictureY) const noexcept { return (int) std::lround (offsetY + (pictureY - originY) * scale); }
 
     // --- Printed panel ---
-    void setTitlePosition (int x, int y, int markX);
+    void setTitlePosition (int x, int y, int markX, int markY = -1); // markY: the title's height unless given
     void printLabel (const juce::String& text, int x, int y, float size = 11.5f, bool bold = true);
     void printLegend (const juce::String& text, int x, int y, float size = 9.5f) { printLabel (text, x, y, size, false); }
     void printLine (double x1, double y1, double x2, double y2, float thickness = 1.2f);
@@ -63,9 +63,12 @@ protected:
     void printBipolar (int x, int y, int diameter) { printEnds (x, y, diameter, "(-)", "(+)"); }
     void printHostJack (const juce::String& text, int x, int y);          // the host's MIDI input, drawn as a jack
     void paintExtras (std::function<void (juce::Graphics&)> painter);     // anything else printed on the panel
+    void setFace (const juce::String& name);                              // a photographed face (art::face) instead of plain black
 
     // --- Controls (x, y are the control's centre) ---
     PanelKnob& knob (const juce::String& id, const juce::String& label, int x, int y, int diameter, int labelDx = 0, int labelDy = 0);
+    // A fader, its centre at x, y; length is how far the cap travels.
+    PanelKnob& fader (const juce::String& id, int x, int y, int length, bool upright = false);
     LedButton& led (const juce::String& label, int x, int y, LedButton::Look, juce::Colour, int diameter = 20, int width = 54, bool readout = false);
     LedButton& toggle (const juce::String& id, const juce::String& label, int x, int y, int width = 54, juce::Colour = colour::accent);
     LedButton& hold (const juce::String& id, const juce::String& label, int x, int y, LedButton::Look, juce::Colour, int diameter);
@@ -88,7 +91,7 @@ protected:
     IndicatorLight& lamp (int x, int y, juce::Colour, std::function<bool()> isLit, int diameter = 12);
     // A row of lights at the given centres (a sequencer's step lights); bit n of the word lights light n.
     void lightRow (std::vector<juce::Point<int>> centres, juce::Colour, std::function<std::uint32_t()> bits, int diameter = 14);
-    void patchBay (const PatchBay& layout, std::initializer_list<JackPlace> jacks);
+    void patchBay (const PatchBay& layout, std::initializer_list<JackPlace> jacks, bool withHeader = true);
     // Runs on the 20 Hz timer, for anything the product shows that is not a lamp.
     std::function<void()> onTimer;
 

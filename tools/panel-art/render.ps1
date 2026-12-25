@@ -32,7 +32,13 @@ try
 
     Remove-Item "$work/unfinished.png" -ErrorAction Ignore
     if (-not $Only) { Remove-Item "$Out/*.png" } # a part that is no longer made leaves no picture behind
-    Copy-Item "$work/*.png" $Out
+    # A whole front panel is a photograph with no see-through parts: a tenth of the size as a JPEG.
+    foreach ($face in Get-ChildItem "$work/face-*.png")
+    {
+        python -c "import sys; from PIL import Image; Image.open(sys.argv[1]).convert('RGB').save(sys.argv[2], quality=92, subsampling=0, optimize=True)" $face.FullName (Join-Path $Out "$($face.BaseName).jpg")
+        if ($LASTEXITCODE -ne 0) { exit 1 }
+    }
+    Copy-Item "$work/*.png" $Out -Exclude 'face-*'
     Write-Host "$((Get-ChildItem "$work/*.png").Count) pictures rendered."
 }
 finally { Remove-Item -Recurse -Force $work }

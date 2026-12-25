@@ -1,5 +1,7 @@
 #pragma once
 
+#include "UI/Theme.h"
+
 #include <juce_gui_basics/juce_gui_basics.h>
 
 namespace omega::ui
@@ -10,6 +12,10 @@ class OmegaLookAndFeel : public juce::LookAndFeel_V4
 public:
     OmegaLookAndFeel();
 
+    // A fader's lit cap; its slot is cut in the panel's face. The slider's bounds are its travel plus room for the cap.
+    void drawLinearSlider (juce::Graphics&, int x, int y, int width, int height, float position, float min, float max,
+                           juce::Slider::SliderStyle, juce::Slider&) override;
+    int getSliderThumbRadius (juce::Slider&) override { return juce::roundToInt (size::faderCapAlong * 0.5f) + 3; }
     void drawRotarySlider (juce::Graphics&, int x, int y, int width, int height, float position,
                            float startAngle, float endAngle, juce::Slider&) override;
 
@@ -19,12 +25,19 @@ public:
     enum class Scale { automatic, none, marks, fine, ring };
     static inline const juce::Identifier scaleProperty { "omegaScale" };
 
+    // How a knob is built. Automatic: by its size, the big fluted one or the small plain one. Skirted: the
+    // SDS-3's tall black knob on a wide thin skirt, no scale. Kept in the slider's property of this name.
+    enum class Body { automatic, skirted };
+    static inline const juce::Identifier bodyProperty { "omegaBody" };
+
     // The shadow of a knob drawRotarySlider draws `outer` from its centre to the ends of its ticks.
     static void drawKnobShadow (juce::Graphics&, juce::Point<float> centre, float outer, const juce::Slider&);
 
     // The black panel between its walnut cheeks (cheek wide each side), filling width x height from
     // the top left. Every Omega panel and plate, at any height.
     static void drawPanelBackdrop (juce::Graphics& g, int width, int height, int cheek, bool withScrews = true);
+    // The same with a photographed face (art::face) in place of the plain black one; its screws are in the picture.
+    static void drawPanelFace (juce::Graphics& g, const juce::String& face, int width, int height, int cheek);
     // The title, its rule and two subtitle lines from titleTopLeft, and the mark centred on markX
     // (its box from markY - 8, 46 high).
     static void drawPanelTitle (juce::Graphics& g, const juce::String& title, const juce::String& subTop,

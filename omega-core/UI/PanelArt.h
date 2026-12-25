@@ -8,8 +8,10 @@ namespace omega::ui::art
 {
 void bigKnob (juce::Graphics&, juce::Point<float> centre, float skirtRadius, float angle);   // its setting dots are the caller's
 void smallKnob (juce::Graphics&, juce::Point<float> centre, float radius);                 // and its pointer line
+void skirtedKnob (juce::Graphics&, juce::Point<float> centre, float skirtRadius);          // tall, on a wide thin skirt; its line too
 void bigKnobShadow (juce::Graphics&, juce::Point<float> centre, float skirtRadius);
 void smallKnobShadow (juce::Graphics&, juce::Point<float> centre, float radius);
+void skirtedKnobShadow (juce::Graphics&, juce::Point<float> centre, float skirtRadius);
 
 // A jack's nut sits at whatever angle it was tightened to: `which` (any number) picks one.
 void jack (juce::Graphics&, juce::Point<float> centre, int which);
@@ -18,6 +20,10 @@ void jackShadow (juce::Graphics&, juce::Point<float> centre, int which);
 enum class Bat { up, middle, down };
 void toggle (juce::Graphics&, juce::Point<float> centre, Bat);
 void toggleShadow (juce::Graphics&, juce::Point<float> centre, Bat);
+
+// A fader's cap with its shadow and the light it gives; upright: it travels up and down. Its slot is
+// part of the panel's face.
+void faderCap (juce::Graphics&, juce::Point<float> centre, bool upright);
 
 // A screw with its shadow.
 void screw (juce::Graphics&, juce::Point<float> centre, float radius);
@@ -47,6 +53,8 @@ void plug (juce::Graphics&, juce::Point<float> centre, juce::Colour);
 // A walnut board down the left or right of r. yOrigin is r's height on the window above this
 // component's top, so boards drawn by different components one under another join up.
 void wood (juce::Graphics&, juce::Rectangle<float> r, bool leftSide, float yOrigin);
+// A whole front panel, photographed without its controls (face-<name>), filling r.
+void face (juce::Graphics&, const juce::String& name, juce::Rectangle<float> r);
 // The fine grain of the panel's satin black paint, over whatever colour is already in r.
 void paintTexture (juce::Graphics&, juce::Rectangle<float> r);
 

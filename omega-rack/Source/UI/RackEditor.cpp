@@ -43,7 +43,9 @@ juce::String panelName (const omega::ProductInfo& info)
 juce::String aName (const omega::ProductInfo& info)
 {
     const auto name = juce::String (info.name).fromFirstOccurrenceOf ("Omega ", false, false);
-    return (juce::String ("AEIOU").containsChar (name[0]) ? "an " : "a ") + name;
+    // Initials are read out letter by letter: "an SDS-3".
+    const bool initials = name.length() > 1 && juce::CharacterFunctions::isUpperCase (name[1]);
+    return (juce::String (initials ? "AEFHILMNORSX" : "AEIOU").containsChar (name[0]) ? "an " : "a ") + name;
 }
 
 juce::String theName (const omega::ProductInfo& info)
@@ -219,7 +221,7 @@ public:
         {
             const auto& type = types[i];
             constexpr int diameter = 20, buttonWidth = 120, y = 39;
-            const int x = 510 + 160 * (int) i;
+            const int x = width / 2 + 80 * (2 * (int) i - ((int) types.size() - 1));
             auto b = std::make_unique<LedButton> (panelName (*type.info), colour::accent, LedButton::Look::black, diameter);
             b->setBounds (LedButton::boundsFor ({ x, y }, diameter, buttonWidth, false));
             b->setHint ("ADD DEVICE:  click to load " + aName (*type.info) + " into slot " + juce::String (slot + 1), &status);

@@ -1,4 +1,4 @@
-// One program holding every Omega instrument, the way Omega Rack will: the four instrument
+// One program holding every Omega instrument, the way Omega Rack will: the instrument
 // libraries linked into a single binary (it would not link if two products shared a global
 // symbol), each instrument checked for its identity and driven through the lockstep engine
 // interface, never processBlock.
@@ -17,6 +17,7 @@
 #include "Plugin/DfamProcessor.h"
 #include "Plugin/LabyrinthProcessor.h"
 #include "Plugin/Mother32Processor.h"
+#include "Plugin/Sds3Processor.h"
 #include "Plugin/SubharmoniconProcessor.h"
 
 #include <cmath>
@@ -54,6 +55,7 @@ struct Instrument
     std::function<std::unique_ptr<omega::SynthProcessor>()> create;
     std::string name, typeId;
     std::string externalInput; // a pitch input: a steady +2 V there moves the voice two octaves
+    bool needsNote = false;    // it has no sequencer to play it
 };
 
 std::unique_ptr<omega::SynthProcessor> prepared (const Instrument& instrument)
@@ -61,6 +63,8 @@ std::unique_ptr<omega::SynthProcessor> prepared (const Instrument& instrument)
     auto p = instrument.create();
     p->setCanSyncToHost (false); // no host transport here: the sequencer runs from its own clock
     p->prepareLockstep (hostRate, blockSize);
+    if (instrument.needsNote)
+        p->handleMidi (juce::MidiMessage::noteOn (1, 60, 1.0f));
     return p;
 }
 
@@ -189,6 +193,7 @@ int main()
         { [] { return std::make_unique<omega::mother32::Mother32Processor>(); }, "Omega Mother-32", "mother32", "vco1VOct" },
         { [] { return std::make_unique<omega::subharmonicon::SubharmoniconProcessor>(); }, "Omega Subharmonicon", "subharmonicon", "vco1" },
         { [] { return std::make_unique<omega::labyrinth::LabyrinthProcessor>(); }, "Omega Labyrinth", "labyrinth", "vco1VOct" },
+        { [] { return std::make_unique<omega::sds3::Sds3Processor>(); }, "Omega SDS-3", "sds3", "pitchPedal", true },
     };
 
     // A saved rack names its instruments by type id, so no two may share one.

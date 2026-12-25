@@ -57,13 +57,13 @@ $sel.TypeParagraph()
 $sel.Style = $doc.Styles("Normal")
 $sel.TypeText("User Manual, version $version")
 $sel.TypeParagraph()
-$sel.TypeText("Omega is an unofficial fan project. It is not made, endorsed or supported by Moog Music.")
+$sel.TypeText("Omega is an unofficial fan project. It is not made, endorsed or supported by Moog Music, Simmons or Behringer.")
 $sel.TypeParagraph()
 Br
 
 # -- 1. Introduction -----------------------------------------------------------------
 H1 "1. Introduction"
-P "Omega Rack holds up to eight Omega instruments in one window: DFAM, Mother-32, Subharmonicon and Labyrinth, in any mix. You can load the same instrument more than once. Each instrument looks and works exactly as it does in its own plugin, and you can patch cables from one instrument to another, so a DFAM can clock a Mother-32 or one instrument can frequency-modulate another."
+P "Omega Rack holds up to eight Omega instruments in one window: DFAM, Mother-32, Subharmonicon, Labyrinth and SDS-3, in any mix. You can load the same instrument more than once. Each instrument looks and works exactly as it does in its own plugin, and you can patch cables from one instrument to another, so a DFAM can clock a Mother-32 or one instrument can frequency-modulate another."
 P "Every instrument feeds a mixer channel on the rack's own panel. In a DAW you can also send any channel to its own output, so each instrument can have its own track."
 P "Omega Rack holds Omega instruments only. It cannot load other plugins."
 
@@ -99,9 +99,9 @@ H1 "4. Slots"
 P "The rack has eight slots. It shows only the slots that hold an instrument, in slot order, then one ADD DEVICE row. Empty slots are not shown."
 
 H2 "Adding an Instrument"
-P "The ADD DEVICE row has four buttons: DFAM, MOTHER-32, SUBHARMONICON and LABYRINTH. Click one to load that instrument, at its starting settings, into the lowest empty slot. The status bar confirms it, for example Slot 3: DFAM loaded. When all eight slots are full, the ADD DEVICE row is gone."
+P "The ADD DEVICE row has a button for each instrument: DFAM, MOTHER-32, SUBHARMONICON, LABYRINTH and SDS-3. Click one to load that instrument, at its starting settings, into the lowest empty slot. The status bar confirms it, for example Slot 3: DFAM loaded. When all eight slots are full, the ADD DEVICE row is gone."
 
-Pic "The ADD DEVICE row with its four buttons."
+Pic "The ADD DEVICE row with its buttons."
 
 H2 "The Slot Rail"
 P "Each loaded slot starts with a rail that holds, left to right:"

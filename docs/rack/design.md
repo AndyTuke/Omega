@@ -16,7 +16,7 @@ The living design for this product; **kept current as the product is built** (ow
 ## Owner decisions (Andy, 2026-12-23)
 
 - Name **Omega Rack**: folder `omega-rack`, plugin code `Orck`, CLAP id `com.transwarp.omega-rack`.
-- **Eight slots.** Each holds any Omega instrument (DFAM, Mother-32, Subharmonicon, Labyrinth) or nothing. The same instrument can be in several slots.
+- **Eight slots.** Each holds any Omega instrument (DFAM, Mother-32, Subharmonicon, Labyrinth, SDS-3) or nothing. The same instrument can be in several slots.
 - **Omega instruments only.** No third-party plugins inside the rack.
 - **Cables between instruments**, as well as the cables inside each one.
 - **Plugin:** VST3 + CLAP with several outputs. **Standalone:** a basic mixer. **The mixer is in both**, feeding the main stereo output.

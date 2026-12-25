@@ -1,6 +1,6 @@
 # Omega
 
-Four Windows plugins modelled on Moog's semi-modular instruments, and **Omega Rack** to play them together. Each instrument has a full patch bay you can drag cables around, factory presets based on the example patches in the instrument's manual, and a sequencer that follows your DAW's transport.
+Five Windows plugins modelled on hardware instruments, four of them Moog's semi-modulars, and **Omega Rack** to play them together. Each instrument has a full patch bay you can drag cables around, factory presets based on the example patches in the instrument's manual, and a sequencer that follows your DAW's transport (the SDS-3 has no sequencer: play it from MIDI, or from another instrument's triggers in the rack).
 
 | Plugin | Modelled on | What it is |
 |---|---|---|
@@ -8,11 +8,12 @@ Four Windows plugins modelled on Moog's semi-modular instruments, and **Omega Ra
 | **Omega Mother-32** | Mother-32 | Semi-modular mono synth with a 32-step sequencer, playable from a MIDI keyboard |
 | **Omega Subharmonicon** | Subharmonicon | Polyrhythmic synth: two VCOs, each with two subharmonics, driven by two 4-step sequencers and four rhythm generators |
 | **Omega Labyrinth** | Labyrinth | Generative sequencer synth: two parallel voices driven by two sequencers that mutate as they play |
-| **Omega Rack** | (all four) | Up to eight of the instruments above in one window, patched together with cables, with a mixer; in a DAW each channel can go to its own output |
+| **Omega SDS-3** | Behringer SDS-3, after the Simmons SDS-3 | Four-channel analogue drum synth: tone, noise, pitch bend and impact click per channel, with a shared LFO and random pitch |
+| **Omega Rack** | (all of them) | Up to eight of the instruments above in one window, patched together with cables, with a mixer; in a DAW each channel can go to its own output |
 
 Each one comes as a **VST3**, a **CLAP** and a **Standalone** app (no DAW needed).
 
-> Omega is an unofficial fan project. It is not made by, endorsed by or connected with Moog Music Inc. DFAM, Mother-32, Subharmonicon, Labyrinth and Moog are trademarks of Moog Music Inc., used here only to say which instrument each plugin is modelled on.
+> Omega is an unofficial fan project. It is not made by, endorsed by or connected with Moog Music Inc., Simmons or Behringer. DFAM, Mother-32, Subharmonicon, Labyrinth and Moog are trademarks of Moog Music Inc.; Simmons, SDS-3 and Behringer belong to their owners. All are used here only to say which instrument each plugin is modelled on.
 
 ## Download and install
 
@@ -42,6 +43,7 @@ Omega follows the hardware closely, so the original owner's manuals are the best
 - [Mother-32](https://www.moogmusic.com/synthesizers/mother-32/)
 - [Subharmonicon](https://www.moogmusic.com/synthesizers/subharmonicon/)
 - [Labyrinth](https://www.moogmusic.com/synthesizers/labyrinth/)
+- [SDS-3, sold as the BDS-3](https://www.behringer.com/en/products/0718-ACA) (product page, on Behringer's site)
 
 Omega Rack has its own user manual, in its zip.
 

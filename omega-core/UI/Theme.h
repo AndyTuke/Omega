@@ -30,6 +30,7 @@ inline const juce::Colour padGrey     { 0xffa4a4a3 };
 inline const juce::Colour padBlack    { 0xff1c1c1e };
 inline const juce::Colour keyGrey     { 0xffb9bab4 }; // the grey rubber keys
 inline const juce::Colour keyInk      { 0xff26282a }; // ... and what is printed on them
+inline const juce::Colour faderLight  { 0xffdfe9ff }; // the light in a fader's cap
 inline const juce::Colour caseLip     { 0xff232326 }; // the case's edge above and below the panel
 
 // A new cable is red; each cable's colour can be changed from its menu.
@@ -92,6 +93,11 @@ inline constexpr float caseLip = 5.0f;
 // The scales printed round knobs: line widths.
 inline constexpr float scaleMark = 1.7f;
 inline constexpr float scaleFine = 1.1f;
+
+// A fader: its cap along the travel (as modelled in tools/panel-art), and how far its light reaches.
+inline constexpr float faderGlow = 22.0f;
+inline constexpr float faderCapAlong = 15.0f;
+inline constexpr int faderWidth = 44;            // its bounds across the travel
 
 // The parts' sizes on the panel (docs/design-ui-family.md, "Photographic parts").
 inline constexpr float jackNutRadius = 15.5f;    // centre to a corner

@@ -35,6 +35,13 @@ struct KnobShape
     float radius;
 };
 
+bool isSkirted (const juce::Slider& slider)
+{
+    return (int) slider.getProperties().getWithDefault (OmegaLookAndFeel::bodyProperty, 0) == (int) OmegaLookAndFeel::Body::skirted;
+}
+// Its skirt nearly fills the space, as nothing is printed round it.
+constexpr float skirtedFill = 0.93f;
+
 Scale scaleOf (const juce::Slider& slider) { return (Scale) (int) slider.getProperties().getWithDefault (OmegaLookAndFeel::scaleProperty, (int) Scale::automatic); }
 
 // The printed scale round a knob: eleven marks over its travel.
@@ -72,6 +79,18 @@ void OmegaLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
     const float outer = std::min (bounds.getWidth(), bounds.getHeight()) * 0.5f;
     const float angle = startAngle + position * (endAngle - startAngle);
 
+    if (isSkirted (slider))
+    {
+        // One white line, over the top, down the side and out across the skirt.
+        const float r = outer * skirtedFill;
+        art::skirtedKnob (g, centre, r);
+        g.setColour (colour::pointer.withMultipliedBrightness (0.72f));
+        g.drawLine ({ onCircle (centre, angle, r * 0.60f), onCircle (centre, angle, r * 0.97f) }, r * 0.10f);
+        g.setColour (colour::pointer);
+        g.drawLine ({ onCircle (centre, angle, r * 0.12f), onCircle (centre, angle, r * 0.68f) }, r * 0.13f);
+        return;
+    }
+
     const KnobShape knob (outer, scaleOf (slider));
     drawScale (g, centre, outer, knob, startAngle, endAngle, slider.getMinimum() < 0.0 && slider.getMaximum() > 0.0);
 
@@ -92,13 +111,52 @@ void OmegaLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
     }
 }
 
+void OmegaLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int width, int height, float position, float, float,
+                                         juce::Slider::SliderStyle, juce::Slider& slider)
+{
+    const bool upright = slider.isVertical();
+    const auto middle = juce::Rectangle<int> (x, y, width, height).toFloat().getCentre();
+    art::faderCap (g, upright ? middle.withY (position) : middle.withX (position), upright);
+}
+
 void OmegaLookAndFeel::drawKnobShadow (juce::Graphics& g, juce::Point<float> centre, float outer, const juce::Slider& slider)
 {
     const KnobShape knob (outer, scaleOf (slider));
-    if (knob.big)
+    if (isSkirted (slider))
+        art::skirtedKnobShadow (g, centre, outer * skirtedFill);
+    else if (knob.big)
         art::bigKnobShadow (g, centre, knob.radius);
     else
         art::smallKnobShadow (g, centre, knob.radius);
+}
+
+namespace
+{
+void drawWalnutEnds (juce::Graphics& g, int width, int height, int cheek)
+{
+    const auto h = (float) height;
+    const juce::Rectangle<float> face ((float) cheek, 0.0f, (float) (width - 2 * cheek), h);
+
+    // The walnut ends stand above the panel: the left one shades it, the right one only darkens the join.
+    const auto shade = [&g, h] (float from, float to, float amount)
+    {
+        juce::ColourGradient fade (juce::Colours::black.withAlpha (amount), from, 0.0f, juce::Colours::transparentBlack, to, 0.0f, false);
+        fade.addColour (0.4, juce::Colours::black.withAlpha (amount * 0.45f));
+        g.setGradientFill (fade);
+        g.fillRect (juce::Rectangle<float>::leftTopRightBottom (std::min (from, to), 0.0f, std::max (from, to), h));
+    };
+    shade (face.getX(), face.getX() + size::woodShadowLeft, strength::woodShadow);
+    shade (face.getRight(), face.getRight() - size::woodShadowRight, strength::woodShadow);
+
+    art::wood (g, { 0.0f, 0.0f, (float) cheek, h }, true, 0.0f);
+    art::wood (g, { (float) (width - cheek), 0.0f, (float) cheek, h }, false, 0.0f);
+}
+} // namespace
+
+void OmegaLookAndFeel::drawPanelFace (juce::Graphics& g, const juce::String& face, int width, int height, int cheek)
+{
+    art::face (g, face, { (float) cheek, 0.0f, (float) (width - 2 * cheek), (float) height });
+    drawWalnutEnds (g, width, height, cheek);
 }
 
 void OmegaLookAndFeel::drawPanelBackdrop (juce::Graphics& g, int width, int height, int cheek, bool withScrews)
@@ -129,19 +187,7 @@ void OmegaLookAndFeel::drawPanelBackdrop (juce::Graphics& g, int width, int heig
     strip (h - lip, 1.0f, juce::Colours::white.withAlpha (strength::panelEdgeLit * 0.6f));
     strip (h - 1.0f, 1.0f, juce::Colours::black.withAlpha (strength::panelEdgeShade));
 
-    // The walnut ends stand above the panel: the left one shades it, the right one only darkens the join.
-    const auto shade = [&g, h] (float from, float to, float amount)
-    {
-        juce::ColourGradient fade (juce::Colours::black.withAlpha (amount), from, 0.0f, juce::Colours::transparentBlack, to, 0.0f, false);
-        fade.addColour (0.4, juce::Colours::black.withAlpha (amount * 0.45f));
-        g.setGradientFill (fade);
-        g.fillRect (juce::Rectangle<float>::leftTopRightBottom (std::min (from, to), 0.0f, std::max (from, to), h));
-    };
-    shade (face.getX(), face.getX() + size::woodShadowLeft, strength::woodShadow);
-    shade (face.getRight(), face.getRight() - size::woodShadowRight, strength::woodShadow);
-
-    art::wood (g, { 0.0f, 0.0f, (float) cheek, h }, true, 0.0f);
-    art::wood (g, { (float) (width - cheek), 0.0f, (float) cheek, h }, false, 0.0f);
+    drawWalnutEnds (g, width, height, cheek);
 
     // Four screws on a full panel, two on the centre line of a low one.
     if (! withScrews)
@@ -168,6 +214,12 @@ void OmegaLookAndFeel::drawPanelTitle (juce::Graphics& g, const juce::String& ti
     glyphs.addLineOfText (font, title, 0.0f, 0.0f);
     const int titleWidth = juce::roundToInt (glyphs.getBoundingBox (0, -1, true).getWidth()) + 6;
     g.drawText (title, at.x, at.y, titleWidth, 28, juce::Justification::centredLeft, false);
+    if (subTop.isEmpty() && subBottom.isEmpty())
+    {
+        g.setFont (markFont());
+        g.drawText ("omega", markX - 100, markY - 8, 200, 46, juce::Justification::centred, false);
+        return;
+    }
     const float ruleX = (float) (at.x + titleWidth + 8);
     g.drawLine (ruleX, (float) at.y + 2.0f, ruleX, (float) at.y + 26.0f, 1.4f);
     // Each line as wide as its text, so none is ever cut off.

@@ -60,14 +60,17 @@ public:
     std::vector<juce::Rectangle<int>> boxes;
     std::vector<std::pair<juce::String, juce::Point<int>>> hostJacks;
     std::function<void (juce::Graphics&)> extras;
-    juce::String title, subtitleTop, subtitleBottom;
-    int titleX = 165, titleY = 584, markX = 650;
+    juce::String face, title, subtitleTop, subtitleBottom;
+    int titleX = 165, titleY = 584, markX = 650, markY = 584;
     bool showVersion = true; // not inside another window, which shows its own
 
     void paint (juce::Graphics& g) override
     {
         g.fillAll (colour::window);
-        OmegaLookAndFeel::drawPanelBackdrop (g, referenceWidth, panelHeight, cheek);
+        if (face.isNotEmpty())
+            OmegaLookAndFeel::drawPanelFace (g, face, referenceWidth, panelHeight, cheek);
+        else
+            OmegaLookAndFeel::drawPanelBackdrop (g, referenceWidth, panelHeight, cheek);
 
         g.setColour (colour::text);
         for (const auto& l : lines)
@@ -89,7 +92,7 @@ public:
         if (extras)
             extras (g);
         art::paintShadows (g, *this);
-        OmegaLookAndFeel::drawPanelTitle (g, title, subtitleTop, subtitleBottom, { titleX, titleY }, markX, titleY);
+        OmegaLookAndFeel::drawPanelTitle (g, title, subtitleTop, subtitleBottom, { titleX, titleY }, markX, markY);
 
         // Top right: which build this is, so a test build can be told from the one before.
         if (! showVersion)
@@ -147,11 +150,12 @@ void PanelEditor::setPictureMapping (double s, double ox, double oy, double offX
     offsetY = offY;
 }
 
-void PanelEditor::setTitlePosition (int x, int y, int markX)
+void PanelEditor::setTitlePosition (int x, int y, int markX, int markY)
 {
     content->titleX = x;
     content->titleY = y;
     content->markX = markX;
+    content->markY = markY >= 0 ? markY : y;
 }
 
 void PanelEditor::printLabel (const juce::String& text, int x, int y, float size, bool bold)
@@ -168,6 +172,8 @@ void PanelEditor::printBox (juce::Rectangle<int> area, float)
 {
     content->boxes.push_back (area);
 }
+
+void PanelEditor::setFace (const juce::String& name) { content->face = name; }
 
 void PanelEditor::printEnds (int x, int y, int diameter, const juce::String& left, const juce::String& right, bool top)
 {
@@ -240,6 +246,17 @@ PanelKnob& PanelEditor::knob (const juce::String& id, const juce::String& label,
     knobs.push_back (std::move (k));
     if (label.isNotEmpty())
         printLabel (label, x + labelDx, y - diameter / 2 - 10 + labelDy, diameter >= 80 ? 13.0f : 11.0f);
+    return *knobs.back();
+}
+
+PanelKnob& PanelEditor::fader (const juce::String& id, int x, int y, int length, bool upright)
+{
+    auto f = std::make_unique<PanelKnob> (state(), id, status, upright ? PanelKnob::Kind::faderUp : PanelKnob::Kind::faderAcross);
+    const int along = length + 2 * (juce::roundToInt (size::faderCapAlong * 0.5f) + 3);
+    const juce::Point<int> centre (x, y);
+    f->setBounds ((upright ? juce::Rectangle<int> (size::faderWidth, along) : juce::Rectangle<int> (along, size::faderWidth)).withCentre (centre));
+    content->addAndMakeVisible (*f);
+    knobs.push_back (std::move (f));
     return *knobs.back();
 }
 
@@ -382,7 +399,7 @@ void PanelEditor::lightRow (std::vector<juce::Point<int>> centres, juce::Colour 
     lightRows.push_back (std::move (row));
 }
 
-void PanelEditor::patchBay (const PatchBay& layout, std::initializer_list<JackPlace> jacks)
+void PanelEditor::patchBay (const PatchBay& layout, std::initializer_list<JackPlace> jacks, bool withHeader)
 {
     if (patchArea == nullptr)
     {
@@ -404,6 +421,8 @@ void PanelEditor::patchBay (const PatchBay& layout, std::initializer_list<JackPl
         bayBounds = bayBounds.isEmpty() ? juce::Rectangle<int> (centre.x, centre.y, 1, 1) : bayBounds.getUnion (juce::Rectangle<int> (centre.x, centre.y, 1, 1));
     }
 
+    if (! withHeader)
+        return;
     // The header over the columns: the original's IN / OUT, with OUT boxed.
     const int middle = bayBounds.getCentreX();
     const int headerY = bayBounds.getY() - 54;

@@ -120,11 +120,12 @@ void BarButton::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWhee
 
 // ---------------------------------------------------------------- PanelKnob
 
-PanelKnob::PanelKnob (juce::AudioProcessorValueTreeState& state, const juce::String& id, StatusBar& bar)
+PanelKnob::PanelKnob (juce::AudioProcessorValueTreeState& state, const juce::String& id, StatusBar& bar, Kind kind)
     : parameter (state.getParameter (id)), status (bar)
 {
     jassert (parameter != nullptr);
-    slider.setSliderStyle (juce::Slider::RotaryVerticalDrag);
+    slider.setSliderStyle (kind == Kind::knob ? juce::Slider::RotaryVerticalDrag : kind == Kind::faderUp ? juce::Slider::LinearVertical : juce::Slider::LinearHorizontal);
+    slider.setSliderSnapsToMousePosition (false); // a fader moves when its cap is dragged, never by a stray click
     slider.setTextBoxStyle (juce::Slider::NoTextBox, true, 0, 0);
     slider.setRotaryParameters (juce::MathConstants<float>::pi * 1.2f, juce::MathConstants<float>::pi * 2.8f, true);
     slider.setMouseDragSensitivity (220);
@@ -148,8 +149,16 @@ juce::Rectangle<int> PanelKnob::boundsFor (juce::Point<int> centre, int d)
 
 void PanelKnob::paintShadow (juce::Graphics& g) const
 {
+    if (! slider.isRotary())
+        return; // a fader's cap draws its own
     const auto r = getLocalBounds().toFloat();
     OmegaLookAndFeel::drawKnobShadow (g, r.getCentre(), std::min (r.getWidth(), r.getHeight()) * 0.5f, slider);
+}
+
+void PanelKnob::setBody (OmegaLookAndFeel::Body body)
+{
+    slider.getProperties().set (OmegaLookAndFeel::bodyProperty, (int) body);
+    slider.repaint();
 }
 
 void PanelKnob::setScale (OmegaLookAndFeel::Scale scale)
