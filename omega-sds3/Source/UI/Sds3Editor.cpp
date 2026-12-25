@@ -21,7 +21,7 @@ constexpr int jackRow = 84, headingRow = 127, firstRow = 192, secondRow = 306, t
 constexpr int bendSwitchX = 27, blueX = 80, lfoSwitchX = 152, redX = 209, runSwitchX = 266;
 
 // Across the master section.
-constexpr int overallX = 82, effectsX = 226, runGlideX = 166;
+constexpr int overallX = 82, effectsX = 226, runOnX = 166;
 
 constexpr int drumLeft (int drum) { return size::cheek + drum * drumWidth; }
 } // namespace
@@ -87,7 +87,7 @@ void Sds3Editor::addDrum (int drum)
     printLabel ("EFFECT", red, thirdRow + 47, 11.0f);
     printLabel ("RANGE", red, thirdRow + 60, 11.0f);
     toggleSwitch (id ("lfo"), x + lfoSwitchX, switchRow, "off", "LFO", "LFO: the LFO moves this channel's pitch by EFFECT RANGE (down)");
-    toggleSwitch (id ("run"), x + runSwitchX, switchRow, "off", "RUN", "RUN: each hit plays at a new random pitch, as far away as EFFECT RANGE lets it (down)");
+    toggleSwitch (id ("run"), x + runSwitchX, switchRow, "off", "RUN", "RUN: hits start high, by EFFECT RANGE, and step down over RUN TIME (down)");
 
     constexpr int length = 196;
     fader (id ("level"), x + drumWidth / 2, faderRow, length);
@@ -122,7 +122,7 @@ void Sds3Editor::addMaster()
     printLegend ("short", effects - 24, thirdRow + 38, 10.5f);
     printLegend ("long", effects + 24, thirdRow + 38, 10.5f);
     printLabel ("RUN TIME", effects, thirdRow + 51, 11.0f);
-    toggleSwitch ("runGlide", masterX + runGlideX, switchRow, "off", "RUN TIME", "RUN TIME: a channel set to RUN slides to its new pitch over RUN TIME (down) or jumps there (up)");
+    toggleSwitch ("runOn", masterX + runOnX, switchRow, "off", "RUN TIME", "RUN TIME: runs are on (down) or off for every channel (up). The knob sets how long a run lasts");
 
     constexpr int length = 186;
     fader ("output", masterX + 136, faderRow, length);

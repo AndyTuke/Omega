@@ -43,7 +43,7 @@ private:
     std::vector<std::atomic<float>*> knobParameters;
     struct DrumParameters { std::atomic<float>*mic = nullptr, *bendDirection = nullptr, *lfo = nullptr, *run = nullptr; };
     std::array<DrumParameters, numDrums> drums;
-    std::atomic<float>*lfoRange = nullptr, *lfoShape = nullptr, *lfoOn = nullptr, *runGlide = nullptr;
+    std::atomic<float>*lfoRange = nullptr, *lfoShape = nullptr, *lfoOn = nullptr, *runOn = nullptr;
 
     std::array<std::atomic<bool>, numDrums> drumLights {};
     std::atomic<bool> lfoLight { false };

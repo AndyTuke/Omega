@@ -8,7 +8,7 @@ Five Windows plugins modelled on hardware instruments, four of them Moog's semi-
 | **Omega Mother-32** | Mother-32 | Semi-modular mono synth with a 32-step sequencer, playable from a MIDI keyboard |
 | **Omega Subharmonicon** | Subharmonicon | Polyrhythmic synth: two VCOs, each with two subharmonics, driven by two 4-step sequencers and four rhythm generators |
 | **Omega Labyrinth** | Labyrinth | Generative sequencer synth: two parallel voices driven by two sequencers that mutate as they play |
-| **Omega SDS-3** | Behringer SDS-3, after the Simmons SDS-3 | Four-channel analogue drum synth: tone, noise, pitch bend and impact click per channel, with a shared LFO and random pitch |
+| **Omega SDS-3** | Behringer SDS-3, after the Simmons SDS-3 | Four-channel analogue drum synth: tone, noise, pitch bend and impact click per channel, with a shared LFO and drum runs that step down in pitch |
 | **Omega Rack** | (all of them) | Up to eight of the instruments above in one window, patched together with cables, with a mixer; in a DAW each channel can go to its own output |
 
 Each one comes as a **VST3**, a **CLAP** and a **Standalone** app (no DAW needed).

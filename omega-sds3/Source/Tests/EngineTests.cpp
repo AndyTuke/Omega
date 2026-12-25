@@ -121,15 +121,19 @@ void pitchAndPedal()
 
 void decayTime()
 {
-    // DECAY TIME is how long the level takes to fall 40 dB.
+    // DECAY TIME is one and a half time constants of the capacitor; the sound ends at about twice it.
     for (const float seconds : { 0.05f, 0.5f, 7.0f })
     {
         Rig rig;
         rig.knob (0, decay) = seconds;
         rig.apply();
         rig.engine.hit (0, 1.0f);
-        rig.play ((double) seconds * 0.5 + 0.002);
-        CHECK (near (rig.engine.drumLevel (0), 0.1, 0.15));
+        rig.play ((double) seconds + 0.005);
+        CHECK (near (rig.engine.drumLevel (0), (std::exp (-1.5) - 0.05) / 0.95, 0.05));
+        rig.play ((double) seconds * 0.8);
+        CHECK (rig.engine.drumLevel (0) > 0.0f);
+        rig.play ((double) seconds * 0.7);
+        CHECK (rig.engine.drumLevel (0) == 0.0f);
     }
 }
 
@@ -143,52 +147,116 @@ void bendFallsOrRisesIntoThePitch()
         rig.engine.prepare (sr);
         rig.apply();
         rig.engine.hit (0, 1.0f);
-        const double start = rig.hertz (0.1);
+        // The bend lasts as long as the sound: far from the pitch at the hit, nearly home at the end.
+        const auto octavesOff = [&] (double seconds) { return std::log2 (rig.hertz (seconds) / 200.0) * (down ? 1.0 : -1.0); };
+        const double start = octavesOff (0.1);
+        rig.play (1.4);
+        const double middle = octavesOff (0.2);
         rig.play (1.6);
-        CHECK (down ? start > 260.0 : start < 160.0);
-        CHECK (near (rig.hertz (0.2), 200.0, 0.03));
+        const double end = octavesOff (0.2);
+        CHECK (start > 1.5);
+        CHECK (middle < start - 0.5 && middle > end + 0.2);
+        CHECK (end > 0.0 && end < 0.5);
     }
 }
 
 void balanceBlendsNoise()
 {
-    // Noise changes direction far more often than a 200 Hz tone.
-    const auto turns = [] (float balanceAt)
+    // How much of the sound is at the drum's pitch, 0 to 1: all of a tone, little of a noise.
+    const auto pitched = [] (float balanceAt)
     {
         Rig rig;
         rig.knob (0, balance) = balanceAt;
+        rig.knob (0, pitch) = 1000.0f;
+        rig.engine.prepare (sr);
+        rig.apply();
+        rig.engine.hit (0, 1.0f);
+        rig.play (0.02);
+        double most = 0.0, all = 0.0;
+        const auto out = rig.play (0.3);
+        for (const float v : out)
+            all += (double) v * v;
+        for (double hz = 990.0; hz <= 1010.0; hz += 1.0)
+        {
+            double re = 0.0, im = 0.0;
+            for (size_t i = 0; i < out.size(); ++i)
+            {
+                re += out[i] * std::cos (6.283185307179586 * hz * (double) i / sr);
+                im += out[i] * std::sin (6.283185307179586 * hz * (double) i / sr);
+            }
+            most = std::max (most, (re * re + im * im) * 2.0 / (double) out.size());
+        }
+        std::printf ("  noise / tone at %.2f: %.2f of it at the pitch, %.1f dB\n", balanceAt, most / all,
+                     10.0 * std::log10 (all / (double) out.size()));
+        CHECK (all / (double) out.size() > 0.001);
+        return most / all;
+    };
+    CHECK (pitched (0.0f) < 0.1);
+    CHECK (pitched (0.4f) < 0.5);
+    CHECK (pitched (0.75f) > 0.6);
+    CHECK (pitched (1.0f) > 0.9);
+
+    // Noise follows PITCH as a tone does.
+    const auto turns = [] (float hz)
+    {
+        Rig rig;
+        rig.knob (0, balance) = 0.0f;
+        rig.knob (0, pitch) = hz;
         rig.engine.prepare (sr);
         rig.apply();
         rig.engine.hit (0, 1.0f);
         const auto out = rig.play (0.3);
         int n = 0;
-        for (size_t i = 2; i < out.size(); ++i)
-            n += (out[i] - out[i - 1]) * (out[i - 1] - out[i - 2]) < 0.0f;
+        for (size_t i = 1; i < out.size(); ++i)
+            n += (out[i] < 0.0f) != (out[i - 1] < 0.0f);
         return n;
     };
-    CHECK (turns (1.0f) < 200);
-    CHECK (turns (0.0f) > 1000);
+    CHECK (turns (8000.0f) > 8 * turns (400.0f));
 }
 
-void clickIsShortAndOnTop()
+void staysInTune()
 {
-    const auto energy = [] (float amount, double from, double to)
+    for (const float hz : { 30.0f, 440.0f, 5000.0f, 12000.0f, 20000.0f })
+    {
+        Rig rig;
+        rig.knob (0, pitch) = hz;
+        rig.engine.prepare (sr);
+        rig.apply();
+        rig.engine.hit (0, 1.0f);
+        rig.play (0.02);
+        CHECK (near (rig.hertz (0.5), hz, 0.006)); // ten cents
+    }
+}
+
+void softHitLeavesALoudTail()
+{
+    Rig rig, alone;
+    rig.engine.hit (0, 1.0f);
+    alone.engine.hit (0, 1.0f);
+    rig.play (0.1);
+    alone.play (0.1);
+    rig.engine.hit (0, 0.2f);
+    rig.play (0.05);
+    alone.play (0.05);
+    CHECK (near (rig.engine.drumLevel (0), alone.engine.drumLevel (0), 0.001));
+}
+
+void clickKicksThePitchUp()
+{
+    // The click is the start of the drum played far above its pitch, falling back within a tenth of a second.
+    const auto cycles = [] (float amount, double from, double to)
     {
         Rig rig;
         rig.knob (0, click) = amount;
-        rig.knob (0, pitch) = 50.0f;
         rig.engine.prepare (sr);
         rig.apply();
         rig.engine.hit (0, 1.0f);
         rig.play (from);
-        omega::tests::ClickFilter high (sr);
-        double e = 0.0;
-        for (const float v : rig.play (to - from))
-            e += std::pow (high.process (v), 2.0);
-        return e;
+        return rig.hertz (to - from);
     };
-    CHECK (energy (1.0f, 0.0, 0.01) > 50.0 * energy (0.0f, 0.0, 0.01));
-    CHECK (near (energy (1.0f, 0.1, 0.2), energy (0.0f, 0.1, 0.2), 0.05));
+    CHECK (cycles (0.0f, 0.0, 0.03) < 220.0);
+    CHECK (cycles (0.4f, 0.0, 0.03) > 1000.0);
+    CHECK (near (cycles (0.4f, 0.25, 0.5), 200.0, 0.02));
 }
 
 void lfoMovesThePitch()
@@ -207,45 +275,53 @@ void lfoMovesThePitch()
     rig.apply();
     rig.play (0.05);
     CHECK (near (rig.hertz (0.3), 200.0, 0.02));
+
+    // The square only pushes the pitch up, never below where the knob is.
+    rig.settings.lfoOn = true;
+    rig.settings.knobs[lfoRate] = 0.6f;
+    rig.apply();
+    for (int i = 0; i < 20; ++i)
+    {
+        rig.play (0.02);
+        CHECK (rig.engine.lfoValue() >= 0.0f);
+    }
 }
 
-void runTakesANewPitchEachHit()
+void runStepsDownAcrossTheDrums()
 {
     Rig rig;
-    rig.knob (0, effect) = 0.7f;
-    rig.settings.drums[0].run = true;
+    rig.settings.knobs[runTime] = 1.0f;
+    for (int d = 0; d < numDrums; ++d)
+    {
+        rig.knob (d, effect) = 0.7f;
+        rig.settings.drums[(size_t) d].run = d != 3; // channel 4 takes no part
+    }
     rig.engine.prepare (sr);
     rig.apply();
-    std::vector<double> heard;
+
+    double last = 1.1;
     for (int i = 0; i < 6; ++i)
     {
-        rig.engine.hit (0, 1.0f);
+        rig.engine.hit (i % 3, 1.0f);
         rig.play (0.05);
-        const double first = rig.hertz (0.15), later = rig.hertz (0.15);
-        CHECK (near (first, later, 0.02)); // held until the next hit
-        for (const double other : heard)
-            CHECK (! near (first, other, 0.001));
-        heard.push_back (first);
+        const double now = rig.engine.runValue();
+        CHECK (now < last - 0.05 && now >= 0.0);
+        CHECK (i > 0 || near (now, 1.0, 0.01)); // the first starts from the top
+        rig.engine.hit (3, 1.0f);
+        rig.play (0.1);
+        CHECK (near (rig.engine.runValue(), now, 0.001)); // held until the next hit on a RUN channel
+        last = now;
     }
+    rig.play (0.5);
+    rig.engine.hit (0, 1.0f); // time is up: from the top again
+    rig.play (0.05);
+    CHECK (near (rig.engine.runValue(), 1.0, 0.01));
+    CHECK (rig.hertz (0.1) > 200.0 * std::exp2 (0.7 * 0.7 * 4.0) * 0.97);
 
-    // With RUN TIME on the pitch slides there instead.
-    rig.settings.runGlide = true;
-    rig.settings.knobs[runTime] = 0.5f;
+    rig.settings.runOn = false; // the master switch
     rig.apply();
-    double furthest = 0.0;
-    for (int i = 0; i < 4; ++i)
-    {
-        rig.engine.hit (0, 1.0f);
-        rig.engine.tick();
-        const double before = rig.engine.runValue (0);
-        rig.play (0.05);
-        const double soon = rig.engine.runValue (0);
-        rig.play (1.0);
-        const double after = rig.engine.runValue (0);
-        CHECK (near (soon - before, (after - before) * (1.0 - std::exp (-0.3)), 0.05));
-        furthest = std::max (furthest, std::fabs (after - before));
-    }
-    CHECK (furthest > 0.2);
+    rig.play (0.05);
+    CHECK (near (rig.hertz (0.2), 200.0, 0.02));
 }
 
 void micJackPlaysItsChannel()
@@ -370,6 +446,7 @@ void noClicks()
     thrown ("output", [] (Settings& s, bool on) { s.knobs[output] = on ? 0.1f : 0.7f; });
     thrown ("lfo switch", [] (Settings& s, bool on) { s.drums[0].lfo = on; });
     thrown ("lfo shape", [] (Settings& s, bool on) { s.lfoSine = on; });
+    thrown ("noise / tone", [] (Settings& s, bool on) { s.knobs[(size_t) drumKnob (0, balance)] = on ? 0.6f : 1.0f; });
     thrown ("run switch", [] (Settings& s, bool on) { s.drums[0].run = on; });
 }
 
@@ -408,9 +485,11 @@ int main()
     decayTime();
     bendFallsOrRisesIntoThePitch();
     balanceBlendsNoise();
-    clickIsShortAndOnTop();
+    staysInTune();
+    softHitLeavesALoudTail();
+    clickKicksThePitchUp();
     lfoMovesThePitch();
-    runTakesANewPitchEachHit();
+    runStepsDownAcrossTheDrums();
     micJackPlaysItsChannel();
     decayKillAndChoke();
     noClicks();

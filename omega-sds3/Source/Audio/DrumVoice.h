@@ -1,10 +1,10 @@
 #pragma once
 
-#include <Audio/AdEnvelope.h>
+#include "Audio/StruckCapacitor.h"
+
 #include <Audio/Noise.h>
-#include <Audio/Oscillator.h>
+#include <Audio/RingingLadder.h>
 #include <Audio/Saturation.h>
-#include <Audio/StateVariableFilter.h>
 #include <Audio/SwitchFade.h>
 
 #include <algorithm>
@@ -13,9 +13,11 @@
 
 namespace omega::sds3
 {
-// One drum: a tone and a noise blended, opened by a decay, its pitch bent by a shorter decay, and the
-// click of the stick on top. The noise goes through a filter that follows the pitch, so pitch, bend
-// and the effects shape a cymbal or a thunderclap as they do a tom.
+// One drum, wired as the original is. There is no oscillator: a ladder filter fed with noise makes
+// both sounds. NOISE / TONE is its feedback, so one end is noise filtered at the drum's pitch, the other
+// rings as a tone, and between them the noise takes on a pitch. One capacitor, charged by the hit and
+// emptied by DECAY TIME, sets the loudness and the bend together; a second, much shorter, kicks the pitch
+// up at the start, and that is the impact click.
 class DrumVoice
 {
 public:
@@ -25,82 +27,98 @@ public:
     void prepare (double newSampleRate, std::uint32_t seed) noexcept
     {
         sampleRate = newSampleRate;
-        for (auto* oscillator : { &tone, &stick })
-            oscillator->prepare (sampleRate);
         noise.setSeed (seed);
-        filter.prepare (sampleRate);
-        filter.setResonance (0.35f);
+        ladder.prepare (sampleRate);
         direction.prepare (sampleRate);
-        for (auto* envelope : { &amp, &bendEnvelope, &clickEnvelope })
-        {
-            envelope->prepare (sampleRate);
-            envelope->setAttackSeconds (0.001);
-        }
-        clickEnvelope.setAttackSeconds (0.0003);
-        clickEnvelope.setDecaySeconds (0.012);
+        decay.prepare (sampleRate, 0.005);  // as fast as the original's op-amp can fill its 10 uF
+        impact.prepare (sampleRate, 0.001);
+        impact.setTimeConstant (0.029);     // 0.47 uF into the resistors around it
         choked = false;
+        gain = 0.0f;
     }
 
+    // DECAY TIME as the maker counts it, one and a half time constants. The sound ends at about twice this.
     void setDecaySeconds (double seconds) noexcept
     {
-        amp.setDecaySeconds (choked ? chokeSeconds : seconds);
-        bendEnvelope.setDecaySeconds (std::clamp (seconds * 0.4, 0.02, 1.5));
+        decay.setTimeConstant ((choked ? std::min (seconds, chokeSeconds) : seconds) / 1.5);
     }
 
     void trigger (float velocity01) noexcept
     {
+        if (velocity01 <= 0.0f)
+            return;
         choked = false;
-        amp.trigger (velocity01);
-        bendEnvelope.trigger();
-        clickEnvelope.trigger (velocity01);
+        const float strength = threshold + (1.0f - threshold) * velocity01;
+        decay.hit (strength);
+        impact.hit (strength);
     }
 
     void choke() noexcept
     {
         choked = true;
-        amp.setDecaySeconds (chokeSeconds);
+        setDecaySeconds (chokeSeconds);
     }
 
     float next (const Controls& c) noexcept
     {
-        const float bendSide = direction.next (c.bendDown) * 2.0f - 1.0f; // down starts high and falls to the pitch
-        if (! amp.isActive() && ! clickEnvelope.isActive() && amp.getLevel() <= 0.0f && clickEnvelope.getLevel() <= 0.0f)
+        const float down = direction.next (c.bendDown);
+        const float charge = decay.next(), kick = impact.next();
+        const bool wasSilent = gain <= 0.0f;
+        gain = amplifierGain (charge);
+        if (gain <= 0.0f)
             return 0.0f;
 
-        const double octaves = (double) (c.pitchOctaves + bendSide * c.bend * bendOctaves * bendEnvelope.next());
-        const double hz = std::clamp ((double) c.pitchHz * std::exp2 (octaves), 1.0, 0.45 * sampleRate);
+        const float balance = std::clamp (c.balance, 0.0f, 1.0f);
+        const float feedback = balance * fullFeedback;
+        if (wasSilent && feedback > RingingLadder::edge)
+            startRinging (feedback);
 
-        // The oscillator is a triangle worn towards a sine.
-        tone.setFrequency (hz);
-        const float oscillator = tone.nextBlend (Waveform::sine, Waveform::triangle, 0.35f);
+        // Bending down, the charge pushes the pitch up directly. Bending up, it goes through the same
+        // inverting amplifier as the click, which can only swing so far.
+        const float inverter = softClip (2.5f * c.click * kick - 1.66f * c.bend * charge * (1.0f - down));
+        const double octaves = (double) (c.pitchOctaves + bendOctaves * c.bend * charge * down + inverterOctaves * inverter);
+        const double hz = std::clamp ((double) c.pitchHz * std::exp2 (octaves), 5.0, 0.45 * sampleRate);
 
-        const double cutoff = std::clamp (hz * 16.0, 150.0, 18000.0);
-        filter.setCutoff (cutoff);
-        const float hiss = filter.process (noise.next()).low * (float) std::clamp (std::sqrt (9000.0 / cutoff), 0.8, 4.0);
+        // The noise is fed in harder at low pitches, where the filter lets little of it through.
+        const float hiss = noise.next() * (1.0f - balance) * 1.2f * (float) std::clamp (std::sqrt (6000.0 / hz), 1.0, 4.0);
+        const float body = ladder.process (hiss, hz, feedback) / 0.3f;
 
-        const float angle = std::clamp (c.balance, 0.0f, 1.0f) * 1.5707963f;
-        const float body = (oscillator * std::sin (angle) + hiss * std::cos (angle)) * amp.next();
-
-        // The stick: a tick that drops from 3 kHz in a few milliseconds.
-        const float strike = clickEnvelope.next();
-        stick.setFrequency (350.0 + 2800.0 * (double) (strike * strike));
-        const float tick = stick.next (Waveform::triangle) * strike * c.click;
-
-        return softClip ((body * 0.8f + tick * 0.7f) * c.level);
+        // The voltage-controlled amplifier's input pair rounds the peaks off.
+        return softClip (std::tanh (0.73f * body) * 1.28f * gain * c.level);
     }
 
-    float level() const noexcept { return amp.getLevel(); }
+    // How far open the amplifier is, 0 to 1.
+    float level() const noexcept { return gain; }
 
 private:
-    static constexpr float bendOctaves = 4.0f;
+    static constexpr float bendOctaves = 4.0f, inverterOctaves = 6.0f;
+    static constexpr float fullFeedback = 2.0f * RingingLadder::edge; // it starts to ring with the knob at its middle
+    static constexpr float threshold = 0.05f, knee = 0.025f;
     static constexpr double chokeSeconds = 0.03;
 
+    // A transistor turns the charge into the amplifier's current, and shuts off when too little is left.
+    static float amplifierGain (float charge) noexcept
+    {
+        const float over = charge - threshold;
+        if (over <= -knee)
+            return 0.0f;
+        return (over >= knee ? over : (over + knee) * (over + knee) / (4.0f * knee)) / (1.0f - threshold);
+    }
+
+    // The original rings all the time behind its closed amplifier. Ours rests in silence, so bring it up
+    // to strength, at a high pitch where that takes few samples, before the drum is heard.
+    void startRinging (float feedback) noexcept
+    {
+        for (int i = 0; i < 300; ++i)
+            ladder.process (0.5f * noise.next(), 6000.0, feedback);
+    }
+
     double sampleRate = 96000.0;
-    Oscillator tone, stick;
     WhiteNoise noise;
-    StateVariableFilter filter;
+    RingingLadder ladder;
     SwitchFade direction;
-    AdEnvelope amp, bendEnvelope, clickEnvelope;
+    StruckCapacitor decay, impact;
+    float gain = 0.0f;
     bool choked = false;
 };
 } // namespace omega::sds3

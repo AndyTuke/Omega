@@ -37,14 +37,13 @@ void Sds3Engine::prepare (double engineSampleRate)
     smoothedKnobs.prepare (sampleRate, settings.knobs);
     lfo.prepare (sampleRate);
     lfoSquare.prepare (sampleRate);
-    sampler.setSeed (0x5d53a1u);
+    run.prepare (sampleRate);
     for (size_t d = 0; d < numDrums; ++d)
     {
         voices[d].prepare (sampleRate, 0x1234abcdu + 0x01000193u * (std::uint32_t) (d + 1));
         mics[d].prepare (sampleRate);
         lfoSend[d].prepare (sampleRate);
         runSend[d].prepare (sampleRate);
-        runs[d].reset();
     }
     pendingHits.fill (0.0f);
     bay.clear();
@@ -73,7 +72,8 @@ void Sds3Engine::choke() noexcept
 void Sds3Engine::startDrum (size_t drum, float velocity01) noexcept
 {
     updateControlRate();
-    runs[drum].sample (sampler.next());
+    if (settings.drums[drum].run)
+        run.hit();
     voices[drum].trigger (velocity01);
 }
 
@@ -88,10 +88,7 @@ void Sds3Engine::updateControlRate() noexcept
 
     const double travel = (double) smoothedKnobs[lfoRate];
     lfo.setFrequency (settings.lfoFast ? mapExponential (travel, 20.0, 4300.0) : mapExponential (travel, 0.1, 20.0));
-
-    // Even at once is a millisecond, so a new value over a sounding drum does not click.
-    const double glide = settings.runGlide ? (double) k[runTime] : 0.001;
-    runCoefficient = (float) (1.0 - std::exp (-3.0 / (glide * sampleRate)));
+    run.setSeconds ((double) k[runTime]);
 }
 
 float Sds3Engine::tick() noexcept
@@ -103,7 +100,10 @@ float Sds3Engine::tick() noexcept
         updateControlRate();
     }
 
-    lfoNow = lfo.nextBlend (Waveform::sine, Waveform::pulse, lfoSquare.next (! settings.lfoSine));
+    // The sine swings either side of the pitch; the square, through a diode, only pushes it up, twice as far.
+    const float square = lfoSquare.next (! settings.lfoSine);
+    lfoNow = 0.5f * (lfo.nextBlend (Waveform::sine, Waveform::pulse, square) + square);
+    const float runNow = run.next();
     const float sharedOctaves = k[overallPitch] + bay.read (inPitchPedal);
 
     float sum = 0.0f;
@@ -122,7 +122,7 @@ float Sds3Engine::tick() noexcept
 
         // EFFECT RANGE turns slowly at first, so a small vibrato and a four-octave sweep are both easy to set.
         const float effects = lfoSend[i].next (switches.lfo && settings.lfoOn) * lfoNow
-                            + runSend[i].next (switches.run) * runs[i].next (runCoefficient);
+                            + runSend[i].next (switches.run && settings.runOn) * runNow;
         const float range = knob (effect);
 
         DrumVoice::Controls c;

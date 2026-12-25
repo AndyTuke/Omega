@@ -27,7 +27,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout Sds3Processor::createLayout(
     addChoice (layout, "lfoRange", "LFO Range", { "Slow", "Fast" }, 0);
     addChoice (layout, "lfoShape", "LFO Shape", { "Square", "Sine" }, 1);
     addToggle (layout, "lfoOn", "LFO", true);
-    addToggle (layout, "runGlide", "Run Time On", false);
+    addToggle (layout, "runOn", "Run", true);
 
     addCableParameters (layout, Sds3Engine::makePatchBay());
     return layout;
@@ -46,7 +46,7 @@ Sds3Processor::Sds3Processor() : SynthProcessor (product, stateType, createLayou
     lfoRange = parameterPointer ("lfoRange");
     lfoShape = parameterPointer ("lfoShape");
     lfoOn = parameterPointer ("lfoOn");
-    runGlide = parameterPointer ("runGlide");
+    runOn = parameterPointer ("runOn");
     cacheCableParameters (engine.patchBay());
     captureDefaultState();
 }
@@ -66,7 +66,7 @@ Settings Sds3Processor::readSettings() const
     s.lfoFast = on (lfoRange);
     s.lfoSine = on (lfoShape);
     s.lfoOn = on (lfoOn);
-    s.runGlide = on (runGlide);
+    s.runOn = on (runOn);
     return s;
 }
 

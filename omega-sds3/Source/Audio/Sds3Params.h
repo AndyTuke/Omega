@@ -29,13 +29,13 @@ using omega::Display;
 
 inline constexpr omega::KnobSpec knobSpecs[numKnobs] =
 {
-    OMEGA_SDS3_DRUM (1, 0.35f, 0.45f, 0.35f, 55.0f, 1.0f),
-    OMEGA_SDS3_DRUM (2, 0.40f, 0.30f, 0.20f, 190.0f, 0.35f),
-    OMEGA_SDS3_DRUM (3, 0.25f, 0.70f, 0.35f, 110.0f, 0.92f),
-    OMEGA_SDS3_DRUM (4, 0.25f, 0.55f, 0.35f, 175.0f, 0.92f),
+    OMEGA_SDS3_DRUM (1, 0.15f, 0.25f, 0.25f, 48.0f, 1.0f),
+    OMEGA_SDS3_DRUM (2, 0.15f, 0.16f, 0.15f, 2200.0f, 0.2f),
+    OMEGA_SDS3_DRUM (3, 0.10f, 0.40f, 0.30f, 100.0f, 0.95f),
+    OMEGA_SDS3_DRUM (4, 0.10f, 0.32f, 0.30f, 165.0f, 0.95f),
     { "overallPitch", "Overall Pitch", -2.0f, 2.0f,  0.0f, false, Display::plain },
     { "lfoRate",      "LFO Rate",       0.0f, 1.0f,  0.5f, false, Display::percent }, // of whichever range is chosen
-    { "runTime",      "Run Time",       0.01f, 3.0f, 0.2f, true,  Display::seconds },
+    { "runTime",      "Run Time",       0.02f, 5.0f, 1.0f, true,  Display::seconds },
     { "output",       "Output Level",   0.0f, 1.0f,  0.7f, false, Display::percent },
 };
 #undef OMEGA_SDS3_DRUM

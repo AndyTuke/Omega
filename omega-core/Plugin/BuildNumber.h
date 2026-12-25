@@ -1,5 +1,5 @@
 #pragma once
-#define BUILD_NUMBER 39
+#define BUILD_NUMBER 40
 #define OMEGA_VERSION_BASE "1.0"
 #define OMEGA_STR_(x) #x
 #define OMEGA_STR(x) OMEGA_STR_(x)

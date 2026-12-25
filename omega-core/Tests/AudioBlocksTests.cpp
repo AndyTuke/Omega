@@ -8,6 +8,7 @@
 #include <Audio/DcBlocker.h>
 #include "RetriggerClick.h"
 #include <Audio/LadderFilter.h>
+#include <Audio/RingingLadder.h>
 #include <Audio/SwitchFade.h>
 #include <Audio/SubDivider.h>
 #include <Audio/Envelope.h>
@@ -656,6 +657,62 @@ void ladderFilterFallsSilentAtEveryCutoff()
             }
 }
 
+// Played as an oscillator, the ringing ladder holds its pitch and level from bass to treble.
+void ringingLadderStaysInTune()
+{
+    for (const float feedback : { 5.0f, 8.0f })
+        for (const double hz : { 40.0, 440.0, 5000.0, 12000.0, 19000.0 })
+        {
+            omega::RingingLadder ladder;
+            ladder.prepare (96000.0);
+            double first = -1.0, last = 0.0;
+            int cycles = -1;
+            float previous = 0.0f, loudest = 0.0f;
+            for (int i = 0; i < 96000; ++i)
+            {
+                const float out = ladder.process (i == 0 ? 1.0f : 0.0f, i < 2000 ? 6000.0 : hz, feedback);
+                if (i > 48000)
+                {
+                    loudest = std::max (loudest, std::fabs (out));
+                    if (previous < 0.0f && out >= 0.0f)
+                    {
+                        last = i - out / (out - previous);
+                        if (first < 0.0)
+                            first = last;
+                        ++cycles;
+                    }
+                }
+                previous = out;
+            }
+            CHECK (near (cycles * 96000.0 / (last - first), hz, 0.006 * hz)); // ten cents
+            CHECK (loudest > 0.15f && loudest < 0.4f);
+        }
+}
+
+void ringingLadderFallsSilentBelowTheEdgeAndStaysBounded()
+{
+    omega::RingingLadder ladder;
+    ladder.prepare (96000.0);
+    float late = 0.0f;
+    for (int i = 0; i < 96000; ++i)
+    {
+        const float out = ladder.process (i < 100 ? 1.0f : 0.0f, 200.0, 3.0f);
+        if (i > 90000)
+            late = std::max (late, std::fabs (out));
+    }
+    CHECK (late < 1.0e-6f);
+
+    // Pitch thrown about at audio rate with a hard input: loud, never wild.
+    omega::WhiteNoise noise;
+    bool fine = true;
+    for (int i = 0; i < 96000; ++i)
+    {
+        const float out = ladder.process (10.0f * noise.next(), 5.0 + 60000.0 * std::fabs (noise.next()), 8.0f);
+        fine = fine && std::isfinite (out) && std::fabs (out) < 3.0f;
+    }
+    CHECK (fine);
+}
+
 void ladderFilterHighPassRemovesTheBass()
 {
     omega::LadderFilter filter;
@@ -885,6 +942,8 @@ int main()
     ladderFilterResonancePeaksAndSelfOscillates();
     ladderFilterFallsSilentAtEveryCutoff();
     ladderFilterHighPassRemovesTheBass();
+    ringingLadderStaysInTune();
+    ringingLadderFallsSilentBelowTheEdgeAndStaysBounded();
     dcBlockerTakesTheOffsetAndLeavesTheBass();
     switchFadeStartsInPlaceThenGlides();
     oscillatorBlendEndsAreTheShapesThemselves();
