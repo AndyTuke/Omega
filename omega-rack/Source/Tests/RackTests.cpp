@@ -1026,10 +1026,10 @@ void checkInstrumentStateRoundTrip()
 }
 
 // The rack frees what the audio thread has left from a 4 Hz timer. With no message loop running
-// here, give its timer up to two seconds, calling due timers by hand, until only `held` is left.
+// here, call due timers by hand until only `held` is left (twenty seconds at most, for a busy PC).
 void waitForRackTimer (const juce::ValueTree& held)
 {
-    for (int wait = 0; wait < 40 && held.getReferenceCount() > 1; ++wait)
+    for (int wait = 0; wait < 400 && held.getReferenceCount() > 1; ++wait)
     {
         juce::Thread::sleep (50);
         juce::Timer::callPendingTimersSynchronously();
@@ -1158,6 +1158,111 @@ void checkSwapsAndLoadsWhilePlayingDoNotClick()
     Channels after;
     process (synth, defaultBlock, 100, after);
     CHECK (peak (after[0]) > silenceThreshold); // and the new sound does come in
+}
+
+void checkBypassFadesAndLetsGo()
+{
+    // The host's bypass: no jump on the way in or out, silence between, and a key let go while bypassed
+    // is not still held afterwards. An instrument on its own, and the rack.
+    for (const bool inRack : { false, true })
+    {
+        auto rack = makeRack ({ "mother32" });
+        omega::mother32::Mother32Processor alone;
+        alone.setCanSyncToHost (false);
+        auto& synth = inRack ? *rack->instrument (0) : alone;
+        juce::AudioProcessor& p = inRack ? static_cast<juce::AudioProcessor&> (*rack) : alone;
+        setUpDrone (synth);
+        prepare (p, defaultRate, defaultBlock);
+        Channels out;
+        process (p, defaultBlock, 50, out, [] (int b, juce::MidiBuffer& m)
+        {
+            if (b == 0)
+                m.addEvent (juce::MidiMessage::midiStop(), 0); // the key plays, not the sequencer
+            if (b == 1)
+                m.addEvent (juce::MidiMessage::noteOn (1, 40, 0.8f), 0);
+        });
+        const int gate = synth.patchBay().findOutput ("gate");
+        CHECK (synth.patchBay().readOutput (gate) > 2.5f);
+        const auto before = out[0].size();
+        const float steady = largestStep (out[0], before / 2);
+        juce::AudioBuffer<float> buffer (p.getTotalNumOutputChannels(), defaultBlock);
+        for (int b = 0; b < 6; ++b)
+        {
+            juce::MidiBuffer none;
+            p.processBlockBypassed (buffer, none);
+            out[0].insert (out[0].end(), buffer.getReadPointer (0), buffer.getReadPointer (0) + defaultBlock);
+        }
+        CHECK (out[0].back() == 0.0f);
+        CHECK (peak (out[0]) > 0.05f);
+        process (p, defaultBlock, 4, out);
+        CHECK (largestStep (out[0], before / 2) < steady + 0.01f);
+        CHECK (synth.patchBay().readOutput (gate) < 0.1f);
+        CHECK (std::abs (out[0].back()) > 0.0f);
+        p.releaseResources();
+    }
+}
+
+void checkSavingTwiceIsIdentical()
+{
+    // Save, load, save again: byte for byte the same, whatever values a host gave the parameters.
+    auto rack = makeRack ({ "dfam", "mother32", "subharmonicon", "labyrinth", "sds3" });
+    juce::Random random (3);
+    for (int slot = 0; slot < 5; ++slot)
+    {
+        auto& p = *rack->instrument (slot);
+        juce::MemoryBlock untouched, first, second, third;
+        p.getStateInformation (untouched);
+        int drifting = 0;
+        for (int round = 0; round < 3; ++round)
+        {
+            for (auto* parameter : p.getParameters())
+                if (auto* knob = dynamic_cast<juce::RangedAudioParameter*> (parameter); knob != nullptr && ! knob->isDiscrete())
+                {
+                    // A setting whose value comes back changed from its 0 to 1 range, if one turns up: JUCE itself
+                    // hides a change of a single last digit, so few do.
+                    float setting = random.nextFloat();
+                    for (int tries = 0; tries < 2000; ++tries, setting = random.nextFloat())
+                    {
+                        const float value = knob->convertFrom0to1 (setting);
+                        if (! juce::approximatelyEqual (value, knob->convertFrom0to1 (knob->convertTo0to1 (value))))
+                        {
+                            ++drifting;
+                            break;
+                        }
+                    }
+                    knob->setValueNotifyingHost (setting);
+                }
+            p.getStateInformation (first);
+            // Loaded over other values, as into a new plugin: a parameter already at the saved value is not set again.
+            p.setStateInformation (untouched.getData(), (int) untouched.getSize());
+            p.setStateInformation (first.getData(), (int) first.getSize());
+            p.getStateInformation (second);
+            CHECK (first == second);
+        }
+        CHECK (drifting > 0);
+        // A knob moved since the load is saved where it is now.
+        auto* moved = p.getParameters()[0];
+        moved->setValueNotifyingHost (moved->getValue() > 0.5f ? 0.2f : 0.8f);
+        p.getStateInformation (third);
+        CHECK (! (first == third));
+    }
+}
+
+void checkFewerChannelsThanOutputs()
+{
+    // A host that leaves the aux outputs on but hands over only the main pair: they are skipped.
+    auto rack = makeRack ({ "dfam" });
+    ownOutputs (*rack, false);
+    prepare (*rack, defaultRate, defaultBlock);
+    float loudest = 0.0f;
+    for (int b = 0; b < 100; ++b)
+    {
+        juce::AudioBuffer<float> buffer (2, defaultBlock);
+        juce::MidiBuffer none;
+        rack->processBlock (buffer, none);
+        loudest = std::max (loudest, buffer.getMagnitude (0, defaultBlock));
+    }
+    CHECK (loudest > silenceThreshold);
 }
 
 void checkAllNotesOffReachesTheInstruments()
@@ -2135,7 +2240,7 @@ void checkCableLooksWhileHostSavesAndLoads()
 
 // Drags a plug from one jack of the panel to another with the mouse, as the user would: pressed on
 // the jack at `from`, dragged in steps, let go at `to` (the panel's coordinates).
-void dragOnPanel (omega::ui::PatchPanel& panel, juce::Point<int> from, juce::Point<int> to)
+void dragOnPanel (omega::ui::PatchPanel& panel, juce::Point<int> from, juce::Point<int> to, bool withCtrl = false)
 {
     auto* jack = panel.getComponentAt (from);
     CHECK (jack != nullptr && jack != &panel);
@@ -2146,7 +2251,7 @@ void dragOnPanel (omega::ui::PatchPanel& panel, juce::Point<int> from, juce::Poi
     const auto now = juce::Time::getCurrentTime();
     const auto event = [&] (juce::Point<int> inPanel, bool dragged)
     {
-        return juce::MouseEvent (source, jack->getLocalPoint (&panel, inPanel).toFloat(), juce::ModifierKeys (juce::ModifierKeys::leftButtonModifier),
+        return juce::MouseEvent (source, jack->getLocalPoint (&panel, inPanel).toFloat(), juce::ModifierKeys (juce::ModifierKeys::leftButtonModifier | (withCtrl ? juce::ModifierKeys::commandModifier : 0)),
                                  juce::MouseInputSource::defaultPressure, juce::MouseInputSource::defaultOrientation,
                                  juce::MouseInputSource::defaultRotation, juce::MouseInputSource::defaultTiltX,
                                  juce::MouseInputSource::defaultTiltY, jack, jack, now, start, now, 1, dragged);
@@ -2239,6 +2344,35 @@ void checkCablesOnlyJoinOutputsToInputs()
     // Its place takes the next one.
     dragOnPanel (panel, out (4), in (0));
     CHECK (model.choice (0) == from (4));
+
+    // Stacking: Ctrl-drag a patched input to take its signal on to the next, and that one on to a third.
+    for (int lead = 0; lead < model.numLeads(); ++lead)
+    {
+        model.setChoice (lead, CableModel::normalled);
+        model.setLink (lead, -1);
+    }
+    const auto corner = juce::Point<int> (-6, -6); // the lower plug's uncovered part, where two share a jack
+    dragOnPanel (panel, out (0), in (0));
+    dragOnPanel (panel, in (0), in (1), true);
+    CHECK (model.choice (1) == from (0) && model.link (1) == 0);
+    dragOnPanel (panel, in (1), in (2), true);
+    CHECK (model.choice (2) == from (0) && model.link (2) == 1);
+
+    // The first cable's far end can't go on a cable that is itself stacked on the first.
+    dragOnPanel (panel, out (0), in (2), true);
+    CHECK (status.text().contains ("on itself"));
+    CHECK (model.choice (0) == from (0) && model.link (0) == -1 && model.link (1) == 0 && model.link (2) == 1);
+
+    // The middle one unplugged: the third goes back to the output and still plays.
+    dragOnPanel (panel, in (1) + corner, in (1) + juce::Point<int> (0, 70));
+    CHECK (model.choice (1) == CableModel::normalled);
+    CHECK (model.choice (2) == from (0) && model.link (2) == -1);
+
+    // The first given another source (automation): a link onto it no longer holds, so stacking a cable
+    // from that output again is not refused as a loop, and nothing else moves.
+    model.setLink (2, 0);
+    model.setChoice (0, from (1));
+    CHECK (model.choice (2) == from (0));
 }
 
 void checkTogglesHoldExactValues()
@@ -2617,15 +2751,15 @@ void checkThreeThreadsAtOnce()
     CHECK (nonFinite.load() == 0);
     CHECK (blocks.load() > 50 && hostCalls.load() > 50 && messageCalls.load() > 50); // all three really ran
 
-    // Play on a little (the audio thread's place, now that it has stopped), so the audio side has
-    // taken the newest contents, then let the rack's timer free everything taken out.
+    // Play on for 100 ms (the audio thread's place, now that it has stopped), whatever the block size: the audio
+    // side takes the newest contents once the old instruments have faded out. Then the rack's timer frees them.
     if (! prepared)
     {
         hostBlock = defaultBlock;
         prepare (*rack, defaultRate, hostBlock);
     }
     Channels after;
-    process (*rack, hostBlock, 4, after);
+    process (*rack, hostBlock, 4 + (int) (0.1 * rack->getSampleRate()) / hostBlock, after);
     for (const auto& ch : after)
         CHECK (allFinite (ch));
 
@@ -2644,8 +2778,8 @@ void checkThreeThreadsAtOnce()
                 ++alive;
         return alive;
     };
-    // Up to two seconds of the 4 Hz timer, as waitForRackTimer gives one instrument.
-    for (int wait = 0; wait < 40 && leftOver() > 0; ++wait)
+    // Done as soon as all are freed; the limit is only for a real leak, so a busy PC does not fail this.
+    for (int wait = 0; wait < 400 && leftOver() > 0; ++wait)
     {
         juce::Thread::sleep (50);
         juce::Timer::callPendingTimersSynchronously();
@@ -2691,12 +2825,28 @@ void checkRealWindowCatchesUp()
     std::unique_ptr<juce::AudioProcessorEditor> window (rack.createEditorAndMakeActive());
     CHECK (window != nullptr && rack.getActiveEditor() == window.get());
 
+    // A project loaded on a host's own thread: a cable model hears of it here, once the loop runs.
+    auto other = makeRack ({ "dfam" });
+    auto& dfam = *other->instrument (0);
+    omega::ui::ParameterCableModel model (dfam, dfam.patchBay(), "cable.");
+    juce::MemoryBlock project;
+    model.setColour (0, juce::Colours::blue);
+    dfam.getStateInformation (project);
+    model.setColour (0, juce::Colours::red);
+    const auto messageThread = std::this_thread::get_id();
+    int announcedHere = 0;
+    std::atomic<int> announcedElsewhere { 0 };
+    model.onAppearanceChanged = [&] { if (std::this_thread::get_id() == messageThread) ++announcedHere; else ++announcedElsewhere; };
+    std::thread ([&] { dfam.setStateInformation (project.getData(), (int) project.getSize()); }).join();
+    CHECK (announcedHere == 0);
+
     juce::ValueTree held = rack.instrument (0)->getState().state, heldLoad = rack.instrument (1)->getState().state;
     rack.setInstrument (0, "mother32");
     juce::MemoryBlock saved;
     makeRack ({ "dfam", "subharmonicon" })->getStateInformation (saved);
     rack.setStateInformation (saved.getData(), (int) saved.getSize());
     runMessageLoopOnce (1000);
+    CHECK (announcedHere > 0 && announcedElsewhere == 0);
     std::printf ("  instruments taken out with the window open: %d and %d reference(s) left\n", held.getReferenceCount(),
                  heldLoad.getReferenceCount());
     CHECK (held.getReferenceCount() == 1);
@@ -2708,10 +2858,38 @@ void checkRealWindowCatchesUp()
 }
 } // namespace
 
-int main()
+// Not a test: how much of one processor core a full rack takes, each instrument playing in all eight slots.
+//   omega-rack-tests cpu        (a Release build; Debug is many times slower)
+void printCpuLoad()
+{
+    for (const char* type : { "dfam", "mother32", "subharmonicon", "labyrinth", "sds3" })
+    {
+        auto rack = makeRack ({ type, type, type, type, type, type, type, type });
+        prepare (*rack, 48000.0, 256);
+        const auto notes = [] (int block, juce::MidiBuffer& midi)
+        {
+            if (block % 24 == 0)
+                for (int channel = 1; channel <= numSlots; ++channel)
+                    midi.addEvent (juce::MidiMessage::noteOn (channel, 36 + block / 24 % 12, (juce::uint8) 100), 0);
+        };
+        Channels out;
+        const auto start = std::chrono::steady_clock::now();
+        process (*rack, 256, 938, out, notes); // five seconds
+        const double took = std::chrono::duration<double> (std::chrono::steady_clock::now() - start).count();
+        std::printf ("8 x %-14s %5.1f %% of one core\n", type, 100.0 * took / (938 * 256 / 48000.0));
+    }
+}
+
+int main (int argc, char** argv)
 {
     std::setvbuf (stdout, nullptr, _IONBF, 0);   // each line out at once, so a hang shows where it stopped
     juce::ScopedJuceInitialiser_GUI juceRuntime; // processors, parameter trees and the rack's timer need JUCE up
+
+    if (argc > 1 && std::strcmp (argv[1], "cpu") == 0)
+    {
+        printCpuLoad();
+        return 0;
+    }
 
     const std::pair<const char*, void (*)()> tests[] = {
         { "slots sound on their own outputs", checkSlotsSoundOnTheirOwnOutputs },
@@ -2733,6 +2911,9 @@ int main()
         { "instrument state round trip", checkInstrumentStateRoundTrip },
         { "slot changes while playing", checkSlotChangesWhilePlaying },
         { "swaps and preset loads while playing do not click", checkSwapsAndLoadsWhilePlayingDoNotClick },
+        { "bypass fades and lets held notes go", checkBypassFadesAndLetsGo },
+        { "a save loaded and saved again is identical", checkSavingTwiceIsIdentical },
+        { "a host giving fewer channels than outputs", checkFewerChannelsThanOutputs },
         { "all notes off reaches the instruments", checkAllNotesOffReachesTheInstruments },
         { "second sample rate", checkSecondSampleRate },
         { "cable layer: numbering", checkCableModelNumbering },

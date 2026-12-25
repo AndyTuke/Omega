@@ -7,6 +7,9 @@ User-facing changes per plugin. `/notes` adds lines to each product's **Next rel
 ### Next release · In testing
 
 - **New:** up to four patch cables can go into one input, and their signals add together, held within a safe limit. Before, a second cable replaced the first.
+- **Fixed:** closing the window, or removing the plugin, while a menu is open no longer crashes it. In Bitwig one such crash stopped every plugin running beside it.
+- **Fixed:** switching the plugin off in the host fades the sound out and back in instead of cutting it, and no note is left hanging when it comes back. (50)
+- **Fixed:** a project saved again and again keeps every knob exactly where it was; a few could change in their last decimal place at each save. (50)
 
 ### v1.0.0.31 · released 24 December 2026
 
@@ -38,6 +41,9 @@ First release.
 ### Next release · In testing
 
 - **New:** up to four patch cables can go into one input, and their signals add together, held within a safe limit. Before, a second cable replaced the first.
+- **Fixed:** closing the window, or removing the plugin, while a menu is open no longer crashes it. In Bitwig one such crash stopped every plugin running beside it.
+- **Fixed:** switching the plugin off in the host fades the sound out and back in instead of cutting it, and no note is left hanging when it comes back. (50)
+- **Fixed:** a project saved again and again keeps every knob exactly where it was; a few could change in their last decimal place at each save. (50)
 
 ### v1.0.0.31 · released 24 December 2026
 
@@ -70,6 +76,10 @@ First release.
 ### Next release · In testing
 
 - **New:** up to four patch cables can go into one input, and their signals add together, held within a safe limit. Before, a second cable replaced the first.
+- **Fixed:** closing the window, or removing the plugin, while a menu is open no longer crashes it. In Bitwig one such crash stopped every plugin running beside it.
+- **Fixed:** switching the plugin off in the host fades the sound out and back in instead of cutting it, and no note is left hanging when it comes back. (50)
+- **Fixed:** a project saved again and again keeps every knob exactly where it was; a few could change in their last decimal place at each save. (50)
+- **Fixed:** with a pre-roll (a host that starts before bar 1), bar 1 now starts on step 1 of both sequencers. (50)
 
 ### v1.0.0.31 · released 24 December 2026
 
@@ -102,6 +112,10 @@ First release.
 ### Next release · In testing
 
 - **New:** up to four patch cables can go into one input, and their signals add together, held within a safe limit. Before, a second cable replaced the first.
+- **Fixed:** closing the window, or removing the plugin, while a menu is open no longer crashes it. In Bitwig one such crash stopped every plugin running beside it.
+- **Fixed:** switching the plugin off in the host fades the sound out and back in instead of cutting it, and no note is left hanging when it comes back. (50)
+- **Fixed:** a project saved again and again keeps every knob exactly where it was; a few could change in their last decimal place at each save. (50)
+- **Fixed:** the presets Swirling Magenta and Celestial Conversations made no sound; both now play. (50)
 
 ### v1.0.0.31 · released 24 December 2026
 
@@ -141,6 +155,10 @@ First release.
 ### Next release · In testing
 
 - **New:** up to four patch cables can go into one input, and their signals add together, held within a safe limit. Before, a second cable replaced the first.
+- **Fixed:** closing the window, or removing the plugin, while a menu is open no longer crashes it. In Bitwig one such crash stopped every plugin running beside it.
+- **Fixed:** switching the plugin off in the host fades the sound out and back in instead of cutting it, and no note is left hanging when it comes back. (50)
+- **Fixed:** a project saved again and again keeps every knob exactly where it was; a few could change in their last decimal place at each save. (50)
+- **Fixed:** the Subharmonicon and Labyrinth fixes above apply in the rack too. (50)
 
 ### v1.0.0.31 · released 24 December 2026
 

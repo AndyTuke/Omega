@@ -525,12 +525,12 @@ void theVcwFoldsTwiceThenSaturates()
 // Plays the engine the way a host does: the transport position handed over every 512 samples,
 // at 120 BPM, starting at startPpq. At 4 pulses per quarter one pulse lasts an eighth of a second.
 template <typename Engine>
-void hostPlay (Engine& engine, double startPpq, int samples)
+void hostPlay (Engine& engine, double startPpq, int samples, double bpm = 120.0)
 {
-    const double ppqPerSample = 120.0 / 60.0 / rate;
+    const double ppqPerSample = bpm / 60.0 / rate;
     for (int done = 0; done < samples; done += 512)
     {
-        engine.setHostTransport (startPpq + done * ppqPerSample, 120.0, true);
+        engine.setHostTransport (startPpq + done * ppqPerSample, bpm, true);
         for (int i = 0; i < std::min (512, samples - done); ++i)
             engine.tick();
     }
@@ -556,6 +556,41 @@ void sequencersLockToTheHostTimeline()
             CHECK (midSong.sequencerState().lastPlayed[(size_t) k] == pulses % 8);
         }
     }
+}
+
+// A tempo change while playing neither repeats nor skips a step, and a change of STEPS / BEAT re-locks both
+// sequencers to where the new rate puts them.
+void sequencersStayLockedThroughTempoAndRateChanges()
+{
+    using namespace omega::labyrinth;
+    Settings s;
+    s.hostSync = true;
+    s.hostPulsesPerQuarter = 4;
+    auto engine = makeEngine (s);
+    const int second = (int) rate;
+    hostPlay (engine, 0.0, second + 200);          // 2 quarters, and pulse 8 has just played
+    const double at = (second + 200) * 2.0 / rate;
+    int steps = 0;
+    bool wasHigh = engine.patchBay().readOutput (LabyrinthEngine::outClock) > 2.5f;
+    engine.setHostTransport (at, 180.0, true);
+    for (int i = 0; i < second; ++i)               // 3 quarters at 180: pulses 9 to 20
+    {
+        if (i > 0 && i % 512 == 0)
+            engine.setHostTransport (at + i * 3.0 / rate, 180.0, true);
+        engine.tick();
+        const bool high = engine.patchBay().readOutput (LabyrinthEngine::outClock) > 2.5f;
+        steps += high && ! wasHigh ? 1 : 0;
+        wasHigh = high;
+    }
+    CHECK (steps == 12);
+    for (int k = 0; k < 2; ++k)
+        CHECK (engine.sequencerState().lastPlayed[(size_t) k] == 20 % 8);
+
+    s.hostPulsesPerQuarter = 2;
+    engine.setSettings (s);
+    hostPlay (engine, 5.5, 200, 180.0);            // pulse 11 at the new rate
+    for (int k = 0; k < 2; ++k)
+        CHECK (engine.sequencerState().lastPlayed[(size_t) k] == 11 % 8);
 }
 
 // ORDER rewires the two paths while a note rings: the output dips rather than jumping.
@@ -664,6 +699,7 @@ int main()
     biasStaysCentred();
     orderSwitchDoesNotClick();
     sequencersLockToTheHostTimeline();
+    sequencersStayLockedThroughTempoAndRateChanges();
     defaultSettingsMakeSound();
     zeroVolumeIsSilent();
     whenStoppedNothingSounds();

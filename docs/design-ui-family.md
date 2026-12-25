@@ -128,9 +128,14 @@ New in `omega-core/UI/Theme.h` for the rack window ([rack/design-ui.md](rack/des
 | `colour::soloLit` | `0xffe8a33d` | a lit SOLO |
 | `colour::ownOutLit` | `0xff4fb3c8` | a lit OWN OUT (cool blue-green: a routing state, kept apart from the warm MUTE and SOLO) |
 
-## To decide (first UI rulings)
+## Colours, type and sizes
 
-Colour palette and accent per product, typography, reference window size and scaling steps, knob sizes. (The parts' look and the cable interaction are decided above.)
+Values live in `omega-core/UI/Theme.h`; a number that only places marks within one drawing (a fraction of a knob's radius) stays in that drawing.
+
+- **Palette.** One black panel and one warm white (`colour::text`) for the family. The accent is amber (`colour::accent`) everywhere: lit switches, SOLO, value lights. Green is a play head, red a write head or MUTE. There is no accent per product: an instrument is told apart by its own coloured buttons and pads (cyan, orange, teal, red), which follow the real panel. A product whose real panel is painted has a rendered face instead (SDS-3).
+- **Type.** Bahnschrift, condensed (`panelFont`), at these sizes: title 24, subtitle 11, labels 11.5, key names 11, section names 13, switch positions 9.5. Never below 9 at the reference size.
+- **Window.** One panel is 1500 x 640 reference pixels, 668 with its status strip. The instruments' windows scale freely, keeping that shape; the rack zooms from 50% to the width of its window, Fit by default.
+- **Knobs.** Three sizes in use: big (55 or more across, with a scale), small (no scale) and the mixer's. A panel uses the size the real instrument has.
 
 ## Design rulings
 

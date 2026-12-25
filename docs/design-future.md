@@ -22,6 +22,22 @@ Delivered inside the rack: cables between the jacks of instruments in different 
 
 Omega Rack: eight slots, each holding any Omega instrument or nothing, compiled into one plugin (VST3, CLAP) and Standalone, with a mixer and multiple outputs. Macros for DAW automation come later, on a fixed bank of host parameters reserved from the first build.
 
+### The next instruments
+
+The owner's queue (2026-12-25), each a close clone and each a rack instrument from the start:
+
+| Order | Instrument | Copies | Panel style |
+|---|---|---|---|
+| 1 | Mini Pops 7 | Korg Mini Pops 7 (Behringer version) | [minipops7/design.md](minipops7/design.md) |
+| later | BMX | Oberheim DMX | pads with a sample-playing voice each |
+| later | LmDrum | LinnDrum | pads with a sample-playing voice each |
+| later | RD-78 | Roland CR-78 | 16 step keys, preset rhythms |
+| later | RD-9 | Roland TR-909 | 16 step keys, a control strip per voice |
+| later | RD-6 | Roland TR-606 | 16 step keys |
+| later | RD-8 | Roland TR-808 | 16 step keys, a control strip per voice |
+
+All of them, and the SDS-3 sequencer still to come, need a drum sequencer with 16 step keys, patterns and songs. That sequencer is one shared part in omega-core with a panel layout per product, never one written per product.
+
 ## Unscheduled ideas
 
-None at present.
+- 🔵 **mu products in the rack, and the rack merged with mu-Tronic.** The owner's direction, not started: see [rack/design.md](rack/design.md), "Owner decisions".

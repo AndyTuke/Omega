@@ -7,9 +7,9 @@ namespace omega::ui
 OmegaLookAndFeel::OmegaLookAndFeel()
 {
     setColour (juce::ResizableWindow::backgroundColourId, colour::window);
-    setColour (juce::PopupMenu::backgroundColourId, juce::Colour (0xff1c1c1f));
+    setColour (juce::PopupMenu::backgroundColourId, colour::menuBack);
     setColour (juce::PopupMenu::textColourId, colour::text);
-    setColour (juce::PopupMenu::highlightedBackgroundColourId, juce::Colour (0xff3a3b41));
+    setColour (juce::PopupMenu::highlightedBackgroundColourId, colour::menuHighlight);
 }
 
 namespace

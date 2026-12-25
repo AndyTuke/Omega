@@ -1,5 +1,7 @@
 #include "Plugin/ProcessorBase.h"
 
+#include <cmath>
+
 namespace omega
 {
 ProcessorBase::ProcessorBase (const ProductInfo& product,
@@ -28,6 +30,15 @@ std::unique_ptr<juce::XmlElement> ProcessorBase::stateAsXml()
     {
         const juce::ScopedLock lock (treeLock);
         state = apvts.copyState();
+        // A knob's value changes in its last digit each time it goes through its 0 to 1 range, so one not
+        // moved since the load is saved as it was loaded: a project saved many times never drifts.
+        for (auto child : state)
+            if (const auto loaded = loadedValues.find (child.getProperty ("id").toString()); loaded != loadedValues.end())
+            {
+                const double was = loaded->second, now = child.getProperty ("value");
+                if (std::abs (now - was) <= 1.0e-6 * std::abs (was))
+                    child.setProperty ("value", loaded->second, nullptr);
+            }
     }
     writeExtraState (state);
     return state.createXml();
@@ -44,6 +55,10 @@ bool ProcessorBase::restoreStateFromXml (const juce::XmlElement& xml)
     const ScopedLoad load (*this);
     {
         const juce::ScopedLock lock (treeLock);
+        loadedValues.clear(); // read before replaceState, which writes the changed last digits into the tree
+        for (const auto child : tree)
+            if (child.hasProperty ("id") && child.hasProperty ("value"))
+                loadedValues[child.getProperty ("id").toString()] = child.getProperty ("value");
         apvts.replaceState (tree);
     }
     readExtraState (tree);
@@ -62,6 +77,49 @@ void ProcessorBase::restoreDefaultState()
 {
     if (defaultState != nullptr)
         restoreStateFromXml (*defaultState);
+}
+
+void ProcessorBase::prepareBypass (double sampleRate) noexcept
+{
+    bypassStep = (float) (1.0 / (0.010 * sampleRate));
+    bypassGain = 1.0f;
+    playedSincePrepare = false;
+}
+
+void ProcessorBase::fade (juce::AudioBuffer<float>& buffer, float direction) noexcept
+{
+    const float from = bypassGain;
+    for (int channel = 0; channel < buffer.getNumChannels(); ++channel)
+    {
+        auto* samples = buffer.getWritePointer (channel);
+        for (int i = 0; i < buffer.getNumSamples(); ++i)
+            samples[i] *= juce::jlimit (0.0f, 1.0f, from + direction * bypassStep * (float) (i + 1));
+    }
+    bypassGain = juce::jlimit (0.0f, 1.0f, from + direction * bypassStep * (float) buffer.getNumSamples());
+}
+
+void ProcessorBase::fadeAfterBypass (juce::AudioBuffer<float>& buffer) noexcept
+{
+    playedSincePrepare = true;
+    if (! inBypassedBlock && bypassGain < 1.0f)
+        fade (buffer, 1.0f);
+}
+
+void ProcessorBase::processBlockBypassed (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
+{
+    if (! playedSincePrepare || bypassGain <= 0.0f)
+    {
+        bypassGain = 0.0f;
+        buffer.clear();
+        midi.clear();
+        return;
+    }
+    inBypassedBlock = true;
+    processBlock (buffer, midi);
+    inBypassedBlock = false;
+    fade (buffer, -1.0f);
+    if (bypassGain <= 0.0f)
+        releaseHeldNotes();
 }
 
 void ProcessorBase::getStateInformation (juce::MemoryBlock& destData)

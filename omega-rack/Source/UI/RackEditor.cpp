@@ -233,8 +233,10 @@ public:
             {
                 juce::MessageManager::callAsync ([&rack, bar, slot, typeId, loaded]
                 {
+                    if (bar == nullptr)
+                        return; // the window has closed, and the plugin may have gone with it
                     rack.setInstrument (slot, typeId);
-                    if (bar != nullptr)
+                    if (bar != nullptr) // loading rebuilds the window
                         bar->show (loaded);
                 });
             };
@@ -411,10 +413,11 @@ private:
                 menu.addColumnBreak();
             menu.addItem (c + 1, "Channel " + juce::String (c), true, current == c);
         }
-        menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&midi), [this] (int result)
+        juce::Component::SafePointer<SlotView> safe (this); // the window can close while the menu is open
+        menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&midi), [safe] (int result)
         {
-            if (result > 0)
-                rack.setMidiChannel (slot, result - 1);
+            if (safe != nullptr && result > 0)
+                safe->rack.setMidiChannel (safe->slot, result - 1);
         });
     }
 
@@ -428,11 +431,12 @@ private:
             const bool current = shownFor != nullptr && juce::String (shownFor->getProductInfo().typeId) == types[i].info->typeId;
             menu.addItem ((int) i + 1, juce::String (types[i].info->name).fromFirstOccurrenceOf ("Omega ", false, false), ! current, current);
         }
-        menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&change), [this] (int result)
+        juce::Component::SafePointer<SlotView> safe (this); // the window can close while the menu is open
+        menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&change), [safe] (int result)
         {
             const auto& all = instrumentTypes();
-            if (result > 0 && result <= (int) all.size())
-                confirm (all[(size_t) result - 1].info);
+            if (safe != nullptr && result > 0 && result <= (int) all.size())
+                safe->confirm (all[(size_t) result - 1].info);
         });
     }
 

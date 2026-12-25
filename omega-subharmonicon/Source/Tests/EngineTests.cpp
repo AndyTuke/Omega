@@ -371,6 +371,40 @@ void sequencersLockToTheHostTimeline()
         }
 }
 
+// A pre-roll: the host starts before bar 1. Bar 1 still plays step 1 on the beat, as if started there.
+void aPreRollStillLandsOnBarOne()
+{
+    for (bool xorLogic : { false, true })
+        for (int preRoll : { 1, 5, 16, 33 }) // pulses before position 0
+        {
+            Rig fromBarOne, early;
+            for (Rig* rig : { &fromBarOne, &early })
+            {
+                rig->settings.hostSync = true;
+                rig->settings.hostPulsesPerQuarter = 4;
+                rig->settings.xorLogic = xorLogic;
+                for (int n = 0; n < 4; ++n)
+                    rig->knob (rhythm1 + n, (float) (17 - (2 + n)));
+                const bool to[4][2] = { { true, false }, { true, false }, { true, true }, { false, true } };
+                for (int n = 0; n < 4; ++n)
+                    for (int s = 0; s < 2; ++s)
+                        rig->settings.rhythmTo[n][s] = to[n][s];
+                rig->apply();
+            }
+            for (int pulses : { 0, 9 })
+            {
+                Rig a = fromBarOne, b = early;
+                hostPlay (a.engine, 0.0, pulses * samplesPerPulse (sr) + 200);
+                hostPlay (b.engine, -preRoll * 0.25, (preRoll + pulses) * samplesPerPulse (sr) + 200);
+                CHECK (b.engine.currentStep (0) == a.engine.currentStep (0));
+                // On pulse 0 SEQ 2's two rhythms cancel under XOR, so it takes no step there: one is still waiting for
+                // step 1, the other holds the pre-roll's last step.
+                if (! xorLogic || pulses > 0)
+                    CHECK (b.engine.currentStep (1) == a.engine.currentStep (1));
+            }
+        }
+}
+
 // A moving knob arrives as one jump per block; the output must glide, not step.
 void volumeAutomationDoesNotStep()
 {
@@ -465,6 +499,7 @@ int main()
     lostNoteOffsAreReleased();
     volumeAutomationDoesNotStep();
     sequencersLockToTheHostTimeline();
+    aPreRollStillLandsOnBarOne();
     subOscillatorsAreExactUndertones();
     sequencerPitchFollowsTheQuantizeSetting();
     rhythmGeneratorDividesTheTempo();

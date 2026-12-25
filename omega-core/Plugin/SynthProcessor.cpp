@@ -182,6 +182,7 @@ void SynthProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
 {
     maxBlockSize = std::max (1, maxBlockSize); // a block of pieces 0 long would never end
     prepareLockstep (sampleRate, maxBlockSize);
+    prepareBypass (sampleRate);
 
     // A 2x half-band oversampler: the factor 2^1 must match kEngineOversampling.
     static_assert (kEngineOversampling == 2);
@@ -219,6 +220,7 @@ void SynthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiB
         processChunk (buffer, start, std::min (piece, numSamples - start), midi);
     midi.clear();
     endBlock();
+    fadeAfterBypass (buffer);
 }
 
 void SynthProcessor::processChunk (juce::AudioBuffer<float>& buffer, int start, int numSamples, const juce::MidiBuffer& midi) noexcept

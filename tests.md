@@ -7,6 +7,7 @@ The test catalogue and pass/fail status. Owner: the `test-steward` (Fred). Statu
 | Static checks | PowerShell checkers in `tests/scripts/` | `pwsh tests/scripts/check-*.ps1` (also run by the pre-commit hook) |
 | Unit tests | Plain C++ executables with a small `CHECK` macro, registered with CTest: omega-core's in `omega-core/Tests/`, each product's in `<product>/Source/Tests/`, cross-product ones in `tests/` | `cmake --build build --config Debug --target <test> -- /m /v:minimal`, then `ctest -C Debug --output-on-failure` in `build/` |
 | Audio behaviour | Render-based checks against the reference behaviour | to be designed; null tests recorded by hand below |
+| Crash host | Loads the CLAPs in one process with windows open and audio running; closes each window while its preset list is open, prints the call stack of any crash | `pwsh tests/crash-host/run.ps1` (`-Seconds 40` adds a random session) |
 | Manual smoke | Load each plugin in a host, play, save and reload | per product, once it exists |
 
 ## Static checks
@@ -58,7 +59,12 @@ Third-party checkers run on the built plugins; installed outside the repo (D:\To
 |---|---|---|---|
 | pluginval 1.0.4 | `pluginval --strictness-level 10 --validate-in-process --validate "<plugin>.vst3"` | Scan, open cold and warm, info, programs, audio processing at several rates and block sizes, state save and restore, automation, buses (the rack's main plus 8 aux stereo outputs: enable all, disable non-main, restore), editor open and close | Pass, all five VST3 (DFAM, Labyrinth, Mother-32, Subharmonicon, Rack) |
 | pluginval, randomised and repeated | the same, with `--randomise --repeat <n>` added | Run this way from now on: pluginval's state restoration check sets random values, and a single run missed the on/off parameter bug (juce::AudioParameterBool keeping 0.63 as 0.63, so a reload did not give back exactly what was saved); repeated randomised runs found it | Not recorded here for build 6: no run seen by Fred |
+| both, on build 50 | pluginval with `--randomise --repeat 3`; clap-validator as below | All six products, SDS-3 included | Pass, 2026-12-25, by Claude: six VST3; six CLAP with 32 passed, 0 failed, 11 skipped, 1 warning each. The byte-identical save test had failed on Labyrinth and SDS-3 before the save fix |
 | clap-validator 0.4.1 | `clap-validator validate --only-failed "<plugin>.clap"` | 44 tests: descriptor and features, audio and note processing (random, varying block sizes and sample rates, sleep and reset), parameter fuzzing and value/text round trips, state (empty, random bytes, reload reproducibility, byte-identical, buffered) | Pass, all five CLAP: 32 passed, 11 skipped (no audio inputs, no 64-bit audio, no CLAP note ports), 1 warning. First run failed 4 tests in every product: a state load did not ask the host to rescan parameter values, and some value texts did not read back the same ("1.0 kHz", "-0.0", pan "L100", "-inf dB"); both fixed. The warning: random bytes "load successfully" because the JUCE CLAP wrapper always reports success; Omega ignores bytes it cannot parse |
+## Processor load
+
+`omega-rack-tests cpu` on a Release build (not a test; run on a quiet PC). Build 50, 2026-12-25, eight of the same instrument playing at 48 kHz, 256-sample blocks, as a share of one processor core: DFAM 14 %, Mother-32 12 %, Subharmonicon 19 %, Labyrinth 18 %, SDS-3 38 %.
+
 ## Audio behaviour
 
 | Test | What it showed | Run |

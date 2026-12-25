@@ -439,6 +439,7 @@ void RackProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
     outs.clear();
     mixer.prepare (sampleRate);
     outJacks.clear();
+    prepareBypass (sampleRate);
 
     readMixer();
     mixer.skipGlides();
@@ -606,6 +607,14 @@ void RackProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBu
     for (auto* p : current->slots)
         if (p != nullptr)
             p->endBlock();
+    fadeAfterBypass (buffer);
+}
+
+void RackProcessor::releaseHeldNotes() noexcept
+{
+    if (current != nullptr)
+        for (int channel = 1; channel <= 16; ++channel)
+            sendMidi (juce::MidiMessage::allNotesOff (channel));
 }
 
 void RackProcessor::processChunk (juce::AudioBuffer<float>& buffer, int start, int numSamples, const juce::MidiBuffer& midi) noexcept
@@ -651,7 +660,12 @@ void RackProcessor::processChunk (juce::AudioBuffer<float>& buffer, int start, i
     // with no channels).
     std::array<RackMixer::OwnOutput, numSlots> own {};
     std::array<bool, numSlots> ownOut {};
-    for (int out = 0; out < numSlots && out + 1 < getBusCount (false); ++out)
+    const auto given = [&] (int bus) // a host may hand over fewer channels than the outputs it left on
+    {
+        const int channels = getChannelCountOfBus (false, bus);
+        return channels == 0 || getChannelIndexInProcessBlockBuffer (false, bus, channels - 1) < buffer.getNumChannels();
+    };
+    for (int out = 0; out < numSlots && out + 1 < getBusCount (false) && given (out + 1); ++out)
     {
         auto aux = getBusBuffer (buffer, false, out + 1);
         if (aux.getNumChannels() == 0)
@@ -660,7 +674,7 @@ void RackProcessor::processChunk (juce::AudioBuffer<float>& buffer, int start, i
         ownOut[(size_t) out] = mixerParameters[(size_t) out].ownOut->load() > 0.5f;
     }
     mixer.setRoutes (ownOut);
-    auto main = getBusBuffer (buffer, false, 0);
+    auto main = given (0) ? getBusBuffer (buffer, false, 0) : juce::AudioBuffer<float>();
     const bool hasMain = main.getNumChannels() >= 2;
     mixer.process (channels, hasMain ? main.getWritePointer (0, start) : nullptr, hasMain ? main.getWritePointer (1, start) : nullptr,
                    own, numSamples);

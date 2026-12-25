@@ -189,7 +189,7 @@ From the manual, pages 48 to 53. Scale numbers are the manual's (#1 is Unquantiz
 | Dry Brushes | #13 Minor 7th | Parallel | M VCO to VCW IN; EG1 to BLEND | Change row lengths; chain briefly for fills; MOD VCO below 10 o'clock |
 | Celestial Conversations | #15 Hang Drum | VCW > VCF | EG2 to BLEND; M VCO to U MIX 1; U MIX 1+2 to VCW VCA CV; EG1 to BIT FLIP 1 | Raise U MIX 1 LVL slowly for the second timbre |
 | Spiral Enigma | #1 Unquantized | VCW > VCF | EG1 to VCO 1V/OCT; M VCO to M VCO 1V/OCT; MIXER to VCW IN | Slowest tempo for most animation |
-| Swirling Magenta | #9 Hirajoshi | VCF > VCW | M VCO to U MIX 2; U MIX 1+2 to VCW IN; MIXER to U MIX 1; EG2 to TRIGGER; SEQ2 TRIG to BIT FLIP 1 | U MIX 1 LVL for colour, VCW BIAS for tone |
+| Swirling Magenta | #9 Hirajoshi | VCF > VCW | M VCO to U MIX 2; U MIX 1+2 to VCW IN; MIXER to U MIX 1; SEQ2 TRIG to BIT FLIP 1. The manual also draws EG2 to TRIGGER; left out, because a cable in TRIGGER replaces the sequencers' triggers (signal-flow figure, page 58), so nothing would ever start an envelope | U MIX 1 LVL for colour, VCW BIAS for tone |
 | New Frontiers | #4 Pentatonic | VCW > VCF | M VCO to FOLD; MIXER to VCW IN; SEQ2 TRIG to BIT FLIP 1 | BLEND for balance, MOD VCO FREQUENCY for FM |
 | Syndrums | (Init's) | VCF > VCW | M VCO to VCW IN; CLOCK to FOLD | BLEND mixes the drums; SEQ1 CORRUPT for variations |
 | Telemechanical Birds | (Init's) | VCW > VCF | U MIX 1+2 to VCO 1V/OCT; M VCO to CLOCK 1; MIXER to VCW VCA CV | EG1 DECAY for more or less artificial birds |

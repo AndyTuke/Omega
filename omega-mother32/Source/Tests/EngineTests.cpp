@@ -451,6 +451,22 @@ void sequencerLocksToTheHostTimeline()
     hostPlay (looped.engine, 0.0, 6 * samplesPerPulse (sr) + 200);
     hostPlay (looped.engine, 0.0, 200);
     CHECK (looped.engine.playStep() == 0);
+
+    // The /2 and /4 clocks on ASSIGN fall on the same beats after a jump as when played from bar 1.
+    for (int mode : { 2, 3 })
+        for (int pulses : { 0, 4, 5, 6, 7 })
+        {
+            Rig fromStart, jumped;
+            for (Rig* rig : { &fromStart, &jumped })
+            {
+                rig->settings.assignMode = mode;
+                synced (*rig);
+            }
+            hostPlay (jumped.engine, 0.0, 3 * samplesPerPulse (sr) + 200); // off the beat first
+            hostPlay (fromStart.engine, 0.0, pulses * samplesPerPulse (sr) + 200);
+            hostPlay (jumped.engine, pulses * 0.25, 200);
+            CHECK (jumped.out (outAssign) == fromStart.out (outAssign));
+        }
 }
 
 // A moving knob arrives as one jump per block; the output must glide, not step.

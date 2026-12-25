@@ -1023,9 +1023,10 @@ void PatchPanel::showSourceMenu (int input)
         menu.addSubMenu (model.bayName (bay), sub, true, nullptr, ticked);
     }
 
-    menu.showMenuAsync (juce::PopupMenu::Options(), [this, input] (int result)
+    juce::Component::SafePointer<PatchPanel> safe (this); // the window can close while the menu is open
+    menu.showMenuAsync (juce::PopupMenu::Options(), [this, safe, input] (int result)
     {
-        if (result == 0)
+        if (safe == nullptr || result == 0)
             return;
         if (result < 100)
         {
@@ -1080,8 +1081,11 @@ void PatchPanel::showCableMenu (int input)
     menu.addSeparator();
     menu.addItem (2, "Choose sources...");
 
-    menu.showMenuAsync (juce::PopupMenu::Options(), [this, input, leads] (int result)
+    juce::Component::SafePointer<PatchPanel> safe (this); // the window can close while the menu is open
+    menu.showMenuAsync (juce::PopupMenu::Options(), [this, safe, input, leads] (int result)
     {
+        if (safe == nullptr)
+            return;
         if (result == 1 && leads.empty())
             for (int lead = input; lead < model.numLeads(); lead += model.numInputs())
                 unplug (lead); // a rail
@@ -1105,7 +1109,12 @@ void PatchPanel::showOutputMenu (int output)
     const int here = model.bayOfOutput (output);
     menu.addSectionHeader (outputLabel (output, here) + " feeds");
     addCableMenus (menu, fed, [this, here] (int lead) { return inputLabel (model.inputOf (lead), here); });
-    menu.showMenuAsync (juce::PopupMenu::Options(), [this, fed] (int result) { cableMenuChosen (fed, result); });
+    juce::Component::SafePointer<PatchPanel> safe (this); // the window can close while the menu is open
+    menu.showMenuAsync (juce::PopupMenu::Options(), [safe, fed] (int result)
+    {
+        if (safe != nullptr)
+            safe->cableMenuChosen (fed, result);
+    });
 }
 
 // One submenu a cable. Ids: 1000 * (row + 1) + 1 unplugs a cable, + 10.. its colours; 1 unplugs them all.

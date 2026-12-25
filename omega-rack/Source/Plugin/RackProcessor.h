@@ -125,6 +125,7 @@ public:
 protected:
     void writeExtraState (juce::ValueTree&) const override;
     void readExtraState (const juce::ValueTree&) override;
+    void releaseHeldNotes() noexcept override;
 
 private:
     struct Slot

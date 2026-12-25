@@ -67,7 +67,7 @@ P "Omega Rack holds up to eight Omega instruments in one window: DFAM, Mother-32
 P "Every instrument feeds a mixer channel on the rack's own panel. In a DAW you can also send any channel to its own output, so each instrument can have its own track."
 P "Omega Rack holds Omega instruments only. It cannot load other plugins."
 
-Pic "The Omega Rack window with two instruments loaded, the ADD DEVICE row and the rack panel at the bottom."
+Pic "The Omega Rack window with two instruments loaded, the ADD DEVICE row and the rack panel at the bottom." "two-instruments.png"
 
 # -- 2. Installation -------------------------------------------------------------------
 H1 "2. Installation"
@@ -85,7 +85,7 @@ Bullet "Slot stack: the loaded instruments, one under another, slot 1 at the top
 Bullet "Rack panel: the eight OUT jacks and the mixer. It always stays in view at the bottom."
 Bullet "Status bar: one line at the foot of the window. Point at any control, jack or button and it says what it is, its value and what a click does."
 
-Pic "The window's four parts: rack bar, slot stack, rack panel and status bar."
+Pic "The window's four parts: rack bar, slot stack, rack panel and status bar." "window.png"
 
 H2 "Zoom and Scrolling"
 P "Use the controls in the rack bar to size the whole window's content: - makes it smaller, + makes it bigger, and FIT picks the largest size that fills the width and shows one whole instrument. FIT is the default and follows the window as you resize it; zooming by hand leaves FIT until you click it again. Click the readout for a menu of sizes, or scroll the wheel over it to step. The zoom runs from 50% up to the width of the window (at most 200%)."
@@ -101,7 +101,7 @@ P "The rack has eight slots. It shows only the slots that hold an instrument, in
 H2 "Adding an Instrument"
 P "The ADD DEVICE row has a button for each instrument: DFAM, MOTHER-32, SUBHARMONICON, LABYRINTH and SDS-3. Click one to load that instrument, at its starting settings, into the lowest empty slot. The status bar confirms it, for example Slot 3: DFAM loaded. When all eight slots are full, the ADD DEVICE row is gone."
 
-Pic "The ADD DEVICE row with its buttons."
+Pic "The ADD DEVICE row with its buttons." "add.png"
 
 H2 "The Slot Rail"
 P "Each loaded slot starts with a rail that holds, left to right:"
@@ -112,7 +112,7 @@ Bullet "CHANGE: puts a different instrument in this slot."
 Bullet "REMOVE: empties the slot. The status bar then says, for example, Slot 3 emptied."
 P "CHANGE and REMOVE always ask first, because the instrument's settings and its cables to other slots are lost. Save a preset for that instrument first if you want to keep its settings. Adding an instrument does not ask, since nothing is lost."
 
-Pic "A slot rail: fold arrow, slot number, name, MIDI, CHANGE and REMOVE."
+Pic "A slot rail: fold arrow, slot number, name, MIDI, CHANGE and REMOVE." "rail.png"
 
 H2 "The Instruments' Own Panels"
 P "Each panel in the rack is the instrument's own panel, with its own preset bar. Its knobs, switches, sequencer and patch bay work exactly as in the instrument's own plugin, and its presets are the same ones: a preset saved in the rack can be loaded in the instrument's own plugin, and the other way round."
@@ -128,13 +128,13 @@ Bullet "Right-click an output to see, recolour or unplug the cables it feeds."
 P "While you drag, the status bar says what a drop on the jack under the pointer will do."
 P "Every instrument in the rack runs in step with the others. A cable between two instruments arrives a tiny fraction of a millisecond late, whatever slots they are in, so audio-rate patching and feedback loops between instruments work, and an instrument sounds the same in any slot."
 
-Pic "A cable from the DFAM's trigger output to an input on the Mother-32 below it."
+Pic "A cable from the DFAM's trigger output to an input on the Mother-32 below it." "cable.png"
 
 # -- 6. The Rack Panel and Mixer -----------------------------------------------------------
 H1 "6. The Rack Panel and Mixer"
 P "The rack panel at the bottom has eight channel strips, one per slot, and a master level. Under each strip the panel prints the name of the instrument in that slot (a dash when the slot is empty). Every mixer control can be automated from your DAW."
 
-Pic "The rack panel: eight channel strips, the master level and the OMEGA RACK title."
+Pic "The rack panel: eight channel strips, the master level and the OMEGA RACK title." "panel.png"
 
 H2 "A Channel Strip"
 P "Each strip has two columns. On the left: the OUT jack, LEVEL and MUTE. On the right: OWN OUT (plugin only), PAN and SOLO."
@@ -160,7 +160,7 @@ Bullet "Load Omega Rack on an instrument track and add your instruments."
 Bullet "In Bitwig, turn on the plugin's extra outputs, so each one gets its own track or chain."
 Bullet "Switch OWN OUT on for each channel you want on its own track. Channels left off stay in the main out on the rack's own track."
 
-Pic "OWN OUT switched on for channels 1 and 2, with their own tracks in Bitwig."
+# To add once captured in Bitwig: Pic "OWN OUT switched on for channels 1 and 2, with their own tracks in Bitwig."
 
 # -- 7. Clock and MIDI -----------------------------------------------------------------
 H1 "7. Clock and MIDI"

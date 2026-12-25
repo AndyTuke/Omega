@@ -8,6 +8,7 @@
 #include <atomic>
 #include <cstdint>
 #include <limits>
+#include <map>
 #include <memory>
 
 namespace omega
@@ -38,6 +39,11 @@ public:
     // wrapper at construction; Omega Rack sets it on the instruments it holds from its own wrapper.
     bool canSyncToHost() const noexcept { return hostSyncAllowed.load (std::memory_order_relaxed); }
     void setCanSyncToHost (bool allowed) noexcept { hostSyncAllowed.store (allowed, std::memory_order_relaxed); }
+
+    // The host's bypass: the sound fades out over the first bypassed blocks, then silence, and fades back
+    // in afterwards. Held notes are let go, as their note-offs would be missed.
+    using juce::AudioProcessor::processBlockBypassed;
+    void processBlockBypassed (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
 
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
@@ -95,6 +101,11 @@ protected:
 
     void captureDefaultState();
 
+    // A product calls the first from prepareToPlay and the second at the end of processBlock.
+    void prepareBypass (double sampleRate) noexcept;
+    void fadeAfterBypass (juce::AudioBuffer<float>&) noexcept;
+    virtual void releaseHeldNotes() noexcept {} // audio thread
+
     // Cached once for the audio thread; never look a parameter up per block.
     std::atomic<float>* parameterPointer (const juce::String& id) const;
 
@@ -103,6 +114,13 @@ protected:
     std::atomic<std::uint32_t> loadsFinished { 0 };
 
 private:
+    void fade (juce::AudioBuffer<float>&, float direction) noexcept;
+    float bypassGain = 1.0f, bypassStep = 0.0f; // audio thread
+    bool inBypassedBlock = false, playedSincePrepare = false;
+
+    // Each parameter's value as last loaded: see stateAsXml.
+    std::map<juce::String, juce::var> loadedValues; // guarded by treeLock
+
     const ProductInfo productInfo;
     const juce::Identifier savedStateType; // apvts.state's type, kept so a load need not read the live tree
     std::atomic<bool> hostSyncAllowed { true };

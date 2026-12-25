@@ -39,6 +39,8 @@ inline const juce::Colour cableDefault { 0xffb83a30 };
 // Chrome around the panels: bar buttons (the preset bar, the rack's bars) and the rack's rails.
 inline const juce::Colour barButton      { 0xff17181a };
 inline const juce::Colour barButtonHover { 0xff2c2d31 };
+inline const juce::Colour menuBack       { 0xff1c1c1f };
+inline const juce::Colour menuHighlight  { 0xff3a3b41 };
 inline const juce::Colour railTop        { 0xff2a2b2f };
 inline const juce::Colour railBottom     { 0xff17181a };
 inline const juce::Colour railEdge       { 0xff3c3d42 };

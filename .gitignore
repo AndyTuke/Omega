@@ -38,6 +38,5 @@ cmake_install.cmake
 *.pem
 
 # Moog manuals and panel photos: kept on the owner's PC as a reference, never committed (Moog's copyright)
-docs/reference/*.pdf
-docs/reference/*.png
-docs/reference/*.jpg
+docs/reference/*
+!docs/reference/README.md

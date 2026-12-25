@@ -6,11 +6,13 @@ param([string[]] $Target = @(), [string] $Log = "$PSScriptRoot/../build/build-de
 Push-Location "$PSScriptRoot/.."
 try
 {
-    cmake -B build *> $Log
+    # Shared by every target of this build; see cmake/IncrementBuildNumber.cmake. The number goes up before
+    # CMake reads it, so the version a host shows is this build's too.
+    $env:OMEGA_BUILD_ID = [guid]::NewGuid().ToString()
+    cmake -DBUILD_CONFIG=Debug -P cmake/IncrementBuildNumber.cmake *> $Log
+    if ($LASTEXITCODE -eq 0) { cmake -B build *>> $Log }
     if ($LASTEXITCODE -ne 0) { Get-Content $Log -Tail 20; exit 1 }
 
-    # Shared by every target of this build; see cmake/IncrementBuildNumber.cmake.
-    $env:OMEGA_BUILD_ID = [guid]::NewGuid().ToString()
     $options = if ($Target) { @('--target') + $Target } else { @() }
     cmake --build build --config Debug --parallel @options *>> $Log
     $result = $LASTEXITCODE

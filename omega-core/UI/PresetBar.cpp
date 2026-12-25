@@ -123,8 +123,11 @@ void PresetBar::showMenu()
     menu.addItem (3, "Delete \"" + current + "\"", presets.fileFor (current).existsAsFile());
     menu.addItem (4, "Show preset folder");
 
-    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this), [this, files] (int result)
+    juce::Component::SafePointer<PresetBar> safe (this); // the window can close while the menu is open
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this), [this, safe, files] (int result)
     {
+        if (safe == nullptr)
+            return;
         if (result == 1)
             presets.loadInit();
         else if (result == 2)

@@ -18,6 +18,7 @@ The living design for this product; **kept current as the product is built** (ow
 - Name **Omega Rack**: folder `omega-rack`, plugin code `Orck`, CLAP id `com.transwarp.omega-rack`.
 - **Eight slots.** Each holds any Omega instrument (DFAM, Mother-32, Subharmonicon, Labyrinth, SDS-3) or nothing. The same instrument can be in several slots.
 - **Omega instruments only.** No third-party plugins inside the rack.
+- **Every Omega goes in the rack** (2026-12-25). An Omega instrument is not finished until it loads in a slot, so each new one is built as an `-instrument` library and registered with the rack from its first stage. mu products may join the rack later, and the rack and mu-Tronic may one day become one product. Neither is started; until then nothing in the rack may assume that every instrument is a hardware clone, or that a slot holds a patch bay with cables in it.
 - **Cables between instruments**, as well as the cables inside each one.
 - **Plugin:** VST3 + CLAP with several outputs. **Standalone:** a basic mixer. **The mixer is in both**, feeding the main stereo output.
 - **DAW automation:** macro knobs later, and the design must not rule automation out. Sixteen macro parameters are declared from the first build and do nothing until macros are built, so saved projects never see the host's parameter list change.

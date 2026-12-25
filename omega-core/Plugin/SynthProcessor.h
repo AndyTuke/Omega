@@ -68,6 +68,12 @@ public:
     bool isSilenced() const noexcept { return outputFade.isOff(); }
 
 protected:
+    void releaseHeldNotes() noexcept override
+    {
+        for (int channel = 1; channel <= 16; ++channel)
+            handleMidi (juce::MidiMessage::allNotesOff (channel));
+    }
+
     // Called when the sample rate is known: the engine runs at kEngineOversampling times the host rate.
     virtual void prepareEngine (double engineSampleRate) = 0;
 

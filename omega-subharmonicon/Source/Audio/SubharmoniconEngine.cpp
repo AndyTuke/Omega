@@ -153,14 +153,15 @@ int SubharmoniconEngine::rhythmDivision (int n) const noexcept
     return offsetDivision (17 - knobPosition, -bay.read (inRhythm1 + n));
 }
 
-// How many times a sequencer has stepped in base pulses 0 to lastPulse, from its assigned rhythm
+// How many times a sequencer has stepped in base pulses 0 to lastPulse, or before pulse 0 (a pre-roll) minus
+// the steps still to come before it, so bar 1 always starts on step 1. From its assigned rhythm
 // divisions, by inclusion-exclusion over their common multiples (closed form, so a jump deep into a
 // song costs no more than one at bar 1). OR counts pulses where any division lands; XOR counts
 // those where an odd number land, which weights each k-way overlap by (-2)^(k-1).
 static std::int64_t stepsUpTo (std::int64_t lastPulse, const int* divisions, int count, bool xorLogic) noexcept
 {
-    if (lastPulse < 0)
-        return 0;
+    const bool before = lastPulse < 0;
+    const std::int64_t span = before ? -(lastPulse + 1) : lastPulse;
     std::int64_t total = 0;
     for (int subset = 1; subset < (1 << count); ++subset)
     {
@@ -172,11 +173,11 @@ static std::int64_t stepsUpTo (std::int64_t lastPulse, const int* divisions, int
                 multiple = std::lcm (multiple, (std::int64_t) divisions[i]);
                 ++members;
             }
-        const std::int64_t landings = lastPulse / multiple + 1; // pulse 0 is a landing for every division
+        const std::int64_t landings = span / multiple + (before ? 0 : 1); // pulse 0 is a landing for every division
         const std::int64_t weight = xorLogic ? (std::int64_t) 1 << (members - 1) : 1;
         total += ((members % 2 == 1) ? weight : -weight) * landings;
     }
-    return total;
+    return before ? -total : total;
 }
 
 void SubharmoniconEngine::lockToTimeline (std::int64_t lastPulse) noexcept
