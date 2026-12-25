@@ -42,6 +42,13 @@ target_include_directories(omega-sequencer-tests PRIVATE "${CMAKE_CURRENT_SOURCE
 add_test(NAME omega-sequencer-tests COMMAND omega-sequencer-tests)
 set_tests_properties(omega-sequencer-tests PROPERTIES TIMEOUT 300) # a Debug assertion dialog must not hang ctest
 
+# Unit tests for the shared 16-key drum sequencer.
+add_executable(omega-drum-sequencer-tests Tests/DrumSequencerTests.cpp)
+target_compile_features(omega-drum-sequencer-tests PRIVATE cxx_std_20)
+target_include_directories(omega-drum-sequencer-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+add_test(NAME omega-drum-sequencer-tests COMMAND omega-drum-sequencer-tests)
+set_tests_properties(omega-drum-sequencer-tests PROPERTIES TIMEOUT 300) # a Debug assertion dialog must not hang ctest
+
 # Unit tests for the shared audio building blocks (oscillator, noise, envelope, filter, folder, ...).
 add_executable(omega-audio-tests Tests/AudioBlocksTests.cpp)
 target_compile_features(omega-audio-tests PRIVATE cxx_std_20)
