@@ -578,7 +578,7 @@ public:
             restingOn = -1;
         };
         // A cable between slots is cut off at the edge of the slots' view; one to an OUT jack is not.
-        layer.ropeArea = [this] (int input) { return inSlots (input) ? slotsArea() : layer.getLocalBounds(); };
+        layer.ropeArea = [this] (int lead) { return inSlots (lead) ? slotsArea() : layer.getLocalBounds(); };
         layer.plugArea = [this] (bool isOutput, int index)
         {
             const int bay = isOutput ? cableModel.bayOfOutput (index) : cableModel.bayOfInput (index);
@@ -747,11 +747,11 @@ private:
 
     juce::Rectangle<int> slotsArea() const { return { 0, 0, width, viewport.getHeight() }; }
 
-    bool inSlots (int input) const
+    bool inSlots (int lead) const
     {
-        if (cableModel.bayOfInput (input) == rackJacks)
+        if (cableModel.bayOfInput (cableModel.inputOf (lead)) == rackJacks)
             return false;
-        const int source = cableModel.choice (input) - CableModel::firstOutput;
+        const int source = cableModel.choice (lead) - CableModel::firstOutput;
         return source >= 0 && source < cableModel.numOutputs() && cableModel.bayOfOutput (source) != rackJacks;
     }
 
@@ -809,7 +809,7 @@ private:
                 layer.setInputGrabbable (flat, true);
             }
 
-        layer.jacksMoved (delta, [this] (int input) { return inSlots (input); });
+        layer.jacksMoved (delta, [this] (int lead) { return inSlots (lead); });
     }
 
     RackProcessor& rack;

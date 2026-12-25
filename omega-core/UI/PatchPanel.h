@@ -9,6 +9,7 @@
 
 #include <array>
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace omega
@@ -43,7 +44,7 @@ private:
 // to move or drop it; Ctrl-drag a cabled input to stack a new cable on its plug, taking the same signal
 // on to another input; Ctrl-drag an output's plug to move that cable's far end. Several plugs on one
 // jack fan out as a stack, so each can be grabbed. Click an input for a list of sources; right-click a
-// jack for its cables. Rules: docs/design-ui-family.md, "Patch cables".
+// jack for its cables. Several cables in one input add together (PatchBay). Rules: docs/design-ui-family.md, "Patch cables".
 //
 // Where the cables are kept is the model's business (docs/design-plugin-family.md, "Cable layer"): an
 // instrument's panel keeps them as its own cable parameters (ParameterCableModel); Omega Rack's one
@@ -86,13 +87,13 @@ public:
     std::function<void()> onJacksRebuilt;
 
     // The jacks were placed again (the window scrolled, or a panel moved): the cables follow. The
-    // ropes of inputs for which carried() is true moved with both their ends, by delta, and are
+    // ropes of leads for which carried() is true moved with both their ends, by delta, and are
     // carried along unchanged instead of swinging.
-    void jacksMoved (juce::Point<float> delta = {}, std::function<bool (int input)> carried = {});
+    void jacksMoved (juce::Point<float> delta = {}, std::function<bool (int lead)> carried = {});
 
     // Where a cable's rope, and a jack's plugs, may be drawn (this panel's coordinates); the whole
     // panel when not set. The rack cuts off cables whose jacks have scrolled out of view.
-    std::function<juce::Rectangle<int> (int input)> ropeArea;
+    std::function<juce::Rectangle<int> (int lead)> ropeArea;
     std::function<juce::Rectangle<int> (bool isOutput, int index)> plugArea;
 
     void paintOverChildren (juce::Graphics&) override;
@@ -102,7 +103,7 @@ private:
     class JackView;
     friend class JackView;
 
-    // One plug in a jack's stack: the cable it belongs to (its input's index) and which end it is.
+    // One plug in a jack's stack: the cable it belongs to (its lead) and which end it is.
     struct Plug { int cable = -1; bool farEnd = false; };
 
     // What a drag is doing (see the gesture table in the design doc).
@@ -112,29 +113,42 @@ private:
     void connectModel();
     void cancelDrag();
 
-    // --- The cables ---
-    int choiceOf (int input) const { return model.choice (input); }
-    void cableChanged (int input);
-    bool isPatched (int input) const;              // a cable from one of the outputs
-    int sourceOutput (int input) const;            // the output it reads, or -1
-    int stackedOn (int input) const;               // the input its far end sits on, if that link holds; else -1
-    int linkOf (int input) const;                  // the saved link, valid or not; -1 for none
-    bool wouldLoop (int input, int onInput) const; // stacking input on onInput would close a loop
-    void clearLinksOnto (int input);               // cables stacked on it go back to their output
-    int cableOrder (int input) const { return model.order (input); }
-    void makeNewest (int input);
-    void unplug (int input);
-    void patchNew (int input, int choice, int onInput);
+    // --- The cables, by lead (CableModel) ---
+    int choiceOf (int lead) const { return model.choice (lead); }
+    void cableChanged (int lead);
+    bool isPatched (int lead) const;              // a cable from one of the outputs
+    int sourceOutput (int lead) const;            // the output it reads, or -1
+    int stackedOn (int lead) const;               // the lead its far end sits on, if that link holds; else -1
+    int linkOf (int lead) const;                  // the saved link, valid or not; -1 for none
+    bool wouldLoop (int lead, int onLead) const;  // stacking lead on onLead would close a loop
+    void clearLinksOnto (int lead);               // cables stacked on it go back to their output
+    int cableOrder (int lead) const { return model.order (lead); }
+    void makeNewest (int lead);
+    void unplug (int lead);
+    void patchNew (int lead, int choice, int onLead);
+    std::vector<int> patchedLeads() const;
+    std::vector<int> leadsIn (int input) const;   // the cables in an input
+    int freeLead (int input) const;               // a place for another, or -1
+    // Why a cable reading this choice can't go in an input, or empty; moving: a lead that leaves its place.
+    juce::String whyNotInto (int input, int choice, int moving) const;
+    struct Plan { int lead = -1, choice = 0, onLead = -1; juce::String refusal; };
+    Plan planDrop (const JackView* target, juce::Point<int> at) const;
 
     // --- Stacks and where plugs are drawn ---
     std::vector<Plug> stackOf (const JackView&) const;   // bottom first
+    std::vector<Plug> stackOf (const JackView&, const std::vector<int>& patched) const;
+    // Every jack's stack, worked out once for a frame of animation or a repaint: stackOf reads it while set.
+    struct FrameStacks { std::vector<int> leads; std::vector<std::vector<Plug>> outputs, inputs; };
+    FrameStacks allStacks() const;
+    std::optional<FrameStacks> frame;
     juce::Point<float> plugPosition (juce::Point<float> jackCentre, int level) const;
-    juce::Point<float> farEndPosition (int input) const;
+    juce::Point<float> endPosition (const JackView&, Plug end) const;
+    juce::Point<float> farEndPosition (int lead) const;
+    juce::Point<float> nearEndPosition (int lead) const;
     juce::Point<float> nextPlugPosition (const JackView&) const; // where a new plug would go on this jack
     Plug plugUnder (const JackView&, juce::Point<float> inPanel) const;
+    int leadUnder (const JackView&, juce::Point<float> inPanel) const;
 
-    juce::Point<float> centreOfOutput (int output) const;
-    juce::Point<float> centreOfInput (int input) const;
     JackView* jackNear (juce::Point<int>, bool wantOutput) const;
     JackView* anyJackNear (juce::Point<int>) const;
     juce::String describeInput (int input) const;
@@ -149,7 +163,9 @@ private:
     void showSourceMenu (int input);
     void showCableMenu (int input);
     void showOutputMenu (int output);
-    void addColourMenu (juce::PopupMenu&, int input, int firstId) const;
+    void addColourMenu (juce::PopupMenu&, int lead, int firstId) const;
+    void addCableMenus (juce::PopupMenu&, const std::vector<int>& leads, const std::function<juce::String (int lead)>& name) const;
+    void cableMenuChosen (const std::vector<int>& leads, int result);
 
     void jackPressed (JackView&, const juce::MouseEvent&);
     void jackDragged (JackView&, const juce::MouseEvent&);
@@ -158,9 +174,9 @@ private:
     juce::Point<float> dragAnchor() const;
     void timerCallback() override;
     void wake();
-    juce::Colour cableColour (int input) const;
-    void setCableColour (int input, juce::Colour c) { model.setColour (input, c); }
-    void resetCableColour (int input) { model.setColour (input, std::nullopt); }
+    juce::Colour cableColour (int lead) const;
+    void setCableColour (int lead, juce::Colour c) { model.setColour (lead, c); }
+    void resetCableColour (int lead) { model.setColour (lead, std::nullopt); }
 
     std::unique_ptr<CableModel> ownedModel; // the instrument's own, when the panel made it
     CableModel& model;
@@ -168,9 +184,9 @@ private:
     bool jacksOnly = false, cablesOnly = false;
 
     std::vector<std::unique_ptr<JackView>> outputViews, inputViews;
-    std::vector<std::unique_ptr<Rope>> ropes; // one per input; unused while the input is not cabled to a jack
+    std::vector<std::unique_ptr<Rope>> ropes; // one per lead; unused while it holds no cable
 
-    // A drag in progress: the jack it started on, what it is doing, the cable it moves (or the input a
+    // A drag in progress: the jack it started on, what it is doing, the cable it moves (or the lead a
     // new stacked cable starts from), where the loose plug is, and its rope.
     JackView* dragFrom = nullptr;
     Drag drag = Drag::none;

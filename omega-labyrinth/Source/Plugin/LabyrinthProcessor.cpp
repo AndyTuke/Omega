@@ -14,7 +14,6 @@ namespace
 const juce::Identifier stateType { "OmegaLabyrinth" };
 const juce::Identifier sequencerProperty { "sequencer" };
 
-juce::String cableId (const JackDef& jack) { return "cable." + juce::String (jack.id); }
 
 constexpr int hostStepChoices[] = { 1, 2, 4, 8 };
 
@@ -125,18 +124,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout LabyrinthProcessor::createLa
     for (const auto& spec : buttonSpecs)
         addToggle (layout, spec.id, spec.name, false);
 
-    // One cable per patchable input: "Normalled" or any output jack.
-    LabyrinthEngine probe;
-    juce::StringArray cableChoices;
-    for (const auto& name : probe.patchBay().cableChoiceNames())
-        cableChoices.add (name);
-
-    for (int i = 0; i < probe.patchBay().numInputs(); ++i)
-    {
-        const auto& jack = probe.patchBay().input (i);
-        layout.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { cableId (jack), 1 },
-                                                                  juce::String (jack.label) + " cable", cableChoices, 0));
-    }
+    addCableParameters (layout, LabyrinthEngine::makePatchBay());
     return layout;
 }
 

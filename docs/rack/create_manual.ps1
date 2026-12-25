@@ -121,7 +121,7 @@ P "Each panel in the rack is the instrument's own panel, with its own preset bar
 H1 "5. Patch Cables"
 P "Patch cables work the same inside one instrument and between two. Drag from a jack on one panel to a jack on any other panel. If the other slot is scrolled out of view, drag towards the top or bottom of the stack and it scrolls. A cable to a slot out of view runs off the edge towards it; a cable to a folded slot ends on its rail."
 Bullet "A cable always joins an output to an input. Dropping a plug on the wrong kind of jack does nothing: a new cable is not made, and a cable you moved goes back where it was. The status bar says why, for example Can't patch into an output: drop it on an input."
-Bullet "An input takes one cable; an output can feed any number of inputs. Plugging a cable into an input that already has one replaces it."
+Bullet "An input takes up to four cables, and their signals add together; an output can feed any number of inputs. The total is held within a safe limit (12 volts), so stacking loud signals rounds them off instead of overloading. Drag the plug under the pointer to move one of them, or click the input and untick a source to take it out."
 Bullet "To take the same signal to another input, Ctrl-drag from a patched input. The new cable is stacked on that input's plug and reads the same output."
 Bullet "To move a cable, drag its plug. Ctrl-drag an output's plug to move that cable. Drop a plug away from any jack to unplug it."
 Bullet "Right-click an output to see, recolour or unplug the cables it feeds."

@@ -192,15 +192,16 @@ bool RackProcessor::resolve (const RackCable& c, ResolvedCable& out) const
     if (output < 0 || fromBay.output (output).hidden)
         return false;
 
-    int input = -1;
+    int lead = -1;
     if (c.toSlot == rackJacks)
-        input = jackLayout.findInput (c.toJack.toStdString());
+        lead = jackLayout.findLead (c.toJack.toStdString());
     else if (auto* to = instrument (c.toSlot))
-        input = to->patchBay().findInput (c.toJack.toStdString());
-    if (input < 0)
+        lead = to->patchBay().findLead (c.toJack.toStdString());
+    if (lead < 0)
         return false;
 
-    out = { c.fromSlot, output, c.toSlot, input };
+    const int numInputs = c.toSlot == rackJacks ? jackLayout.numInputs() : instrument (c.toSlot)->patchBay().numInputs();
+    out = { c.fromSlot, output, c.toSlot, lead % numInputs };
     return true;
 }
 
@@ -214,7 +215,7 @@ bool RackProcessor::addCable (const RackCable& cable)
 
         removeCableLocked (cable.toSlot, cable.toJack);
 
-        // One jack, one cable: the instrument's own cable in that input comes out.
+        // One place, one cable: the instrument's own cable in that place comes out.
         if (cable.toSlot != rackJacks)
             if (auto* p = instrument (cable.toSlot)->getState().getParameter ("cable." + cable.toJack))
                 p->setValueNotifyingHost (0.0f);
@@ -308,6 +309,13 @@ void RackProcessor::publish()
         {
             // Resolved here so the audio thread makes no virtual call per cable per sample.
             r.fromBay = &slots[(size_t) c.fromSlot].instance->patchBay();
+            // The same output twice in one input counts once, as inside an instrument.
+            const auto rows = snapshot->cables.rows.begin();
+            const auto sameInput = [&r] (const ResolvedCable& other) { return other.toSlot == r.toSlot && other.toInput == r.toInput; };
+            if (std::any_of (rows, rows + snapshot->cables.count, [&] (const ResolvedCable& other)
+                             { return sameInput (other) && other.fromSlot == r.fromSlot && other.fromOutput == r.fromOutput; }))
+                continue;
+            r.addsToEarlier = std::any_of (rows, rows + snapshot->cables.count, sameInput);
             r.toBay = c.toSlot == rackJacks ? &outJacks : &slots[(size_t) c.toSlot].instance->patchBay();
             snapshot->cables.rows[(size_t) snapshot->cables.count++] = r;
         }
@@ -500,14 +508,14 @@ void RackProcessor::playSnapshot (Snapshot& next) noexcept
     for (auto* p : current->slots)
         if (p != nullptr)
             for (int i = 0; i < p->patchBay().numInputs(); ++i)
-                p->patchBay().setExternal (i, false);
+                p->patchBay().setExternal (i, 0);
     for (int i = 0; i < outJacks.numInputs(); ++i)
-        outJacks.setExternal (i, false);
+        outJacks.setExternal (i, 0);
 
     for (int r = 0; r < current->cables.count; ++r)
     {
         const auto& c = current->cables.rows[(size_t) r];
-        c.toBay->setExternal (c.toInput, true);
+        c.toBay->setExternal (c.toInput, c.toBay->externalCables (c.toInput) + 1);
     }
     outJacks.resolveIfChanged(); // the only place the OUT jacks' external inputs change
     inUse.store (current->sequence);
@@ -532,7 +540,11 @@ void RackProcessor::tickAll (int i) noexcept
     for (int r = 0; r < s.cables.count; ++r)
     {
         const auto& c = s.cables.rows[(size_t) r];
-        c.toBay->writeExternal (c.toInput, c.fromBay->readOutput (c.fromOutput));
+        const float volts = c.fromBay->readOutput (c.fromOutput);
+        if (c.addsToEarlier)
+            c.toBay->addExternal (c.toInput, volts);
+        else
+            c.toBay->writeExternal (c.toInput, volts);
     }
 
     for (int slot = 0; slot < numSlots; ++slot)

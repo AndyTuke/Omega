@@ -14,7 +14,7 @@ class ProcessorBase;
 
 namespace omega::ui
 {
-// The cables of one instrument, one bay: every cable is its input's parameter (`<prefix><id>`), so
+// The cables of one instrument, one bay: every cable is a parameter (`<prefix><lead id>`), so
 // patching saves, restores and automates, and the audio thread reads it as any other parameter. A
 // cable's colour, the input it is stacked on and its place in a stack are non-parameter properties of
 // the state tree (`cableColour.<id>`, `cableFrom.<id>`, `cableOrder.<id>`), saved with the project.
@@ -36,14 +36,14 @@ public:
     int bayOfInput (int) const override { return 0; }
     int bayOfOutput (int) const override { return 0; }
 
-    int choice (int input) const override { return choices[(size_t) input]; }
-    void setChoice (int input, int choice) override;
-    int link (int input) const override;
-    void setLink (int input, int onInput) override;
-    int order (int input) const override;
-    void setOrder (int input, int order) override;
-    std::optional<juce::Colour> colour (int input) const override;
-    void setColour (int input, std::optional<juce::Colour>) override;
+    int choice (int lead) const override { return choices[(size_t) lead]; }
+    void setChoice (int lead, int choice) override;
+    int link (int lead) const override;
+    void setLink (int lead, int onLead) override;
+    int order (int lead) const override;
+    void setOrder (int lead, int order) override;
+    std::optional<juce::Colour> colour (int lead) const override;
+    void setColour (int lead, std::optional<juce::Colour>) override;
 
     const PatchBay& jackLayout() const noexcept { return layout; }
 

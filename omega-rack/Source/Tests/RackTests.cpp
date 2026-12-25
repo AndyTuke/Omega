@@ -695,6 +695,49 @@ void checkCableUnplugsOwnCable()
     CHECK (rack->getCables().size() == 2);
 }
 
+void checkStackedCablesAdd()
+{
+    // DFAM's two oscillators into OUT 1, apart and together: together is the two added.
+    const auto outOne = [] (std::initializer_list<std::pair<const char*, const char*>> cables)
+    {
+        auto rack = makeRack ({ "dfam" });
+        for (const auto& [from, to] : cables)
+            CHECK (rack->addCable ({ 0, from, rackJacks, to, {} }));
+        CHECK (rack->getCables().size() == cables.size());
+        return render (*rack)[0];
+    };
+    const auto first = outOne ({ { "vco1", "out1" } }), second = outOne ({ { "vco2", "out1" } });
+    const auto both = outOne ({ { "vco1", "out1" }, { "vco2", "out1.2" } }), otherPlaces = outOne ({ { "vco2", "out1.4" }, { "vco1", "out1.3" } });
+    std::vector<float> sum (first.size());
+    for (size_t i = 0; i < sum.size(); ++i)
+        sum[i] = first[i] + second[i];
+    std::printf ("  two cables in OUT 1: %.6f from the two added\n", (double) maxDifference (both, sum));
+    CHECK (maxDifference (both, sum) < 1.0e-4f && maxDifference (both, first) > 0.01f);
+    CHECK (maxDifference (both, otherPlaces) == 0.0f); // whichever places they take, in whatever order
+    CHECK (maxDifference (outOne ({ { "vco1", "out1" }, { "vco1", "out1.2" } }), first) == 0.0f); // one signal twice is one signal
+
+    // An instrument's own cable and one from another slot in one input: neither pushes the other out.
+    const auto pitched = [] (bool own, bool other)
+    {
+        auto rack = makeRack ({ "dfam", "mother32" });
+        ownOutputs (*rack);
+        auto& m32 = *rack->instrument (1);
+        if (own)
+            setPlainValue (m32, "cable.vco1VOct", (float) (3 + m32.patchBay().findOutput ("lfoTri")));
+        if (other)
+            CHECK (rack->addCable ({ 0, "vcaEg", 1, "vco1VOct.2", {} }));
+        CHECK (! own || parameterValue (m32, "cable.vco1VOct") > 0.0f);
+        return render (*rack)[auxChannel (2)];
+    };
+    const auto together = pitched (true, true);
+    CHECK (maxDifference (together, pitched (true, false)) > 0.01f);
+    CHECK (maxDifference (together, pitched (false, true)) > 0.01f);
+
+    // The fifth place there isn't.
+    auto rack = makeRack ({ "dfam" });
+    CHECK (! rack->addCable ({ 0, "vco1", rackJacks, "out1.5", {} }));
+}
+
 void checkFeedbackStaysFinite()
 {
     // Each instrument's VCA into the other's audio input, and an envelope into a pitch: a loop
@@ -1295,7 +1338,7 @@ bool linksStayInside (omega::SynthProcessor& p)
     for (int k = 0; k < tree.getNumProperties(); ++k)
     {
         const auto name = tree.getPropertyName (k).toString();
-        if (name.startsWith ("cableFrom.") && p.patchBay().findInput (tree.getProperty (name).toString().toStdString()) < 0)
+        if (name.startsWith ("cableFrom.") && p.patchBay().findLead (tree.getProperty (name).toString().toStdString()) < 0)
             return false;
     }
     return true;
@@ -1560,7 +1603,7 @@ struct InputLook
 std::vector<InputLook> looks (const RackCableModel& m)
 {
     std::vector<InputLook> all;
-    for (int i = 0; i < m.numInputs(); ++i)
+    for (int i = 0; i < m.numLeads(); ++i)
         all.push_back ({ m.choice (i), m.link (i), m.order (i), m.colour (i) });
     return all;
 }
@@ -1575,7 +1618,7 @@ int differingLooks (const std::vector<InputLook>& a, const std::vector<InputLook
         if (! (a[i] == b[i]))
         {
             ++differing;
-            std::printf ("  input %d (%s): choice %d/%d link %d/%d order %d/%d colour %s/%s\n", (int) i, m.input ((int) i).id.c_str(),
+            std::printf ("  lead %d (%s): choice %d/%d link %d/%d order %d/%d colour %s/%s\n", (int) i, m.input (m.inputOf ((int) i)).id.c_str(),
                          a[i].choice, b[i].choice, a[i].link, b[i].link, a[i].order, b[i].order,
                          a[i].colour ? a[i].colour->toString().toRawUTF8() : "none", b[i].colour ? b[i].colour->toString().toRawUTF8() : "none");
         }
@@ -1612,8 +1655,16 @@ void checkCableModelSaveRestore()
     m.setChoice (r.input (0, "vcaCv"), CM::fiveVolts);
     m.setChoice (r.input (0, "vco1Cv"), r.from (0, "pitch"));
     m.setColour (r.input (0, "vco1Cv"), juce::Colour (0xffd0d020));
+    // Second and fourth cables in an input: the instrument's own, and one from another slot, with its look.
+    const int cutoff2 = cutoff + m.numInputs(), cutoff4 = cutoff + 3 * m.numInputs();
+    m.setChoice (cutoff2, r.from (1, "lfoSq"));
+    m.setColour (cutoff2, juce::Colour (0xff30a0a0));
+    m.setChoice (cutoff4, r.from (0, "vcoEg"));
+    m.setLink (cutoff4, cutoff2);
+    m.setOrder (cutoff4, 9);
+    CHECK (m.choice (cutoff2) != CM::normalled && m.choice (cutoff4) == r.from (0, "vcoEg") && m.link (cutoff4) == cutoff2);
     r.caughtUp();
-    CHECK (r.rack->getCables().size() == 3 && r.rack->findStackLink (1, "vcfRes") != std::nullopt);
+    CHECK (r.rack->getCables().size() == 4 && r.rack->findStackLink (1, "vcfRes") != std::nullopt);
     const auto before = looks (m);
 
     juce::MemoryBlock saved;
@@ -2161,6 +2212,33 @@ void checkCablesOnlyJoinOutputsToInputs()
     // An input dropped on an output is still the right way round.
     dragOnPanel (panel, in (1), out (1));
     CHECK (model.choice (1) == CableModel::firstOutput + outs[1]);
+
+    // More outputs dropped on the first input stack in it, up to four; the fifth is refused, and so is
+    // one already there.
+    const int numInputs = model.numInputs();
+    const auto from = [&] (int o) { return CableModel::firstOutput + outs[(size_t) o]; };
+    CHECK (outs.size() >= 5);
+    if (outs.size() < 5)
+        return;
+    dragOnPanel (panel, out (0), in (0));
+    CHECK (status.text().contains ("already") && model.choice (numInputs) == CableModel::normalled);
+    for (int o = 1; o < 4; ++o)
+        dragOnPanel (panel, out (o), in (0));
+    for (int o = 0; o < 4; ++o)
+        CHECK (model.choice (o * numInputs) == from (o));
+    dragOnPanel (panel, out (4), in (0));
+    CHECK (status.text().contains ("full"));
+    for (int o = 0; o < 4; ++o)
+        CHECK (model.choice (o * numInputs) == from (o));
+
+    // Picked up by its uncovered corner, the bottom plug moves alone: to a free input, then away to unplug it.
+    dragOnPanel (panel, in (0) + juce::Point<int> (-6, -6), in (2));
+    CHECK (model.choice (0) == CableModel::normalled && model.choice (2) == from (0) && model.choice (numInputs) == from (1));
+    dragOnPanel (panel, in (2), in (2) + juce::Point<int> (0, 70));
+    CHECK (model.choice (2) == CableModel::normalled);
+    // Its place takes the next one.
+    dragOnPanel (panel, out (4), in (0));
+    CHECK (model.choice (0) == from (4));
 }
 
 void checkTogglesHoldExactValues()
@@ -2645,6 +2723,7 @@ int main()
         { "cables refused", checkCablesRefused },
         { "a cable changes only its destination", checkCableChangesOnlyItsDestination },
         { "a rack cable unplugs the input's own cable", checkCableUnplugsOwnCable },
+        { "cables stacked in one input add", checkStackedCablesAdd },
         { "feedback stays finite", checkFeedbackStaysFinite },
         { "DFAM clocks the Mother-32", checkDfamClocksMother32 },
         { "OUT jacks", checkOutJacks },
@@ -2673,7 +2752,7 @@ int main()
         { "a host's save thread does not redraw cables", checkSaveThreadDoesNotRedrawCables },
         { "cable looks edited while a host saves and loads", checkCableLooksWhileHostSavesAndLoads },
         { "on/off parameters hold exactly 0 or 1", checkTogglesHoldExactValues },
-        { "cables only join an output to an input", checkCablesOnlyJoinOutputsToInputs },
+        { "cables only join an output to an input, and stack there", checkCablesOnlyJoinOutputsToInputs },
         { "the real rack window catches up", checkRealWindowCatchesUp },
     };
     for (const auto& [name, test] : tests)

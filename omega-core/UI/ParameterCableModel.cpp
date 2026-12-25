@@ -8,9 +8,9 @@ namespace omega::ui
 {
 namespace
 {
-juce::String colourProperty (const std::string& inputId) { return "cableColour." + juce::String (inputId); }
-juce::String linkProperty (const std::string& inputId) { return "cableFrom." + juce::String (inputId); }
-juce::String orderProperty (const std::string& inputId) { return "cableOrder." + juce::String (inputId); }
+juce::String colourProperty (const std::string& leadId) { return "cableColour." + juce::String (leadId); }
+juce::String linkProperty (const std::string& leadId) { return "cableFrom." + juce::String (leadId); }
+juce::String orderProperty (const std::string& leadId) { return "cableOrder." + juce::String (leadId); }
 
 } // namespace
 
@@ -18,9 +18,9 @@ ParameterCableModel::ParameterCableModel (omega::ProcessorBase& processor, const
                                           const juce::String& prefix)
     : state (processor.getState()), treeLock (processor.stateTreeLock()), layout (jackLayout)
 {
-    for (int i = 0; i < layout.numInputs(); ++i)
+    for (int i = 0; i < layout.numLeads(); ++i)
     {
-        auto* parameter = state.getParameter (prefix + juce::String (layout.input (i).id));
+        auto* parameter = state.getParameter (prefix + juce::String (layout.leadId (i)));
         jassert (parameter != nullptr);
         parameters.push_back (parameter);
         choices.push_back (normalled);
@@ -32,7 +32,7 @@ ParameterCableModel::ParameterCableModel (omega::ProcessorBase& processor, const
     }
 
     // Attach after every vector is sized: the first update arrives straight away.
-    for (int i = 0; i < layout.numInputs(); ++i)
+    for (int i = 0; i < layout.numLeads(); ++i)
     {
         attachments.push_back (std::make_unique<juce::ParameterAttachment> (
             *parameters[(size_t) i], [this, i] (float value) { choices[(size_t) i] = (int) std::lround (value); choiceChanged (i); }));
@@ -60,57 +60,57 @@ void ParameterCableModel::treeChanged()
         triggerAsyncUpdate();
 }
 
-void ParameterCableModel::setChoice (int input, int choice)
+void ParameterCableModel::setChoice (int lead, int choice)
 {
-    auto& p = *parameters[(size_t) input];
+    auto& p = *parameters[(size_t) lead];
     p.beginChangeGesture();
     p.setValueNotifyingHost (p.convertTo0to1 ((float) choice));
     p.endChangeGesture();
 }
 
-int ParameterCableModel::link (int input) const
+int ParameterCableModel::link (int lead) const
 {
     const juce::ScopedLock lock (treeLock);
-    const auto id = state.state.getProperty (linkProperty (layout.input (input).id)).toString();
-    return id.isEmpty() ? -1 : layout.findInput (id.toStdString());
+    const auto id = state.state.getProperty (linkProperty (layout.leadId (lead))).toString();
+    return id.isEmpty() ? -1 : layout.findLead (id.toStdString());
 }
 
-void ParameterCableModel::setLink (int input, int onInput)
+void ParameterCableModel::setLink (int lead, int onLead)
 {
-    const auto key = linkProperty (layout.input (input).id);
+    const auto key = linkProperty (layout.leadId (lead));
     const juce::ScopedLock lock (treeLock);
-    if (onInput < 0)
+    if (onLead < 0)
         state.state.removeProperty (key, nullptr);
     else
-        state.state.setProperty (key, juce::String (layout.input (onInput).id), nullptr);
+        state.state.setProperty (key, juce::String (layout.leadId (onLead)), nullptr);
 }
 
-int ParameterCableModel::order (int input) const
+int ParameterCableModel::order (int lead) const
 {
     const juce::ScopedLock lock (treeLock);
-    const auto v = state.state.getProperty (orderProperty (layout.input (input).id));
-    return v.isVoid() ? input : (int) v;
+    const auto v = state.state.getProperty (orderProperty (layout.leadId (lead)));
+    return v.isVoid() ? lead : (int) v;
 }
 
-void ParameterCableModel::setOrder (int input, int order)
+void ParameterCableModel::setOrder (int lead, int order)
 {
     const juce::ScopedLock lock (treeLock);
-    state.state.setProperty (orderProperty (layout.input (input).id), order, nullptr);
+    state.state.setProperty (orderProperty (layout.leadId (lead)), order, nullptr);
 }
 
-std::optional<juce::Colour> ParameterCableModel::colour (int input) const
+std::optional<juce::Colour> ParameterCableModel::colour (int lead) const
 {
     const juce::ScopedLock lock (treeLock);
-    const auto text = state.state.getProperty (colourProperty (layout.input (input).id)).toString();
+    const auto text = state.state.getProperty (colourProperty (layout.leadId (lead))).toString();
     if (text.isEmpty())
         return std::nullopt;
     return juce::Colour::fromString (text);
 }
 
-void ParameterCableModel::setColour (int input, std::optional<juce::Colour> c)
+void ParameterCableModel::setColour (int lead, std::optional<juce::Colour> c)
 {
     // Stored in the plugin's state tree (not a parameter): the host saves it with the project.
-    const auto key = colourProperty (layout.input (input).id);
+    const auto key = colourProperty (layout.leadId (lead));
     const juce::ScopedLock lock (treeLock);
     if (c.has_value())
         state.state.setProperty (key, c->toString(), nullptr);

@@ -84,25 +84,29 @@ void SynthProcessor::addCableParameters (juce::AudioProcessorValueTreeState::Par
     for (const auto& name : bay.cableChoiceNames())
         choices.add (name);
 
-    for (int i = 0; i < bay.numInputs(); ++i)
+    // An input's first cable can be automated; the ones stacked on it are saved but kept off the host's list.
+    for (int lead = 0; lead < bay.numLeads(); ++lead)
     {
-        const auto& jack = bay.input (i);
-        layout.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "cable." + juce::String (jack.id), 1 },
-                                                                  juce::String (jack.label) + " cable", choices, 0));
+        const int place = lead / bay.numInputs();
+        auto name = juce::String (bay.input (lead % bay.numInputs()).label) + " cable";
+        if (place > 0)
+            name << " " << place + 1;
+        layout.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "cable." + juce::String (bay.leadId (lead)), 1 }, name, choices, 0,
+                                                                  juce::AudioParameterChoiceAttributes().withAutomatable (place == 0)));
     }
 }
 
 void SynthProcessor::cacheCableParameters (const PatchBay& bay)
 {
     cables.clear();
-    for (int i = 0; i < bay.numInputs(); ++i)
-        cables.push_back (parameterPointer ("cable." + juce::String (bay.input (i).id)));
+    for (int lead = 0; lead < bay.numLeads(); ++lead)
+        cables.push_back (parameterPointer ("cable." + juce::String (bay.leadId (lead))));
 }
 
 void SynthProcessor::applyCables (PatchBay& bay) const
 {
-    for (size_t i = 0; i < cables.size(); ++i)
-        bay.setCable ((int) i, (int) cables[i]->load());
+    for (size_t lead = 0; lead < cables.size(); ++lead)
+        bay.setCable ((int) lead, (int) cables[lead]->load());
     bay.resolveIfChanged();
 }
 

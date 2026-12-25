@@ -19,11 +19,11 @@ struct RackCable
     int fromSlot = 0;
     juce::String fromJack; // an output jack id of the instrument in fromSlot
     int toSlot = 0;        // an instrument's slot, or rackJacks
-    juce::String toJack;   // an input jack id there ("out1" to "out8" on the rack's own jacks)
+    juce::String toJack;   // a lead id there (PatchBay::leadId): "out1" to "out8" on the rack's own jacks, "out1.2" the second in OUT 1
     juce::Colour colour;   // fully transparent: the default colour
 
     // Only drawing (docs/design-ui-family.md, "Patch cables"): the input this cable's far end is
-    // stacked on (an empty stackJack for none), and its place among the plugs of a stack.
+    // stacked on, as a lead id (an empty stackJack for none), and its place among the plugs of a stack.
     int stackSlot = -1;
     juce::String stackJack;
     int order = 0;
@@ -47,13 +47,14 @@ struct ResolvedCable
     int fromSlot, fromOutput, toSlot, toInput;
     omega::PatchBay* fromBay = nullptr;
     omega::PatchBay* toBay = nullptr;
+    bool addsToEarlier = false; // stacked: an earlier row goes to the same input
 };
 
 // Every resolved cable, in a fixed-size table so handing it to the audio thread allocates nothing.
-// Any input takes one cable, so the table can never need more rows than there are inputs.
+// Room for a cable in every place of every input of eight of the biggest instrument.
 struct CableTable
 {
-    static constexpr int capacity = 512;
+    static constexpr int capacity = 1536;
     std::array<ResolvedCable, capacity> rows {};
     int count = 0;
 };

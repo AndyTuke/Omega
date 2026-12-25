@@ -4,6 +4,7 @@
 #include <Modulation/EdgeDetector.h>
 #include <Modulation/PatchBay.h>
 
+#include <cmath>
 #include <cstdio>
 
 namespace
@@ -169,7 +170,7 @@ void clearSilencesOutputsButNotTheRails()
 
 // --- External sources: a value written from outside the product (another instrument in Omega Rack) ---
 
-void externalSourceWinsOverTheCableAndTheNormal()
+void externalSourceAddsToTheCableAndReplacesTheNormal()
 {
     auto bay = makeBay();
     bay.setNormalSource (0, omega::PatchBay::sourceOfOutput (0));
@@ -181,9 +182,9 @@ void externalSourceWinsOverTheCableAndTheNormal()
 
     bay.setExternal (0, true);
     bay.resolveIfChanged();
-    bay.writeExternal (0, 6.5f);
+    bay.writeExternal (0, -6.5f);
     CHECK (bay.isExternal (0));
-    CHECK (bay.read (0) == 6.5f);
+    CHECK (bay.read (0) == 0.5f);
 
     // Pulling the outside cable hands the input back to its own cable, then to its normal.
     bay.setExternal (0, false);
@@ -262,7 +263,7 @@ void inputNormalledFromAnotherInputFollowsItsExternalSource()
     CHECK (bay.read (2) == 8.0f);
     CHECK (bay.read (3) == 8.0f);
 
-    // CLOCK 2's own outside cable wins over the chain.
+    // CLOCK 2's own outside cable replaces the chain.
     bay.setExternal (3, true);
     bay.resolveIfChanged();
     bay.writeExternal (3, 1.0f);
@@ -318,6 +319,90 @@ void noCableChoiceReachesAnExternalSource()
     CHECK (bay.read (0) == 2.5f);
 }
 
+// --- Several cables in one input ---
+
+void stackedCablesAdd()
+{
+    auto bay = makeBay();
+    const int second = bay.numInputs(); // input 0's second place
+    bay.setNormalSource (0, omega::PatchBay::fiveVoltSource);
+    bay.write (0, 2.0f);
+    bay.write (1, -3.5f);
+    bay.setCable (0, omega::PatchBay::sourceOfOutput (0) + 1);
+    bay.setCable (second, omega::PatchBay::sourceOfOutput (1) + 1);
+    bay.resolveIfChanged();
+    CHECK (bay.read (0) == -1.5f);
+    CHECK (bay.read (1) == 0.0f); // only the input they are in
+
+    // The first one pulled: the second still plays, and the normal stays out until it goes too.
+    bay.setCable (0, 0);
+    bay.resolveIfChanged();
+    CHECK (bay.isCabled (0));
+    CHECK (bay.read (0) == -3.5f);
+    bay.setCable (second, 0);
+    bay.resolveIfChanged();
+    CHECK (! bay.isCabled (0));
+    CHECK (bay.read (0) == 5.0f);
+
+    // One output twice in an input is the one signal; two cables from outside add up in one source.
+    bay.setCable (0, omega::PatchBay::sourceOfOutput (0) + 1);
+    bay.setCable (second, omega::PatchBay::sourceOfOutput (0) + 1);
+    bay.resolveIfChanged();
+    CHECK (bay.read (0) == 2.0f);
+    bay.setExternal (0, 2);
+    bay.resolveIfChanged();
+    bay.writeExternal (0, 1.0f);
+    bay.addExternal (0, 1.5f);
+    CHECK (bay.read (0) == 4.5f);
+
+    // An input normalled from it hears the same sum.
+    bay.setNormalFromInput (3, 0);
+    CHECK (bay.read (3) == 4.5f);
+}
+
+void stackedCablesAreHeldInRange()
+{
+    auto bay = makeBay();
+    bay.setCable (0, omega::PatchBay::sourceOfOutput (0) + 1);
+    bay.resolveIfChanged();
+    bay.write (0, 40.0f);
+    CHECK (bay.read (0) == 40.0f); // a single cable is passed on as it is
+
+    bay.setCable (bay.numInputs(), omega::PatchBay::sourceOfOutput (1) + 1);
+    bay.resolveIfChanged();
+    float last = 0.0f;
+    for (float each = 0.0f; each < 100.0f; each += 0.05f)
+    {
+        bay.write (0, each);
+        bay.write (1, each);
+        const float sum = bay.read (0);
+        CHECK (sum >= last && sum - last <= 0.1001f); // never folds back, never jumps
+        CHECK (sum <= omega::PatchBay::sumLimit);
+        if (2.0f * each <= omega::PatchBay::sumBends)
+            CHECK (sum == 2.0f * each);
+        last = sum;
+        bay.write (0, -each);
+        bay.write (1, -each);
+        CHECK (bay.read (0) == -sum);
+    }
+    for (const float broken : { std::nanf (""), HUGE_VALF, -HUGE_VALF, 1.0e30f })
+    {
+        bay.write (0, broken);
+        CHECK (bay.read (0) == 0.0f);
+    }
+}
+
+void leadNamesRoundTrip()
+{
+    const auto bay = makeBay();
+    CHECK (bay.numLeads() == bay.numInputs() * omega::PatchBay::leadsPerInput);
+    CHECK (bay.leadId (1) == "cutoff" && bay.leadId (1 + bay.numInputs()) == "cutoff.2");
+    for (int lead = 0; lead < bay.numLeads(); ++lead)
+        CHECK (bay.findLead (bay.leadId (lead)) == lead);
+    for (const char* unknown : { "", "nothing", "cutoff.", "cutoff.1", "cutoff.5", "cutoff.22", "nothing.2" })
+        CHECK (bay.findLead (unknown) == -1);
+}
+
 void edgeDetectorFiresOnceAndHasHysteresis()
 {
     omega::EdgeDetector edge;
@@ -346,7 +431,10 @@ int main()
     choiceListMatchesTheCableNumbering();
     hiddenSourcesAreNormalsButNotCableChoices();
     clearSilencesOutputsButNotTheRails();
-    externalSourceWinsOverTheCableAndTheNormal();
+    externalSourceAddsToTheCableAndReplacesTheNormal();
+    stackedCablesAdd();
+    stackedCablesAreHeldInRange();
+    leadNamesRoundTrip();
     externalSourceCountsAsCabled();
     eachInputReadsItsOwnExternalSource();
     externalSourcesAndOutputsDoNotOverwriteEachOther();

@@ -6,7 +6,7 @@ User-facing changes per plugin. `/notes` adds lines to each product's **Next rel
 
 ### Next release · In testing
 
-Nothing yet.
+- **New:** up to four patch cables can go into one input, and their signals add together, held within a safe limit. Before, a second cable replaced the first.
 
 ### v1.0.0.31 · released 24 December 2026
 
@@ -37,7 +37,7 @@ First release.
 
 ### Next release · In testing
 
-Nothing yet.
+- **New:** up to four patch cables can go into one input, and their signals add together, held within a safe limit. Before, a second cable replaced the first.
 
 ### v1.0.0.31 · released 24 December 2026
 
@@ -69,7 +69,7 @@ First release.
 
 ### Next release · In testing
 
-Nothing yet.
+- **New:** up to four patch cables can go into one input, and their signals add together, held within a safe limit. Before, a second cable replaced the first.
 
 ### v1.0.0.31 · released 24 December 2026
 
@@ -101,7 +101,7 @@ First release.
 
 ### Next release · In testing
 
-Nothing yet.
+- **New:** up to four patch cables can go into one input, and their signals add together, held within a safe limit. Before, a second cable replaced the first.
 
 ### v1.0.0.31 · released 24 December 2026
 
@@ -140,7 +140,7 @@ First release.
 
 ### Next release · In testing
 
-Nothing yet.
+- **New:** up to four patch cables can go into one input, and their signals add together, held within a safe limit. Before, a second cable replaced the first.
 
 ### v1.0.0.31 · released 24 December 2026
 

@@ -39,7 +39,7 @@ public:
     static void addToggle (juce::AudioProcessorValueTreeState::ParameterLayout&, const char* id, const char* name, bool defaultOn);
     static void addChoice (juce::AudioProcessorValueTreeState::ParameterLayout&, const char* id, const char* name,
                            const juce::StringArray& choices, int defaultChoice);
-    // One "cable.<id>" choice per patchable input.
+    // One "cable.<lead id>" choice for each cable an input can take (PatchBay::leadId).
     static void addCableParameters (juce::AudioProcessorValueTreeState::ParameterLayout&, const PatchBay&);
 
     // --- Engine interface: how processBlock drives the engine, and how Omega Rack drives it instead ---

@@ -29,6 +29,7 @@ void RackCableModel::rebuild()
     cancelPendingUpdate();
     inputs.clear();
     outputs.clear();
+    choicePending.clear();
     for (auto& m : slotModels)
         m.reset();
 
@@ -47,13 +48,14 @@ void RackCableModel::rebuild()
                 outputs.push_back ({ s, o, bay.output (o) });
 
             auto model = std::make_unique<omega::ui::ParameterCableModel> (*p, bay, "cable.");
-            const int base = inputBase[(size_t) s];
-            model->onChoiceChanged = [this, base] (int local)
+            model->onChoiceChanged = [this, s] (int local)
             {
-                const auto i = (size_t) (base + local);
-                if (i < choicePending.size())
+                // Not while the jacks are still being counted: rebuild() reads every lead at its end.
+                if (choicePending.empty())
+                    return;
+                if (const int lead = flatLead (s, local); lead >= 0)
                 {
-                    choicePending[i] = 1;
+                    choicePending[(size_t) lead] = 1;
                     triggerAsyncUpdate();
                 }
             };
@@ -73,22 +75,22 @@ void RackCableModel::rebuild()
     inputCount[(size_t) rackJacks] = own.numInputs();
     outputCount[(size_t) rackJacks] = 0;
 
-    lastChoice.assign (inputs.size(), normalled);
-    choicePending.assign (inputs.size(), 0);
-    for (int i = 0; i < numInputs(); ++i)
+    lastChoice.assign ((size_t) numLeads(), normalled);
+    choicePending.assign ((size_t) numLeads(), 0);
+    for (int i = 0; i < numLeads(); ++i)
         lastChoice[(size_t) i] = choice (i);
 }
 
-void RackCableModel::notifyIfChanged (int input)
+void RackCableModel::notifyIfChanged (int lead)
 {
-    // Only inputs whose cable really changed are announced, so the other ropes keep hanging still.
-    if (! juce::isPositiveAndBelow (input, (int) lastChoice.size()))
+    // Only leads whose cable really changed are announced, so the other ropes keep hanging still.
+    if (! juce::isPositiveAndBelow (lead, (int) lastChoice.size()))
         return;
-    const int now = choice (input);
-    if (now != lastChoice[(size_t) input])
+    const int now = choice (lead);
+    if (now != lastChoice[(size_t) lead])
     {
-        lastChoice[(size_t) input] = now;
-        choiceChanged (input);
+        lastChoice[(size_t) lead] = now;
+        choiceChanged (lead);
     }
 }
 
@@ -113,7 +115,7 @@ void RackCableModel::refresh()
         jacksChanged();
         return;
     }
-    for (int i = 0; i < numInputs(); ++i)
+    for (int i = 0; i < numLeads(); ++i)
         notifyIfChanged (i);
     appearanceChanged();
 }
@@ -156,15 +158,27 @@ int RackCableModel::flatOutput (int slot, int local) const
     return outputBase[(size_t) slot] + local;
 }
 
-int RackCableModel::findInput (int slot, const juce::String& id) const
+int RackCableModel::flatLead (int slot, int local) const
 {
-    if (! juce::isPositiveAndBelow (slot, numSlots + 1))
+    if (! juce::isPositiveAndBelow (slot, numSlots + 1) || inputCount[(size_t) slot] == 0)
         return -1;
-    const auto wanted = id.toStdString();
-    for (int k = 0; k < inputCount[(size_t) slot]; ++k)
-        if (inputs[(size_t) (inputBase[(size_t) slot] + k)].def.id == wanted)
-            return inputBase[(size_t) slot] + k;
-    return -1;
+    const int count = inputCount[(size_t) slot], place = local / count;
+    return juce::isPositiveAndBelow (local, count * omega::PatchBay::leadsPerInput) ? inputBase[(size_t) slot] + local % count + place * numInputs() : -1;
+}
+
+juce::String RackCableModel::leadId (int lead) const
+{
+    if (slotOf (lead) == rackJacks)
+        return juce::String (rack.rackJackLayout().leadId (localLead (lead)));
+    return juce::String (slotModel (lead)->jackLayout().leadId (localLead (lead)));
+}
+
+int RackCableModel::findLead (int slot, const juce::String& id) const
+{
+    if (! juce::isPositiveAndBelow (slot, numSlots + 1) || inputCount[(size_t) slot] == 0)
+        return -1;
+    const auto& bay = slot == rackJacks ? rack.rackJackLayout() : slotModels[(size_t) slot]->jackLayout();
+    return flatLead (slot, bay.findLead (id.toStdString()));
 }
 
 int RackCableModel::findOutput (int slot, const juce::String& id) const
@@ -178,49 +192,49 @@ int RackCableModel::findOutput (int slot, const juce::String& id) const
     return -1;
 }
 
-std::optional<RackCable> RackCableModel::rackCable (int input) const
+std::optional<RackCable> RackCableModel::rackCable (int lead) const
 {
-    const auto& j = inputs[(size_t) input];
-    return rack.findCable (j.slot, juce::String (j.def.id));
+    const auto& j = inputs[(size_t) inputOf (lead)];
+    return rack.findCable (j.slot, leadId (lead));
 }
 
-bool RackCableModel::isCrossSlot (int input) const { return rackCable (input).has_value(); }
+bool RackCableModel::isCrossSlot (int lead) const { return rackCable (lead).has_value(); }
 
-omega::ui::ParameterCableModel* RackCableModel::slotModel (int input) const
+omega::ui::ParameterCableModel* RackCableModel::slotModel (int lead) const
 {
-    const int slot = inputs[(size_t) input].slot;
+    const int slot = inputs[(size_t) inputOf (lead)].slot;
     return slot == rackJacks ? nullptr : slotModels[(size_t) slot].get();
 }
 
 // ---------------------------------------------------------------- Sources
 
-int RackCableModel::choice (int input) const
+int RackCableModel::choice (int lead) const
 {
-    if (const auto c = rackCable (input))
+    if (const auto c = rackCable (lead))
     {
         const int o = findOutput (c->fromSlot, c->fromJack);
         return o >= 0 ? firstOutput + o : normalled;
     }
-    auto* own = slotModel (input);
+    auto* own = slotModel (lead);
     if (own == nullptr)
         return normalled;
 
-    const auto& j = inputs[(size_t) input];
-    const int c = own->choice (j.local);
+    const auto& j = inputs[(size_t) inputOf (lead)];
+    const int c = own->choice (localLead (lead));
     if (c < firstOutput)
         return c;
     const int o = flatOutput (j.slot, c - firstOutput);
     return o >= 0 ? firstOutput + o : normalled;
 }
 
-void RackCableModel::setChoice (int input, int choice)
+void RackCableModel::setChoice (int lead, int choice)
 {
-    const auto& j = inputs[(size_t) input];
-    const juce::String id (j.def.id);
-    auto* own = slotModel (input);
-    const bool wasCross = isCrossSlot (input);
-    const auto oldColour = colour (input);
-    const int oldOrder = order (input);
+    const auto& j = inputs[(size_t) inputOf (lead)];
+    const auto id = leadId (lead);
+    auto* own = slotModel (lead);
+    const bool wasCross = isCrossSlot (lead);
+    const auto oldColour = colour (lead);
+    const int oldOrder = order (lead);
 
     if (choice >= firstOutput && juce::isPositiveAndBelow (choice - firstOutput, numOutputs()))
     {
@@ -230,11 +244,11 @@ void RackCableModel::setChoice (int input, int choice)
             // Both ends in one slot: the instrument's own cable. The colour comes along from the rack.
             if (wasCross)
                 rack.removeCable (j.slot, id);
-            own->setChoice (j.local, firstOutput + from.local);
+            own->setChoice (localLead (lead), firstOutput + from.local);
             if (wasCross)
             {
-                own->setColour (j.local, oldColour);
-                own->setOrder (j.local, oldOrder);
+                own->setColour (localLead (lead), oldColour);
+                own->setOrder (localLead (lead), oldOrder);
             }
             return;
         }
@@ -247,7 +261,7 @@ void RackCableModel::setChoice (int input, int choice)
             // Its stack link, kept by the instrument or (onto another slot) by the rack, goes with it.
             rack.setStackLink (j.slot, id, 0, {});
             if (own != nullptr)
-                own->setLink (j.local, -1);
+                own->setLink (localLead (lead), -1);
         }
         rack.addCable (cable);
         return;
@@ -259,93 +273,93 @@ void RackCableModel::setChoice (int input, int choice)
     else
         rack.setStackLink (j.slot, id, 0, {});
     if (own != nullptr)
-        own->setChoice (j.local, choice);
+        own->setChoice (localLead (lead), choice);
 }
 
 // ---------------------------------------------------------------- Look
 
-int RackCableModel::link (int input) const
+int RackCableModel::link (int lead) const
 {
-    const auto& j = inputs[(size_t) input];
-    if (const auto c = rackCable (input))
-        return c->stackJack.isEmpty() ? -1 : findInput (c->stackSlot, c->stackJack);
-    if (const auto l = rack.findStackLink (j.slot, juce::String (j.def.id)))
-        return findInput (l->onSlot, l->onJack);
-    if (auto* own = slotModel (input))
+    const auto& j = inputs[(size_t) inputOf (lead)];
+    if (const auto c = rackCable (lead))
+        return c->stackJack.isEmpty() ? -1 : findLead (c->stackSlot, c->stackJack);
+    if (const auto l = rack.findStackLink (j.slot, leadId (lead)))
+        return findLead (l->onSlot, l->onJack);
+    if (auto* own = slotModel (lead))
     {
-        const int on = own->link (j.local);
-        return on >= 0 ? flatInput (j.slot, on) : -1;
+        const int on = own->link (localLead (lead));
+        return on >= 0 ? flatLead (j.slot, on) : -1;
     }
     return -1;
 }
 
-void RackCableModel::writeLook (int input, std::optional<juce::Colour> c, int linkTo, int newOrder)
+void RackCableModel::writeLook (int lead, std::optional<juce::Colour> c, int linkTo, int newOrder)
 {
-    const auto& j = inputs[(size_t) input];
-    const int onSlot = linkTo >= 0 ? inputs[(size_t) linkTo].slot : -1;
-    const juce::String onJack = linkTo >= 0 ? juce::String (inputs[(size_t) linkTo].def.id) : juce::String();
-    rack.setCableLook (j.slot, juce::String (j.def.id), c.value_or (juce::Colours::transparentBlack), onSlot, onJack, newOrder);
+    const auto& j = inputs[(size_t) inputOf (lead)];
+    const int onSlot = linkTo >= 0 ? inputs[(size_t) inputOf (linkTo)].slot : -1;
+    const juce::String onJack = linkTo >= 0 ? leadId (linkTo) : juce::String();
+    rack.setCableLook (j.slot, leadId (lead), c.value_or (juce::Colours::transparentBlack), onSlot, onJack, newOrder);
     appearanceChanged();
 }
 
-void RackCableModel::setLink (int input, int onInput)
+void RackCableModel::setLink (int lead, int onLead)
 {
-    if (isCrossSlot (input))
+    if (isCrossSlot (lead))
     {
-        writeLook (input, colour (input), onInput, order (input));
+        writeLook (lead, colour (lead), onLead, order (lead));
         return;
     }
 
-    const auto& j = inputs[(size_t) input];
-    const juce::String id (j.def.id);
-    auto* own = slotModel (input);
-    if (onInput >= 0 && inputs[(size_t) onInput].slot != j.slot)
+    const auto& j = inputs[(size_t) inputOf (lead)];
+    const auto id = leadId (lead);
+    auto* own = slotModel (lead);
+    if (onLead >= 0 && inputs[(size_t) inputOf (onLead)].slot != j.slot)
     {
-        // Stacked on another slot's input: the rack keeps the link, the instrument names none.
-        rack.setStackLink (j.slot, id, inputs[(size_t) onInput].slot, juce::String (inputs[(size_t) onInput].def.id));
+        // Stacked on another slot's lead: the rack keeps the link, the instrument names none.
+        rack.setStackLink (j.slot, id, inputs[(size_t) inputOf (onLead)].slot, leadId (onLead));
         if (own != nullptr)
-            own->setLink (j.local, -1);
+            own->setLink (localLead (lead), -1);
     }
     else
     {
         rack.setStackLink (j.slot, id, 0, {});
         if (own != nullptr)
-            own->setLink (j.local, onInput >= 0 ? inputs[(size_t) onInput].local : -1);
+            own->setLink (localLead (lead), onLead >= 0 ? localLead (onLead) : -1);
     }
     appearanceChanged();
 }
 
-int RackCableModel::order (int input) const
+int RackCableModel::order (int lead) const
 {
-    if (const auto c = rackCable (input))
+    if (const auto c = rackCable (lead))
         return c->order;
-    if (auto* own = slotModel (input))
-        return own->order (inputs[(size_t) input].local);
+    if (auto* own = slotModel (lead))
+        return own->order (localLead (lead));
     return 0;
 }
 
-void RackCableModel::setOrder (int input, int newOrder)
+void RackCableModel::setOrder (int lead, int newOrder)
 {
-    if (isCrossSlot (input))
-        writeLook (input, colour (input), link (input), newOrder);
-    else if (auto* own = slotModel (input))
-        own->setOrder (inputs[(size_t) input].local, newOrder);
+    if (isCrossSlot (lead))
+        writeLook (lead, colour (lead), link (lead), newOrder);
+    else if (auto* own = slotModel (lead))
+        own->setOrder (localLead (lead), newOrder);
 }
 
-std::optional<juce::Colour> RackCableModel::colour (int input) const
+std::optional<juce::Colour> RackCableModel::colour (int lead) const
 {
-    if (const auto c = rackCable (input))
+    if (const auto c = rackCable (lead))
         return c->colour.getAlpha() == 0 ? std::nullopt : std::optional<juce::Colour> (c->colour);
-    if (auto* own = slotModel (input))
-        return own->colour (inputs[(size_t) input].local);
+    if (auto* own = slotModel (lead))
+        return own->colour (localLead (lead));
     return std::nullopt;
 }
 
-void RackCableModel::setColour (int input, std::optional<juce::Colour> c)
+void RackCableModel::setColour (int lead, std::optional<juce::Colour> c)
 {
-    if (isCrossSlot (input))
-        writeLook (input, c, link (input), order (input));
-    else if (auto* own = slotModel (input))
-        own->setColour (inputs[(size_t) input].local, c);
+    if (isCrossSlot (lead))
+        writeLook (lead, c, link (lead), order (lead));
+    else if (auto* own = slotModel (lead))
+        own->setColour (localLead (lead), c);
 }
 } // namespace omega::rack

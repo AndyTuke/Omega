@@ -12,7 +12,7 @@ struct PresetValue
     float value;
 };
 
-// One cable: the input's id (as in the product's patch bay) and the label of the output feeding it.
+// One cable: the input's id (as in the product's patch bay; "vcf.2" stacks a second in it) and the label of the output feeding it.
 struct PresetCable
 {
     const char* input;
