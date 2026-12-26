@@ -184,7 +184,7 @@ bool RackProcessor::resolve (const RackCable& c, ResolvedCable& out) const
     if (! juce::isPositiveAndBelow (c.fromSlot, numSlots) || ! juce::isPositiveAndBelow (c.toSlot, numSlots + 1))
         return false;
     auto* from = instrument (c.fromSlot);
-    if (from == nullptr)
+    if (from == nullptr || ! from->hasSockets())
         return false;
 
     auto& fromBay = from->patchBay();
@@ -195,7 +195,7 @@ bool RackProcessor::resolve (const RackCable& c, ResolvedCable& out) const
     int lead = -1;
     if (c.toSlot == rackJacks)
         lead = jackLayout.findLead (c.toJack.toStdString());
-    else if (auto* to = instrument (c.toSlot))
+    else if (auto* to = instrument (c.toSlot); to != nullptr && to->hasSockets())
         lead = to->patchBay().findLead (c.toJack.toStdString());
     if (lead < 0)
         return false;

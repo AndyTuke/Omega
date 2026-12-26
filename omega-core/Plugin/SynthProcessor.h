@@ -64,6 +64,9 @@ public:
     virtual void handleMidi (const juce::MidiMessage&) = 0;  // at its sample position
     virtual void endBlock() {}                               // publish what the panel shows
     virtual PatchBay& patchBay() noexcept = 0;               // the engine's jacks, for cables from outside
+    // False for an instrument whose panel has no sockets (the LmDrum): it has no cable parameters, and
+    // Omega Rack neither shows its jacks nor lets a cable reach them.
+    bool hasSockets() const noexcept { return ! cables.empty(); }
 
     // Omega Rack swapping an instrument while it plays (audio thread): the old one fades out before it
     // goes, the new one fades in.

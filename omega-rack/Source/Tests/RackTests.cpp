@@ -2846,6 +2846,42 @@ void checkThreeThreadsAtOnce()
     CHECK (x1 != nullptr && x2 != nullptr && x1->isEquivalentTo (x2.get(), false));
 }
 
+void checkRealWindowOpensEveryInstrument()
+{
+    // Every instrument put in with the real window open, and with the window opened on it, then drawn.
+    // One whose panel has no sockets (the LmDrum) offers no jacks and takes no cable.
+    for (const auto& type : omega::rack::instrumentTypes())
+    {
+        RackProcessor rack;
+        rack.setCanSyncToHost (false);
+        const auto closeWindow = [&rack] (std::unique_ptr<juce::AudioProcessorEditor>& window)
+        {
+            rack.editorBeingDeleted (window.get());
+            window.reset();
+        };
+        std::unique_ptr<juce::AudioProcessorEditor> window (rack.createEditorAndMakeActive());
+        rack.setInstrument (0, type.info->typeId);
+        CHECK (window->createComponentSnapshot (window->getLocalBounds()).isValid());
+        closeWindow (window);
+        window.reset (rack.createEditorAndMakeActive());
+        CHECK (window->createComponentSnapshot (window->getLocalBounds()).isValid());
+
+        {
+            auto& instrument = *rack.instrument (0);
+            const RackCableModel model (rack);
+            CHECK ((model.flatInput (0, 0) >= 0) == instrument.hasSockets());
+            CHECK ((model.flatOutput (0, 0) >= 0) == instrument.hasSockets());
+            const auto& bay = instrument.patchBay();
+            int shown = 0;
+            while (shown < bay.numOutputs() - 1 && bay.output (shown).hidden)
+                ++shown;
+            CHECK (rack.addCable ({ 0, bay.output (shown).id, rackJacks, rack.rackJackLayout().input (0).id, juce::Colours::red })
+                   == instrument.hasSockets());
+        }
+        closeWindow (window);
+    }
+}
+
 void checkRealWindowCatchesUp()
 {
     // The real rack window: once it has heard of a change it rebuilds (its cable model, then the
@@ -2970,6 +3006,7 @@ int main (int argc, char** argv)
         { "cable looks edited while a host saves and loads", checkCableLooksWhileHostSavesAndLoads },
         { "on/off parameters hold exactly 0 or 1", checkTogglesHoldExactValues },
         { "cables only join an output to an input, and stack there", checkCablesOnlyJoinOutputsToInputs },
+        { "the real rack window opens every instrument", checkRealWindowOpensEveryInstrument },
         { "the real rack window catches up", checkRealWindowCatchesUp },
     };
     for (const auto& [name, test] : tests)

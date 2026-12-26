@@ -39,7 +39,7 @@ void RackCableModel::rebuild()
         outputBase[(size_t) s] = (int) outputs.size();
         auto* p = rack.instrument (s);
         builtFor[(size_t) s] = p;
-        if (p != nullptr)
+        if (p != nullptr && p->hasSockets())
         {
             const auto& bay = p->patchBay();
             for (int i = 0; i < bay.numInputs(); ++i)
