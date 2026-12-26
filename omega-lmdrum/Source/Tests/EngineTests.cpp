@@ -498,13 +498,15 @@ void clickMarksTheBeats()
     }
     CHECK (beats == 4 && std::abs (last - first - 3 * 48000) < 60); // the tempo glides to its setting at the start
 
-    // Its own pan: at the left end the right side is silent.
+    // Its own pan: at the left end the right side is silent, from the second beat on (the pan glides there during the first).
     s.knobs[clickPan] = -1.0f;
     e = withPattern (sidestickOn ("................"), s);
     float left = 0.0f, right = 0.0f;
-    for (int i = 0; i < 48000; ++i)
+    for (int i = 0; i < 2 * 48000; ++i)
     {
         const auto v = e->tick();
+        if (i < 24000)
+            continue;
         left = std::max (left, std::fabs (v.left));
         right = std::max (right, std::fabs (v.right));
     }
