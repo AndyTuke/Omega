@@ -79,6 +79,7 @@ add_subdirectory(omega-subharmonicon)
 add_subdirectory(omega-mother32)
 add_subdirectory(omega-sds3)
 add_subdirectory(omega-minipops7)
+add_subdirectory(omega-lmdrum) # the engine and its tests only, so far
 
 # Omega Rack holds the instruments above, so it comes after them.
 add_subdirectory(omega-rack)

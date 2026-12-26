@@ -9,9 +9,11 @@
 #include "RetriggerClick.h"
 #include <Audio/LadderFilter.h>
 #include <Audio/RingingLadder.h>
+#include <Audio/SteppedSample.h>
 #include <Audio/SwitchFade.h>
 #include <Audio/SubDivider.h>
 #include <Audio/Envelope.h>
+#include <Audio/MuLaw.h>
 #include <Audio/Noise.h>
 #include <Audio/Oscillator.h>
 #include <Audio/Pitch.h>
@@ -907,6 +909,63 @@ void controlMapsAreExponentialAndBipolarIsCentred()
     CHECK (omega::offsetDivision (4, 5.0f) == 16);
     CHECK (omega::offsetDivision (4, -5.0f) == 1);
 }
+
+void muLawStoresQuietSoundsFinely()
+{
+    CHECK (omega::mulaw::decode (0xff) == 1.0f && omega::mulaw::decode (0x7f) == -1.0f && omega::mulaw::decode (0) == 0.0f);
+    for (int code = 0; code < 256; ++code)
+        CHECK (omega::mulaw::decode (omega::mulaw::encode (omega::mulaw::decode ((std::uint8_t) code))) == omega::mulaw::decode ((std::uint8_t) code));
+    for (float x = -1.0f; x <= 1.0f; x += 0.00037f) // never further out than half a step: 3 % of the value, or half the smallest step
+        CHECK (std::fabs (omega::mulaw::decode (omega::mulaw::encode (x)) - x) <= 0.0325f * std::fabs (x) + 1.3e-4f);
+}
+
+// A sine in the memory comes out at the clock's pitch, with the staircase's own images and nothing folded down by the engine.
+void steppedSamplePlaysAtItsClock()
+{
+    std::vector<std::uint8_t> chip (8000);
+    for (size_t i = 0; i < chip.size(); ++i)
+        chip[i] = omega::mulaw::encode ((float) std::sin (6.283185307179586 * (double) i / 40.0));
+
+    omega::SteppedSample player;
+    player.prepare (96000.0);
+    const double clock = 23456.0;
+    player.start (chip);
+    std::vector<float> out;
+    while (player.isSounding())
+        out.push_back (player.next (clock));
+    CHECK (near ((double) out.size() / 96000.0, 8000.0 / clock, 0.001));
+
+    const auto levelAt = [&out] (double hz)
+    {
+        double re = 0.0, im = 0.0;
+        const int n = 30000;
+        for (int i = 0; i < n; ++i)
+        {
+            const double window = 1.0 - std::cos (6.283185307179586 * i / n), angle = 6.283185307179586 * hz * i / 96000.0;
+            re += window * out[(size_t) i] * std::cos (angle);
+            im += window * out[(size_t) i] * std::sin (angle);
+        }
+        return toDb (2.0 * std::sqrt (re * re + im * im) / n);
+    };
+    const double note = clock / 40.0;
+    CHECK (near (levelAt (note), 0.0, 0.3));
+    CHECK (near (levelAt (clock - note), -33.5, 0.6)); // the staircase's first image: sin(x)/x gives -31.8, the smoothing takes 1.7
+    CHECK (levelAt (96000.0 - 4.0 * clock - note) < -58.0); // the fourth image, folded: -44 dB with no smoothing
+
+    // Struck again it starts over, and a tail takes the old value down without a jump.
+    omega::CutTail tail;
+    tail.prepare (96000.0);
+    CHECK (tail.next() == 0.0f);
+    tail.cut (0.8f);
+    float last = 0.8f;
+    for (int i = 0; i < 400; ++i)
+    {
+        const float now = tail.next();
+        CHECK (now <= last && last - now < 0.01f);
+        last = now;
+    }
+    CHECK (last == 0.0f);
+}
 } // namespace
 
 int main()
@@ -954,6 +1013,8 @@ int main()
     subDividerRunsAtAnExactUndertone();
     subDividerChangesDivisionOnlyAtACycleStart();
     controlMapsAreExponentialAndBipolarIsCentred();
+    muLawStoresQuietSoundsFinely();
+    steppedSamplePlaysAtItsClock();
 
     std::printf (failures == 0 ? "All audio block tests passed\n" : "%d check(s) failed\n", failures);
     return failures == 0 ? 0 : 1;

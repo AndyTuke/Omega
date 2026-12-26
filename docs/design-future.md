@@ -30,7 +30,7 @@ The owner's queue (2026-12-25), each a close clone and each a rack instrument fr
 |---|---|---|---|
 | 1 | Mini Pops 7 | Korg Mini Pops 7 (Behringer version) | [minipops7/design.md](minipops7/design.md) |
 | later | [BMX](bmx/design.md) | Oberheim DMX | pads with a sample-playing voice each |
-| later | [LmDrum](lmdrum/design.md) | LinnDrum | pads with a sample-playing voice each |
+| 2 (started) | [LmDrum](lmdrum/design.md) | LinnDrum | pads with a sample-playing voice each |
 | later | [RD-78](rd78/design.md) | Roland CR-78 | 16 step keys, preset rhythms |
 | later | [RD-9](rd9/design.md) | Roland TR-909 | 16 step keys, a control strip per voice |
 | later | [RD-6](rd6/design.md) | Roland TR-606 | 16 step keys |

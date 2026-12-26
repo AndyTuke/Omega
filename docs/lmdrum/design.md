@@ -1,31 +1,91 @@
 # Omega LmDrum: design document
 
-A close clone of the Behringer LmDrum, itself after the Linn LM-2 LinnDrum (1982). **State: queued by the owner 2026-12-25, framework only.** It loads in Omega Rack from its first stage ([../rack/design.md](../rack/design.md)).
+A close clone of the Behringer LM DRUM, itself after the Linn LM-2 LinnDrum (1982). The living design for this product; kept current as it is built. **State: research done and voices built 2026-12-26, played by MIDI and jacks, passing their tests. Waiting for the owner's ears. No sequencer, panel or plugin yet.** It loads in Omega Rack from its first plugin ([../rack/design.md](../rack/design.md)).
 
-## First understanding, not yet researched
+Circuit facts are read from the schematics in Linn's own service notes and compared with the LinnDrum driver in MAME, which agrees. What is worked out rather than printed, and what is judged by ear, is marked. The drawings, makers' manuals, photos and the contents of the original's memory chips stay out of this public repository.
 
-From general knowledge, to be checked against the circuit and Behringer's guide before anything is built.
+## The circuit in one paragraph
 
-- **Voices:** bass drum, snare, sidestick, closed and open hi-hat, three toms, two congas, ride and crash cymbal, cabasa, tambourine, cowbell, claps.
-- **Sound:** Recordings played back. Needs a sample voice in `omega-core/Audio`, shared by the BMX and the LmDrum.
-- **Panel:** pads, each with a voice behind it. 1500 x 640 like every instrument, following the owner's picture, with no maker's logo.
-- **Sequencer:** the shared drum sequencer (`omega-core/Sequencer/DrumSequencer.h`).
+Nothing is synthesised: every drum is a recording in memory chips. A counter steps through the bytes at the speed of its own oscillator, and an 8-bit converter turns each byte into a voltage and holds it until the next. No filter smooths the staircase, so a drum tuned down is both lower and rougher, and most of the machine's bright, crisp character is that staircase. What analogue circuitry there is comes after: a filter that closes behind each hit on the bass, toms and congas, an amplifier that shapes the hi-hat, and the mixer.
 
-## Research still to do
+## Voices
 
-1. The circuit: which diagrams are published, and which values they give.
-2. Every control and jack, from Behringer's quick start guide.
-3. How hits, accents and a second hit on a sounding voice behave (`D:\Dev\lessons\audio.md`).
+Three separate sound circuits. Each hit restarts its counter from the first byte; the sound stops when the memory ends.
+
+| Circuit | Drums | Memory | Clock |
+|---|---|---|---|
+| Eight counters sharing one converter in turn | bass, cabasa, tambourine, cowbell, claps | 4096 bytes each | one trimmer inside the machine for all eight, 35 kHz as published |
+| | hi-hat (closed and open are one recording) | 16384 | |
+| | ride, crash | 32768 each | |
+| One counter | snare, sidestick | 4096 each | SNARE tuning knob and a CV jack |
+| One counter | three toms (one recording) and two congas (another) | 8192 each | five tuning knobs and a CV jack |
+
+So ten drums can sound at once, and **these cut each other off, as on the original**: snare and sidestick, all toms and congas, the two hi-hats.
+
+- **Converter:** AM6070, 8-bit with the mu = 255 companding law: a sign, eight chords, sixteen steps. Quiet sounds are stored finely, so the hiss follows the sound. About 5 V at full scale.
+- **Tuned clocks:** about 8 to 80 kHz for 0 to 5 V, close to a straight line (from the oscillator chip's data sheet; the graph is approximate). The knob is amplified by 1.64, the CV jack adds to it volt for volt, and diodes hold the sum inside 0 to 5 V.
+- **Sample and hold:** each of the eight shared drums has a holding capacitor connected for about 0.9 microseconds a round. Worked out from the parts, not measured: with 2700 pF (tambourine, cabasa, claps, cowbell) it gets 40 % of the way to each new value, with 1000 pF (bass, ride, crash) 75 %, with 330 pF (hi-hat) all of it. The first group is therefore duller than its recording.
+- **Closing filter:** a CEM3320, four stages, no resonance, on the bass and on the toms and congas. It rests nearly shut (about 1.4 kHz for the bass, 660 Hz for the toms), each hit throws it wide open for 5.6 ms and it closes again with a 100 ms time constant, taking the converter's hiss with it. The tom sheet prints 100k for the part that opens it, but the service notes' own timing needs 10k, as on the bass sheet; 10k is used.
+- **Hi-hat:** an amplifier following a 1 uF capacitor. It empties through 1M for the open hat (1 s) and through the HI-HAT DECAY knob for the closed one (10 to 100 ms). A closed hit cuts the open one because they share the counter.
+- **Loudness:** the original has two levels for most drums (soft is -12 dB), three for the snare (about -10 and -22 to -28 dB) and one for claps and cowbell. Ours follows velocity squared, which passes close to all of these.
+- **Mixer:** each drum meets a fixed resistor before its slider (none for bass, snare, sidestick, toms and congas; 2.4k claps; 5.1k hi-hat, crash and cowbell; 10k ride, cabasa and tambourine), so cymbals and small percussion sit lower with every slider up. Every slider at the top gives 0.88, 0.44, 0.28 and 0.17.
+- **Top end:** 15.9 kHz at the mix output and at the jacks of the shared drums; nothing else.
+
+## Our own recordings
+
+The original's sounds are copyright and are not copied, sampled or stored here. Ours are made in code from how each drum vibrates (its modes, its rattle, the blow), at the original's lengths and in its 8-bit format, once when the first engine is made (`LmDrumRecordings.cpp`). They are the part to judge by ear: the circuit around them is known, these are our own guess at a dry early-eighties studio kit.
+
+## In the code
+
+| Part | Where |
+|---|---|
+| The companding law | `omega-core/Audio/MuLaw.h` |
+| A counter and its converter's staircase; the fade when a sound is cut | `omega-core/Audio/SteppedSample.h`, meant for the BMX too |
+| The diagram's arithmetic, one function per circuit | `LmDrumCircuit.h` |
+| The recordings | `LmDrumRecordings.cpp` |
+| Knobs; voices, routing, mixer, jacks | `LmDrumParams.h`; `LmDrumEngine.cpp` |
+
+Two deliberate differences from the original: the engine smooths each stair's edge between its own samples, which only hides the engine's sample rate (the stairs' own overtones remain), and a sound that is cut off fades in 2 ms instead of clicking.
+
+**Jacks:** a trigger for each of the 16 sounds, SNARE CV and TOM CV; an output for each of the 15 sliders (the hi-hats share one) and the mix.
+
+**MIDI notes** (Behringer's): 36 bass, 40 snare, 37 sidestick, 42 closed hat, 46 open hat, 50, 47 and 45 toms, 51 ride, 49 crash, 69 cabasa, 54 tambourine, 63 and 64 congas, 56 cowbell, 39 claps. The nearest General MIDI neighbours work too.
+
+## Behringer's panel, for the later stages
+
+From its quick start guide. 64 steps.
+
+- **Left:** 16 pads, some with a second sound under SHIFT; tempo 20 to 240 and TAP; REC, STOP, PLAY; pattern, song and step modes; pattern length and quantise; mute and solo; step repeat, note repeat, autofill, random; a small display.
+- **Right:** a tuning row (snare, three toms, two congas, hi-hat decay); 16 pan sliders over 16 level sliders, the last for the metronome click; a wave designer (attack, sustain, send); an analogue filter (cutoff, resonance, high-pass switch, on).
+- **Back:** 16 voice outputs, main left and right, phones, three trigger outputs, sync in and out, MIDI, USB, recording input, filter CV.
+- Its several bass, snare, ride, cabasa and tambourine pads are softer or other versions of one drum.
+
+## Decisions
+
+- **Recordings are our own, made in code** (Claude, 2026-12-26, provisional): it is the only choice that is safe in a public repository and ships with sound. The owner may change it.
+- **Shared counters cut each other**, as on the original. Behringer's version may not; its guide does not say.
+- **The internal clock trimmer is a knob** (DRUM CLOCK, 15 to 60 kHz): on the original it needs a screwdriver, and it is the only tuning the bass and cymbals have.
+- **Slider start positions** are our own balance, chosen from measurements.
 
 ## Decisions for the owner
 
-1. As with the BMX: which recordings? Settle both together, as they share a sample voice.
+1. Do our own recordings sound right, or should the instrument also load a set of samples you supply? The answer covers the BMX as well.
+2. Pan: every Omega instrument is mono today, and this one has 16 pan sliders. Stereo is a change to the shared platform, so it has not been started.
 
 ## Stages
 
-| Stage | Work |
-|---|---|
-| 1 | Research, then this document in full |
-| 2 | Voices, played by MIDI and jacks, with tests |
-| 3 | Sequencer, factory patterns, host sync |
-| 4 | Panel, rack slot, presets, manual |
+| Stage | Work | State |
+|---|---|---|
+| 1 | Research, then this document in full | done 2026-12-26 |
+| 2 | Voices, played by MIDI and jacks, with tests | built 2026-12-26, to be heard by the owner |
+| 3 | Sequencer (the shared `DrumSequencer.h`), factory patterns, host sync, the click | |
+| 4 | Wave designer, analogue filter, pan, panel, rack slot, presets, manual | |
+
+The panel is 1500 x 640 like every instrument, following Behringer's layout with no maker's logo.
+
+## Sources
+
+- LinnDrum service notes, with schematics: <https://archive.org/details/synthmanual-linndrum-service-notes>
+- MAME's LinnDrum driver: <https://github.com/mamedev/mame/blob/master/src/mame/linn/linndrum.cpp>
+- An overview of the machine, with its sample rates: <https://www.morphoice.com/linndrum>
+- Behringer LM DRUM quick start guide, from Behringer's site

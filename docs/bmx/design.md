@@ -7,7 +7,7 @@ A close clone of the Behringer BMX, itself after the Oberheim DMX (1980). **Stat
 From general knowledge, to be checked against the circuit and Behringer's guide before anything is built.
 
 - **Voices:** bass drum, snare, closed and open hi-hat, toms, ride and crash cymbal, and percussion: tambourine, rimshot, shaker, claps.
-- **Sound:** Recordings played back. Needs a sample voice in `omega-core/Audio`, shared by the BMX and the LmDrum.
+- **Sound:** Recordings played back. The player is there: `omega-core/Audio/SteppedSample.h` and `MuLaw.h`, written for the LmDrum.
 - **Panel:** pads, each with a voice behind it. 1500 x 640 like every instrument, following the owner's picture, with no maker's logo.
 - **Sequencer:** the shared drum sequencer (`omega-core/Sequencer/DrumSequencer.h`).
 

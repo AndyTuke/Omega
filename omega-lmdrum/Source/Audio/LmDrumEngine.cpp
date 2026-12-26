@@ -1,0 +1,278 @@
+#include "Audio/LmDrumEngine.h"
+#include "Audio/LmDrumCircuit.h"
+
+#include <Audio/Saturation.h>
+
+#include <algorithm>
+#include <cmath>
+
+namespace omega::lmdrum
+{
+namespace
+{
+struct Jack { const char* id; const char* label; };
+constexpr Jack voiceJacks[numVoices] = {
+    { "bass", "BASS" }, { "snare", "SNARE" }, { "sidestick", "SIDESTICK" }, { "closedHat", "CLOSED HAT" }, { "openHat", "OPEN HAT" },
+    { "hiTom", "HI TOM" }, { "midTom", "MID TOM" }, { "loTom", "LO TOM" }, { "ride", "RIDE" }, { "crash", "CRASH" }, { "cabasa", "CABASA" },
+    { "tambourine", "TAMB" }, { "hiConga", "HI CONGA" }, { "loConga", "LO CONGA" }, { "cowbell", "COWBELL" }, { "claps", "CLAPS" } };
+constexpr Jack channelJacks[numChannels] = {
+    { "bass", "BASS" }, { "snare", "SNARE" }, { "sidestick", "SIDESTICK" }, { "hiHat", "HI-HAT" }, { "hiTom", "HI TOM" }, { "midTom", "MID TOM" },
+    { "loTom", "LO TOM" }, { "ride", "RIDE" }, { "crash", "CRASH" }, { "cabasa", "CABASA" }, { "tambourine", "TAMB" }, { "hiConga", "HI CONGA" },
+    { "loConga", "LO CONGA" }, { "cowbell", "COWBELL" }, { "claps", "CLAPS" } };
+
+// The mixer's amplifiers run out at about 13 V, 2.6 times a drum's own 5 V; mixLevel then puts a busy bar's peaks near full scale.
+constexpr float amplifierLimit = 2.6f, mixLevel = 1.8f;
+
+double onePole (double hz, double sampleRate) noexcept { return 1.0 - std::exp (-6.283185307179586 * hz / sampleRate); }
+} // namespace
+
+// ---- The closing filter
+
+void LmDrumEngine::ClosingFilter::prepare (double rate, double capacitor) noexcept
+{
+    picofarads = capacitor;
+    filter.prepare (rate);
+    filter.setResonance (0.0f);
+    filter.setDrive (0.3f); // the chip has room to spare for a converter's 5 V
+    charging = 1.0 - std::exp (-1.0 / (circuit::filterOpenSeconds * rate));
+    emptying = std::exp (-1.0 / (circuit::filterShutSeconds * rate));
+    hitSamples = (int) (circuit::hitSeconds * rate);
+    hitLeft = 0;
+    charge = 0.0;
+}
+
+void LmDrumEngine::ClosingFilter::hit() noexcept
+{
+    filter.reset();
+    hitLeft = hitSamples;
+}
+
+float LmDrumEngine::ClosingFilter::process (float in) noexcept
+{
+    if (hitLeft > 0)
+    {
+        charge += charging * (1.0 - charge);
+        --hitLeft;
+    }
+    else
+        charge *= emptying;
+    filter.setCutoff (circuit::filterHz (picofarads, charge));
+    return filter.process (in);
+}
+
+// ---- Setting up
+
+PatchBay LmDrumEngine::makePatchBay()
+{
+    using K = JackKind;
+    std::vector<JackDef> outs, ins;
+    for (const auto& j : voiceJacks)
+        ins.push_back ({ j.id, j.label, K::gate });
+    ins.push_back ({ "snareCv", "SNARE CV", K::cv });
+    ins.push_back ({ "tomCv", "TOM CV", K::cv });
+    for (const auto& j : channelJacks)
+        outs.push_back ({ j.id, j.label, K::audio });
+    outs.push_back ({ "mix", "MIX", K::audio });
+    return PatchBay (std::move (outs), std::move (ins));
+}
+
+LmDrumEngine::LmDrumEngine() : bay (makePatchBay())
+{
+    recording (bassChip); // makes them all now, off the audio thread
+    for (size_t i = 0; i < settings.knobs.size(); ++i)
+        settings.knobs[i] = knobSpecs[i].defaultValue;
+}
+
+void LmDrumEngine::prepare (double engineSampleRate)
+{
+    sampleRate = engineSampleRate;
+    knobs.prepare (sampleRate, settings.knobs);
+    setSettings (settings);
+    knobs.prepare (sampleRate, knobs.next()); // begins at the sliders' gains, and takes the next settings at once
+
+    for (auto& c : cores)
+    {
+        c.player.prepare (sampleRate);
+        c.level = 0.0f;
+    }
+    settledFor.fill (0.0);
+    for (auto& t : tails)
+        t.prepare (sampleRate);
+    bassFilter.prepare (sampleRate, circuit::bassFilterPicofarads);
+    tomFilter.prepare (sampleRate, circuit::tomFilterPicofarads);
+    hatHitSamples = (int) (circuit::hitSeconds * sampleRate);
+    hatHitLeft = 0;
+    hatCharge = 0.0f;
+    hatOpen = false;
+    setHatDecay();
+
+    pending.fill (0.0f);
+    channelNow.fill (0.0f);
+    jackNow.fill (0.0f);
+    for (auto& t : triggers)
+        t.reset();
+    jackSmoothing = (float) onePole (15900.0, sampleRate); // 1k and 0.01 uF at a jack, and 10k and 1000 pF at the mix
+    outputNow = 0.0f;
+    centre.prepare (sampleRate);
+    bay.clear();
+}
+
+void LmDrumEngine::setSettings (const Settings& s)
+{
+    settings = s;
+    auto targets = settings.knobs;
+    for (int c = 0; c < numChannels; ++c)
+        targets[(size_t) c] = (float) circuit::mixerGain (c, settings.knobs[(size_t) c]);
+    knobs.setTargets (targets);
+    setHatDecay();
+}
+
+void LmDrumEngine::setHatDecay() noexcept
+{
+    hatKeep = (float) std::exp (-1.0 / (circuit::hatSeconds (hatOpen, settings.knobs[hatDecay]) * sampleRate));
+}
+
+int LmDrumEngine::voiceOfNote (int midiNote) noexcept
+{
+    switch (midiNote)
+    {
+        case 35: case 36: return bass;
+        case 37: return sidestick;
+        case 38: case 40: return snare;
+        case 39: return claps;
+        case 42: case 44: return closedHat;
+        case 46: return openHat;
+        case 41: case 43: case 45: return loTom;
+        case 47: case 48: return midTom;
+        case 50: return hiTom;
+        case 49: case 57: return crash;
+        case 51: case 59: return ride;
+        case 54: return tambourine;
+        case 56: return cowbell;
+        case 62: case 63: return hiConga;
+        case 64: return loConga;
+        case 69: return cabasa;
+        default: return -1;
+    }
+}
+
+// ---- Playing
+
+void LmDrumEngine::hit (int voice, float velocity01) noexcept { pending[(size_t) voice] = std::clamp (velocity01, 0.0f, 1.0f); }
+
+void LmDrumEngine::noteOn (int midiNote, float velocity01) noexcept
+{
+    if (const int voice = voiceOfNote (midiNote); voice >= 0)
+        hit (voice, velocity01);
+}
+
+void LmDrumEngine::strike (int voice, float velocity) noexcept
+{
+    // Which chip each voice plays, on which counter, to which output.
+    struct Route { CoreIndex core; Recording chip; Channel channel; };
+    static constexpr Route routes[numVoices] = {
+        { bassCore, bassChip, bassOut },             { snareCore, snareChip, snareOut },
+        { snareCore, sidestickChip, sidestickOut },  { hatCore, hatChip, hiHatOut },
+        { hatCore, hatChip, hiHatOut },              { tomCore, tomChip, hiTomOut },
+        { tomCore, tomChip, midTomOut },             { tomCore, tomChip, loTomOut },
+        { rideCore, rideChip, rideOut },             { crashCore, crashChip, crashOut },
+        { cabasaCore, cabasaChip, cabasaOut },       { tambourineCore, tambourineChip, tambourineOut },
+        { tomCore, congaChip, hiCongaOut },          { tomCore, congaChip, loCongaOut },
+        { cowbellCore, cowbellChip, cowbellOut },    { clapsCore, clapsChip, clapsOut } };
+    const auto& r = routes[voice];
+    auto& core = cores[(size_t) r.core];
+
+    // A counter plays one thing at a time: what it was playing is cut off, wherever that was going.
+    if (core.player.isSounding())
+        tails[(size_t) core.channel].cut (channelNow[(size_t) core.channel]);
+    core.player.start (recording (r.chip));
+    core.channel = r.channel;
+    core.level = circuit::loudness (velocity);
+
+    if (r.core == bassCore)
+        bassFilter.hit();
+    else if (r.core == tomCore)
+    {
+        tomFilter.hit();
+        tuneKnob = voice == hiTom ? hiTomTune : voice == midTom ? midTomTune : voice == loTom ? loTomTune : voice == hiConga ? hiCongaTune : loCongaTune;
+    }
+    else if (r.core == hatCore)
+    {
+        hatOpen = voice == openHat;
+        hatHitLeft = hatHitSamples;
+        setHatDecay();
+    }
+}
+
+float LmDrumEngine::tick() noexcept
+{
+    const auto& k = knobs.next();
+
+    // ---- What is struck
+    for (int v = 0; v < numVoices; ++v)
+    {
+        if (triggers[(size_t) v].process (bay.read (inTrigger1 + v)))
+            hit (v, 1.0f);
+        if (pending[(size_t) v] > 0.0f)
+        {
+            strike (v, pending[(size_t) v]);
+            pending[(size_t) v] = 0.0f;
+        }
+    }
+
+    // ---- The hi-hat's envelope: full while the hit lasts, then its capacitor empties
+    if (hatHitLeft > 0)
+    {
+        hatCharge = 1.0f;
+        --hatHitLeft;
+    }
+    else
+        hatCharge *= hatKeep;
+
+    // ---- Counters, converters and what follows each
+    std::array<float, numChannels> now {};
+    for (int c = 0; c < numCores; ++c)
+    {
+        auto& core = cores[(size_t) c];
+        if (! core.player.isSounding())
+            continue;
+        double clock = k[drumClock];
+        if (c == snareCore)
+            clock = circuit::snareClockHz (k[snareTune], bay.read (inSnareCv));
+        else if (c == tomCore)
+            clock = circuit::tomClockHz (k[(size_t) tuneKnob], bay.read (inTomCv));
+        else if (clock != settledFor[(size_t) c])
+        {
+            core.player.setSettling ((float) circuit::settlingShare (circuit::holdPicofarads (core.channel), clock));
+            settledFor[(size_t) c] = clock;
+        }
+
+        float v = core.level * core.player.next (clock);
+        if (c == bassCore)     v = -bassFilter.process (v); // an inverting amplifier follows it
+        else if (c == tomCore) v = tomFilter.process (v);
+        else if (c == hatCore) v *= hatCharge;
+        now[(size_t) core.channel] = v;
+    }
+
+    // ---- The outputs and the mixer
+    float mixed = 0.0f;
+    for (int c = 0; c < numChannels; ++c)
+    {
+        const float v = now[(size_t) c] + tails[(size_t) c].next();
+        channelNow[(size_t) c] = v;
+        mixed += v * k[(size_t) c];
+
+        // A drum that shares the converter has a capacitor at its jack too, except the bass.
+        const bool smoothed = c == hiHatOut || (c >= rideOut && c != hiCongaOut && c != loCongaOut);
+        auto& jack = jackNow[(size_t) c];
+        jack = smoothed ? jack + jackSmoothing * (v - jack) : v;
+        bay.write (outChannel1 + c, 5.0f * jack);
+    }
+    mixed = amplifierLimit * softClip (mixed / amplifierLimit);
+    outputNow += jackSmoothing * (mixed - outputNow);
+
+    const float mix = softClip (centre.process (outputNow) * k[volume] * mixLevel);
+    bay.write (outMix, 5.0f * mix);
+    return mix;
+}
+} // namespace omega::lmdrum
