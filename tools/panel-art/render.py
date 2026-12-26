@@ -408,31 +408,28 @@ def fader(upright):  # a fader's cap, 15 along the travel and 24 across: milky p
     moulded(box(7.5, 12.0, 2.0), 2.0, [(0.0, 0.0), (0.0, 7.0), (0.3, 8.0), (1.1, 8.8), (2.4, 9.2)], plastic)
     moulded(box(0.8, 9.6, 0.4), 0.4, [(0.0, 9.0), (0.0, 9.35)], black_plastic(0.4))
 
-def slim_fader():  # a narrow black lever, 10 across the travel and 22 along it, a white line where it points
-    side = [(-1.6, -7.6), (1.6, -7.6), (1.6, 7.6), (-1.6, 7.6)]
-    moulded(side, 3.4, [(0.0, 0.0), (0.0, 9.0), (0.5, 10.4), (1.4, 11.2)], black_plastic(0.26))
-    moulded([(-3.3, -0.45), (3.3, -0.45), (3.3, 0.45), (-3.3, 0.45)], 0.35, [(0.0, 11.2), (0.0, 11.5)], white_paint())
+def slim_fader():  # a drum machine's slider: a black pill, 9 across the travel and 21 along it
+    pill = lathe('pill', [(4.5, 0.0), (4.5, 6.0), (4.3, 7.6), (3.7, 9.2), (2.7, 10.3), (1.4, 10.9), (0.01, 11.0)],
+                 material('pill', (0.035, 0.035, 0.037), 0.0, 0.24, 0.6), 128, None, 80)
+    pill.scale.y = 21 / 9
 
-def big_key(kind):
-    # A drum machine's sculpted key, 40 by 40: a skirt, and a dished top set back from it, lower at the front.
-    half = 16.0
-    square = [(-half, -half), (half, -half), (half, half), (-half, half)]
+def framed_key(kind, w, h, tab):  # a black key in a frame that lights up; a pad's frame has a tab for its number
+    band, corner = 3.0, 3.0
+    def rect(l, b, r, t, q): return [(l + q, b + q), (r - q, b + q), (r - q, t - q), (l + q, t - q)]
     if kind == 'body':
-        moulded(square, 4.0, [(-1.2, 0.05), (-1.2, 0.1)], dark_hole())
-    m = tinted(kind, 0.30)
-    moulded(square, 4.0, [(0.0, 0.0), (0.0, 3.0), (0.4, 3.8), (1.0, 4.2)], m)
-    # The cap: rings of one rounded square, from its foot to the bottom of the dish.
-    n, v = 96, []
-    rings = [(19.0, 0.0, 4.2), (16.6, 0.8, 11.0), (16.0, 0.9, 11.9), (15.0, 1.0, 12.3), (12.0, 1.0, 11.9), (8.0, 1.0, 11.5), (4.0, 1.0, 11.3), (0.05, 1.0, 11.2)]
-    for r, up, z in rings:
-        for i in range(n):
-            a = TAU * i / n
-            c, s = math.cos(a), math.sin(a)
-            q = r / (abs(c) ** 7 + abs(s) ** 7) ** (1 / 7.0)
-            y = q * s + up
-            v.append((q * c, y, z + (0.05 * y if z > 5 else 0.0)))
-    f = [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(len(rings) - 1) for i in range(n)]
-    mesh('cap', v, f, m, angle=40)
+        moulded(rect(-w / 2, -h / 2, w / 2, h / 2, corner), corner, [(-1.3, 0.05), (-1.3, 0.1)], dark_hole())
+    light = tinted(kind, 0.28)
+    moulded(rect(-w / 2, -h / 2, w / 2, h / 2, corner), corner, [(0.0, 0.0), (0.0, 3.4), (0.35, 4.2), (1.1, 4.7), (2.2, 4.7), (band, 4.3)], light)
+    face = emission('unlit', (0, 0, 0), 1.0) if kind == 'body' else material('face', (0.013, 0.013, 0.014), 0.0, 0.55, 0.12, bump=('noise', 2.6, 0.2, 0.1))
+    moulded(rect(-w / 2 + band, -h / 2 + band, w / 2 - band, h / 2 - band, 0.8), 0.8, [(0.0, 4.0), (0.0, 4.4), (0.2, 4.5)], face)
+    if tab:
+        moulded(rect(-14.0, h / 2 - 12.5, 14.0, h / 2 - 1.6, 2.4), 2.4, [(0.0, 4.0), (0.0, 4.55), (0.2, 4.7)], light)
+
+def ringed_knob():  # radius 40: a toothed foot, a bright thin edge and a flat black top. The white line is the plugin's
+    lathe('foot', [(40.0, 0.0), (40.0, 6.0), (39.0, 8.0), (36.6, 9.0)], black_plastic(0.42), 480,
+          lambda a, r, z: r - 2.0 * (0.5 - 0.5 * math.cos(48 * a)) if r > 38 else r, 30)
+    lathe('edge', [(36.4, 8.0), (36.4, 21.0), (35.8, 22.6), (34.9, 23.0), (34.0, 22.4)], chrome(0.24), 256, None, 50)
+    lathe('top', [(34.2, 22.0), (33.4, 22.5), (31.0, 22.4), (0.01, 22.2)], material('top', (0.013, 0.013, 0.014), 0.0, 0.5, 0.16, bump=('noise', 3.0, 0.10, 0.06)), 192, None, 60)
 
 def flat_key(kind, w, h):  # a hard plastic key with a flat top and a wide bevel, in a dark gap
     x, y = w / 2 - 1.5, h / 2 - 1.5
@@ -738,44 +735,12 @@ def minipops7_face():
     slots = [(MP_X(429), MP_Y(618), 24, 58), (MP_X(2078), MP_Y(618), 24, 58), (MP_X(350), MP_Y(878), 22, 62, True)]
     front(ink, slots, screws=(), metallic=0.30, rough=0.42, gold=MP_Y(1284), fixtures=fixtures, rails=False)
 
-# The LmDrum's front (LmDrumEditor.cpp): near-black textured paint, boxes screened in tan, knob marks in cream, and a slot
-# for each slider.
-LMDRUM_SLIDERS = [652 + 33 * i for i in range(16)]
-def lmdrum_ink():
-    ink = Ink((0.050, 0.046, 0.042))
-    box, outline, tan, cream = ink.box, ink.outline, (0.74, 0.255, 0.075), (0.80, 0.72, 0.57)
-    frames = [(40, 74, 462, 160), (40, 166, 462, 250), (470, 74, 612, 250), (40, 256, 612, 430), (40, 436, 612, 610),
-              (620, 74, 1046, 160), (1054, 74, 1180, 160), (620, 166, 1180, 250), (620, 256, 1180, 610)]
-    lines = [outline(l, t, r, b, 5, 1.6) for l, t, r, b in frames]
-    def titled(l, r, y, gap0, gap1): lines.extend([box(l, y - 0.6, gap0, y + 0.6), box(gap1, y - 0.6, r, y + 0.6)])  # a line with words in it
-    titled(60, 228, 179, 126, 162); titled(264, 432, 179, 316, 380)
-    titled(634, 800, 82, 666, 766); titled(812, 1034, 82, 898, 946)
-    titled(640, 1164, 262, 880, 920); titled(640, 1164, 594, 870, 930)
-    toms, congas = 652 + 33 * 5, 652 + 33 * 11.5
-    for x, half, words in ((toms, 46, 17), (congas, 29, 23)): titled(x - half, x + half, 387, x - words, x + words)
-    lines += [box(46, 68, 1180, 69.2), box(1186.5, 40, 1188.1, 604)]
-    # REC, STOP and PLAY's signs.
-    lines += [ink.np.hypot(ink.X - 78, ink.Y - 371) - 4.5, box(134, 367, 142, 375), ink.poly([(195, 366), (203, 371), (195, 376)])]
-    ink.print(lines, tan)
-    def marks():  # one at a time: each is a whole picture in memory
-        for x, y in [(x, 128) for x in (508, 572, 660, 772, 840, 1004, 1112)] + [(660 + 68 * i - (2 if i else 0), 218) for i in range(8)]:
-            for i in range(11):
-                a = PI * (1.2 + 1.6 * i / 10)
-                s, c = math.sin(a), -math.cos(a)
-                along, across = (ink.X - x) * s + (ink.Y - y) * c, (ink.X - x) * c - (ink.Y - y) * s
-                yield ink.np.maximum(ink.np.abs(along - 24.2) - 1.8, ink.np.abs(across) - 0.55)
-        for count, y0, step, half, x_off in ((16, 407, 30, 3.2, 9.5), (15, 274, 18, 2.6, 9.0)):  # a row of dashes each side of every slider
-            near = ink.np.full_like(ink.X, 1e6)
-            for x in LMDRUM_SLIDERS[:count]:
-                ink.np.minimum(near, ink.np.abs(ink.np.abs(ink.X - x) - x_off), out=near)
-            for k in range(6 if count == 16 else 3):
-                yield ink.np.maximum(near - half, ink.np.abs(ink.Y - y0 - step * k) - 0.5)
-    ink.print(marks(), cream)
-    return ink
-
+# The LmDrum's front (LmDrumEditor.cpp), measured on the owner's picture of the original: charcoal paint and a slot for each
+# slider. Its lines and lettering are the plugin's (LmDrumPrint.h has the same LM_X and LM_Y).
+LM_X, LM_Y = (lambda x: 22 + (x - 37) * 1456 / 1926), (lambda y: (y - 62) * 0.635)
 def lmdrum_face():
-    slots = [(x, 482, 3.6, 172) for x in LMDRUM_SLIDERS] + [(x, 292, 3.6, 56) for x in LMDRUM_SLIDERS[:15]]
-    front(lmdrum_ink(), slots, screws=[(76, 17), (568, 623), (960, 623), (76, 623), (1186, 17), (1186, 623), (1454, 17), (1454, 623)], rough=0.5)
+    sliders = [LM_X(1075 + 55.67 * i) for i in range(16)]
+    front(Ink((0.034, 0.034, 0.035)), [(x, LM_Y(y), 9, h) for x in sliders for y, h in ((565, 75), (891, 140))], screws=(), rough=0.5, rails=False)
 
 # The walnut ends: a real board, 22 wide, with its outer edge rounded over, lit like everything else.
 def wood(left):
@@ -862,8 +827,9 @@ for name, model, half in (('cap', round_button, 13), ('pad', pad, 25), ('lens', 
                           ('key-left', lambda k: key(k, ARROW), 13), ('key-right', lambda k: key(k, [(-x, -y) for x, y in ARROW]), 13)):
     parts += [(name + '-' + kind, lambda model=model, kind=kind: model(kind), half, half) for kind in ('body', 'shine')]
 parts += [('key-wide-' + kind, lambda kind=kind: key(kind, WIDE), 20, 13) for kind in ('body', 'shine')]
-parts += [('key-big-' + kind, lambda kind=kind: big_key(kind), 23, 23) for kind in ('body', 'shine')]
-parts += [('fader-slim', slim_fader, 7, 13)]
+FRAMED = {'pad': (58, 58, True), 'square': (58, 58, False), 'small': (42, 27, False), 'mini': (27, 27, False)}
+parts += [('frame-%s-%s' % (name, kind), lambda kind=kind, q=q: framed_key(kind, *q), q[0] / 2 + 2, q[1] / 2 + 2) for name, q in FRAMED.items() for kind in ('body', 'shine')]
+parts += [('fader-slim', slim_fader, 6, 12), ('knob-ringed', ringed_knob, 42, 42)]
 FLAT = {'tall': (30, 52), 'broad': (52, 30), 'block': (52, 52)}
 parts += [('key-%s-%s' % (name, kind), lambda kind=kind, w=w, h=h: flat_key(kind, w, h), w / 2 + 2, h / 2 + 2) for name, (w, h) in FLAT.items() for kind in ('body', 'shine')]
 parts += [('knob-facet-%d' % i, lambda i=i: facet_knob(math.radians(10 * i)), 42, 42) for i in range(36)]
@@ -882,10 +848,11 @@ shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small
            ('shadow-cap', lambda: round_button('body'), 24, 24), ('shadow-pad', lambda: pad('body'), 42, 42), ('shadow-lens', lambda: lens('body'), 18, 18),
            ('shadow-key', lambda: key('body', KEY), 24, 24), ('shadow-key-left', lambda: key('body', ARROW), 24, 24),
            ('shadow-key-right', lambda: key('body', [(-x, -y) for x, y in ARROW]), 24, 24), ('shadow-key-wide', lambda: key('body', WIDE), 34, 24),
-           ('shadow-key-big', lambda: big_key('body'), 44, 44), ('shadow-fader-slim', slim_fader, 22, 28),
+           ('shadow-knob-ringed', ringed_knob, 70, 70), ('shadow-fader-slim', slim_fader, 22, 28),
            ('shadow-knob-facet', lambda: facet_knob(0), 70, 70), ('shadow-lever-up', lambda: lever(1), 40, 62), ('shadow-lever-down', lambda: lever(-1), 40, 62),
            ('shadow-slide-cap', slide_cap, 26, 28), ('shadow-jack-round', round_jack, 28, 28), ('shadow-plug', plug_collar, 34, 34)]
 shadows += [('shadow-key-' + name, lambda w=w, h=h: flat_key('body', w, h), w / 2 + 14, h / 2 + 14) for name, (w, h) in FLAT.items()]
+shadows += [('shadow-frame-' + name, lambda q=q: framed_key('body', *q), q[0] / 2 + 14, q[1] / 2 + 14) for name, q in FRAMED.items()]
 shadows += [('shadow-jack-%d' % i, lambda t=t: jack(t), 28, 28) for i, t in enumerate(NUT_TURNS)]
 
 for name, build, half_w, half_h in parts + shadows:
