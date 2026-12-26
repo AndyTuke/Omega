@@ -6,6 +6,10 @@ User-facing changes per plugin. `/notes` adds lines to each product's **Next rel
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.50 · released 26 December 2026
+
 - **New:** up to four patch cables can go into one input, and their signals add together, held within a safe limit. Before, a second cable replaced the first.
 - **Fixed:** closing the window, or removing the plugin, while a menu is open no longer crashes it. In Bitwig one such crash stopped every plugin running beside it.
 - **Fixed:** switching the plugin off in the host fades the sound out and back in instead of cutting it, and no note is left hanging when it comes back. (50)
@@ -39,6 +43,10 @@ First release.
 ## Omega Mother-32
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.50 · released 26 December 2026
 
 - **New:** up to four patch cables can go into one input, and their signals add together, held within a safe limit. Before, a second cable replaced the first.
 - **Fixed:** closing the window, or removing the plugin, while a menu is open no longer crashes it. In Bitwig one such crash stopped every plugin running beside it.
@@ -74,6 +82,10 @@ First release.
 ## Omega Subharmonicon
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.50 · released 26 December 2026
 
 - **New:** up to four patch cables can go into one input, and their signals add together, held within a safe limit. Before, a second cable replaced the first.
 - **Fixed:** closing the window, or removing the plugin, while a menu is open no longer crashes it. In Bitwig one such crash stopped every plugin running beside it.
@@ -111,6 +123,10 @@ First release.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.50 · released 26 December 2026
+
 - **New:** up to four patch cables can go into one input, and their signals add together, held within a safe limit. Before, a second cable replaced the first.
 - **Fixed:** closing the window, or removing the plugin, while a menu is open no longer crashes it. In Bitwig one such crash stopped every plugin running beside it.
 - **Fixed:** switching the plugin off in the host fades the sound out and back in instead of cutting it, and no note is left hanging when it comes back. (50)
@@ -146,6 +162,10 @@ First release.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.50 · released 26 December 2026
+
 - **New:** a four-channel analogue drum synth after the Behringer SDS-3. Its sound follows the original Simmons SDS-3 circuit: each channel is a filter that turns from tuned noise into a ringing tone, with a decay from 50 ms to 7 s, an upward or downward pitch bend and an impact click. A shared LFO reaches audio speeds for bells and gongs, and RUN makes a fill step down in pitch. (39)
 - **New:** play it from MIDI (C, C#, D and D# in any octave are channels 1 to 4), with its HIT buttons, or by patching another instrument's trigger into a MIC jack. (39)
 - **New:** eight factory presets, from disco toms to thunder. (39)
@@ -153,6 +173,10 @@ First release.
 ## Omega Rack
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.50 · released 26 December 2026
 
 - **New:** up to four patch cables can go into one input, and their signals add together, held within a safe limit. Before, a second cable replaced the first.
 - **Fixed:** closing the window, or removing the plugin, while a menu is open no longer crashes it. In Bitwig one such crash stopped every plugin running beside it.
