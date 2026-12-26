@@ -182,11 +182,23 @@ First version.
 - **New:** 32 patterns of up to 64 steps that follow the DAW. The original's 20 rhythms are already in, from I-13 to II-16, and can be changed like any other.
 - **New:** a trigger input and an output for every instrument, for patching in Omega Rack.
 
+## Omega LmDrum
+
+### Next release · In testing
+
+First version.
+
+- **New:** a sampled drum machine after the Behringer LM DRUM and the 1982 LinnDrum, with fifteen drums of our own making. Its converters, tuning, closing filters and mixer follow the original's circuit, so a drum tuned down gets rougher as well as lower.
+- **New:** 32 patterns of up to 64 steps that follow the DAW, with soft and loud hits, swing and live recording. Sixteen beats and fills are already in.
+- **New:** a pan and a level for every drum, mute and solo, step and note repeats, and drum fills at a press.
+- **New:** a wave designer, to sharpen or shorten the drums you pick, and a filter.
+
 ## Omega Rack
 
 ### Next release · In testing
 
 - **New:** the Tea Dance rhythm box can be loaded into any slot.
+- **New:** the LmDrum drum machine can be loaded into any slot, and plays there in stereo.
 
 ### v1.0.0.50 · released 26 December 2026
 

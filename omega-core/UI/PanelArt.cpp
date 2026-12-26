@@ -177,6 +177,7 @@ KeyPicture keyPicture (Key k)
     {
         case Key::wide: return { "key-wide", 36.0f, 20.0f };
         case Key::tall: return { "key-tall", 20.0f, 40.0f };
+        case Key::big: return { "key-big", 40.0f, 40.0f };
         case Key::left: return { "key-left", 20.0f, 20.0f };
         case Key::right: return { "key-right", 20.0f, 20.0f };
         case Key::square: break;
@@ -221,6 +222,12 @@ void faderCap (juce::Graphics& g, juce::Point<float> c, bool upright)
     shadow (g, name, c, 1.0f);
     glow (g, c, size::faderGlow, colour::faderLight);
     part (g, name, c, 1.0f);
+}
+
+void slimFaderCap (juce::Graphics& g, juce::Point<float> c)
+{
+    shadow (g, "fader-slim", c, 1.0f);
+    part (g, "fader-slim", c, 1.0f);
 }
 
 void screw (juce::Graphics& g, juce::Point<float> c, float r)

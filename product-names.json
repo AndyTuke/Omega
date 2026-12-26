@@ -41,6 +41,13 @@
     "panelLine2": "",
     "formerName": ""
   },
+  "lmdrum": {
+    "name": "Omega LmDrum",
+    "panelTitle": "OMEGA LMDRUM",
+    "panelLine1": "",
+    "panelLine2": "",
+    "formerName": ""
+  },
   "rack": {
     "name": "Omega Rack",
     "panelTitle": "OMEGA RACK",

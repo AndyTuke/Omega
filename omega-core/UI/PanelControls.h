@@ -86,6 +86,7 @@ public:
     static juce::Rectangle<int> boundsFor (juce::Point<int> knobCentre, int diameter);
     void setBody (OmegaLookAndFeel::Body);
     void setScale (OmegaLookAndFeel::Scale); // what is printed round it
+    void setUpsideDown() { slider.upsideDown = true; slider.repaint(); } // an upright fader with its least at the top
     void paintShadow (juce::Graphics&) const override;
 
 private:
@@ -97,6 +98,13 @@ private:
             if (! wheelScroll::passesOn (e))
                 juce::Slider::mouseWheelMove (e, w);
         }
+        double valueToProportionOfLength (double v) override
+        {
+            const double place = juce::Slider::valueToProportionOfLength (v);
+            return upsideDown ? 1.0 - place : place;
+        }
+        double proportionOfLengthToValue (double place) override { return juce::Slider::proportionOfLengthToValue (upsideDown ? 1.0 - place : place); }
+        bool upsideDown = false;
     };
 
     void announce();
@@ -122,7 +130,8 @@ public:
         keyRight,
         keyNamed,   // a key with its name printed on it (the Subharmonicon's)
         keyWide,    // ... and nearly twice as wide as high
-        keyTall     // a drum machine's step key, twice as high as wide, its name printed above it
+        keyTall,    // a drum machine's step key, twice as high as wide, its name printed above it
+        keyBig      // a drum machine's square sculpted key, its name printed above it
     };
 
     LedButton (const juce::String& label, juce::Colour colour, Look look, int diameter);
@@ -135,6 +144,7 @@ public:
 
     void setLit (bool);
     LedButton& setRestColour (juce::Colour c) { restColour = c; repaint(); return *this; } // a key's own colour, not lit
+    void setLitColour (juce::Colour c) { if (c != colour) { colour = c; repaint(); } } // for a key that shows several things
     void setReadout (const juce::String&);   // small text under the button (a scale name, a count)
     void setHint (const juce::String& text, StatusBar* bar) { hint = text; hintFor = nullptr; status = bar; }
     // A hint that carries the current value; it is shown again after a click changes it.

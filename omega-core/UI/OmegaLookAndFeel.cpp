@@ -119,7 +119,10 @@ void OmegaLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int wi
 {
     const bool upright = slider.isVertical();
     const auto middle = juce::Rectangle<int> (x, y, width, height).toFloat().getCentre();
-    art::faderCap (g, upright ? middle.withY (position) : middle.withX (position), upright);
+    if (isSlim (slider))
+        art::slimFaderCap (g, middle.withY (position));
+    else
+        art::faderCap (g, upright ? middle.withY (position) : middle.withX (position), upright);
 }
 
 void OmegaLookAndFeel::drawKnobShadow (juce::Graphics& g, juce::Point<float> centre, float outer, const juce::Slider& slider)

@@ -11,7 +11,8 @@ target_link_libraries(omega-rack PRIVATE
     omega-subharmonicon-instrument
     omega-labyrinth-instrument
     omega-sds3-instrument
-    omega-minipops7-instrument)
+    omega-minipops7-instrument
+    omega-lmdrum-instrument)
 
 # Unit tests for the rack engine: the rack driven offline through processBlock, as a host would,
 # with real instruments in its slots (run with ctest). Linked to the plugin's shared code like the

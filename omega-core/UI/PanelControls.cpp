@@ -206,7 +206,7 @@ void LedButton::setReadout (const juce::String& text)
 art::Key LedButton::keyShape() const
 {
     return look == Look::keyLeft ? art::Key::left : look == Look::keyRight ? art::Key::right : look == Look::keyWide ? art::Key::wide
-         : look == Look::keyTall ? art::Key::tall : art::Key::square;
+         : look == Look::keyTall ? art::Key::tall : look == Look::keyBig ? art::Key::big : art::Key::square;
 }
 
 LedButton& LedButton::setLook (Look newLook, int newDiameter)

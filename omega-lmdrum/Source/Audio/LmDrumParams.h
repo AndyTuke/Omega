@@ -26,6 +26,7 @@ enum Knob
     firstPan = numChannels,
     snareTune = firstPan + numChannels, hiTomTune, midTomTune, loTomTune, hiCongaTune, loCongaTune, hatDecay, drumClock, volume,
     tempo, swing, clickLevel,
+    attack, sustain, cutoff, resonance,
     numKnobs
 };
 
@@ -75,5 +76,24 @@ inline constexpr omega::KnobSpec knobSpecs[numKnobs] =
     { "tempo",           "Tempo",            20.0f,    240.0f,   110.0f,   false, Display::bpm },
     { "swing",           "Swing",            0.5f,     0.75f,    0.5f,     false, Display::percent }, // where the second of each pair of steps falls: 50 % is straight
     { "clickLevel",      "Click Level",      0.0f,     1.0f,     0.5f,     false, Display::percent },
+    { "waveAttack",      "Wave Attack",      -1.0f,    1.0f,     0.0f,     false, Display::bipolarPercent },
+    { "waveSustain",     "Wave Sustain",     -1.0f,    1.0f,     0.0f,     false, Display::bipolarPercent },
+    { "cutoff",          "Filter Cutoff",    30.0f,    18000.0f, 18000.0f, true,  Display::hertz },
+    { "resonance",       "Filter Resonance", 0.0f,     1.0f,     0.0f,     false, Display::percent },
 };
+
+// Names of the mixer's channels: ids for their jacks and switches, words for people.
+struct ChannelName { const char* id; const char* name; };
+inline constexpr ChannelName channelNames[numChannels] = {
+    { "bass", "Bass" }, { "snare", "Snare" }, { "sidestick", "Sidestick" }, { "hiHat", "Hi-Hat" }, { "hiTom", "Hi Tom" }, { "midTom", "Mid Tom" },
+    { "loTom", "Lo Tom" }, { "ride", "Ride" }, { "crash", "Crash" }, { "cabasa", "Cabasa" }, { "tambourine", "Tambourine" }, { "hiConga", "Hi Conga" },
+    { "loConga", "Lo Conga" }, { "cowbell", "Cowbell" }, { "claps", "Claps" } };
+inline constexpr const char* voiceNames[numVoices] = {
+    "Bass", "Snare", "Sidestick", "Closed Hat", "Open Hat", "Hi Tom", "Mid Tom", "Lo Tom", "Ride", "Crash", "Cabasa", "Tambourine", "Hi Conga",
+    "Lo Conga", "Cowbell", "Claps" };
+
+constexpr Channel channelOf (int voice) noexcept
+{
+    return (Channel) (voice <= closedHat ? voice : voice - 1); // the two hi-hats share one
+}
 } // namespace omega::lmdrum

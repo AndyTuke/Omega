@@ -3,6 +3,8 @@
 
 #include "Plugin/LmDrumProcessor.h"
 
+#include <UI/PanelEditor.h>
+
 #include <Tests/TestSupport.h>
 
 #include <cmath>
@@ -138,6 +140,39 @@ void patternsAreSaved()
     CHECK (std::fabs (b->getState().getRawParameterValue ("clapsPan")->load() - 0.5f) < 0.001f);
     CHECK (b->patternTitle (20) == "B-5");
 }
+// The panel's own controls, and its window.
+void panelControlsReachTheSound()
+{
+    auto p = make();
+    p->hitPad (snare, false);
+    const float loud = level (played (*p, 0), 0);
+    p->hitPad (snare, true);
+    const float soft = level (played (*p, 0), 0);
+    CHECK (loud > 0.01f && soft > 0.1f * loud && soft < 0.4f * loud);
+    CHECK (level (played (*p, 0), 0) < 0.01f * loud); // a click plays once
+
+    set (*p, "snareMute", 1.0f);
+    CHECK (level (played (*p, 40), 0) < 0.01f * loud);
+    set (*p, "snareMute", 0.0f);
+    set (*p, "bassSolo", 1.0f);
+    CHECK (level (played (*p, 40), 0) < 0.01f * loud && level (played (*p, 36), 0) > 0.01f);
+    set (*p, "bassSolo", 0.0f);
+    played (*p, 0);
+
+    set (*p, "snareSend", 1.0f);
+    set (*p, "filterOn", 1.0f);
+    set (*p, "cutoff", 60.0f);
+    played (*p, 0);
+    CHECK (level (played (*p, 40), 0) < 0.3f * loud);
+
+    set (*p, "voice", (float) cowbell);
+    set (*p, "trigger", 1.0f);
+    CHECK (level (played (*p, 0), 0) > 0.005f);
+
+    std::unique_ptr<juce::AudioProcessorEditor> window (p->createEditor());
+    auto* panel = dynamic_cast<omega::ui::PanelEditor*> (window.get());
+    CHECK (panel != nullptr && panel->overlaps().isEmpty());
+}
 } // namespace
 
 int main()
@@ -146,6 +181,7 @@ int main()
     panReachesTheHostsTwoSides();
     followsTheSong();
     patternsAreSaved();
+    panelControlsReachTheSound();
     std::printf (failures == 0 ? "All LmDrum processor tests passed\n" : "%d check(s) failed\n", failures);
     return failures == 0 ? 0 : 1;
 }

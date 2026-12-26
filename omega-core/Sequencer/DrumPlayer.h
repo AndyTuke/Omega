@@ -19,6 +19,7 @@ public:
     {
         bool run = true, hostSync = true;
         float swing = 0.0f; // how late every second step comes, as a share of a step: 0 to 0.5
+        int repeat = 0;     // above 0, the last so many steps go round and round; the pattern counts on underneath
     };
 
     DrumSequencer& patterns() noexcept { return drums; }
@@ -108,6 +109,14 @@ public:
             auto fresh = drums.pulse();
             if (fresh.step == skipStep)
                 fresh.voices &= ~skipVoices;
+            if (settings.repeat != repeating)
+            {
+                repeating = settings.repeat;
+                repeated = 0;
+                repeatFrom = fresh.step - repeating;
+            }
+            if (repeating > 0)
+                fresh = drums.hitsOn (TimelineLock::wrap (repeatFrom + repeated++ % repeating, drums.lengthOf (drums.playingPattern())));
             skipVoices = 0;
             skipStep = -1;
             if (const int now = drums.stepsPerQuarter(); now != stepsPerQuarter) // a new pattern with steps of another size
@@ -124,7 +133,7 @@ public:
                     fresh.soft |= due.soft & due.voices;
                 }
                 due = fresh;
-                lateBy = 1 + lateness (due.step);
+                lateBy = 1 + lateness (drums.playingStep());
             }
         }
         return lateBy > 0 && --lateBy == 0;
@@ -147,6 +156,13 @@ public:
         skipStep = next;
         skipVoices |= 1u << voice;
         return next;
+    }
+
+    // How far into the step now sounding, counting its swing, in steps; below 0 before a swung one, -1 while stopped.
+    float placeInStep() const noexcept
+    {
+        const int step = drums.playingStep();
+        return running && step >= 0 ? (float) (sinceStep - lateness (step)) / (float) stepSamples : -1.0f;
     }
 
     bool isRunning() const noexcept { return running; }
@@ -174,6 +190,7 @@ private:
     int lateBy = 0; // samples until `due` sounds; 0 when nothing waits
     std::uint32_t skipVoices = 0;
     int skipStep = -1;
+    int repeating = 0, repeated = 0, repeatFrom = 0;
     bool running = false, restartWanted = false, rateChanged = false, firstStep = true;
 };
 } // namespace omega

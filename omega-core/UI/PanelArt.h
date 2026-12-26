@@ -24,6 +24,7 @@ void toggleShadow (juce::Graphics&, juce::Point<float> centre, Bat);
 // A fader's cap with its shadow and the light it gives; upright: it travels up and down. Its slot is
 // part of the panel's face.
 void faderCap (juce::Graphics&, juce::Point<float> centre, bool upright);
+void slimFaderCap (juce::Graphics&, juce::Point<float> centre); // a drum machine's narrow black lever; upright, no light
 
 // A screw with its shadow.
 void screw (juce::Graphics&, juce::Point<float> centre, float radius);
@@ -36,8 +37,9 @@ void blackButtonShadow (juce::Graphics&, juce::Point<float> centre, float radius
 void colouredButtonShadow (juce::Graphics&, juce::Point<float> centre, float radius);
 void padShadow (juce::Graphics&, juce::Point<float> centre, float radius);
 
-// A rubber key of the given height: 1.1 times as wide, 1.8 times as wide, or twice as high as wide, or an arrow.
-enum class Key { square, wide, tall, left, right };
+// A key of the given height. Rubber: 1.1 times as wide, 1.8 times as wide, or twice as high as wide, or an arrow. Big: a
+// drum machine's square sculpted key, dished on top.
+enum class Key { square, wide, tall, left, right, big };
 float keyWidth (Key, float height);
 void key (juce::Graphics&, juce::Point<float> centre, float height, Key, juce::Colour, bool lit);
 void keyShadow (juce::Graphics&, juce::Point<float> centre, float height, Key);

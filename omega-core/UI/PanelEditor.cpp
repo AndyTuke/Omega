@@ -282,6 +282,14 @@ PanelKnob& PanelEditor::fader (const juce::String& id, int x, int y, int length,
     return *knobs.back();
 }
 
+PanelKnob& PanelEditor::slimFader (const juce::String& id, int x, int y, int length)
+{
+    auto& f = fader (id, x, y, length, true);
+    f.setBody (OmegaLookAndFeel::Body::slim);
+    f.setBounds (juce::Rectangle<int> (size::slimFaderWidth, length + 2 * OmegaLookAndFeel::faderCapRoom (true)).withCentre ({ x, y }));
+    return f;
+}
+
 LedButton& PanelEditor::led (const juce::String& label, int x, int y, LedButton::Look look, juce::Colour colour, int diameter, int width, bool readout)
 {
     auto b = std::make_unique<LedButton> (label, colour, look, diameter);

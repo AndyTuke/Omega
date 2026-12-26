@@ -113,11 +113,16 @@ public:
             next = 0;
         }
         step = next;
+        return hitsOn (step);
+    }
 
+    // What the playing pattern has on one of its steps.
+    Hits hitsOn (int which) const noexcept
+    {
         Hits out;
-        out.step = step;
+        out.step = which;
         const auto& s = at (playing);
-        const auto bit = std::uint64_t { 1 } << step;
+        const auto bit = std::uint64_t { 1 } << which;
         for (int v = 0; v < maxVoices; ++v)
             if ((s.hits[(size_t) v].load (std::memory_order_relaxed) & bit) != 0)
             {

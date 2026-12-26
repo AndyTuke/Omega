@@ -22,7 +22,9 @@ public:
     // A fader's lit cap; its slot is cut in the panel's face. The slider's bounds are its travel plus room for the cap.
     void drawLinearSlider (juce::Graphics&, int x, int y, int width, int height, float position, float min, float max,
                            juce::Slider::SliderStyle, juce::Slider&) override;
-    int getSliderThumbRadius (juce::Slider&) override { return juce::roundToInt (size::faderCapAlong * 0.5f) + 3; }
+    int getSliderThumbRadius (juce::Slider& s) override { return faderCapRoom (isSlim (s)); }
+    static int faderCapRoom (bool slim) { return juce::roundToInt ((slim ? size::slimFaderCapAlong : size::faderCapAlong) * 0.5f) + 3; }
+    static bool isSlim (const juce::Slider& s) { return (int) s.getProperties().getWithDefault (bodyProperty, 0) == (int) Body::slim; }
     void drawRotarySlider (juce::Graphics&, int x, int y, int width, int height, float position,
                            float startAngle, float endAngle, juce::Slider&) override;
 
@@ -33,8 +35,9 @@ public:
     static inline const juce::Identifier scaleProperty { "omegaScale" };
 
     // How a knob is built. Automatic: by its size, the big fluted one or the small plain one. Skirted: the
-    // SDS-3's tall black knob on a wide thin skirt, no scale. Kept in the slider's property of this name.
-    enum class Body { automatic, skirted };
+    // SDS-3's tall black knob on a wide thin skirt, no scale. Slim: an upright fader with a narrow black lever for its cap. Kept in
+    // the slider's property of this name.
+    enum class Body { automatic, skirted, slim };
     static inline const juce::Identifier bodyProperty { "omegaBody" };
 
     // The shadow of a knob drawRotarySlider draws `outer` from its centre to the ends of its ticks.

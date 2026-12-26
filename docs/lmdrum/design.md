@@ -1,6 +1,6 @@
 # Omega LmDrum: design document
 
-A close clone of the Behringer LM DRUM, itself after the Linn LM-2 LinnDrum (1982). The living design for this product; kept current as it is built. **State: voices, stereo mixer and sequencer built 2026-12-26 and passing their tests on Linux. The owner finds the sounds good for now. No panel yet, so no plugin to load.** It loads in Omega Rack from its first plugin ([../rack/design.md](../rack/design.md)).
+A close clone of the Behringer LM DRUM, itself after the Linn LM-2 LinnDrum (1982). The living design for this product; kept current as it is built. **State: the first complete version was built 2026-12-26: voices, stereo mixer, sequencer, panel, wave designer, filter, repeats, rack slot and presets. Tested on Linux, not yet built on Windows. The owner finds the sounds good for now; the panel waits for a look-over.** It loads in Omega Rack ([../rack/design.md](../rack/design.md)).
 
 Circuit facts are read from the schematics in Linn's own service notes and compared with the LinnDrum driver in MAME, which agrees. What is worked out rather than printed, and what is judged by ear, is marked. The drawings, makers' manuals, photos and the contents of the original's memory chips stay out of this public repository.
 
@@ -46,11 +46,12 @@ The original's sounds are copyright and are not copied, sampled or stored here. 
 | The recordings | `LmDrumRecordings.cpp` |
 | Knobs; voices, routing, mixer, jacks | `LmDrumParams.h`; `LmDrumEngine.cpp` |
 | Starting beats, and the rules for a step | `LmDrumPatterns.h` |
-| Host parameters, MIDI, saving | `LmDrumProcessor.cpp`, tested but in no plugin until there is a panel |
+| Host parameters, MIDI, saving | `LmDrumProcessor.cpp` |
+| Panel; presets | `LmDrumEditor.cpp`; `LmDrumFactoryPresets.h` |
 
 Two deliberate differences from the original: the engine smooths each stair's edge between its own samples, which only hides the engine's sample rate (the stairs' own overtones remain), and a sound that is cut off fades in 2 ms instead of clicking.
 
-**Jacks:** a trigger for each of the 16 sounds, SNARE CV, TOM CV and SYNC IN; an output for each of the 15 sliders (the hi-hats share one), MIX L, MIX R and CLOCK.
+**Jacks:** a trigger for each of the 16 sounds, SNARE CV, TOM CV, FILTER CV and SYNC IN; an output for each of the 15 sliders (the hi-hats share one), MIX L, MIX R and CLOCK.
 
 **MIDI notes** (Behringer's): 36 bass, 40 snare, 37 sidestick, 42 closed hat, 46 open hat, 50, 47 and 45 toms, 51 ride, 49 crash, 69 cabasa, 54 tambourine, 63 and 64 congas, 56 cowbell, 39 claps. The nearest General MIDI neighbours work too.
 
@@ -65,23 +66,36 @@ The family's shared `DrumSequencer` played by the shared `DrumPlayer` (both also
 - **Click:** a 1 ms pulse on each beat, in the mix only, with its own level. Off to start with.
 - **In time with:** a clock in SYNC IN, else MIDI clock, else the host's song position, else its own TEMPO (20 to 240).
 - **Starting patterns:** 14 beats and 2 fills of our own, one style each; the second bank is empty. Patterns are saved with the project.
+- **Mute and solo** stop a drum from being struck at all, from the pattern, MIDI, jacks or pads, so its jack is silent too and it cuts nothing it shares a counter with. What is already sounding rings out.
+- **TRIGGER** is held. With STEP REPEAT (1, 2, 4, 8) the last so many steps go round and round, and the pattern carries on from where it would have been. With NOTE REPEAT (1, 2, 4, 8) the chosen drum plays so many times a step, on the swing. With both off it plays the chosen drum once.
+- **AUTOFILL** plays a run from the snare down the toms, over the pattern's own bass drum, from the next step to the end of the bar, then a crash on the next one. Every fill is different. It changes nothing in the pattern.
+- **RANDOM** writes new steps for the chosen drum (right-click: every drum), on the places that drum is likely to play.
 
-Left for the panel, since each is a button gesture: step and note repeat, autofill, random, mute and solo, erase and copy. Songs wait, as on the Mini Pops 7: patterns follow the DAW first.
+The maker's guide names these functions but does not say what most of them do in detail; what is here is ours. Songs wait, as on the Mini Pops 7: patterns follow the DAW first.
 
-## Behringer's panel, for the later stages
+## Wave designer and filter
 
-From its quick start guide. 64 steps.
+Both work on the drums sent there with SEND, together, after their sliders and pans, and in stereo. The rest go straight to the mix. The voice jacks come before both.
 
-- **Left:** 16 pads, some with a second sound under SHIFT; tempo 20 to 240 and TAP; REC, STOP, PLAY; pattern, song and step modes; pattern length and quantise; mute and solo; step repeat, note repeat, autofill, random; a small display.
-- **Right:** a tuning row (snare, three toms, two congas, hi-hat decay); 16 pan sliders over 16 level sliders, the last for the metronome click; a wave designer (attack, sustain, send); an analogue filter (cutoff, resonance, high-pass switch, on).
-- **Back:** 16 voice outputs, main left and right, phones, three trigger outputs, sync in and out, MIDI, USB, recording input, filter CV.
-- Its several bass, snare, ride, cabasa and tambourine pads are softer or other versions of one drum.
+- **Wave designer** (`omega-core/Audio/TransientShaper.h`): ATTACK makes the start of a hit up to 15 dB harder or softer, SUSTAIN what rings after it up to 24 dB longer or shorter, whatever its level. In the middle neither does anything. One gain for both sides, so nothing moves across.
+- **Filter:** the family's four-stage ladder, low pass or high pass, 30 Hz to 18 kHz, with a FILTER CV jack at a volt an octave. The guide does not say how steep Behringer's is.
+
+## Panel
+
+After Behringer's layout, in the look of the 1982 machine: near-black paint, boxes in tan, black sculpted keys, narrow black sliders. The face is a rendered picture (`lmdrum_ink` in `tools/panel-art/render.py`). The one photo to go by was taken in purple light, so the tan is worked out, not matched. The jacks down the right are ours; on the machine they are at the back.
+
+- **Pads** do one of three things (PATTERN, STEP, PADS): choose a pattern, put the chosen drum on a step, or play a drum. Left-click is a loud hit, right-click a soft one. Lights: red loud, amber soft, green playing.
+- **Every sound has its own pad.** Behringer's needs a shift for the percussion, because it has two or three pads for some drums.
+- **The screen** shows sixteen steps of every drum at once, and they can be clicked. FOLLOW turns the page with the playing step.
+- **The keys over the sliders** choose a drum, or while MUTE, SOLO or SEND is lit, do that. The hi-hat's goes between closed and open. A muted drum's key stays red.
+- **Pan sliders** have left at the top, as on Behringer's.
+- Left out: SAVE (the preset bar and the project do it), DUMP, SONG, user sampling and its INPUT knob, menus, and quantising to anything but the pattern's steps.
 
 ## Decisions
 
 - **Recordings are our own, made in code** (Claude, 2026-12-26, provisional): it is the only choice that is safe in a public repository and ships with sound. The owner may change it.
 - **Shared counters cut each other**, as on the original. Behringer's version may not; its guide does not say.
-- **The internal clock trimmer is a knob** (DRUM CLOCK, 15 to 60 kHz): on the original it needs a screwdriver, and it is the only tuning the bass and cymbals have.
+- **The internal clock trimmer is a knob** (ALL OTHERS in the tuning row, 15 to 60 kHz): on the original it needs a screwdriver, and it is the only tuning the bass and cymbals have.
 - **Slider start positions** are our own balance, chosen from measurements.
 
 - **Stereo** (owner, 2026-12-26): each drum has its pan, and omega-core and Omega Rack carry stereo instruments.
@@ -89,6 +103,7 @@ From its quick start guide. 64 steps.
 ## Decisions for the owner
 
 1. Our own recordings are good for now (owner, 2026-12-26). To settle later: the owner will find original sounds to compare them with, and may then want changes, or a way to load samples. The answer covers the BMX as well.
+2. The name other people get. Now "Omega LmDrum", after Behringer's; the Mini Pops 7 got a name of its own.
 
 ## Stages
 
@@ -97,9 +112,8 @@ From its quick start guide. 64 steps.
 | 1 | Research, then this document in full | done 2026-12-26 |
 | 2 | Voices, played by MIDI and jacks, with tests | built 2026-12-26, good for now (owner) |
 | 3 | Sequencer (the shared `DrumSequencer.h`), swing, recording, factory patterns, host sync, the click, stereo | built 2026-12-26 |
-| 4 | Wave designer, analogue filter, repeats, autofill, panel, rack slot, presets, manual | |
-
-The panel is 1500 x 640 like every instrument, following Behringer's layout with no maker's logo.
+| 4 | Panel, wave designer, filter, repeats, autofill, mute and solo, rack slot, presets | built 2026-12-26 |
+| 5 | The owner's look-over; a manual; songs, with the Mini Pops 7's | |
 
 ## Sources
 

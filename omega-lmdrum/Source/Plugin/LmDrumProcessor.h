@@ -7,23 +7,26 @@
 namespace omega::lmdrum
 {
 // The plugin shell for the sampled drum machine: host parameters in, the engine's stereo sound out, and the 32 patterns
-// kept in the project. The window will read and edit patterns through sequencer(), at any time: it has no locks.
+// kept in the project. The window reads patterns through sequencer() at any time: it has no locks.
 class LmDrumProcessor : public omega::SynthProcessor
 {
 public:
-    // Moves to product-names.json with the plugin itself: every product named there is packed into a release.
-    static constexpr omega::ProductInfo product { "Omega LmDrum", "lmdrum", "OMEGA LMDRUM" };
+    static constexpr omega::ProductInfo product = omega::products::lmdrum;
 
     LmDrumProcessor();
 
-    juce::AudioProcessorEditor* createEditor() override { return nullptr; } // no panel yet
-    bool hasEditor() const override { return false; }
+    juce::AudioProcessorEditor* createEditor() override;
     omega::PatchBay& patchBay() noexcept override { return engine.patchBay(); }
     bool isStereo() const noexcept override { return true; }
     void writeExtraState (juce::ValueTree&) const override;
     void readExtraState (const juce::ValueTree&) override;
 
+    // ---- Patterns and pads (message thread)
     DrumSequencer& sequencer() noexcept { return engine.sequencer(); }
+    int selectedPattern() const noexcept;
+    void setPattern (int index, const DrumPattern&);
+    void patternChanged(); // after an edit through sequencer(): the project has something new to save
+    void hitPad (int which, bool softly) noexcept { (softly ? softPads : loudPads).fetch_or (1u << which, std::memory_order_relaxed); }
     // "A-1" to "B-16", and the beat's name when it still is one of ours.
     static juce::String patternName (int index);
     juce::String patternTitle (int index) const;
@@ -31,6 +34,8 @@ public:
     // What the panel shows, published by the audio thread each block.
     int playingStep() const noexcept { return stepView.load (std::memory_order_relaxed); } // -1: not playing
     int playingPattern() const noexcept { return patternView.load (std::memory_order_relaxed); }
+    bool isSending() const noexcept { return sendView.load (std::memory_order_relaxed); }
+    bool isFilling() const noexcept { return fillView.load (std::memory_order_relaxed); }
 
 protected:
     void prepareEngine (double engineSampleRate) override { engine.prepare (engineSampleRate); }
@@ -46,7 +51,12 @@ private:
 
     LmDrumEngine engine;
     std::vector<std::atomic<float>*> knobParameters;
-    std::atomic<float>*patternChoice = nullptr, *run = nullptr, *hostSync = nullptr, *record = nullptr, *click = nullptr;
+    struct ChannelSwitches { std::atomic<float>*mute, *solo, *send; };
+    std::vector<ChannelSwitches> channelSwitches;
+    std::atomic<float>*patternChoice = nullptr, *run = nullptr, *hostSync = nullptr, *record = nullptr, *click = nullptr, *voice = nullptr,
+        *filterOn = nullptr, *highPass = nullptr, *trigger = nullptr, *stepRepeat = nullptr, *noteRepeat = nullptr;
+    std::atomic<std::uint32_t> loudPads { 0 }, softPads { 0 }; // clicked since the last block
     std::atomic<int> stepView { -1 }, patternView { 0 };
+    std::atomic<bool> sendView { false }, fillView { false };
 };
 } // namespace omega::lmdrum

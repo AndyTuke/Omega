@@ -4,6 +4,7 @@
 
 #include <Sequencer/DrumSequencer.h>
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 
@@ -42,6 +43,59 @@ inline void setStep (DrumSequencer& s, int pattern, int voice, int step, Loudnes
             if ((sharingACounterWith (voice) >> other & 1u) != 0)
                 s.setHit (pattern, other, step, false);
     s.setHit (pattern, voice, step, loudness != Loudness::off, loudness == Loudness::soft);
+}
+
+// ---- Patterns made up on the spot
+
+inline std::uint32_t nextRandom (std::uint32_t& state) noexcept
+{
+    state ^= state << 13; state ^= state >> 17; state ^= state << 5;
+    return state >> 8;
+}
+
+// AUTOFILL, step `at` of `length`: the pattern's bass drum goes on, and a run from the snare down the toms, busier towards
+// its end, takes the place of the rest.
+inline DrumSequencer::Hits fillHits (DrumSequencer::Hits from, int at, int length, std::uint32_t& dice) noexcept
+{
+    constexpr Voice run[] = { snare, hiTom, midTom, loTom };
+    const int percent = 55 + 40 * at / std::max (1, length - 1);
+    from.voices &= 1u << bass;
+    if (at == 0 || (int) (nextRandom (dice) % 100) < percent)
+    {
+        const auto which = 1u << run[std::min (3, (4 * at + (int) (nextRandom (dice) % 3)) / length)];
+        from.voices |= which;
+        if (at > 0 && nextRandom (dice) % 100 < 25)
+            from.soft |= which;
+    }
+    from.soft &= from.voices;
+    return from;
+}
+
+// RANDOM: new steps for one voice, on the places it is likely to play. The other voices stay, but for one whose counter it takes.
+inline void randomiseVoice (DrumSequencer& s, int pattern, int voice, std::uint32_t& dice) noexcept
+{
+    const auto p = s.pattern (pattern);
+    const auto chance = [&dice] (int percent) { return (int) (nextRandom (dice) % 100) < percent; };
+    for (int step = 0; step < p.length; ++step)
+    {
+        const int beat = step / p.stepsPerQuarter, within = step % p.stepsPerQuarter;
+        const bool onBeat = within == 0, offBeat = 2 * within == p.stepsPerQuarter;
+        int percent = onBeat ? 22 : 16;
+        switch (voice)
+        {
+            case bass:       percent = onBeat ? (beat % 2 == 0 ? 95 : 30) : offBeat ? 30 : 12; break;
+            case snare:
+            case claps:      percent = onBeat ? (beat % 2 == 1 ? 95 : 0) : 7; break;
+            case closedHat:  percent = onBeat || offBeat ? 92 : 45; break;
+            case openHat:    percent = offBeat ? 25 : 3; break;
+            case crash:      percent = step == 0 ? 80 : 1; break;
+            case ride:
+            case cabasa:
+            case tambourine: percent = onBeat || offBeat ? 75 : 25; break;
+            default: break;
+        }
+        setStep (s, pattern, voice, step, ! chance (percent) ? Loudness::off : ! onBeat && chance (40) ? Loudness::soft : Loudness::loud);
+    }
 }
 
 // ---- What a new instrument starts with: our own beats, one style each, then empty patterns.

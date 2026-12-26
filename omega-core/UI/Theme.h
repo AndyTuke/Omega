@@ -100,6 +100,8 @@ inline constexpr float scaleFine = 1.1f;
 // A fader: its cap along the travel (as modelled in tools/panel-art), and how far its light reaches.
 inline constexpr float faderGlow = 22.0f;
 inline constexpr float faderCapAlong = 15.0f;
+inline constexpr float slimFaderCapAlong = 22.0f;
+inline constexpr int slimFaderWidth = 26;
 inline constexpr int faderWidth = 44;            // its bounds across the travel
 
 // The parts' sizes on the panel (docs/design-ui-family.md, "Photographic parts").

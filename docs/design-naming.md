@@ -12,6 +12,7 @@ Owner: the `architecture-steward` (Ted). Read before naming a class, file, folde
 | Moog Labyrinth | Omega Labyrinth | `omega-labyrinth` | `omega::labyrinth` | `labyrinth` | `Olab` | `com.transwarp.omega-labyrinth` | `docs/labyrinth/` |
 | Behringer / Simmons SDS-3 | Omega SDS-3 | `omega-sds3` | `omega::sds3` | `sds3` | `Osd3` | `com.transwarp.omega-sds3` | `docs/sds3/` |
 | Behringer / Korg Mini Pops 7 | Omega Tea Dance (provisional) | `omega-minipops7` | `omega::minipops7` | `minipops7` | `Omp7` | `com.transwarp.omega-minipops7` | `docs/minipops7/` |
+| Behringer LM DRUM / Linn LM-2 LinnDrum | Omega LmDrum (provisional) | `omega-lmdrum` | `omega::lmdrum` | `lmdrum` | `Olmd` | `com.transwarp.omega-lmdrum` | `docs/lmdrum/` |
 | none (container) | Omega Rack | `omega-rack` | `omega::rack` | (not an instrument) | `Orck` | `com.transwarp.omega-rack` | `docs/rack/` |
 
 Instrument names are "Omega" plus the reference instrument's name, kept as an unofficial fan project with the disclaimer in README.md and THIRD_PARTY_NOTICES.txt (owner ruling 2026-12-22, [design-plugin-family.md](design-plugin-family.md), "Clones of hardware Andy likes"). Omega Rack named by the owner 2026-12-23.

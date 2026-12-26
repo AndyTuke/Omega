@@ -7,8 +7,10 @@
 #include <Audio/DcBlocker.h>
 #include <Audio/LadderFilter.h>
 #include <Audio/SmoothedKnobs.h>
+#include <Audio/Smoother.h>
 #include <Audio/SteppedSample.h>
 #include <Audio/StereoSample.h>
+#include <Audio/TransientShaper.h>
 #include <Modulation/EdgeDetector.h>
 #include <Modulation/PatchBay.h>
 #include <Sequencer/DrumPlayer.h>
@@ -23,11 +25,16 @@ struct Settings
     bool run = true, hostSync = true;
     bool recording = false; // drums played by hand go into the pattern
     bool click = false;     // the metronome, while the sequencer runs
+    std::uint32_t muted = 0, soloed = 0, sent = 0; // bit c = mixer channel c; sent: through the wave designer and filter
+    bool filterOn = false, highPass = false;
+    int chosen = bass;      // the voice the panel is working on, which TRIGGER plays
+    bool trigger = false;   // held: plays the repeats, or the chosen voice once when neither is set
+    int stepRepeat = 0, noteRepeat = 0; // so many steps round and round; so many hits a step
 };
 
-// The jacks: a trigger input for each voice, the original's two tuning inputs and its sync, and an output for each
-// mixer channel.
-enum Input { inTrigger1 = 0, inSnareCv = numVoices, inTomCv, inSync, numInputs };
+// The jacks: a trigger input for each voice, the original's two tuning inputs and its sync, Behringer's filter input, and an
+// output for each mixer channel.
+enum Input { inTrigger1 = 0, inSnareCv = numVoices, inTomCv, inFilterCv, inSync, numInputs };
 enum Output { outChannel1 = 0, outMixLeft = numChannels, outMixRight, outClock, numOutputs };
 
 // A digital drum machine of 1982, built as its circuit is (docs/lmdrum/design.md): recordings in memory chips, stepped
@@ -54,6 +61,7 @@ public:
     void hit (int voice, float velocity01) noexcept;  // at the next tick
     void play (int voice, float velocity01) noexcept; // by hand: a hit, and into the pattern when recording
     void noteOn (int midiNote, float velocity01) noexcept;
+    void fill() noexcept { fillWanted = true; }       // AUTOFILL: from the next step to the end of the bar
 
     StereoSample tick() noexcept;
 
@@ -61,6 +69,8 @@ public:
     static int voiceOfNote (int midiNote) noexcept;
 
     int playingStep() const noexcept { return player.playingStep(); }
+    bool isFilling() const noexcept { return fillWanted || fillSteps > 0; }
+    float sentLevel() const noexcept { return sentPeak; } // of what goes to the wave designer
     float channelValue (int channel) const noexcept { return channelNow[(size_t) channel]; }
 
 private:
@@ -86,6 +96,13 @@ private:
     };
 
     void strike (int voice, float velocity) noexcept;
+    void playStep() noexcept;
+    void playRepeats() noexcept;
+    StereoSample shapeAndFilter (StereoSample) noexcept;
+    bool isSilenced (int channel) const noexcept
+    {
+        return (settings.muted >> channel & 1u) != 0 || (settings.soloed != 0 && (settings.soloed >> channel & 1u) == 0);
+    }
     void setHatDecay() noexcept;
 
     PatchBay bay;
@@ -108,6 +125,19 @@ private:
     float jackSmoothing = 1.0f;
     struct MixAmplifier { float now = 0.0f; DcBlocker centre; };
     std::array<MixAmplifier, 2> mixAmplifiers; // left and right
+
+    // The wave designer and the filter, for the channels sent there.
+    std::array<Smoother, numChannels> sends;
+    TransientShaper shaper;
+    std::array<LadderFilter, 2> filters;
+    Smoother filterIn, filterHigh;
+    float sentPeak = 0.0f, sentFall = 0.999f;
+
+    // Autofill, and TRIGGER's repeats.
+    bool fillWanted = false, crashNext = false, triggerWas = false;
+    int fillSteps = 0, fillLength = 0;
+    std::uint32_t dice = 0x2f6b51u;
+    int repeatStep = -1, repeatPart = -1, repeatIn = 0;
 
     DrumPlayer player;
     int clickLeft = 0, clickSamples = 96; // of the metronome's pulse

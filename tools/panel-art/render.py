@@ -14,6 +14,13 @@ SHADOW_SCALE = 2  # shadows are soft, so fewer will do
 FACE_SCALE = 2    # a whole front panel is large
 PI, TAU = math.pi, 2 * math.pi
 
+# Blender 4 renamed some of what this uses; it runs in 2.83 and 4.2 alike.
+RENAMED = {'Specular': 'Specular IOR Level', 'Clearcoat': 'Coat Weight', 'Emission': 'Emission Color'}
+def socket(p, name): return p.inputs[name if name in p.inputs else RENAMED[name]]
+def hide_from(o, ray):  # 'camera' or 'diffuse'
+    if hasattr(o, 'visible_' + ray): setattr(o, 'visible_' + ray, False)
+    else: setattr(o.cycles_visibility, ray, False)
+
 # ------------------------------------------------------------------ materials
 def material(name, base, metallic=0.0, rough=0.4, spec=0.5, aniso=0.0, bump=None, clearcoat=0.0):
     m = bpy.data.materials.new(name)
@@ -23,8 +30,8 @@ def material(name, base, metallic=0.0, rough=0.4, spec=0.5, aniso=0.0, bump=None
     p.inputs['Base Color'].default_value = (*base, 1)
     p.inputs['Metallic'].default_value = metallic
     p.inputs['Roughness'].default_value = rough
-    p.inputs['Specular'].default_value = spec
-    p.inputs['Clearcoat'].default_value = clearcoat
+    socket(p, 'Specular').default_value = spec
+    socket(p, 'Clearcoat').default_value = clearcoat
     if aniso:  # turned metal: the highlight fans out from the centre
         p.inputs['Anisotropic'].default_value = aniso
         t = n.new('ShaderNodeTangent')
@@ -73,8 +80,11 @@ def mesh(name, verts, faces, mat, smooth=True, angle=35):
     if smooth:
         for f in me.polygons:
             f.use_smooth = True
-        me.use_auto_smooth = True
-        me.auto_smooth_angle = math.radians(angle)
+        if hasattr(me, 'set_sharp_from_angle'):
+            me.set_sharp_from_angle(angle=math.radians(angle))
+        else:
+            me.use_auto_smooth = True
+            me.auto_smooth_angle = math.radians(angle)
     return o
 
 # Turned on a lathe: a profile of (radius, height) points from the outside bottom to the middle top.
@@ -211,7 +221,7 @@ def studio():
     # across its own width as real metal under a lamp does. It is only seen in reflections.
     top = soft_box((-95, 62, 230), 150, 150, 3.3e5, (1.0, 0.99, 0.97))
     top.rotation_euler = (0, 0, math.radians(-33))
-    top.cycles_visibility.diffuse = False
+    hide_from(top, 'diffuse')
 
 def windows():
     # What gloss black shows: a tall soft window either side, seen only in reflections.
@@ -223,7 +233,7 @@ def windows():
         s.collection.objects.link(o)
         o.location = at
         o.rotation_euler = (Vector((0, 0, 0)) - Vector(at)).to_track_quat('-Z', 'Y').to_euler()
-        o.cycles_visibility.diffuse = False
+        hide_from(o, 'diffuse')
 
 def shoot(name, half_w, half_h=None, scale=SCALE):
     s = bpy.context.scene
@@ -246,7 +256,7 @@ def floor():
     # The panel itself, there only to catch shadows.
     o = mesh('floor', [(-300, -300, 0), (300, -300, 0), (300, 300, 0), (-300, 300, 0)], [(0, 1, 2, 3)],
              material('floor', (0.02, 0.02, 0.02)), smooth=False)
-    o.cycles.is_shadow_catcher = True
+    (o if hasattr(o, 'is_shadow_catcher') else o.cycles).is_shadow_catcher = True
     # Light from the floor's own faint surface would tint the parts, so only shadows show.
     return o
 
@@ -393,10 +403,37 @@ def fader(upright):  # a fader's cap, 15 along the travel and 24 across: milky p
         x, y = x - corner, y - corner
         return [(-x, -y), (x, -y), (x, y), (-x, y)]
     plastic = material('milky', (0.86, 0.88, 0.92), 0.0, 0.22, 0.5)
-    glow = plastic.node_tree.nodes['Principled BSDF'].inputs['Emission']
-    glow.default_value = (0.30, 0.32, 0.36, 1)
+    p = plastic.node_tree.nodes['Principled BSDF']
+    socket(p, 'Emission').default_value = (0.30, 0.32, 0.36, 1)
+    if 'Emission Strength' in p.inputs: p.inputs['Emission Strength'].default_value = 1.0
     moulded(box(7.5, 12.0, 2.0), 2.0, [(0.0, 0.0), (0.0, 7.0), (0.3, 8.0), (1.1, 8.8), (2.4, 9.2)], plastic)
     moulded(box(0.8, 9.6, 0.4), 0.4, [(0.0, 9.0), (0.0, 9.35)], black_plastic(0.4))
+
+def slim_fader():  # a narrow black lever, 10 across the travel and 22 along it, a white line where it points
+    side = [(-1.6, -7.6), (1.6, -7.6), (1.6, 7.6), (-1.6, 7.6)]
+    moulded(side, 3.4, [(0.0, 0.0), (0.0, 9.0), (0.5, 10.4), (1.4, 11.2)], black_plastic(0.26))
+    moulded([(-3.3, -0.45), (3.3, -0.45), (3.3, 0.45), (-3.3, 0.45)], 0.35, [(0.0, 11.2), (0.0, 11.5)], white_paint())
+
+def big_key(kind):
+    # A drum machine's sculpted key, 40 by 40: a skirt, and a dished top set back from it, lower at the front.
+    half = 16.0
+    square = [(-half, -half), (half, -half), (half, half), (-half, half)]
+    if kind == 'body':
+        moulded(square, 4.0, [(-1.2, 0.05), (-1.2, 0.1)], dark_hole())
+    m = tinted(kind, 0.30)
+    moulded(square, 4.0, [(0.0, 0.0), (0.0, 3.0), (0.4, 3.8), (1.0, 4.2)], m)
+    # The cap: rings of one rounded square, from its foot to the bottom of the dish.
+    n, v = 96, []
+    rings = [(19.0, 0.0, 4.2), (16.6, 0.8, 11.0), (16.0, 0.9, 11.9), (15.0, 1.0, 12.3), (12.0, 1.0, 11.9), (8.0, 1.0, 11.5), (4.0, 1.0, 11.3), (0.05, 1.0, 11.2)]
+    for r, up, z in rings:
+        for i in range(n):
+            a = TAU * i / n
+            c, s = math.cos(a), math.sin(a)
+            q = r / (abs(c) ** 7 + abs(s) ** 7) ** (1 / 7.0)
+            y = q * s + up
+            v.append((q * c, y, z + (0.05 * y if z > 5 else 0.0)))
+    f = [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(len(rings) - 1) for i in range(n)]
+    mesh('cap', v, f, m, angle=40)
 
 def skirted_knob():
     # Radius 23: a tall black knob on a wide thin skirt, its top a shallow dish. The white line is the plugin's.
@@ -619,6 +656,45 @@ def minipops7_ink():
     ink.print(black, (0.09, 0.09, 0.085))
     return ink
 
+# The LmDrum's front (LmDrumEditor.cpp): near-black textured paint, boxes screened in tan, knob marks in cream, and a slot
+# for each slider.
+LMDRUM_SLIDERS = [652 + 33 * i for i in range(16)]
+def lmdrum_ink():
+    ink = Ink((0.050, 0.046, 0.042))
+    box, outline, tan, cream = ink.box, ink.outline, (0.74, 0.255, 0.075), (0.80, 0.72, 0.57)
+    frames = [(40, 74, 462, 160), (40, 166, 462, 250), (470, 74, 612, 250), (40, 256, 612, 430), (40, 436, 612, 610),
+              (620, 74, 1046, 160), (1054, 74, 1180, 160), (620, 166, 1180, 250), (620, 256, 1180, 610)]
+    lines = [outline(l, t, r, b, 5, 1.6) for l, t, r, b in frames]
+    def titled(l, r, y, gap0, gap1): lines.extend([box(l, y - 0.6, gap0, y + 0.6), box(gap1, y - 0.6, r, y + 0.6)])  # a line with words in it
+    titled(60, 228, 179, 126, 162); titled(264, 432, 179, 316, 380)
+    titled(634, 800, 82, 666, 766); titled(812, 1034, 82, 898, 946)
+    titled(640, 1164, 262, 880, 920); titled(640, 1164, 594, 870, 930)
+    toms, congas = 652 + 33 * 5, 652 + 33 * 11.5
+    for x, half, words in ((toms, 46, 17), (congas, 29, 23)): titled(x - half, x + half, 387, x - words, x + words)
+    lines += [box(46, 68, 1180, 69.2), box(1186.5, 40, 1188.1, 604)]
+    # REC, STOP and PLAY's signs.
+    lines += [ink.np.hypot(ink.X - 78, ink.Y - 371) - 4.5, box(134, 367, 142, 375), ink.poly([(195, 366), (203, 371), (195, 376)])]
+    ink.print(lines, tan)
+    def marks():  # one at a time: each is a whole picture in memory
+        for x, y in [(x, 128) for x in (508, 572, 660, 772, 840, 1004, 1112)] + [(660 + 68 * i - (2 if i else 0), 218) for i in range(8)]:
+            for i in range(11):
+                a = PI * (1.2 + 1.6 * i / 10)
+                s, c = math.sin(a), -math.cos(a)
+                along, across = (ink.X - x) * s + (ink.Y - y) * c, (ink.X - x) * c - (ink.Y - y) * s
+                yield ink.np.maximum(ink.np.abs(along - 24.2) - 1.8, ink.np.abs(across) - 0.55)
+        for count, y0, step, half, x_off in ((16, 407, 30, 3.2, 9.5), (15, 274, 18, 2.6, 9.0)):  # a row of dashes each side of every slider
+            near = ink.np.full_like(ink.X, 1e6)
+            for x in LMDRUM_SLIDERS[:count]:
+                ink.np.minimum(near, ink.np.abs(ink.np.abs(ink.X - x) - x_off), out=near)
+            for k in range(6 if count == 16 else 3):
+                yield ink.np.maximum(near - half, ink.np.abs(ink.Y - y0 - step * k) - 0.5)
+    ink.print(marks(), cream)
+    return ink
+
+def lmdrum_face():
+    slots = [(x, 482, 3.6, 172) for x in LMDRUM_SLIDERS] + [(x, 292, 3.6, 56) for x in LMDRUM_SLIDERS[:15]]
+    front(lmdrum_ink(), slots, screws=[(76, 17), (568, 623), (960, 623), (76, 623), (1186, 17), (1186, 623), (1454, 17), (1454, 623)], rough=0.5)
+
 # The walnut ends: a real board, 22 wide, with its outer edge rounded over, lit like everything else.
 def wood(left):
     m = material('walnut', (0.2, 0.1, 0.05), 0.0, 0.36, 0.45)
@@ -704,10 +780,13 @@ for name, model, half in (('cap', round_button, 13), ('pad', pad, 25), ('lens', 
                           ('key-left', lambda k: key(k, ARROW), 13), ('key-right', lambda k: key(k, [(-x, -y) for x, y in ARROW]), 13)):
     parts += [(name + '-' + kind, lambda model=model, kind=kind: model(kind), half, half) for kind in ('body', 'shine')]
 parts += [('key-wide-' + kind, lambda kind=kind: key(kind, WIDE), 20, 13) for kind in ('body', 'shine')]
+parts += [('key-big-' + kind, lambda kind=kind: big_key(kind), 23, 23) for kind in ('body', 'shine')]
+parts += [('fader-slim', slim_fader, 7, 13)]
 parts += [('key-tall-' + kind, lambda kind=kind: key(kind, TALL), 13, 23) for kind in ('body', 'shine')]
 parts += [('plug-collar', plug_collar, 11, 11),
           ('wood-left', lambda: wood(True), 11, WOOD_LENGTH / 2), ('wood-right', lambda: wood(False), 11, WOOD_LENGTH / 2),
           ('face-sds3', sds3_face, FACE_W / 2, FACE_H / 2),
+          ('face-lmdrum', lmdrum_face, FACE_W / 2, FACE_H / 2),
           ('face-minipops7', lambda: front(minipops7_ink(), screws=[(66, 17), (560, 623), (1186, 17), (66, 623), (1186, 623), (1456, 17), (1456, 623)], metallic=0.35, rough=0.46), FACE_W / 2, FACE_H / 2)]
 shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small', small_knob, 40, 40),
            ('shadow-knob-skirted', skirted_knob, 58, 58),
@@ -717,6 +796,7 @@ shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small
            ('shadow-cap', lambda: round_button('body'), 24, 24), ('shadow-pad', lambda: pad('body'), 42, 42), ('shadow-lens', lambda: lens('body'), 18, 18),
            ('shadow-key', lambda: key('body', KEY), 24, 24), ('shadow-key-left', lambda: key('body', ARROW), 24, 24),
            ('shadow-key-right', lambda: key('body', [(-x, -y) for x, y in ARROW]), 24, 24), ('shadow-key-wide', lambda: key('body', WIDE), 34, 24),
+           ('shadow-key-big', lambda: big_key('body'), 44, 44), ('shadow-fader-slim', slim_fader, 22, 28),
            ('shadow-key-tall', lambda: key('body', TALL), 26, 36), ('shadow-plug', plug_collar, 34, 34)]
 shadows += [('shadow-jack-%d' % i, lambda t=t: jack(t), 28, 28) for i, t in enumerate(NUT_TURNS)]
 
@@ -736,6 +816,6 @@ for name, build, half_w, half_h in parts + shadows:
     if shadow:
         for o in bpy.data.objects:  # the part still blocks the light, but is not in the picture
             if o.type == 'MESH':
-                o.cycles_visibility.camera = False
+                hide_from(o, 'camera')
         floor()
     shoot(name, half_w, half_h, SHADOW_SCALE if shadow else FACE_SCALE if face else SCALE)

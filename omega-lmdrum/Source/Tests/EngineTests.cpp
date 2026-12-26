@@ -336,6 +336,9 @@ void safeAtEverySetting()
         auto s = still();
         for (int k = 0; k < numKnobs; ++k)
             s.knobs[(size_t) k] = (((unsigned) (corner * 64 + k) * 2654435761u) >> 16) & 1u ? knobSpecs[k].max : knobSpecs[k].min;
+        s.filterOn = corner % 2 != 0;
+        s.highPass = corner % 4 == 3;
+        s.sent = corner % 3 != 0 ? 0x7fffu : 0x0f0fu;
         auto e = make (s);
         bool good = true;
         for (int i = 0; i < 24000; ++i)
@@ -556,6 +559,200 @@ void beatsAreWellMade()
 
 // ---- For ears and eyes
 
+// ---- What the panel adds
+
+float energy (const std::vector<float>& s, size_t from, size_t to)
+{
+    double sum = 0.0;
+    for (size_t i = from; i < std::min (to, s.size()); ++i)
+        sum += (double) s[i] * s[i];
+    return (float) sum;
+}
+
+void muteAndSolo()
+{
+    auto s = still();
+    s.muted = 1u << snareOut;
+    CHECK (peak (renderHit (snare, s, 0.2)) == 0.0f && peak (renderHit (bass, s, 0.2)) > 0.1f);
+    CHECK (peak (renderHit (sidestick, s, 0.2)) > 0.02f);
+    s.muted = 0;
+    s.soloed = 1u << bassOut | 1u << hiHatOut;
+    CHECK (peak (renderHit (snare, s, 0.2)) == 0.0f && peak (renderHit (bass, s, 0.2)) > 0.1f && peak (renderHit (openHat, s, 0.2)) > 0.02f);
+    s.muted = 1u << bassOut;
+    CHECK (peak (renderHit (bass, s, 0.2)) == 0.0f);
+}
+
+void waveDesignerAndFilter()
+{
+    const auto plain = renderHit (snare, still(), 0.4);
+    auto s = still();
+    s.sent = 1u << snareOut;
+    const auto through = renderHit (snare, s, 0.4); // both sections at rest: only the way is another
+    for (size_t i = 0; i < plain.size(); ++i)
+        CHECK (std::fabs (plain[i] - through[i]) < 1.0e-5f);
+
+    const size_t start = (size_t) (0.008 * rate), late = (size_t) (0.06 * rate), end = plain.size();
+    const auto shaped = [&] (float a, float b)
+    {
+        auto t = s;
+        t.knobs[attack] = a;
+        t.knobs[sustain] = b;
+        const auto out = renderHit (snare, t, 0.4);
+        return std::pair { energy (out, 0, start) / energy (plain, 0, start), energy (out, late, end) / energy (plain, late, end) };
+    };
+    const auto [hardStart, hardTail] = shaped (0.5f, 0.0f);
+    const auto [softStart, softTail] = shaped (-1.0f, 0.0f);
+    const auto [longStart, longTail] = shaped (0.0f, 0.4f);
+    const auto [shortStart, shortTail] = shaped (0.0f, -1.0f);
+    CHECK (hardStart > 1.3f && hardTail > 0.7f && hardTail < 1.4f);
+    CHECK (softStart < 0.6f && softTail > 0.7f && softTail < 1.4f);
+    CHECK (longTail > 1.5f && longStart > 0.7f && longStart < 1.4f);
+    CHECK (shortTail < 0.4f && shortStart > 0.6f);
+
+    s.filterOn = true;
+    s.knobs[cutoff] = 300.0f;
+    const auto low = renderHit (snare, s, 0.4);
+    s.highPass = true;
+    s.knobs[cutoff] = 6000.0f;
+    const auto high = renderHit (snare, s, 0.4);
+    const auto brightness = [] (const std::vector<float>& v)
+    {
+        double steps = 0.0;
+        for (size_t i = 1; i < v.size(); ++i)
+            steps += (double) (v[i] - v[i - 1]) * (v[i] - v[i - 1]);
+        return (float) steps / energy (v, 0, v.size());
+    };
+    CHECK (brightness (low) < 0.1f * brightness (plain) && brightness (high) > 1.5f * brightness (plain));
+
+    // A drum that is not sent is left alone.
+    const auto other = renderHit (bass, s, 0.3), alone = renderHit (bass, still(), 0.3);
+    for (size_t i = 0; i < other.size(); ++i)
+        CHECK (std::fabs (other[i] - alone[i]) < 1.0e-5f);
+}
+
+void repeats()
+{
+    auto s = still();
+    s.run = true;
+    s.knobs[tempo] = 125.0f; // 0.12 s a step
+    s.knobs[hatDecay] = 0.0f;
+    const int stepSamples = (int) (0.12 * rate);
+    auto e = make (s);
+    omega::DrumPattern p;
+    p.hits[closedHat] = 0b0000'0000'0000'1010ull; // steps 2 and 4
+    e->sequencer().setPattern (0, p);
+    e->sequencer().rewind();
+
+    // Two steps round and round from step 5: 3 and 4 again and again, then the pattern where it would have been.
+    std::vector<int> seen;
+    for (int step = 0; step < 24; ++step)
+    {
+        s.trigger = step >= 4 && step < 12;
+        s.stepRepeat = 2;
+        e->setSettings (s);
+        bool struck = false;
+        float before = std::fabs (e->channelValue (hiHatOut));
+        for (int i = 0; i < stepSamples; ++i)
+        {
+            e->tick();
+            const float now = std::fabs (e->channelValue (hiHatOut));
+            struck = struck || now > before + 0.05f;
+            before = now;
+        }
+        if (struck)
+            seen.push_back (step + 1);
+        CHECK (e->playingStep() == step % 16 || e->playingStep() == (step + 1) % 16);
+    }
+    CHECK ((seen == std::vector<int> { 2, 4, 6, 8, 10, 12, 18, 20 }));
+
+    // Four hits a step, only while held.
+    s.stepRepeat = 0;
+    s.noteRepeat = 4;
+    s.chosen = closedHat;
+    s.trigger = true;
+    e = make (s);
+    e->sequencer().setPattern (0, {});
+    int strikes = 0;
+    const auto countFor = [&] (int samples)
+    {
+        strikes = 0;
+        float before = 0.0f, earlier = 0.0f; // the loudest of the last two milliseconds
+        for (int i = 0; i < samples; i += 96)
+        {
+            float now = 0.0f;
+            for (int j = 0; j < 96; ++j)
+            {
+                e->tick();
+                now = std::max (now, std::fabs (e->channelValue (hiHatOut)));
+            }
+            if (now > 0.08f && now > 3.0f * earlier && before <= 3.0f * earlier + 0.02f) ++strikes;
+            earlier = before;
+            before = now;
+        }
+        return strikes;
+    };
+    countFor (stepSamples);
+    const int held = countFor (8 * stepSamples);
+    CHECK (held >= 30 && held <= 34);
+    s.trigger = false;
+    e->setSettings (s);
+    countFor (stepSamples);
+    CHECK (countFor (4 * stepSamples) == 0);
+
+    // Stopped, TRIGGER alone plays the chosen drum once.
+    s = still();
+    s.chosen = bass;
+    e = make (s);
+    CHECK (peak (render (*e, 4800)) == 0.0f);
+    s.trigger = true;
+    e->setSettings (s);
+    CHECK (peak (render (*e, 48000)) > 0.1f);
+    CHECK (peak (render (*e, 48000)) < 0.001f);
+}
+
+void fillsToTheEndOfTheBar()
+{
+    auto s = still();
+    s.run = true;
+    s.knobs[tempo] = 125.0f;
+    const int stepSamples = (int) (0.12 * rate);
+    auto e = make (s);
+    omega::DrumPattern p;
+    p.length = 32;
+    p.hits[ride] = ~0ull;
+    e->sequencer().setPattern (0, p);
+    e->sequencer().rewind();
+    int fillSteps = 0, crashStep = -1;
+    float loudestRide = 0.0f;
+    for (int step = 0; step < 32; ++step)
+    {
+        if (step == 8)
+            e->fill();
+        float toms = 0.0f, crashes = 0.0f;
+        for (int i = 0; i < stepSamples; ++i)
+        {
+            e->tick();
+            for (int c : { snareOut, hiTomOut, midTomOut, loTomOut })
+                toms = std::max (toms, std::fabs (e->channelValue (c)));
+            crashes = std::max (crashes, std::fabs (e->channelValue (crashOut)));
+            loudestRide = std::max (loudestRide, std::fabs (e->channelValue (rideOut)));
+        }
+        if (step < 8) CHECK (toms == 0.0f);
+        if (step >= 8 && step < 16 && toms > 0.05f) ++fillSteps;
+        if (crashes > 0.05f && crashStep < 0) crashStep = step;
+    }
+    CHECK (fillSteps >= 5 && crashStep == 16 && ! e->isFilling() && loudestRide > 0.0f);
+
+    // RANDOM fills one voice's row and keeps its counter to one drum a step.
+    std::uint32_t dice = 12345;
+    auto& q = e->sequencer();
+    q.setPattern (3, beats[6].pattern);
+    randomiseVoice (q, 3, hiConga, dice);
+    const auto made = q.pattern (3);
+    CHECK (made.hits[hiConga] != 0 && made.hits[bass] == beats[6].pattern.hits[bass]);
+    CHECK ((made.hits[hiConga] & (made.hits[hiTom] | made.hits[midTom] | made.hits[loTom])) == 0);
+}
+
 void writeRaw (const std::string& path, const std::vector<float>& s)
 {
     std::ofstream (path, std::ios::binary).write ((const char*) s.data(), (std::streamsize) (s.size() * sizeof (float)));
@@ -614,7 +811,8 @@ int main (int argc, char** argv)
     for (auto* test : { circuitGivesTheDiagramsFigures, everyVoiceSoundsAndStops, doesNotDependOnTheRate, tuningChangesPitchAndLength, hatsShareOneCounter,
                         sharedCountersCutEachOther, filterClosesBehindTheHit, cuttingADrumOffDoesNotClick, nothingClicksWhenMoved, safeAtEverySetting,
                         triggersPlay, notesPlayTheirDrums, playsPatternsWithSoftHitsAndSwing, recordsWhatIsPlayed,
-                        clickMarksTheBeats, followsTheHostAndTheSyncJack, beatsAreWellMade })
+                        clickMarksTheBeats, followsTheHostAndTheSyncJack, beatsAreWellMade,
+                        muteAndSolo, waveDesignerAndFilter, repeats, fillsToTheEndOfTheBar })
         tests.emplace_back (test);
     for (auto& t : tests)
         t.join();
