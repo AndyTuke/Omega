@@ -1,6 +1,6 @@
 # Omega LmDrum: design document
 
-A close clone of the Behringer LM DRUM, itself after the Linn LM-2 LinnDrum (1982). The living design for this product; kept current as it is built. **State: voices, stereo mixer and sequencer built 2026-12-26 and passing their tests on Linux. Waiting for the owner's ears. No panel yet, so no plugin to load.** It loads in Omega Rack from its first plugin ([../rack/design.md](../rack/design.md)).
+A close clone of the Behringer LM DRUM, itself after the Linn LM-2 LinnDrum (1982). The living design for this product; kept current as it is built. **State: voices, stereo mixer and sequencer built 2026-12-26 and passing their tests on Linux. The owner finds the sounds good for now. No panel yet, so no plugin to load.** It loads in Omega Rack from its first plugin ([../rack/design.md](../rack/design.md)).
 
 Circuit facts are read from the schematics in Linn's own service notes and compared with the LinnDrum driver in MAME, which agrees. What is worked out rather than printed, and what is judged by ear, is marked. The drawings, makers' manuals, photos and the contents of the original's memory chips stay out of this public repository.
 
@@ -88,14 +88,14 @@ From its quick start guide. 64 steps.
 
 ## Decisions for the owner
 
-1. Do our own recordings sound right, or should the instrument also load a set of samples you supply? The answer covers the BMX as well.
+1. Our own recordings are good for now (owner, 2026-12-26). To settle later: the owner will find original sounds to compare them with, and may then want changes, or a way to load samples. The answer covers the BMX as well.
 
 ## Stages
 
 | Stage | Work | State |
 |---|---|---|
 | 1 | Research, then this document in full | done 2026-12-26 |
-| 2 | Voices, played by MIDI and jacks, with tests | built 2026-12-26, to be heard by the owner |
+| 2 | Voices, played by MIDI and jacks, with tests | built 2026-12-26, good for now (owner) |
 | 3 | Sequencer (the shared `DrumSequencer.h`), swing, recording, factory patterns, host sync, the click, stereo | built 2026-12-26 |
 | 4 | Wave designer, analogue filter, repeats, autofill, panel, rack slot, presets, manual | |
 
