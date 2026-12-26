@@ -15,6 +15,8 @@ ThirdParty/     Vendored code and submodules (clap-juce-extensions)
 .claude/        Steward agents, slash commands, hooks and settings
 ```
 
+**A panel looks like its picture** (owner, 2026-12-26: "Don't add patch sockets which aren't on the screen shots"). Lay a clone out from the owner's picture in `docs/reference/`, with only the sockets and controls that picture shows. A function the picture has no control for goes on one it does have (a key pair, the wheel, a hint in the status bar), never on a new button or socket.
+
 **Names people see** are all in `product-names.json`; never type one in code (docs/design-naming.md, "Changing a name"). On the owner's PC `product-names.local.json` replaces them; never commit it.
 
 **A new plugin** is an entry in `product-names.json` and a folder `<product>/` with a `CMakeLists.txt` that calls `omega_add_plugin(...)` (with `INSTRUMENT` for an instrument the rack can hold; see [cmake/OmegaPlugin.cmake](cmake/OmegaPlugin.cmake)), a `CLAUDE.md`, and `Source/` with the eight standard folders and `Source/Plugin/PluginEntry.cpp` (the host entry point, alone); add one `add_subdirectory(<product>)` line to the root CMakeLists.txt. Its processor derives from `omega::ProcessorBase` and its editor from `omega::EditorBase`. The `architecture-steward` rules on its name and shape first.
