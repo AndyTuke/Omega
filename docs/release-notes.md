@@ -192,6 +192,7 @@ First version.
 - **New:** 32 patterns of up to 64 steps that follow the DAW, with soft and loud hits, swing and live recording. Sixteen beats and fills are already in.
 - **New:** a pan and a level for every drum, mute and solo, step and note repeats, and drum fills at a press.
 - **New:** a wave designer, to sharpen or shorten the drums you pick, and a filter.
+- **New:** the front panel of the modern remake: light-up keys and pads, a mixer with a pan over every slider, and a small screen with the pattern, a menu and each drum's settings.
 
 ## Omega Rack
 

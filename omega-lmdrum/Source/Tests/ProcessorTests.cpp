@@ -150,6 +150,10 @@ void panelControlsReachTheSound()
     const float soft = level (played (*p, 0), 0);
     CHECK (loud > 0.01f && soft > 0.1f * loud && soft < 0.4f * loud);
     CHECK (level (played (*p, 0), 0) < 0.01f * loud); // a click plays once
+    p->hitPad (snare, LmDrumProcessor::faint);
+    const float faint = level (played (*p, 0), 0);
+    CHECK (faint > 0.02f * loud && faint < 0.6f * soft); // the snare's third level
+    played (*p, 0);
 
     set (*p, "snareMute", 1.0f);
     CHECK (level (played (*p, 40), 0) < 0.01f * loud);
