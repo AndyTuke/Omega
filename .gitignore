@@ -17,6 +17,10 @@ out/
 *.vst3
 *.clap
 
+# Names for builds on this PC only (cmake/ProductNames.cmake)
+product-names.local.json
+build-shared/
+
 # Test output
 tests/_out/
 __pycache__/

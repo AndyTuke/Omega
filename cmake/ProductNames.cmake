@@ -9,6 +9,28 @@ set(OMEGA_NAMES_FILE "${CMAKE_SOURCE_DIR}/product-names.json")
 set_property(DIRECTORY "${CMAKE_SOURCE_DIR}" APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${OMEGA_NAMES_FILE}")
 file(READ "${OMEGA_NAMES_FILE}" OMEGA_NAMES_JSON)
 
+# product-names.local.json, never committed, holds the names for builds on this PC only: any entry or key in
+# it replaces the shared one. The release workflow has no such file, so releases carry the shared names.
+option(OMEGA_LOCAL_NAMES "Use product-names.local.json when it is there" ON)
+set(OMEGA_LOCAL_NAMES_FILE "${CMAKE_SOURCE_DIR}/product-names.local.json")
+if(OMEGA_LOCAL_NAMES AND EXISTS "${OMEGA_LOCAL_NAMES_FILE}")
+    set_property(DIRECTORY "${CMAKE_SOURCE_DIR}" APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${OMEGA_LOCAL_NAMES_FILE}")
+    file(READ "${OMEGA_LOCAL_NAMES_FILE}" _local)
+    string(JSON _count LENGTH "${_local}")
+    math(EXPR _last "${_count} - 1")
+    foreach(_i RANGE ${_last})
+        string(JSON _id MEMBER "${_local}" ${_i})
+        string(JSON _keys LENGTH "${_local}" ${_id})
+        math(EXPR _lastKey "${_keys} - 1")
+        foreach(_k RANGE ${_lastKey})
+            string(JSON _key MEMBER "${_local}" ${_id} ${_k})
+            string(JSON _value GET "${_local}" ${_id} ${_key})
+            string(JSON OMEGA_NAMES_JSON SET "${OMEGA_NAMES_JSON}" ${_id} ${_key} "\"${_value}\"")
+        endforeach()
+    endforeach()
+    message(STATUS "Product names: this PC's own, from product-names.local.json")
+endif()
+
 # The generated header holds one omega::ProductInfo per product: omega::products::<type id>.
 string(JSON _count LENGTH "${OMEGA_NAMES_JSON}")
 math(EXPR _last "${_count} - 1")

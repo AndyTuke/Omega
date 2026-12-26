@@ -14,6 +14,11 @@ $root = Split-Path -Parent $PSScriptRoot
 
 # folder = the product's directory and target; name = its product name, which names the built files;
 # docs = its folder under docs/, where a user manual is looked for.
+# A zip for other people carries the shared names, never this PC's own (cmake/ProductNames.cmake).
+if ((Test-Path "$root/product-names.local.json") -and
+    -not (Select-String -Path "$BuildDir/CMakeCache.txt" -Pattern '^OMEGA_LOCAL_NAMES:BOOL=OFF' -Quiet)) {
+    throw "$BuildDir uses product-names.local.json. Build elsewhere with: cmake -B build-shared -DOMEGA_LOCAL_NAMES=OFF"
+}
 $names = Get-Content "$root/product-names.json" -Raw | ConvertFrom-Json
 $products = foreach ($entry in $names.PSObject.Properties) {
     @{ folder = "omega-$($entry.Name)"; name = $entry.Value.name; zip = $entry.Value.name -replace ' ', '-'; docs = $entry.Name }
