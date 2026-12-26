@@ -176,7 +176,9 @@ KeyPicture keyPicture (Key k)
     switch (k)
     {
         case Key::wide: return { "key-wide", 36.0f, 20.0f };
-        case Key::tall: return { "key-tall", 20.0f, 40.0f };
+        case Key::tall: return { "key-tall", 30.0f, 52.0f };
+        case Key::broad: return { "key-broad", 52.0f, 30.0f };
+        case Key::block: return { "key-block", 52.0f, 52.0f };
         case Key::big: return { "key-big", 40.0f, 40.0f };
         case Key::left: return { "key-left", 20.0f, 20.0f };
         case Key::right: return { "key-right", 20.0f, 20.0f };
@@ -207,11 +209,25 @@ void bigKnob (juce::Graphics& g, juce::Point<float> c, float r, float angle) { k
 void smallKnob (juce::Graphics& g, juce::Point<float> c, float r) { part (g, "knob-small", c, r / smallKnobRadius); }
 void skirtedKnob (juce::Graphics& g, juce::Point<float> c, float r) { part (g, "knob-skirted", c, r / skirtedKnobRadius); }
 void skirtedKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-skirted", c, r / skirtedKnobRadius); }
+void facetKnob (juce::Graphics& g, juce::Point<float> c, float r, float angle) { knob (g, "knob-facet-", 1, 36, c, r / bigKnobRadius, angle); }
+void barKnob (juce::Graphics& g, juce::Point<float> c, float r, float angle) { knob (g, "knob-bar-", 1, 24, c, r / bigKnobRadius, angle); }
+void facetKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-facet", c, r / bigKnobRadius); }
 void bigKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-big", c, r / bigKnobRadius); }
 void smallKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-small", c, r / smallKnobRadius); }
 
 void jack (juce::Graphics& g, juce::Point<float> c, int which) { part (g, "jack-" + juce::String (nutAngle (which)), c, jackScale); }
 void jackShadow (juce::Graphics& g, juce::Point<float> c, int which) { shadow (g, "jack-" + juce::String (nutAngle (which)), c, jackScale); }
+
+void roundJack (juce::Graphics& g, juce::Point<float> c) { part (g, "jack-round", c, 1.0f); }
+void roundJackShadow (juce::Graphics& g, juce::Point<float> c) { shadow (g, "jack-round", c, 1.0f); }
+
+void lever (juce::Graphics& g, juce::Point<float> c, bool up) { part (g, up ? "lever-up" : "lever-down", c, 1.0f); }
+void leverShadow (juce::Graphics& g, juce::Point<float> c, bool up) { shadow (g, up ? "lever-up" : "lever-down", c, 1.0f); }
+void slideCap (juce::Graphics& g, juce::Point<float> c)
+{
+    shadow (g, "slide-cap", c, 1.0f);
+    part (g, "slide-cap", c, 1.0f);
+}
 
 void toggle (juce::Graphics& g, juce::Point<float> c, Bat bat) { part (g, batName (bat), c, switchScale); }
 void toggleShadow (juce::Graphics& g, juce::Point<float> c, Bat bat) { shadow (g, batName (bat), c, switchScale); }

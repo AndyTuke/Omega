@@ -51,7 +51,7 @@ private:
     MiniPopsEngine engine;
     std::vector<std::atomic<float>*> knobParameters;
     std::atomic<float>*instrument = nullptr, *variant = nullptr, *distortionOn = nullptr, *mode = nullptr, *patternChoice = nullptr,
-        *run = nullptr, *hostSync = nullptr;
+        *run = nullptr, *sync = nullptr, *syncRate = nullptr;
     std::atomic<int> stepView { -1 }, patternView { 0 };
 };
 } // namespace omega::minipops7

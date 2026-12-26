@@ -57,10 +57,27 @@ inline void setStep (DrumSequencer& s, int pattern, int instrument, int step, bo
 // The 32 patterns a new instrument starts with: one simple beat, eleven empty, then the original's 20 rhythms.
 inline constexpr int numPatterns = DrumSequencer::numPatterns, firstRhythm = numPatterns - (int) rhythms.size();
 
+// The panel's SCALE has no plain eighths, so a pattern in them is written out in sixteenths, on every second step.
+inline DrumPattern inSixteenths (DrumPattern p) noexcept
+{
+    if (p.stepsPerQuarter != 2 || p.length * 2 > DrumSequencer::maxSteps)
+        return p;
+    p.stepsPerQuarter = 4;
+    p.length *= 2;
+    for (auto& row : p.hits)
+    {
+        std::uint64_t wide = 0;
+        for (int step = 0; step < 32; ++step)
+            wide |= (row >> step & 1) << (2 * step);
+        row = wide;
+    }
+    return p;
+}
+
 inline DrumPattern startingPattern (int index) noexcept
 {
     if (index >= firstRhythm)
-        return rhythms[(std::size_t) (index - firstRhythm)].pattern;
+        return inSixteenths (rhythms[(std::size_t) (index - firstRhythm)].pattern);
     DrumPattern p;
     if (index == 0)
     {

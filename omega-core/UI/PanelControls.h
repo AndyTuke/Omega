@@ -86,6 +86,8 @@ public:
     static juce::Rectangle<int> boundsFor (juce::Point<int> knobCentre, int diameter);
     void setBody (OmegaLookAndFeel::Body);
     void setScale (OmegaLookAndFeel::Scale); // what is printed round it
+    // How far round it turns, in radians clockwise from the top; a full knob goes from 1.2 to 2.8 pi.
+    void setTravel (float from, float to) { slider.setRotaryParameters (from, to, true); }
     void setUpsideDown() { slider.upsideDown = true; slider.repaint(); } // an upright fader with its least at the top
     void paintShadow (juce::Graphics&) const override;
 
@@ -130,7 +132,9 @@ public:
         keyRight,
         keyNamed,   // a key with its name printed on it (the Subharmonicon's)
         keyWide,    // ... and nearly twice as wide as high
-        keyTall,    // a drum machine's step key, twice as high as wide, its name printed above it
+        keyTall,    // hard plastic keys with a flat top: a step key, higher than wide
+        keyBroad,   // ... wider than high
+        keyBlock,   // ... square
         keyBig      // a drum machine's square sculpted key, its name printed above it
     };
 
@@ -149,7 +153,7 @@ public:
     void setHint (const juce::String& text, StatusBar* bar) { hint = text; hintFor = nullptr; status = bar; }
     // A hint that carries the current value; it is shown again after a click changes it.
     void setHint (std::function<juce::String()> text, StatusBar* bar) { hintFor = std::move (text); status = bar; }
-    void setLabelHidden() { label = {}; }
+    LedButton& setBare(); // the key alone, with no room over it for a name
 
     static constexpr int labelSpace = 14;
     static constexpr int readoutSpace = 12;
@@ -260,6 +264,8 @@ public:
     // names; the bounds' centre otherwise. The bounds stay centred on it vertically, since each
     // position's share of the height is where a click picks it.
     void setSwitchX (int xInComponent) { switchX = xInComponent; }
+    // A thick lever in a slot of the panel's face instead of a toggle; two positions, no printed names of its own.
+    void setLever (juce::Point<int> centre);
 
     void paint (juce::Graphics&) override;
     void paintShadow (juce::Graphics&) const override;
@@ -279,6 +285,7 @@ private:
     void choose (int);
     int positions = 3;
     int position = 1;
+    bool isLever = false;
 };
 
 // A parameter that acts when it goes from off to on (a panel button). Raising it holds it on long

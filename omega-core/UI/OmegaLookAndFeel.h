@@ -35,9 +35,10 @@ public:
     static inline const juce::Identifier scaleProperty { "omegaScale" };
 
     // How a knob is built. Automatic: by its size, the big fluted one or the small plain one. Skirted: the
-    // SDS-3's tall black knob on a wide thin skirt, no scale. Slim: an upright fader with a narrow black lever for its cap. Kept in
+    // SDS-3's tall black knob on a wide thin skirt, no scale. Facet: a black knob sloped where it points. Bar: a selector with
+    // a bar across it. Slim: an upright fader with a narrow black lever for its cap. Kept in
     // the slider's property of this name.
-    enum class Body { automatic, skirted, slim };
+    enum class Body { automatic, skirted, slim, facet, bar };
     static inline const juce::Identifier bodyProperty { "omegaBody" };
 
     // The shadow of a knob drawRotarySlider draws `outer` from its centre to the ends of its ticks.

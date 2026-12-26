@@ -9,6 +9,9 @@ namespace omega::ui::art
 void bigKnob (juce::Graphics&, juce::Point<float> centre, float skirtRadius, float angle);   // its setting dots are the caller's
 void smallKnob (juce::Graphics&, juce::Point<float> centre, float radius);                 // and its pointer line
 void skirtedKnob (juce::Graphics&, juce::Point<float> centre, float skirtRadius);          // tall, on a wide thin skirt; its line too
+void facetKnob (juce::Graphics&, juce::Point<float> centre, float skirtRadius, float angle); // black, sloped where it points: no line needed
+void barKnob (juce::Graphics&, juce::Point<float> centre, float skirtRadius, float angle);   // a selector with a bar to hold, the same
+void facetKnobShadow (juce::Graphics&, juce::Point<float> centre, float skirtRadius);        // for both
 void bigKnobShadow (juce::Graphics&, juce::Point<float> centre, float skirtRadius);
 void smallKnobShadow (juce::Graphics&, juce::Point<float> centre, float radius);
 void skirtedKnobShadow (juce::Graphics&, juce::Point<float> centre, float skirtRadius);
@@ -17,9 +20,17 @@ void skirtedKnobShadow (juce::Graphics&, juce::Point<float> centre, float skirtR
 void jack (juce::Graphics&, juce::Point<float> centre, int which);
 void jackShadow (juce::Graphics&, juce::Point<float> centre, int which);
 
+void roundJack (juce::Graphics&, juce::Point<float> centre);  // a plain black ring instead of a nut, at its natural size
+void roundJackShadow (juce::Graphics&, juce::Point<float> centre);
+
 enum class Bat { up, middle, down };
 void toggle (juce::Graphics&, juce::Point<float> centre, Bat);
 void toggleShadow (juce::Graphics&, juce::Point<float> centre, Bat);
+
+// A thick lever in a slot of the panel's face, its slot centred here; and a slide switch's ridged cap, with its shadow.
+void lever (juce::Graphics&, juce::Point<float> centre, bool up);
+void leverShadow (juce::Graphics&, juce::Point<float> centre, bool up);
+void slideCap (juce::Graphics&, juce::Point<float> centre);
 
 // A fader's cap with its shadow and the light it gives; upright: it travels up and down. Its slot is
 // part of the panel's face.
@@ -37,9 +48,9 @@ void blackButtonShadow (juce::Graphics&, juce::Point<float> centre, float radius
 void colouredButtonShadow (juce::Graphics&, juce::Point<float> centre, float radius);
 void padShadow (juce::Graphics&, juce::Point<float> centre, float radius);
 
-// A key of the given height. Rubber: 1.1 times as wide, 1.8 times as wide, or twice as high as wide, or an arrow. Big: a
-// drum machine's square sculpted key, dished on top.
-enum class Key { square, wide, tall, left, right, big };
+// A key of the given height. Rubber: 1.1 times as wide, 1.8 times as wide, or an arrow. Big: a drum machine's square
+// sculpted key, dished on top. Tall, broad, block: hard plastic with a flat top, 30 x 52, 52 x 30 and 52 x 52.
+enum class Key { square, wide, left, right, big, tall, broad, block };
 float keyWidth (Key, float height);
 void key (juce::Graphics&, juce::Point<float> centre, float height, Key, juce::Colour, bool lit);
 void keyShadow (juce::Graphics&, juce::Point<float> centre, float height, Key);

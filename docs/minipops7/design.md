@@ -152,21 +152,22 @@ From its quick start guide.
 ## How Omega will do it
 
 - **Sound engine:** each ring is a two-pole resonator with the values above, hit by a shaped pulse, so a new hit adds to a ring still sounding and never clicks (`D:\Dev\lessons\audio.md`). Noise voices: one shared noise source, a decaying gain, a tuned resonator. Checked against the diagram's frequencies in tests.
-- **Jacks:** every instrument gets a trigger input and its own output, so it patches in the rack like the SDS-3. That is more than Behringer has.
+- **Jacks:** only the five on the front of the owner's picture: SYNC IN, and outputs for the quijada, guiro, tambourine and the whole mix (PHONES). The first version had a patch bay for every voice; the owner had it taken out (2026-12-26).
 - **Sequencer:** the shared 16-key drum sequencer ([../design-future.md](../design-future.md), "The next instruments"), used here first. The original's 20 rhythms are factory patterns, with their skipped steps as 12-step and triplet patterns.
-- **Panel:** cream-gold face with green lower blocks and orange lettering, following the owner's picture of Behringer's: a rendered face, as the SDS-3 has. 1500 x 640 like every instrument. The name comes from `product-names.json`; no maker's name or logo.
+- **Panel:** the owner's picture of Behringer's front (kept on the owner's PC), measured: `MiniPopsPrint.h` turns a place in that picture into one on ours. Ours is 1500 x 640 like every instrument, so things sit a little further apart; parts keep their shape. The name comes from `product-names.json`; no maker's name or logo. The case, collars, slots, knobs, levers, keys and sockets are rendered (`tools/panel-art/render.py`); lines and lettering are drawn, so they stay sharp.
 
 ### What the panel does (as built)
 
-- **It is programmable.** 32 patterns, in groups I and II of sixteen. I-1 starts as a plain beat, I-2 to I-12 empty, and I-13 to II-16 hold the original's 20 rhythms, which can be edited like any other.
-- **MODE** has two positions, PATTERN PLAY (the keys choose a pattern) and PATTERN WRITE (the keys put steps in for the instrument chosen). Behringer's two track positions belong to the song mode, which comes later.
-- **One job per key.** Behringer hides functions behind FUNCTION and key pairs; here CLEAR (press twice), LAST STEP, PAGE, COPY, PASTE, RANDOM, SCALE and HOST SYNC are their own buttons.
-- **Up to 64 steps** in a pattern, sixteen keys at a time (PAGE). Behringer's has 16; Rock 4 and Latin Swing need 32.
-- **SCALE** is saved per pattern: 1/8, 1/8 T, 1/16, 1/16 T, 1/32 (T is triplets).
+- **It is programmable.** 32 patterns, in groups I and II of sixteen. I-1 starts as a plain beat, I-2 to I-12 empty, and I-13 to II-16 hold the original's 20 rhythms, which can be edited like any other. Those in plain eighths are written out in sixteenths, as SCALE has no eighths.
+- **MODE:** PATTERN PLAY (the keys choose a pattern) and PATTERN WRITE (the keys put steps in for the instrument chosen). The two TRACK places are printed but the knob does not reach them until there are songs.
+- **Two keys at once** on the original are one after the other here, or a click on the word printed between them: RAND (CLEAR, then START / STOP) makes a random pattern; SYNC lights the step keys with the sync settings; LAST STEP (FUNCTION, then a key) sets the length. CLEAR twice empties the pattern.
+- **SYNC:** INT is the TEMPO knob, MIDI and USB both follow the DAW or a MIDI clock, TRIG waits for SYNC IN. SYNC IN takes a pulse a step, or 2, 24 or 48 a quarter note (`omega-core/Sequencer/PulseSteps.h`). A cable in SYNC IN is always listened to.
+- **SCALE:** the four places of the original's switch: sixteenths, thirty-seconds, eighth triplets, sixteenth triplets; kept per pattern.
+- **The BAR row** belongs to songs on the original. Here a click on 1 to 4 chooses which sixteen of a long pattern's steps the keys show (so does the wheel over the keys), and CPY, PST and DEL copy, paste and empty the pattern.
 - **TAP** plays the chosen instrument and, in PATTERN WRITE, records it on the nearest step.
 - **DRUM VARIANT** swaps the two snares, so a rhythm that uses both still does.
-- **Jacks:** 13 trigger inputs and SYNC IN; an output for each instrument, the mix and a clock, in a block at the right that Behringer's has on its back.
 - **MIDI:** the usual General MIDI drum notes.
+- **Printed only, until there are songs:** TRACK, D.C., BAR RESET, D.S., the segno, WRITE / NEXT, STEP RESET, 5 to 200 and INS.
 
 ### Judged by measurement, not against a recording
 

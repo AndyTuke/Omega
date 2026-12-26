@@ -120,7 +120,9 @@ public:
 
     void paintShadow (juce::Graphics& g) const override
     {
-        if (! panel.cablesOnly)
+        if (panel.roundJacks)
+            art::roundJackShadow (g, { (float) jackWidth * 0.5f, (float) jackCentreY });
+        else if (! panel.cablesOnly)
             art::jackShadow (g, { (float) jackWidth * 0.5f, (float) jackCentreY }, nut());
     }
 
@@ -133,16 +135,20 @@ public:
 
         // The label sits above the jack; outputs are printed inverted, white box and dark text.
         const auto textArea = juce::Rectangle<int> (0, labelTop, jackWidth, labelHeight);
-        if (isOutput)
+        if (isOutput && ! panel.roundJacks)
         {
             g.setColour (OmegaLookAndFeel::ink (*this));
             g.fillRect (textArea.toFloat().reduced (1.0f, 1.0f));
         }
         g.setColour (isOutput ? OmegaLookAndFeel::paper (*this) : OmegaLookAndFeel::ink (*this));
         g.setFont (panelFont (10.0f));
-        g.drawFittedText (def.label, textArea, juce::Justification::centred, 1, 0.65f);
+        if (! panel.roundJacks)
+            g.drawFittedText (def.label, textArea, juce::Justification::centred, 1, 0.65f);
 
-        art::jack (g, c, nut());
+        if (panel.roundJacks)
+            art::roundJack (g, c);
+        else
+            art::jack (g, c, nut());
 
         if (railTag.isNotEmpty())
         {

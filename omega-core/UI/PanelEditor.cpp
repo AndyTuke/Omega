@@ -62,6 +62,7 @@ public:
     std::function<void (juce::Graphics&)> extras;
     juce::String face, title, subtitleTop, subtitleBottom;
     int titleX = 165, titleY = 584, markX = 650, markY = 584;
+    bool wholeFace = false, showTitle = true;
     bool showVersion = true; // not inside another window, which shows its own
 
     void paint (juce::Graphics& g) override
@@ -95,7 +96,8 @@ public:
         if (extras)
             extras (g);
         art::paintShadows (g, *this);
-        OmegaLookAndFeel::drawPanelTitle (g, title, subtitleTop, subtitleBottom, { titleX, titleY }, markX, markY, ink);
+        if (showTitle)
+            OmegaLookAndFeel::drawPanelTitle (g, title, subtitleTop, subtitleBottom, { titleX, titleY }, markX, markY, ink);
 
         // Top right: which build this is, so a test build can be told from the one before.
         if (! showVersion)
@@ -139,10 +141,13 @@ PanelEditor::~PanelEditor()
 
 void PanelEditor::resized()
 {
-    const float s = (float) getWidth() / (float) referenceWidth;
+    const int hidden = hiddenEnds();
+    const float s = (float) getWidth() / (float) (referenceWidth - 2 * hidden);
     content->setBounds (0, 0, referenceWidth, referenceHeight);
-    content->setTransform (juce::AffineTransform::scale (s));
+    content->setTransform (juce::AffineTransform::translation ((float) -hidden, 0.0f).scaled (s));
 }
+
+int PanelEditor::hiddenEnds() const noexcept { return content->wholeFace && ! insideAnother ? cheek : 0; }
 
 void PanelEditor::setPictureMapping (double s, double ox, double oy, double offX, double offY)
 {
@@ -195,7 +200,14 @@ void PanelEditor::addCustom (std::unique_ptr<juce::Component> component, juce::R
     customs.push_back (std::move (component));
 }
 
-void PanelEditor::setFace (const juce::String& name) { content->face = name; }
+void PanelEditor::setFace (const juce::String& name, bool whole)
+{
+    content->face = name;
+    content->wholeFace = whole;
+}
+
+void PanelEditor::hideTitle() { content->showTitle = false; }
+void PanelEditor::setRoundJacks() { patchArea->setRoundJacks(); }
 
 void PanelEditor::printEnds (int x, int y, int diameter, const juce::String& left, const juce::String& right, bool top)
 {
@@ -363,7 +375,7 @@ LedButton& PanelEditor::cycle (const juce::String& id, const juce::String& label
     return b;
 }
 
-void PanelEditor::selector (const juce::String& id, int x, int y, std::vector<int> choiceAtPosition, const juce::StringArray& names,
+ThreeWaySwitch& PanelEditor::selector (const juce::String& id, int x, int y, std::vector<int> choiceAtPosition, const juce::StringArray& names,
                             Side side, const juce::String& hint)
 {
     const int positions = (int) choiceAtPosition.size();
@@ -406,6 +418,7 @@ void PanelEditor::selector (const juce::String& id, int x, int y, std::vector<in
     });
     content->addAndMakeVisible (*sw);
     switches.push_back (std::move (sw));
+    return *switches.back();
 }
 
 IndicatorLight& PanelEditor::lamp (int x, int y, juce::Colour c, std::function<bool()> isLit, int diameter)
@@ -471,6 +484,7 @@ void PanelEditor::timerCallback()
 
 void PanelEditor::showInside (StatusBar& windowStatus)
 {
+    insideAnother = true;
     status.forwardTo (&windowStatus);
     content->showVersion = false;
     content->repaint();
@@ -482,7 +496,8 @@ void PanelEditor::finish (int presetBarX, int presetBarWidth)
     if (patchArea != nullptr)
         content->addAndMakeVisible (*patchArea);
 
-    status.setBounds (12, size::statusTop, referenceWidth - 24, size::statusHeight);
+    const int statusInset = 12 + hiddenEnds();
+    status.setBounds (statusInset, size::statusTop, referenceWidth - 2 * statusInset, size::statusHeight);
     content->addAndMakeVisible (status);
 
     presetBar = std::make_unique<PresetBar> (base.getPresets(), status);
@@ -490,9 +505,10 @@ void PanelEditor::finish (int presetBarX, int presetBarWidth)
     content->addAndMakeVisible (*presetBar);
 
     setResizable (true, false);
-    getConstrainer()->setFixedAspectRatio ((double) referenceWidth / (double) referenceHeight);
-    setResizeLimits (referenceWidth / 2, referenceHeight / 2, referenceWidth * 2, referenceHeight * 2);
-    setSize (referenceWidth * 4 / 5, referenceHeight * 4 / 5);
+    const int shown = referenceWidth - 2 * hiddenEnds();
+    getConstrainer()->setFixedAspectRatio ((double) shown / (double) referenceHeight);
+    setResizeLimits (shown / 2, referenceHeight / 2, shown * 2, referenceHeight * 2);
+    setSize (shown * 4 / 5, referenceHeight * 4 / 5);
 
     checkNothingOverlaps();
     startTimerHz (20);

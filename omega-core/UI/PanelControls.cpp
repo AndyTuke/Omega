@@ -206,7 +206,17 @@ void LedButton::setReadout (const juce::String& text)
 art::Key LedButton::keyShape() const
 {
     return look == Look::keyLeft ? art::Key::left : look == Look::keyRight ? art::Key::right : look == Look::keyWide ? art::Key::wide
-         : look == Look::keyTall ? art::Key::tall : look == Look::keyBig ? art::Key::big : art::Key::square;
+         : look == Look::keyTall ? art::Key::tall : look == Look::keyBroad ? art::Key::broad : look == Look::keyBlock ? art::Key::block : look == Look::keyBig ? art::Key::big : art::Key::square;
+}
+
+LedButton& LedButton::setBare()
+{
+    const auto centre = getPosition() + buttonCentre().roundToInt();
+    label = {};
+    above = 0;
+    const int width = (int) std::ceil (art::keyWidth (keyShape(), (float) diameter));
+    setBounds (juce::Rectangle<int> (centre.x - width / 2, centre.y - diameter / 2 - 1, width, diameter + 2).expanded (margin));
+    return *this;
 }
 
 LedButton& LedButton::setLook (Look newLook, int newDiameter)
@@ -428,8 +438,27 @@ art::Bat batAt (int positions, int position)
 }
 } // namespace
 
-void ThreeWaySwitch::paint (juce::Graphics& g) { art::toggle (g, switchCentre(), batAt (positions, position)); }
-void ThreeWaySwitch::paintShadow (juce::Graphics& g) const { art::toggleShadow (g, switchCentre(), batAt (positions, position)); }
+void ThreeWaySwitch::paint (juce::Graphics& g)
+{
+    if (isLever)
+        art::lever (g, switchCentre(), position == 0);
+    else
+        art::toggle (g, switchCentre(), batAt (positions, position));
+}
+void ThreeWaySwitch::paintShadow (juce::Graphics& g) const
+{
+    if (isLever)
+        art::leverShadow (g, switchCentre(), position == 0);
+    else
+        art::toggleShadow (g, switchCentre(), batAt (positions, position));
+}
+
+void ThreeWaySwitch::setLever (juce::Point<int> centre)
+{
+    isLever = true;
+    switchX = -1;
+    setBounds (juce::Rectangle<int> (28, 92).withCentre (centre));
+}
 
 void ThreeWaySwitch::showStatus()
 {

@@ -356,13 +356,12 @@ def black_button():
     lathe('cap', [(9.6, 0.0), (9.6, 4.0), (9.3, 4.8), (8.6, 5.3), (7.6, 5.35), (5.0, 4.3), (3.4, 4.0), (0.01, 3.9)],
           black_plastic(0.22), 192, None, 60)
 
-TALL = [(-7.0, -17.0), (7.0, -17.0), (7.0, 17.0), (-7.0, 17.0)]  # 20 by 40, 3 in
 KEY = [(-6.0, -5.0), (6.0, -5.0), (6.0, 5.0), (-6.0, 5.0)]     # the corners' centres, 4 in from the edges
 WIDE = [(-15.0, -7.0), (15.0, -7.0), (15.0, 7.0), (-15.0, 7.0)]  # 36 by 20, 3 in
 ARROW = [(5.4, -6.4), (5.4, 6.4), (-5.6, 0.0)]
 
-def key(kind, corners):  # a rubber key, square, wide, tall or an arrow, in its cut-out
-    corner = 3.0 if corners in (WIDE, TALL) else 4.0
+def key(kind, corners):  # a rubber key, square, wide or an arrow, in its cut-out
+    corner = 3.0 if corners is WIDE else 4.0
     if kind == 'body':
         moulded(corners, corner, [(-1.2, 0.05), (-1.2, 0.1)], dark_hole())
     moulded(corners, corner, [(0.0, 0.0), (0.0, 3.6), (0.15, 4.2), (0.6, 4.7), (1.3, 4.9)], tinted(kind, 0.34))
@@ -434,6 +433,95 @@ def big_key(kind):
             v.append((q * c, y, z + (0.05 * y if z > 5 else 0.0)))
     f = [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(len(rings) - 1) for i in range(n)]
     mesh('cap', v, f, m, angle=40)
+
+def flat_key(kind, w, h):  # a hard plastic key with a flat top and a wide bevel, in a dark gap
+    x, y = w / 2 - 1.5, h / 2 - 1.5
+    corners = [(-x, -y), (x, -y), (x, y), (-x, y)]
+    if kind == 'body':
+        moulded(corners, 1.5, [(-1.3, 0.05), (-1.3, 0.1)], dark_hole())
+        m = material('body', (0.66, 0.66, 0.66), 0.0, 0.7, 0.0, bump=('noise', 2.2, 0.30, 0.25))
+    else:
+        m = tinted(kind, 0.45)
+    moulded(corners, 1.5, [(0.0, 0.0), (0.0, 3.4), (0.5, 4.0), (1.45, 5.2)], m, angle=20)
+
+# Behringer's drum machine knobs, radius 40. Seen from above they show where they point by their shape alone, so there is a
+# picture for every few degrees and the light stays where it is.
+def grey_plastic(): return material('grey', (0.050, 0.050, 0.052), 0.0, 0.46, 0.5, bump=('noise', 2.6, 0.22, 0.12))
+
+def solid(outline, height, foot, mat, split=None):
+    # A block from its outline, standing on `foot`, its top at height(along); split: where along it the top bends.
+    v, n = [], len(outline)
+    for x, along, px, py in outline: v.append((px, py, foot))
+    for x, along, px, py in outline: v.append((px, py, height(along)))
+    f = [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+    if split is None: f.append(tuple(range(n, 2 * n)))
+    else:
+        f.append(tuple(n + i for i in range(n) if outline[i][1] >= split - 1e-6))
+        f.append(tuple(n + i for i in range(n) if outline[i][1] <= split + 1e-6))
+    return mesh('solid', v, f, mat, smooth=False)
+
+def pointing(turn, points):  # (across, along the pointer) to the picture, the pointer turned clockwise from the top
+    c, s = math.cos(turn), math.sin(turn)
+    return [(x, y, x * c + y * s, -x * s + y * c) for x, y in points]
+
+def facet_knob(turn):  # a round knob with a slope cut from the side it points to, a ring of teeth and a small index
+    m = grey_plastic()
+    lathe('skirt', [(40.0, 0.0), (40.0, 5.0), (39.4, 8.0), (38.0, 11.5), (36.4, 14.0), (35.0, 15.2), (34.6, 15.0)], m, 192, None, 60)
+    lathe('under', [(34.8, 13.0), (0.01, 13.0)], m, 96)
+    lathe('teeth', [(34.6, 13.0), (34.6, 22.0), (33.6, 23.0), (32.4, 23.0)], m, 480, lambda a, r, z: r - (0.9 * (0.5 - 0.5 * math.cos(60 * (a + turn))) if r > 33 else 0), 30)
+    top, bend, slope = 32.4, 15.0, 0.62
+    a = math.asin(bend / top)
+    arcs = [a + (PI - 2 * a) * i / 60 for i in range(61)] + [PI - a + (PI + 2 * a) * i / 120 for i in range(1, 120)]
+    height = lambda y: 27.0 - max(0.0, y - bend) * slope
+    solid(pointing(turn, [(top * math.cos(q), top * math.sin(q)) for q in arcs]), height, 12.0, m, bend)
+    ridge = material('ridge', (0.16, 0.16, 0.165), 0.0, 0.4, 0.5)
+    w = math.sqrt(top * top - bend * bend) - 0.6
+    solid(pointing(turn, [(-w, bend - 0.45), (w, bend - 0.45), (w, bend + 0.45), (-w, bend + 0.45)]), lambda y: 27.05, 26.0, ridge)
+    solid(pointing(turn, [(-2.2, 30.5), (2.2, 30.5), (2.2, 36.6), (-2.2, 36.6)]), lambda y: 24.0, 10.0, material('index', (0.085, 0.085, 0.088), 0.0, 0.4, 0.5))
+
+def bar_knob(turn):  # a selector: a wide bar across it to hold, sloped where it points
+    m = grey_plastic()
+    lathe('skirt', [(40.0, 0.0), (40.0, 9.0), (39.5, 10.5), (38.6, 11.0), (0.01, 11.0)], m, 192, None, 50)
+    half, edge, bend = 20.5, 38.4, 13.0
+    end = lambda r, x: math.sqrt(r * r - x * x)
+    arc = [(x, end(edge, x)) for x in [half - 2 * half * i / 24 for i in range(25)]]
+    bar = arc + [(-half, bend)] + [(-x, -y) for x, y in arc] + [(half, bend)]
+    solid(pointing(turn, bar), lambda y: 25.0 - max(0.0, y - bend) * 0.42, 8.0, m, bend)
+    ridge = material('ridge', (0.15, 0.15, 0.155), 0.0, 0.4, 0.5)
+    solid(pointing(turn, [(-half, bend - 0.45), (half, bend - 0.45), (half, bend + 0.45), (-half, bend + 0.45)]), lambda y: 25.05, 24.0, ridge)
+    for side in (1, -1):
+        x0 = half + 2.0
+        reach = math.acos(x0 / edge)
+        piece = [(side * edge * math.cos(q), edge * math.sin(q)) for q in [side * (reach - 2 * reach * i / 40) for i in range(41)]]
+        solid(pointing(turn, piece[::-1]), lambda y: 20.0, 8.0, m)
+
+def lever(direction):  # a slot switch's thick metal lever, leaning up (1) or down (-1) out of its slot
+    brass = material('brass', (0.62, 0.57, 0.38), 0.45, 0.24, 0.6)
+    away, tall = 32.0, 30.0
+    shaft = lathe('shaft', [(9.0, 0.0), (9.6, math.hypot(away, tall))], brass, 128)
+    shaft.location = (0, 0, -4)
+    shaft.rotation_euler = (-direction * math.atan2(away, tall), 0, 0)
+    tip = lathe('tip', [(9.6, -6.0), (9.6, 1.6), (9.2, 2.4), (8.4, 2.7), (0.01, 2.7)], chrome(0.2), 128, None, 40)
+    tip.location = (0, direction * away, tall - 4)
+    tip.rotation_euler = (-direction * math.radians(16), 0, 0)
+
+def slide_cap():  # a slide switch's ridged cap, 20 by 24
+    m = grey_plastic()
+    moulded([(-9, -11), (9, -11), (9, 11), (-9, 11)], 1.0, [(0.0, 0.0), (0.0, 5.0), (0.6, 5.6)], m)
+    for i in range(5):
+        y = -9.0 + 4.5 * i
+        moulded([(-8.8, y - 0.9), (8.8, y - 0.9), (8.8, y + 0.9), (-8.8, y + 0.9)], 0.4, [(0.0, 5.0), (0.0, 7.4), (0.4, 7.8)], m)
+
+def round_jack():  # a black ring, radius 16.5, round a bright sleeve
+    lathe('ring', [(16.5, 0.0), (16.5, 3.0), (16.1, 4.0), (15.2, 4.5), (13.0, 4.7), (11.6, 4.4), (11.0, 3.4)], black_plastic(0.3), 192, None, 50)
+    lathe('sleeve', [(11.0, 2.0), (10.8, 3.6), (10.0, 4.4), (9.0, 4.4), (8.0, 3.4), (7.5, 1.0), (7.3, -3.0)], chrome(0.12), 192, None, 60)
+    lathe('hole', [(7.4, 0.0), (6.4, -1.0), (6.2, -3.0), (0.01, -3.0)], material('sleeve', (0.03, 0.03, 0.032), 0.3, 0.4), 96)
+
+def collar(inner, outer):  # the raised ring of the panel's own metal that a knob stands in
+    gold = material('collar', (0.42, 0.395, 0.245), 0.35, 0.40, 0.4)
+    band = outer - inner
+    return lambda: lathe('collar', [(outer, 0.0), (outer - 0.4, 1.4), (outer - 0.3 * band, 2.0), (outer - 0.42 * band, 1.0), (inner + 0.2 * band, 0.9), (inner, 1.6), (inner - 0.6, 0.0)], gold, 192, None, 40) \
+        and lathe('well', [(inner - 0.4, 0.3), (0.01, 0.3)], dark_hole(), 96)
 
 def skirted_knob():
     # Radius 23: a tall black knob on a wide thin skirt, its top a shallow dish. The white line is the plugin's.
@@ -547,8 +635,10 @@ def midi_socket():  # radius 27: a polished shell round a black face with five p
     prism('key', capsule(0, 21.5, 7.0, 5.0), -4.0, -3.6, dark_hole())
 
 FACE_SCREWS = [(x, y) for y in (17, 623) for x in (76, 568, 960, 1454)]
-def front(ink, slots=(), sockets=(), screws=FACE_SCREWS, metallic=0.0, rough=0.42):
-    # slots: outlines cut through, each with a fader's rail behind it. sockets: (model, x, y, radius).
+def front(ink, slots=(), sockets=(), screws=FACE_SCREWS, metallic=0.0, rough=0.42, gold=None, fixtures=(), rails=True):
+    # slots: outlines cut through, each with a fader's rail behind it. sockets: (model, x, y, radius). fixtures: (model, x, y),
+    # standing on the panel. gold: a moulded case of this colour instead of a plate between black lips, its front edge
+    # sloping away from this far down.
     at = lambda x, y: (x - 750, 320 - y)
     colour, height = ink.images()
     m = material('ink', (0, 0, 0), metallic, rough, 0.34)
@@ -565,11 +655,11 @@ def front(ink, slots=(), sockets=(), screws=FACE_SCREWS, metallic=0.0, rough=0.4
     l.new(picture(colour), p.inputs['Base Color'])
     # The satin finish: a fine grain along the panel, under the ink's edges.
     gm, grain = n.new('ShaderNodeMapping'), n.new('ShaderNodeTexNoise')
-    gm.inputs['Scale'].default_value = (0.16, 1.0, 1.0)
-    grain.inputs['Scale'].default_value, grain.inputs['Detail'].default_value = 1.1, 4
+    gm.inputs['Scale'].default_value = (0.16, 1.0, 1.0) if gold is None else (1.0, 1.0, 1.0)
+    grain.inputs['Scale'].default_value, grain.inputs['Detail'].default_value = (1.1, 4) if gold is None else (0.55, 2)
     l.new(c.outputs['Object'], gm.inputs[0]); l.new(gm.outputs[0], grain.inputs['Vector'])
     fine, edge = n.new('ShaderNodeBump'), n.new('ShaderNodeBump')
-    fine.inputs['Strength'].default_value, fine.inputs['Distance'].default_value = 0.34, 0.25
+    fine.inputs['Strength'].default_value, fine.inputs['Distance'].default_value = (0.34, 0.25) if gold is None else (0.5, 0.5)
     edge.inputs['Strength'].default_value, edge.inputs['Distance'].default_value = 0.85, 0.55
     l.new(grain.outputs['Fac'], fine.inputs['Height'])
     l.new(picture(height), edge.inputs['Height'])
@@ -577,8 +667,12 @@ def front(ink, slots=(), sockets=(), screws=FACE_SCREWS, metallic=0.0, rough=0.4
     l.new(edge.outputs[0], p.inputs['Normal'])
 
     W, H = FACE_W / 2, FACE_H / 2
-    plate = prism('plate', [(-W, -H + 6), (W, -H + 6), (W, H - 6), (-W, H - 6)], -4.0, 0.0, m)
-    slots = [capsule(*at(x, y), w, h) for x, y, w, h in slots]
+    front_edge = -H + 6 if gold is None else H - gold
+    plate = prism('plate', [(-W, front_edge), (W, front_edge), (W, H - 6), (-W, H - 6)], -4.0, 0.0, m)
+    def slot(x, y, w, h, square=False):
+        cx, cy = at(x, y)
+        return [(cx - w / 2, cy - h / 2), (cx + w / 2, cy - h / 2), (cx + w / 2, cy + h / 2), (cx - w / 2, cy + h / 2)] if square else capsule(cx, cy, w, h)
+    slots = [slot(*q) for q in slots]
     holes = slots + [capsule(*at(x, y), 2 * radius + 0.4, 2 * radius) for model, x, y, radius in sockets]
     for hole in holes:
         cutter = prism('cutter', hole, -10.0, 10.0, m)
@@ -588,19 +682,28 @@ def front(ink, slots=(), sockets=(), screws=FACE_SCREWS, metallic=0.0, rough=0.4
     # Behind the slots: a dark case, and each fader's rail catching a little light.
     prism('inside', [(-W, -H), (W, -H), (W, H), (-W, H)], -30.0, -22.0, dark_hole())
     rail = material('rail', (0.10, 0.10, 0.105), 1.0, 0.45)
-    for hole in slots:
+    for hole in slots if rails else ():
         xs, ys = [x for x, y in hole], [y for x, y in hole]
         across = max(xs) - min(xs) > max(ys) - min(ys)
         cx, cy = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2
         prism('rail', capsule(cx, cy, max(xs) - min(xs) if across else 2.6, 2.6 if across else max(ys) - min(ys)), -12.0, -9.0, rail)
     # The case's lip above and below, standing a little proud, its edge turned over.
     lip = material('lip', (0.016, 0.016, 0.017), 0.0, 0.35, 0.5)
-    for side in (1, -1):
+    if gold is not None:
+        # The case's own rounded rim, catching the light along the top and the left, and its sloping front.
+        rim = [(6.0, 0.0), (4.6, 0.5), (3.0, 0.3), (1.2, -1.2), (0.0, -4.0)]
+        k = len(rim)
+        for line in ([(x, H - inset, z) for x in (-W, W) for inset, z in rim], [(-W + inset, y, z) for y in (-H, H) for inset, z in rim],
+                     [(W - inset, y, z) for y in (H, -H) for inset, z in rim]):
+            mesh('rim', line, [(i, k + i, k + i + 1, i + 1) for i in range(k - 1)], m, angle=60)
+        mesh('slope', [(-W, front_edge, 0.0), (W, front_edge, 0.0), (W, front_edge - 1.5, -0.8), (-W, front_edge - 1.5, -0.8), (-W, -H - 2, -20.0), (W, -H - 2, -20.0)],
+             [(3, 2, 1, 0), (4, 5, 2, 3)], m, angle=10)
+    for side in (1, -1) if gold is None else ():
         edge_line = [(5.6, -4.0), (5.6, 2.2), (5.2, 3.0), (4.4, 3.4), (0.0, 3.4), (-3.0, 3.4)]
         v = [(x, side * (H - inset), z) for x in (-W - 2, W + 2) for inset, z in edge_line]
         k = len(edge_line)
         mesh('lip', v, [(i, i + 1, k + i + 1, k + i) for i in range(k - 1)], lip, angle=30)
-    parts = [(model, x, y) for model, x, y, radius in sockets]
+    parts = [(model, x, y) for model, x, y, radius in sockets] + list(fixtures)
     parts += [(lambda t=t: screw(t), x, y) for t, (x, y) in zip((0.3, 1.1, 0.7, 1.4, 0.95, 0.2, 1.25, 0.55), screws)]
     for build, x, y in parts:
         before = set(bpy.data.objects)
@@ -618,43 +721,22 @@ def front(ink, slots=(), sockets=(), screws=FACE_SCREWS, metallic=0.0, rough=0.4
 def sds3_face():
     front(sds3_ink(), [(22 + 296 * i + 148, 570, 208, 10) for i in range(4)] + [(1342, 570, 198, 10), (1288, 272, 10, 188)], [(midi_socket, 1356, 88, 25)])
 
-# The Mini Pops 7's front (MiniPopsEditor.cpp): cream-gold metallic paint, green blocks round the transport and the
-# steps, and black lines between the sections.
-def minipops7_ink():
-    ink = Ink((0.735, 0.690, 0.530))
-    box, outline = ink.box, ink.outline
-    first, pitch = 252, 53  # the step keys
-    ink.print([box(38, 452, 150, 572, 3), box(1064, 452, 1176, 572, 3)], (0.075, 0.300, 0.225))  # START/STOP, TAP
-    # Four rows of bars over the keys: how many steps make a beat at each SCALE.
-    left, right = first - 24, first + 15 * pitch + 24
-    bars = [box(left, 494 - 126, right, 494 + 74, 3)]
-    ink.print(bars, (0.075, 0.300, 0.225))
-    gaps = []
-    for row, beat in enumerate((6, 3, 8, 4)):
-        top = 374 + row * 15
-        gaps += [box(left, top - 1.6, right, top - 0.4)] if row else []
-        gaps += [box(first + pitch * (n - 0.5) - 1.0, top, first + pitch * (n - 0.5) + 1.0, top + 13) for n in range(beat, 16, beat)]
-    notes = []  # a crotchet on each beat
-    for row, beat in enumerate((6, 3, 8, 4)):
-        for n in range(0, 16, beat):
-            x, y = first + pitch * n, 374 + row * 15 + 9.6
-            notes += [(ink.np.hypot((ink.X - x) / 2.7, (ink.Y - y) / 2.0) - 1) * 2.2, box(x + 1.7, y - 7.6, x + 2.7, y)]
-    ink.print(gaps + notes + [box(left, 432, right, 433.4)], (0.735, 0.690, 0.530))
-    black = [outline(l, 194, r, 212, 3) for l, r in ((38, 154), (166, 280), (292, 464), (476, 662), (938, 1058), (1070, 1176))]
-    black += [box(x - 0.8, 194, x + 0.8, 352) for x in (160, 286, 470, 668, 932, 1064)]
-    def marks(x, y, inner, outer, count, a0=0.8):  # round a knob, from one end of its turn to the other
-        for i in range(count):
-            a = PI * (2 - a0 + 2 * a0 * i / (count - 1))
-            s, c = math.sin(a), -math.cos(a)
-            along, across = (ink.X - x) * s + (ink.Y - y) * c, (ink.X - x) * c - (ink.Y - y) * s
-            black.append(ink.np.maximum(ink.np.abs(along - (inner + outer) / 2) - (outer - inner) / 2, ink.np.abs(across) - 0.55))
-    for x in (84, 172, 268, 356, 452, 544, 956, 1040, 1124): marks(x, 150, 27.5, 31.5, 11)
-    for x in (96, 1123): marks(x, 284, 41, 46, 11)
-    marks(378, 284, 33.5, 38, 13)
-    marks(524, 284, 33.5, 38, 2)
-    black += [box(38, 352, 1186, 353.6), box(1200, 40, 1201.6, 604), outline(44, 46, 330, 82, 6, 2.0)]
-    ink.print(black, (0.09, 0.09, 0.085))
-    return ink
+# The Mini Pops 7's front (MiniPopsEditor.cpp), measured on the owner's picture of the original: a moulded case in pale
+# gold, green blocks, the collars its knobs stand in and the slots of its switches. Its lines and lettering are the plugin's.
+MP_X, MP_Y = (lambda x: 22 + x * 1456 / 2507), (lambda y: (y - 45) * 640 / 1320)
+def minipops7_face():
+    ink = Ink((0.800, 0.775, 0.625))
+    def box(l, t, r, b, corner=5): return ink.box(MP_X(l), MP_Y(t), MP_X(r), MP_Y(b), corner)
+    green = [box(41, 989, 278, 1268), box(2229, 989, 2467, 1268)]
+    for top, edges in ((781, (1081, 1756)), (831, (743, 1081, 1419, 1756, 2094)), (881, (1306,)), (931, (856, 1306, 1756))):
+        starts = [418] + [e + 8 for e in edges]
+        green += [box(l, top, r, top + 41, 4) for l, r in zip(starts, list(edges) + [2219])]
+    ink.print(green, (0.215, 0.375, 0.285))
+    small = [(MP_X(x), MP_Y(334)) for x in (156, 355, 555, 754, 954, 1153, 1951, 2152, 2350)]
+    big = [(MP_X(x), MP_Y(618)) for x in (155, 755, 1154, 2350)]
+    fixtures = [(collar(28.6, 33.8), x, y) for x, y in small] + [(collar(44.0, 51.0), x, y) for x, y in big]
+    slots = [(MP_X(429), MP_Y(618), 24, 58), (MP_X(2078), MP_Y(618), 24, 58), (MP_X(350), MP_Y(878), 22, 62, True)]
+    front(ink, slots, screws=(), metallic=0.30, rough=0.42, gold=MP_Y(1284), fixtures=fixtures, rails=False)
 
 # The LmDrum's front (LmDrumEditor.cpp): near-black textured paint, boxes screened in tan, knob marks in cream, and a slot
 # for each slider.
@@ -782,12 +864,16 @@ for name, model, half in (('cap', round_button, 13), ('pad', pad, 25), ('lens', 
 parts += [('key-wide-' + kind, lambda kind=kind: key(kind, WIDE), 20, 13) for kind in ('body', 'shine')]
 parts += [('key-big-' + kind, lambda kind=kind: big_key(kind), 23, 23) for kind in ('body', 'shine')]
 parts += [('fader-slim', slim_fader, 7, 13)]
-parts += [('key-tall-' + kind, lambda kind=kind: key(kind, TALL), 13, 23) for kind in ('body', 'shine')]
+FLAT = {'tall': (30, 52), 'broad': (52, 30), 'block': (52, 52)}
+parts += [('key-%s-%s' % (name, kind), lambda kind=kind, w=w, h=h: flat_key(kind, w, h), w / 2 + 2, h / 2 + 2) for name, (w, h) in FLAT.items() for kind in ('body', 'shine')]
+parts += [('knob-facet-%d' % i, lambda i=i: facet_knob(math.radians(10 * i)), 42, 42) for i in range(36)]
+parts += [('knob-bar-%d' % i, lambda i=i: bar_knob(math.radians(15 * i)), 42, 42) for i in range(24)]
+parts += [('lever-up', lambda: lever(1), 12, 46), ('lever-down', lambda: lever(-1), 12, 46), ('slide-cap', slide_cap, 12, 14), ('jack-round', round_jack, 18, 18)]
 parts += [('plug-collar', plug_collar, 11, 11),
           ('wood-left', lambda: wood(True), 11, WOOD_LENGTH / 2), ('wood-right', lambda: wood(False), 11, WOOD_LENGTH / 2),
           ('face-sds3', sds3_face, FACE_W / 2, FACE_H / 2),
           ('face-lmdrum', lmdrum_face, FACE_W / 2, FACE_H / 2),
-          ('face-minipops7', lambda: front(minipops7_ink(), screws=[(66, 17), (560, 623), (1186, 17), (66, 623), (1186, 623), (1456, 17), (1456, 623)], metallic=0.35, rough=0.46), FACE_W / 2, FACE_H / 2)]
+          ('face-minipops7', minipops7_face, FACE_W / 2, FACE_H / 2)]
 shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small', small_knob, 40, 40),
            ('shadow-knob-skirted', skirted_knob, 58, 58),
            ('shadow-toggle-up', lambda: toggle(1), 36, 40), ('shadow-toggle-middle', lambda: toggle(0), 36, 40),
@@ -797,7 +883,9 @@ shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small
            ('shadow-key', lambda: key('body', KEY), 24, 24), ('shadow-key-left', lambda: key('body', ARROW), 24, 24),
            ('shadow-key-right', lambda: key('body', [(-x, -y) for x, y in ARROW]), 24, 24), ('shadow-key-wide', lambda: key('body', WIDE), 34, 24),
            ('shadow-key-big', lambda: big_key('body'), 44, 44), ('shadow-fader-slim', slim_fader, 22, 28),
-           ('shadow-key-tall', lambda: key('body', TALL), 26, 36), ('shadow-plug', plug_collar, 34, 34)]
+           ('shadow-knob-facet', lambda: facet_knob(0), 70, 70), ('shadow-lever-up', lambda: lever(1), 40, 62), ('shadow-lever-down', lambda: lever(-1), 40, 62),
+           ('shadow-slide-cap', slide_cap, 26, 28), ('shadow-jack-round', round_jack, 28, 28), ('shadow-plug', plug_collar, 34, 34)]
+shadows += [('shadow-key-' + name, lambda w=w, h=h: flat_key('body', w, h), w / 2 + 14, h / 2 + 14) for name, (w, h) in FLAT.items()]
 shadows += [('shadow-jack-%d' % i, lambda t=t: jack(t), 28, 28) for i, t in enumerate(NUT_TURNS)]
 
 for name, build, half_w, half_h in parts + shadows:

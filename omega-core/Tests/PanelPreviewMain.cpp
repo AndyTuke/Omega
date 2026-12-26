@@ -54,31 +54,33 @@ int main (int argc, char** argv)
             std::printf ("no overlapping controls\n");
     }
 
-    // Let the cables settle: run the message loop for a moment, then stop it from a timer.
-    struct Stopper : juce::Timer { void timerCallback() override { juce::MessageManager::getInstance()->stopDispatchLoop(); } } stopper;
-    stopper.startTimer (1500);
-    juce::MessageManager::getInstance()->runDispatchLoop();
-
-    for (int i = 2; i + 2 < argc; ++i)
+    // Let the cables settle, press what was asked for, and let the lamps follow; then stop the message loop.
+    const auto press = [&]
     {
-        const juce::String arg (argv[i]);
-        if (arg != "hit" && arg != "click")
-            continue;
-        auto* content = editor->getChildComponent (0);
-        const juce::Point<int> p (juce::String (argv[i + 1]).getIntValue(), juce::String (argv[i + 2]).getIntValue());
-        auto* target = content->getComponentAt (p);
-        if (arg == "hit")
-            std::printf ("hit %d,%d -> %s\n", p.x, p.y, target == nullptr ? "nothing" : typeid (*target).name());
-        else if (target != nullptr)
+        for (int i = 2; i + 2 < argc; ++i)
         {
-            const auto local = target->getLocalPoint (content, p).toFloat();
-            auto source = juce::Desktop::getInstance().getMainMouseSource();
-            const juce::MouseEvent e (source, local, {}, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, target, target,
-                                      juce::Time::getCurrentTime(), local, juce::Time::getCurrentTime(), 1, false);
-            target->mouseDown (e);
-            target->mouseUp (e);
+            const juce::String arg (argv[i]);
+            if (arg != "hit" && arg != "click")
+                continue;
+            auto* content = editor->getChildComponent (0);
+            const juce::Point<int> p (juce::String (argv[i + 1]).getIntValue(), juce::String (argv[i + 2]).getIntValue());
+            auto* target = content->getComponentAt (p);
+            if (arg == "hit")
+                std::printf ("hit %d,%d -> %s\n", p.x, p.y, target == nullptr ? "nothing" : typeid (*target).name());
+            else if (target != nullptr)
+            {
+                const auto local = target->getLocalPoint (content, p).toFloat();
+                auto source = juce::Desktop::getInstance().getMainMouseSource();
+                const juce::MouseEvent e (source, local, {}, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, target, target,
+                                          juce::Time::getCurrentTime(), local, juce::Time::getCurrentTime(), 1, false);
+                target->mouseDown (e);
+                target->mouseUp (e);
+            }
         }
-    }
+    };
+    juce::Timer::callAfterDelay (1500, press);
+    juce::Timer::callAfterDelay (1900, [] { juce::MessageManager::getInstance()->stopDispatchLoop(); });
+    juce::MessageManager::getInstance()->runDispatchLoop();
 
     float scale = 1.0f;
     for (int i = 2; i + 1 < argc; ++i)

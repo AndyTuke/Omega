@@ -12,24 +12,33 @@
 #include <Audio/SwitchFade.h>
 #include <Modulation/PatchBay.h>
 #include <Sequencer/DrumPlayer.h>
+#include <Sequencer/PulseSteps.h>
 
 #include <array>
 
 namespace omega::minipops7
 {
+// Where the steps come from: the panel's SYNC setting. MIDI and USB are the two ways into the original; here both are the
+// host, or a MIDI clock. A cable in SYNC IN is always listened to.
+enum SyncSource { syncInternal, syncMidi, syncUsb, syncTrigger, numSyncSources };
+// Pulses to the quarter note on SYNC IN, by choice; 0 is a pulse a step.
+inline constexpr std::array<int, 4> syncRates { 0, 2, 24, 48 };
+
 // The panel's switches, read from the host's parameters once per block.
 struct Settings
 {
     std::array<float, numKnobs> knobs {};
     bool otherSnare = false, distortionOn = false;
     bool run = true, hostSync = true;
+    bool waitForSync = false; // steps come from SYNC IN only
+    int syncRate = 0;         // of syncRates
     bool writing = false;  // MODE at WRITE: TAP records
     int instrument = 0;
 };
 
-// The jacks: a trigger input and an output for each instrument, in the panel's order.
-enum Input { inTrigger1 = 0, inSync = numInstruments, numInputs };
-enum Output { outVoice1 = 0, outMix = numInstruments, outClock, numOutputs };
+// The jacks, the five on the original's front.
+enum Input { inSync, numInputs };
+enum Output { outQuijada, outGuiro, outTambourine, outMix, numOutputs };
 
 // A preset rhythm box made programmable: thirteen struck coils and gated noises (docs/minipops7/design.md), a
 // distortion pedal after them, and the family's shared drum sequencer. No JUCE here: the processor feeds it settings
@@ -94,11 +103,12 @@ private:
     SwitchFade pedalOn;
     DcBlocker centre;
     std::array<float, numVoices> pending {}, voiceNow {};
-    std::array<EdgeDetector, numInstruments> triggers;
     int guiroNote = -1;
 
     // Time
     DrumPlayer player;
+    EdgeDetector syncEdge;
+    PulseSteps syncSteps;
     bool tapped = false;
 };
 } // namespace omega::minipops7

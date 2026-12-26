@@ -27,7 +27,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout MiniPopsProcessor::createLay
     addChoice (layout, "mode", "Mode", { "Pattern Play", "Pattern Write" }, 1);
     addChoice (layout, "pattern", "Pattern", patterns, 0);
     addToggle (layout, "run", "Start / Stop", true);
-    addToggle (layout, "hostSync", "Sync To Host", true);
+    addChoice (layout, "sync", "Sync", { "Internal", "MIDI", "USB", "Trigger" }, syncMidi);
+    addChoice (layout, "syncRate", "Sync In Rate", { "1 a step", "2 a quarter", "24 a quarter", "48 a quarter" }, 0);
     addToggle (layout, "btnTap", "Tap (press)", false);
 
     addCableParameters (layout, MiniPopsEngine::makePatchBay());
@@ -44,7 +45,8 @@ MiniPopsProcessor::MiniPopsProcessor() : SynthProcessor (product, stateType, cre
     mode = parameterPointer ("mode");
     patternChoice = parameterPointer ("pattern");
     run = parameterPointer ("run");
-    hostSync = parameterPointer ("hostSync");
+    sync = parameterPointer ("sync");
+    syncRate = parameterPointer ("syncRate");
     cacheButton ("btnTap");
     cacheCableParameters (engine.patchBay());
     captureDefaultState();
@@ -65,7 +67,10 @@ Settings MiniPopsProcessor::readSettings() const
     s.distortionOn = on (distortionOn);
     s.writing = on (mode);
     s.run = on (run);
-    s.hostSync = on (hostSync) && canSyncToHost();
+    const int source = juce::roundToInt (sync->load());
+    s.hostSync = (source == syncMidi || source == syncUsb) && canSyncToHost();
+    s.waitForSync = source == syncTrigger;
+    s.syncRate = juce::jlimit (0, (int) syncRates.size() - 1, juce::roundToInt (syncRate->load()));
     return s;
 }
 
@@ -123,7 +128,7 @@ juce::String MiniPopsProcessor::patternTitle (int index) const
 {
     const auto now = pattern (index);
     for (const auto& r : rhythms)
-        if (r.pattern == now)
+        if (inSixteenths (r.pattern) == now)
             return patternName (index) + "  " + juce::String (r.name).toUpperCase();
     return patternName (index);
 }

@@ -1,5 +1,6 @@
 #include "UI/MiniPopsEditor.h"
 #include "Plugin/MiniPopsProcessor.h"
+#include "UI/MiniPopsPrint.h"
 
 namespace omega::minipops7
 {
@@ -7,113 +8,110 @@ using namespace omega::ui;
 
 namespace
 {
-// Lines, boxes and green blocks are in the face's picture (minipops7_ink in tools/panel-art/render.py): a control
-// moved here moves there too.
-const juce::Colour ink { 0xff20211e }, paper { 0xffe6dfc4 }, orange { 0xffc4481f }, startLight { 0xffff4030 };
+constexpr int keysPerPage = 16, maxPages = omega::DrumSequencer::maxSteps / keysPerPage;
+constexpr float bigRow = 618.0f, lampRow = 1012.0f, keyRow = 1096.0f;
+constexpr int smallKnob = 58, bigKnob = 89; // the space for each; the knob fills 93 % of it
 
-constexpr int soundRow = 150, headingRow = 203, bigRow = 284, lightRowY = 452, keyRow = 506, nameRow = 548;
-constexpr int firstStep = 252, stepPitch = 53, keysPerPage = 16, numPages = omega::DrumSequencer::maxSteps / keysPerPage;
-constexpr int leftKeys = 94, scaleX = 190, rightKeys = 1120;
-constexpr int instrumentX = 378, instrumentKnob = 60;
+const juce::Colour startLight { 0xffff3040 }, groupLight { 0xff40e060 }, powerLight { 0xffffc21a }, whiteKey { 0xfffffcf8 }, darkKey { 0xff505052 };
 
+// SCALE's four places: how many steps make a quarter note, by the row of bars each points to.
 struct Scale { int stepsPerQuarter; const char* name; };
-constexpr Scale scales[] = { { 2, "1/8" }, { 3, "1/8 T" }, { 4, "1/16" }, { 6, "1/16 T" }, { 8, "1/32" } };
+constexpr Scale scales[] = { { 4, "sixteenths" }, { 8, "thirty-seconds" }, { 3, "eighth triplets" }, { 6, "sixteenth triplets" } };
 
 int scaleIndex (int stepsPerQuarter)
 {
     for (int i = 0; i < (int) std::size (scales); ++i)
         if (scales[i].stepsPerQuarter == stepsPerQuarter)
             return i;
-    return 2;
+    return 0;
 }
 
-// COPY and PASTE work between any two of these open in one program.
+// CPY and PST work between any two of these open in one program.
 std::optional<omega::DrumPattern>& clipboard()
 {
     static std::optional<omega::DrumPattern> copied;
     return copied;
 }
 
-// The thirteen names round the INSTRUMENT knob; click one to choose it.
-class InstrumentNames : public juce::Component
+// A word printed on the panel that can be clicked.
+class Word : public juce::Component
 {
 public:
-    InstrumentNames (std::function<void (int)> onPick, StatusBar& s) : pick (std::move (onPick)), status (s) {}
-
-    void choose (int i) { if (i != chosen) { chosen = i; repaint(); } }
+    Word (StatusBar& s, std::function<juce::String()> hintToShow, std::function<void()> clicked)
+        : status (s), hint (std::move (hintToShow)), onClick (std::move (clicked)) {}
+    std::function<void (juce::Graphics&)> onPaint;
 
     void paint (juce::Graphics& g) override
     {
-        for (int i = 0; i < numInstruments; ++i)
-        {
-            const auto box = nameBox (i);
-            if (i == chosen)
-            {
-                g.setColour (ink);
-                g.fillRoundedRectangle (box.reduced (0.0f, 1.0f), 2.0f);
-            }
-            g.setColour (i == chosen ? paper : i % 2 == 0 ? ink : orange);
-            g.setFont (panelFont (11.0f));
-            g.drawText (instruments[(size_t) i].shortName, box, juce::Justification::centred, false);
-        }
+        if (! onPaint)
+            return;
+        g.setOrigin (-getPosition());
+        onPaint (g);
     }
-    bool hitTest (int x, int y) override { return at ({ (float) x, (float) y }) >= 0; }
-    void mouseDown (const juce::MouseEvent& e) override { if (const int i = at (e.position); i >= 0) pick (i); }
-    void mouseMove (const juce::MouseEvent& e) override
+    void mouseEnter (const juce::MouseEvent&) override { status.show (hint()); }
+    void mouseExit (const juce::MouseEvent&) override { status.show ({}); }
+    void mouseDown (const juce::MouseEvent&) override
     {
-        if (const int i = at (e.position); i >= 0)
-            status.show (juce::String (instruments[(size_t) i].name).toUpperCase() + ": click to put its steps on the keys");
+        if (onClick)
+            onClick();
+        status.show (hint());
     }
+
+private:
+    StatusBar& status;
+    std::function<juce::String()> hint;
+    std::function<void()> onClick;
+};
+
+// The slide switch, 1 at the bottom to 4 at the top.
+class ScaleSwitch : public juce::Component
+{
+public:
+    ScaleSwitch (StatusBar& s, std::function<void (int)> pick) : status (s), onPick (std::move (pick)) {}
+    void show (int place) { if (place != shown) { shown = place; repaint(); } }
+
+    void paint (juce::Graphics& g) override { art::slideCap (g, { (float) getWidth() * 0.5f, yOf (shown) }); }
+    void mouseDown (const juce::MouseEvent& e) override { pick (nearest (e.position.y)); }
+    void mouseDrag (const juce::MouseEvent& e) override { pick (nearest (e.position.y)); }
+    void mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel) override
+    {
+        if (wheelScroll::passesOn (e))
+            Component::mouseWheelMove (e, wheel);
+        else if (wheel.deltaY != 0.0f)
+            pick (juce::jlimit (0, 3, shown + (wheel.deltaY > 0.0f ? 1 : -1)));
+    }
+    void mouseEnter (const juce::MouseEvent&) override { announce(); }
     void mouseExit (const juce::MouseEvent&) override { status.show ({}); }
 
 private:
-    juce::Rectangle<float> nameBox (int i) const
+    float yOf (int place) const { return (float) getHeight() * 0.5f + (1.5f - (float) place) * 12.0f; }
+    int nearest (float y) const { return juce::jlimit (0, 3, juce::roundToInt (1.5f - (y - (float) getHeight() * 0.5f) / 12.0f)); }
+    void pick (int place)
     {
-        // Where the knob's line points for this one, on an oval, as there is more room at the sides.
-        const float a = juce::MathConstants<float>::pi * (1.2f + 1.6f * (float) i / (float) (numInstruments - 1));
-        const auto c = getLocalBounds().toFloat().getCentre() + juce::Point<float> (std::sin (a) * 66.0f, -std::cos (a) * 55.0f);
-        return juce::Rectangle<float> (26.0f, 14.0f).withCentre (c);
+        if (place != shown)
+            onPick (place);
+        announce();
     }
-    int at (juce::Point<float> p) const
-    {
-        for (int i = 0; i < numInstruments; ++i)
-            if (nameBox (i).contains (p))
-                return i;
-        return -1;
-    }
+    void announce() { status.show ("SCALE " + juce::String (shown + 1) + ": this pattern's steps are " + scales[shown].name + "; the bars beside it show where the beats fall"); }
 
-    std::function<void (int)> pick;
     StatusBar& status;
-    int chosen = 0;
-};
-
-// Which pattern the keys are showing, and what it is.
-class PatternReadout : public juce::Component
-{
-public:
-    void show (const juce::String& newText) { if (newText != text) { text = newText; repaint(); } }
-    void paint (juce::Graphics& g) override
-    {
-        g.setColour (OmegaLookAndFeel::ink (*this));
-        g.setFont (panelFont (14.0f));
-        g.drawText (text, getLocalBounds(), juce::Justification::centred, false);
-    }
-
-private:
-    juce::String text;
+    std::function<void (int)> onPick;
+    int shown = 0;
 };
 } // namespace
 
 MiniPopsEditor::MiniPopsEditor (MiniPopsProcessor& p) : PanelEditor (p), processor (p)
 {
-    setInk (ink, paper, orange);
-    setFace ("minipops7");
-    setTitlePosition (58, 50, 800, 210);
+    setInk (print::ink, print::paper, print::orange);
+    setFace ("minipops7", true);
+    hideTitle();
+    const auto& product = p.getProductInfo();
+    paintExtras ([title = juce::String (product.panelTitle), lip = juce::String (product.panelLine1)] (juce::Graphics& g) { print::paint (g, title, lip); });
     addSound();
+    addInstrumentAndMode();
     addTransport();
-    addPatternButtons();
     addSteps();
-    addJacks();
+    addSockets();
     onTimer = [this] { refresh(); };
     refresh();
     finish();
@@ -124,242 +122,292 @@ int MiniPopsEditor::instrument() const { return choiceOf ("instrument"); }
 
 void MiniPopsEditor::addSound()
 {
-    const auto small = [this] (const char* id, const juce::String& name, int x)
+    constexpr float pi = juce::MathConstants<float>::pi;
+    const auto place = [this] (const char* id, float px, float py, int size)
     {
-        knob (id, {}, x, soundRow, 48).setBody (OmegaLookAndFeel::Body::skirted);
-        printLabel (name, x, soundRow - 39, 10.5f);
+        const auto c = print::spot (px, py);
+        auto& k = knob (id, {}, c.x, c.y, size);
+        k.setBody (OmegaLookAndFeel::Body::facet);
+        k.setTravel (pi * (2.0f - 5.0f / 6.0f), pi * (2.0f + 5.0f / 6.0f)); // from the first printed mark to the last
     };
-    small ("quijadaPitch", "PITCH", 84);
-    small ("quijadaLevel", "LEVEL", 172);
-    small ("guiroPitch", "PITCH", 268);
-    small ("guiroLevel", "LEVEL", 356);
-    small ("tambourineLevel", "TAMBOURINE", 452);
-    small ("balance", "BALANCE", 544);
-    printLabel ("QUIJADA", 128, soundRow - 54, 11.5f);
-    printLabel ("GUIRO", 312, soundRow - 54, 11.5f);
-    printLegend ("BD", 520, soundRow + 33, 9.5f);
-    printLegend ("CY HH", 570, soundRow + 33, 9.5f);
-    small ("distortion", "DISTORTION", 956);
-    small ("tone", "TONE", 1040);
-    small ("distortionLevel", "LEVEL", 1124);
-    printColoured ("ANALOG DRUM MACHINE", 1040, 66, 15.0f, orange);
+    struct Small { const char* id; float px; };
+    for (const auto& s : { Small { "quijadaPitch", 156 }, { "quijadaLevel", 355 }, { "guiroPitch", 555 }, { "guiroLevel", 754 }, { "tambourineLevel", 954 },
+                           { "balance", 1153 }, { "distortion", 1951 }, { "tone", 2152 }, { "distortionLevel", 2350 } })
+        place (s.id, s.px, 334, smallKnob);
+    place ("tempo", 155, bigRow, bigKnob);
+    place ("volume", 2350, bigRow, bigKnob);
 
-    const auto big = [this] (const char* id, int x, int size = 74)
+    const auto variant = print::spot (429, bigRow), pedal = print::spot (2078, bigRow);
+    selector ("variant", variant.x, variant.y, { 1, 0 }, { "", "" }, Side::left, "DRUM VARIANT: which of its two snares the snare plays, short (1) or long (2)").setLever (variant);
+    selector ("distortionOn", pedal.x, pedal.y, { 1, 0 }, { "", "" }, Side::left, "DISTORTION: the pedal after the mix, on (up) or off (down)").setLever (pedal);
+    const auto power = print::spot (1705, 450);
+    lamp (power.x, power.y, powerLight, [] { return true; }, 14);
+}
+
+void MiniPopsEditor::addInstrumentAndMode()
+{
+    constexpr float degree = juce::MathConstants<float>::pi / 180.0f;
+    const auto word = [this] (juce::Rectangle<float> area, std::function<juce::String()> hint, std::function<void()> clicked)
     {
-        knob (id, {}, x, bigRow, size).setBody (OmegaLookAndFeel::Body::skirted);
+        addCustom (std::make_unique<Word> (status, std::move (hint), std::move (clicked)), area.toNearestInt());
     };
-    printLabel ("TEMPO", 96, headingRow, 11.0f);
-    big ("tempo", 96);
-    printLegend ("SLOW", 58, bigRow + 52);
-    printLegend ("FAST", 134, bigRow + 52);
-    printLabel ("VOLUME", 1123, headingRow, 11.0f);
-    big ("volume", 1123);
-    printLegend ("MIN", 1086, bigRow + 52);
-    printLegend ("MAX", 1160, bigRow + 52);
 
-    printLabel ("DRUM VARIANT", 223, headingRow, 11.0f);
-    printLabel ("2", 223, bigRow - 36, 12.0f);
-    printLabel ("1", 223, bigRow + 36, 12.0f);
-    selector ("variant", 223, bigRow, { 1, 0 }, { "", "" }, Side::left, "DRUM VARIANT: which of its two snares the snare plays, short (1) or long (2)");
-    printLabel ("DISTORTION", 998, headingRow, 11.0f);
-    printLabel ("ON", 998, bigRow - 36, 11.0f);
-    printLabel ("OFF", 998, bigRow + 36, 11.0f);
-    selector ("distortionOn", 998, bigRow, { 1, 0 }, { "", "" }, Side::left, "DISTORTION: the pedal after the mix, on (up) or off (down)");
+    // The names, under the numbers' own places so that both can be clicked.
+    struct Area { float l, t, r, b; };
+    static constexpr Area areas[numInstruments] = {
+        { 575, 604, 640, 632 }, { 575, 571, 642, 599 }, { 588, 541, 653, 568 }, { 612, 516, 674, 540 }, { 612, 492, 702, 515 }, { 566, 516, 602, 540 },
+        { 556, 474, 590, 500 }, { 902, 476, 938, 502 }, { 807, 493, 900, 516 }, { 834, 517, 900, 540 }, { 855, 541, 928, 568 }, { 866, 572, 946, 599 }, { 868, 604, 944, 632 } };
+    for (int i = 0; i < numInstruments; ++i)
+        word (print::box (areas[i].l, areas[i].t, areas[i].r, areas[i].b),
+              [i] { return juce::String (instruments[(size_t) i].name).toUpperCase() + ": click to put its steps on the keys"; },
+              [this, i] { setChoice ("instrument", i); });
+    const auto chooser = print::spot (755, bigRow), mode = print::spot (1154, bigRow);
+    auto& k = knob ("instrument", {}, chooser.x, chooser.y, bigKnob);
+    k.setBody (OmegaLookAndFeel::Body::bar);
+    k.setTravel (270.0f * degree, 450.0f * degree);
 
-    printLabel ("INSTRUMENT", instrumentX, headingRow, 11.0f);
-    auto names = std::make_unique<InstrumentNames> ([this] (int i) { setChoice ("instrument", i); }, status);
-    auto* ring = names.get();
-    addCustom (std::move (names), juce::Rectangle<int> (164, 136).withCentre ({ instrumentX, bigRow }));
-    knob ("instrument", {}, instrumentX, bigRow, instrumentKnob).setBody (OmegaLookAndFeel::Body::skirted);
-    watch ("instrument", [ring] (float v) { ring->choose (juce::roundToInt (v)); });
-
-    printLabel ("MODE", 569, headingRow, 11.0f);
-    knob ("mode", {}, 524, bigRow, instrumentKnob).setBody (OmegaLookAndFeel::Body::skirted);
-    choiceLamps ("mode", 570, bigRow - 20, { "PATTERN PLAY", "PATTERN WRITE" },
-                 "MODE: the 16 keys choose a pattern (play) or put steps in it for the instrument chosen (write)", 0, 94, 20);
+    // Songs come later, so MODE turns between its two pattern places.
+    word (print::box (1230, 508, 1445, 602), [] { return juce::String ("TRACK: a song made of patterns. Not here yet"); }, {});
+    word (print::box (1262, 638, 1450, 668), [] { return juce::String ("PATTERN PLAY: the 16 keys choose which pattern plays"); }, [this] { setChoice ("mode", 0); });
+    word (print::box (1230, 696, 1330, 728), [] { return juce::String ("PATTERN WRITE: the 16 keys put steps in for the instrument chosen"); }, [this] { setChoice ("mode", 1); });
+    auto& m = knob ("mode", {}, mode.x, mode.y, bigKnob);
+    m.setBody (OmegaLookAndFeel::Body::bar);
+    m.setTravel (464.0f * degree, 490.0f * degree);
 }
 
 void MiniPopsEditor::addTransport()
 {
-    printLabel ("CLEAR", leftKeys, 384, 11.0f);
-    clearKey = &led ({}, leftKeys, 410, LedButton::Look::key, startLight, 28);
-    clearKey->setRestColour (colour::padBlack);
-    clearKey->setHint ("CLEAR: press twice to empty this pattern. In PATTERN PLAY, press it and then a key to empty that one", &status);
+    const auto key = [this] (float px, float py, LedButton::Look look, int height) -> LedButton&
+    {
+        const auto c = print::spot (px, py);
+        return led ({}, c.x, c.y, look, colour::accent, height).setLook (look, height).setBare().setRestColour (darkKey);
+    };
+    clearKey = &key (156, 933, LedButton::Look::keyBroad, 30);
+    clearKey->setHint ("CLEAR: press twice to empty this pattern. Then START / STOP makes a random one. In PATTERN PLAY, CLEAR and then a key empties that one", &status);
     clearKey->onDown = [this] (bool)
     {
-        const bool again = clearArmed;
-        disarm();
-        clearArmed = ! again;
-        if (again)
-        {
-            auto p = processor.pattern (processor.selectedPattern());
-            p.hits.fill (0);
-            processor.setPattern (processor.selectedPattern(), p);
-        }
-        refresh();
+        if (armed != Armed::clear)
+            return arm (Armed::clear);
+        auto p = processor.pattern (processor.selectedPattern());
+        p.hits.fill (0);
+        edit (p);
     };
 
-    auto& start = led ({}, leftKeys, keyRow, LedButton::Look::key, startLight, 46);
-    start.setRestColour (colour::padBlack);
-    start.setHint ("START / STOP: in a DAW with HOST SYNC on, the rhythm plays while the DAW does and this mutes it", &status);
-    start.onDown = [this] (bool) { setChoice ("run", choiceOf ("run") == 0 ? 1 : 0); };
-    watch ("run", [&start] (float v) { start.setLit (v > 0.5f); });
-    lamp (leftKeys, 461, startLight, [this] { return processor.playingStep() >= 0 && processor.playingStep() % 4 == 0; }, 10);
-    printColoured ("START / STOP", leftKeys, nameRow + 7, 11.0f, paper);
+    auto& start = key (156, keyRow, LedButton::Look::keyBlock, 52);
+    start.setHint ("START / STOP: when following a DAW, the rhythm plays while the DAW does and this mutes it", &status);
+    start.onDown = [this] (bool)
+    {
+        if (armed == Armed::clear)
+            return randomise();
+        setChoice ("run", choiceOf ("run") == 0 ? 1 : 0);
+    };
+    const auto running = print::spot (156, lampRow);
+    // Lit while ready to play, blinking on the beat.
+    lamp (running.x, running.y, startLight, [this]
+    {
+        const int step = processor.playingStep();
+        return step >= 0 ? step % processor.pattern (processor.playingPattern()).stepsPerQuarter == 0 : false;
+    }, 13);
 
-    printLabel ("PATTERN GROUP", rightKeys, 440, 11.0f);
-    groupKey = &led ({}, rightKeys, 410, LedButton::Look::key, colour::accent, 28);
-    groupKey->setRestColour (colour::padBlack);
-    groupKey->setHint ("PATTERN GROUP: patterns I-1 to I-16 or II-1 to II-16. The original's 20 rhythms are I-13 to II-16", &status);
-    groupKey->onDown = [this] (bool) { disarm(); setChoice ("pattern", (processor.selectedPattern() + 16) % numPatterns); };
-    lamp (rightKeys - 32, 382, colour::bitOn, [this] { return processor.selectedPattern() < 16; }, 10);
-    lamp (rightKeys + 32, 382, colour::playHead, [this] { return processor.selectedPattern() >= 16; }, 10);
-    printLabel ("I", rightKeys - 20, 382, 12.0f);
-    printLabel ("II", rightKeys + 18, 382, 12.0f);
+    addCustom (std::make_unique<Word> (status, [] { return juce::String ("RAND: make up a new rhythm in this pattern, over what is in it"); }, [this] { randomise(); }),
+               print::box (202, 974, 278, 1010).toNearestInt());
 
-    auto& tap = press ("btnTap", {}, rightKeys, keyRow, LedButton::Look::key, colour::accent, 46);
-    tap.setRestColour (colour::padBlack);
+    auto& group = key (2350, 933, LedButton::Look::keyBroad, 30);
+    group.setHint ([this] { return "PATTERN GROUP: patterns I-1 to I-16 or II-1 to II-16. The original's 20 rhythms are I-13 to II-16. Now " + describePattern(); }, &status);
+    group.onDown = [this] (bool) { arm (Armed::nothing); setChoice ("pattern", (processor.selectedPattern() + 16) % numPatterns); };
+    const auto one = print::spot (2298, 849), two = print::spot (2402, 849);
+    lamp (one.x, one.y, startLight, [this] { return processor.selectedPattern() < 16; }, 13);
+    lamp (two.x, two.y, groupLight, [this] { return processor.selectedPattern() >= 16; }, 13);
+
+    addCustom (std::make_unique<Word> (status, []
+                                       { return juce::String ("SYNC: click, then a step key. 1 to 4: INT is the TEMPO knob, MIDI and USB follow the DAW, TRIG waits for SYNC IN. 5 to 8: SYNC IN's pulses"); },
+                                       [this] { arm (armed == Armed::sync ? Armed::nothing : Armed::sync); }),
+               print::box (2229, 974, 2305, 1010).toNearestInt());
+
+    const auto at = print::spot (2350, keyRow);
+    auto& tap = press ("btnTap", {}, at.x, at.y, LedButton::Look::keyBlock, colour::accent, 52);
+    tap.setLook (LedButton::Look::keyBlock, 52).setBare().setRestColour (darkKey);
     tap.setHint ("TAP: plays the chosen instrument, and in PATTERN WRITE puts it in the pattern as it goes round", &status);
-    printColoured ("TAP", rightKeys, nameRow + 7, 11.0f, paper);
-}
-
-void MiniPopsEditor::addPatternButtons()
-{
-    const auto button = [this] (const juce::String& name, int x, bool withReadout) -> LedButton&
-    {
-        return led (name, x, 306, LedButton::Look::black, colour::accent, 20, 48, withReadout);
-    };
-    pageButton = &button ("PAGE", 698, true);
-    pageButton->setHint ("PAGE: a pattern can have up to 64 steps; the keys show sixteen at a time. Click for the next, right-click for the one before", &status);
-    pageButton->onDown = [this] (bool back) { page = (page + (back ? numPages - 1 : 1)) % numPages; refresh(); };
-
-    auto& copy = button ("COPY", 749, false);
-    copy.setHint ("COPY: remember this pattern", &status);
-    copy.onDown = [this] (bool) { disarm(); clipboard() = processor.pattern (processor.selectedPattern()); refresh(); };
-    pasteButton = &button ("PASTE", 800, false);
-    pasteButton->setHint ("PASTE: put the remembered pattern here, over what is in this one", &status);
-    pasteButton->onDown = [this] (bool)
-    {
-        disarm();
-        if (clipboard())
-            processor.setPattern (processor.selectedPattern(), *clipboard());
-        refresh();
-    };
-
-    auto& dice = button ("RANDOM", 851, false);
-    dice.setHint ("RANDOM: make up a new rhythm in this pattern, over what is in it", &status);
-    dice.onDown = [this] (bool)
-    {
-        disarm();
-        const int n = processor.selectedPattern();
-        const auto now = processor.pattern (n);
-        processor.setPattern (n, randomPattern ((std::uint32_t) juce::Random::getSystemRandom().nextInt(), now.length, now.stepsPerQuarter));
-        refresh();
-    };
-    toggle ("hostSync", "HOST SYNC", 902, 306, 48);
 }
 
 void MiniPopsEditor::addSteps()
 {
-    scaleButton = &led ("SCALE", scaleX, 402, LedButton::Look::black, colour::accent, 20, 54, true);
-    scaleButton->setHint ("SCALE: how long this pattern's steps are; T is triplets. Click or scroll for the next, right-click for the one before", &status);
-    const auto change = [this] (int by)
+    const auto slot = print::spot (350, 878);
+    auto slide = std::make_unique<ScaleSwitch> (status, [this] (int place)
     {
-        const int n = processor.selectedPattern();
-        auto p = processor.pattern (n);
-        p.stepsPerQuarter = scales[(scaleIndex (p.stepsPerQuarter) + by + (int) std::size (scales)) % (int) std::size (scales)].stepsPerQuarter;
-        processor.setPattern (n, p);
-        refresh();
-    };
-    scaleButton->onDown = [change] (bool back) { change (back ? -1 : 1); };
-    scaleButton->onWheel = change;
+        auto p = processor.pattern (processor.selectedPattern());
+        p.stepsPerQuarter = scales[place].stepsPerQuarter;
+        edit (p);
+    });
+    refreshScale = [this, shown = slide.get()] { shown->show (scaleIndex (processor.pattern (processor.selectedPattern()).stepsPerQuarter)); };
+    addCustom (std::move (slide), juce::Rectangle<int> (30, 72).withCentre (slot));
 
-    lastStepKey = &led ({}, scaleX, keyRow, LedButton::Look::keyTall, colour::accent, 50, 30);
-    lastStepKey->setRestColour (colour::keyCream);
-    lastStepKey->setHint ("LAST STEP: press it, then the key to end the pattern on", &status);
-    lastStepKey->onDown = [this] (bool) { const bool was = lastStepArmed; disarm(); lastStepArmed = ! was; refresh(); };
-    printLabel ("LAST STEP", scaleX, nameRow, 10.5f);
+    const auto key = [this] (float px) -> LedButton&
+    {
+        const auto c = print::spot (px, keyRow);
+        return led ({}, c.x, c.y, LedButton::Look::keyTall, colour::accent, 52, 30).setBare().setRestColour (whiteKey);
+    };
+    const auto lastStep = [this] { arm (armed == Armed::lastStep ? Armed::nothing : Armed::lastStep); };
+    const auto lastStepHint = [this] { return "LAST STEP: press FUNCTION, then the key the pattern should end on. Now " + describePattern(); };
+    functionKey = &key (350);
+    functionKey->setHint (lastStepHint, &status);
+    functionKey->onDown = [lastStep] (bool) { lastStep(); };
+    addCustom (std::make_unique<Word> (status, lastStepHint, lastStep), print::box (292, 1177, 440, 1207).toNearestInt());
 
     std::vector<juce::Point<int>> lights;
+    std::vector<juce::Component*> bars;
     for (int i = 0; i < keysPerPage; ++i)
     {
-        const int x = firstStep + stepPitch * i;
-        lights.push_back ({ x, lightRowY });
-        auto& key = led ({}, x, keyRow, LedButton::Look::keyTall, colour::accent, 50, 30);
-        key.setRestColour (colour::keyCream);
-        key.setHint ([this, i]() -> juce::String
+        const float px = print::keyX (i);
+        lights.push_back (print::spot (px, lampRow));
+        auto& k = key (px);
+        k.setHint ([this, i] { return stepHint (i); }, &status);
+        k.onDown = [this, i] (bool) { stepPressed (i); };
+        k.onWheel = [this] (int direction) { showPage (page - direction); };
+
+        auto bar = std::make_unique<Word> (status, [this, i] { return barHint (i); }, [this, i] { barWordPressed (i); });
+        bar->onPaint = [this, i] (juce::Graphics& g)
         {
-            const auto n = juce::String (page * keysPerPage + i + 1);
-            if (lastStepArmed) return "LAST STEP: end the pattern on step " + n;
-            const auto own = MiniPopsProcessor::patternName (processor.selectedPattern() / 16 * 16 + i);
-            if (! isWriting()) return clearArmed ? "CLEAR: empty pattern " + own : "PATTERN " + own + ": click to play it";
-            return "STEP " + n + ": click to put " + juce::String (instruments[(size_t) instrument()].name).toLowerCase() + " on it or take it off";
-        }, &status);
-        key.onDown = [this, i] (bool) { stepPressed (i); };
-        printColoured (juce::String (i + 1), x, nameRow, 11.0f, paper);
+            print::paintBarWord (g, i, i == page && processor.pattern (processor.selectedPattern()).length > keysPerPage);
+        };
+        bars.push_back (bar.get());
+        addCustom (std::move (bar), print::barBox (i).toNearestInt().expanded (1));
     }
-    lightRow (std::move (lights), colour::bitOn, [this] { return stepLights(); }, 10);
-    auto readout = std::make_unique<PatternReadout>();
-    showPattern = [shown = readout.get()] (const juce::String& text) { shown->show (text); };
-    addCustom (std::move (readout), { firstStep + 4 * stepPitch, 576, 8 * stepPitch, 20 });
+    refreshBars = [bars] { for (auto* b : bars) b->repaint(); };
+    lightRow (std::move (lights), startLight, [this] { return stepLights(); }, 12);
 }
 
-void MiniPopsEditor::addJacks()
+void MiniPopsEditor::addSockets()
 {
     static const auto bay = MiniPopsEngine::makePatchBay();
-    patchBay (bay, { { "sync", false, 634, 116, true }, { "quijada", true, 698, 116, true }, { "guiro", true, 762, 116, true },
-                     { "tambourine", true, 826, 116, true }, { "mix", true, 890, 116, true } }, false);
-    printLabel ("VOICE OUT", 762, 148, 11.0f);
-
-    constexpr int left = 1240, across = 66, top = 112, down = 74, rows = 7;
-    for (int i = 0; i < numInstruments; ++i)
-    {
-        const auto& which = instruments[(size_t) i];
-        const int x = left + i / rows * 2 * across, y = top + i % rows * down;
-        patchBay (bay, { { which.id, false, (double) x, (double) y, true } }, false);
-        if (i < 10) // the last three come out at the top of the panel, as on the original
-            patchBay (bay, { { which.id, true, (double) x + across, (double) y, true } }, false);
-    }
-    patchBay (bay, { { "clock", true, left + 3.0 * across, (double) top + 6 * down, true } }, false);
-    for (const int x : { left, left + 2 * across })
-    {
-        printLabel ("TRIG IN", x, 66, 11.0f);
-        printLabel ("OUT", x + across, 66, 11.0f);
-    }
+    const auto across = [] (int i) { return (double) print::x (1311.0f + 120.8f * (float) i); };
+    const double down = print::y (240);
+    patchBay (bay, { { "sync", false, across (0), down, true }, { "quijada", true, across (1), down, true }, { "guiro", true, across (2), down, true },
+                     { "tambourine", true, across (3), down, true }, { "mix", true, across (4), down, true } }, false);
+    setRoundJacks();
 }
 
-void MiniPopsEditor::disarm() { clearArmed = lastStepArmed = false; }
+void MiniPopsEditor::arm (Armed next)
+{
+    armed = next;
+    refresh();
+}
+
+void MiniPopsEditor::showPage (int wanted)
+{
+    const int pages = (processor.pattern (processor.selectedPattern()).length + keysPerPage - 1) / keysPerPage;
+    page = juce::jlimit (0, armed == Armed::lastStep ? maxPages - 1 : pages - 1, wanted);
+    refreshBars();
+}
+
+void MiniPopsEditor::edit (const omega::DrumPattern& p)
+{
+    processor.setPattern (processor.selectedPattern(), p);
+    arm (Armed::nothing);
+    showPage (page);
+}
+
+void MiniPopsEditor::randomise()
+{
+    const auto now = processor.pattern (processor.selectedPattern());
+    edit (randomPattern ((std::uint32_t) juce::Random::getSystemRandom().nextInt(), now.length, now.stepsPerQuarter));
+}
 
 void MiniPopsEditor::stepPressed (int key)
 {
     const int now = processor.selectedPattern(), step = page * keysPerPage + key;
-    if (lastStepArmed)
+    auto p = processor.pattern (now);
+    switch (armed)
     {
-        auto p = processor.pattern (now);
-        p.length = step + 1;
-        processor.setPattern (now, p);
+        case Armed::lastStep:
+            p.length = step + 1;
+            return edit (p);
+        case Armed::sync:
+            if (key < numSyncSources)
+                setChoice ("sync", key);
+            else if (key < numSyncSources + (int) syncRates.size())
+                setChoice ("syncRate", key - numSyncSources);
+            else
+                arm (Armed::nothing);
+            return;
+        case Armed::clear:
+            if (! isWriting())
+                processor.setPattern (now / 16 * 16 + key, omega::DrumPattern());
+            return arm (Armed::nothing);
+        case Armed::nothing:
+            break;
     }
-    else if (! isWriting())
-    {
-        const int wanted = now / 16 * 16 + key;
-        if (clearArmed)
-            processor.setPattern (wanted, omega::DrumPattern());
-        else
-            setChoice ("pattern", wanted);
-    }
-    else if (step < processor.pattern (now).length)
+    if (! isWriting())
+        setChoice ("pattern", now / 16 * 16 + key);
+    else if (step < p.length)
         processor.toggleStep (now, instrument(), step);
-    disarm();
     refresh();
 }
 
-// The steps of the chosen instrument, or the pattern chosen, with the playing step blinking its light over them.
+void MiniPopsEditor::barWordPressed (int key)
+{
+    const int now = processor.selectedPattern();
+    if (key < maxPages)
+        return showPage (key);
+    if (key == 12)
+        clipboard() = processor.pattern (now);
+    else if (key == 13 && clipboard())
+        edit (*clipboard());
+    else if (key == 14)
+        edit (omega::DrumPattern());
+}
+
+juce::String MiniPopsEditor::describePattern() const
+{
+    const int now = processor.selectedPattern();
+    return processor.patternTitle (now) + ", " + juce::String (processor.pattern (now).length) + " steps";
+}
+
+juce::String MiniPopsEditor::stepHint (int key) const
+{
+    const auto n = juce::String (page * keysPerPage + key + 1);
+    static const char* sync[] = { "INT: its own TEMPO knob", "MIDI: follow the DAW or a MIDI clock", "USB: the same as MIDI here", "TRIG: a step only when SYNC IN says so",
+                                  "1PPS: SYNC IN has a pulse for every step", "2PPQ: SYNC IN has 2 pulses a quarter note", "24PPQ: SYNC IN has 24 pulses a quarter note", "48PPQ: SYNC IN has 48 pulses a quarter note" };
+    if (armed == Armed::sync)
+        return key < 8 ? juce::String (sync[key]) : juce::String ("SYNC: done");
+    if (armed == Armed::lastStep)
+        return "LAST STEP: end the pattern on step " + n;
+    if (! isWriting())
+    {
+        const int which = processor.selectedPattern() / 16 * 16 + key;
+        return (armed == Armed::clear ? "CLEAR: empty pattern " : "PATTERN ") + processor.patternTitle (which);
+    }
+    return "STEP " + n + " of " + describePattern() + ": click to put " + juce::String (instruments[(size_t) instrument()].name).toLowerCase() + " on it or take it off";
+}
+
+juce::String MiniPopsEditor::barHint (int key) const
+{
+    const int length = processor.pattern (processor.selectedPattern()).length;
+    if (key < maxPages)
+        return key * keysPerPage < length || armed == Armed::lastStep
+                   ? "BAR " + juce::String (key + 1) + ": put steps " + juce::String (key * keysPerPage + 1) + " to " + juce::String ((key + 1) * keysPerPage) + " on the keys"
+                   : "BAR " + juce::String (key + 1) + ": this pattern has " + juce::String (length) + " steps. FUNCTION, this, then a key makes it longer";
+    switch (key)
+    {
+        case 12: return "CPY: remember " + describePattern();
+        case 13: return clipboard() ? "PST: put the remembered pattern here, over " + describePattern() : juce::String ("PST: nothing has been copied yet");
+        case 14: return "DEL: empty " + describePattern();
+        default: return "For songs, which are not here yet";
+    }
+}
+
+// The steps of the chosen instrument with the playing step blinking its light over them; or the pattern chosen; or the
+// SYNC settings while they are being chosen.
 std::uint32_t MiniPopsEditor::stepLights() const
 {
+    if (armed == Armed::sync)
+        return 1u << choiceOf ("sync") | 1u << (numSyncSources + choiceOf ("syncRate"));
     const int now = processor.selectedPattern(), playing = processor.playingStep();
-    if (! isWriting())
+    if (! isWriting() && armed != Armed::lastStep)
         return 1u << (now % 16);
     const auto p = processor.pattern (now);
+    if (armed == Armed::lastStep)
+        return (p.length - 1) / keysPerPage == page ? 1u << ((p.length - 1) % keysPerPage) : 0u;
     const auto inside = p.length >= 64 ? ~std::uint64_t { 0 } : (std::uint64_t { 1 } << p.length) - 1;
     auto bits = (std::uint32_t) ((stepsOf (p, instrument()) & inside) >> (page * keysPerPage)) & 0xffffu;
     if (playing >= 0 && processor.playingPattern() == now && playing / keysPerPage == page)
@@ -369,14 +417,16 @@ std::uint32_t MiniPopsEditor::stepLights() const
 
 void MiniPopsEditor::refresh()
 {
-    const int now = processor.selectedPattern();
-    const auto p = processor.pattern (now);
-    clearKey->setLit (clearArmed);
-    lastStepKey->setLit (lastStepArmed);
-    pasteButton->setLit (clipboard().has_value());
-    pageButton->setReadout (juce::String (page * keysPerPage + 1) + "-" + juce::String ((page + 1) * keysPerPage));
-    pageButton->setLit (page > 0);
-    scaleButton->setReadout (scales[scaleIndex (p.stepsPerQuarter)].name);
-    showPattern ("PATTERN  " + processor.patternTitle (now) + "   |   " + juce::String (p.length) + " STEPS");
+    clearKey->setLit (armed == Armed::clear);
+    functionKey->setLit (armed == Armed::lastStep);
+    refreshScale();
+    const int length = processor.pattern (processor.selectedPattern()).length;
+    if (armed != Armed::lastStep)
+        page = juce::jlimit (0, (length - 1) / keysPerPage, page);
+    if (const auto now = std::pair { page, length > keysPerPage }; now != shownBar)
+    {
+        shownBar = now;
+        refreshBars();
+    }
 }
 } // namespace omega::minipops7

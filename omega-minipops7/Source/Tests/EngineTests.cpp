@@ -227,14 +227,14 @@ void safeAtEverySetting()
 // Which voices sound on each step: read from the sequencer's own hits through the voices' starts.
 struct Heard { int sample; int voice; };
 
-std::vector<Heard> listen (MiniPopsEngine& e, int samples, const std::function<void (int)>& eachBlock = {})
+std::vector<Heard> listen (MiniPopsEngine& e, int samples, const std::function<void (int)>& eachBlock = {}, int blockSize = 512)
 {
     std::vector<Heard> heard;
     std::array<int, numVoices> quiet;
     quiet.fill (1 << 20);
     for (int i = 0; i < samples; ++i)
     {
-        if (eachBlock && i % 512 == 0)
+        if (eachBlock && i % blockSize == 0)
             eachBlock (i);
         e.tick();
         for (const int v : { (int) claves, (int) rimshot })  // the two shortest rings: silent again long before the next step
@@ -350,21 +350,48 @@ void followsTheSyncJack()
     CHECK (plays == 8);
 }
 
-void triggersPlay()
+// 2, 24 and 48 pulses to the quarter all give the same evenly spaced steps, in sixteenths and in triplets.
+void syncRatesGiveTheSameSteps()
 {
-    for (int i = 0; i < numInstruments; ++i)
+    for (size_t r = 1; r < syncRates.size(); ++r)
+        for (const int scale : { 3, 4, 8 })
+        {
+            auto s = still();
+            s.run = s.waitForSync = true;
+            s.syncRate = (int) r;
+            auto e = make (s);
+            e->sequencer().setPattern (0, clavesOn ("x...............", 12 * scale / 4 * 2, scale)); // round every six quarters or so
+            e->patchBay().setExternal (inSync, 1);
+            e->patchBay().resolveIfChanged();
+            constexpr int quarter = 48000;
+            const int pulse = quarter / syncRates[r], length = 12 * scale / 4 * 2;
+            CHECK (listen (*make (s), 24000).empty()); // nothing patched: it waits
+            const auto heard = listen (*e, quarter * 13, [&] (int i) { e->patchBay().writeExternal (inSync, i % pulse < pulse / 2 ? 5.0f : 0.0f); }, 1);
+            const double round = (double) quarter * length / scale;
+            CHECK (heard.size() == (size_t) std::ceil (13.0 * quarter / round));
+            for (size_t i = 0; i < heard.size(); ++i)
+            {
+                const double off = heard[i].sample - heard[0].sample - (double) i * round;
+                CHECK (std::fabs (off) < 40.0);
+                if (std::fabs (off) >= 40.0)
+                    std::printf ("  rate %d, scale %d: hit %d is %.0f samples off\n", syncRates[r], scale, (int) i, off);
+            }
+        }
+}
+
+void ownOutputsCarryOneVoice()
+{
+    const std::array<int, 3> voices { quijada, guiro, tambourine };
+    for (int i = 0; i < 3; ++i)
     {
         auto e = make (still());
-        e->patchBay().setExternal (inTrigger1 + i, 1);
-        e->patchBay().resolveIfChanged();
-        e->tick();
-        e->patchBay().writeExternal (inTrigger1 + i, 5.0f);
+        e->hit (voices[(size_t) i], 1.0f);
         float loudest = 0.0f, others = 0.0f;
         for (int n = 0; n < 9600; ++n)
         {
             e->tick();
-            for (int o = 0; o < numInstruments; ++o)
-                (o == i ? loudest : others) = std::max (o == i ? loudest : others, std::fabs (e->patchBay().readOutput (outVoice1 + o)));
+            for (int o = 0; o < 3; ++o)
+                (o == i ? loudest : others) = std::max (o == i ? loudest : others, std::fabs (e->patchBay().readOutput (outQuijada + o)));
         }
         CHECK (loudest > 0.4f && loudest <= 5.0f && others == 0.0f);
     }
@@ -435,7 +462,9 @@ void editingKnowsBothVoices()
             all |= row;
         CHECK (all != 0 && (all >> 16) == 0);
     }
-    CHECK (startingPattern (numPatterns - 1) == rhythms[19].pattern && startingPattern (firstRhythm) == rhythms[0].pattern);
+    CHECK (startingPattern (numPatterns - 1) == rhythms[19].pattern && startingPattern (firstRhythm) == inSixteenths (rhythms[0].pattern));
+    for (int i = 0; i < numPatterns; ++i) // SCALE has a place for each
+        CHECK (startingPattern (i).stepsPerQuarter != 2);
 }
 
 void write (const std::string& folder, const std::string& name, const std::vector<float>& s)
@@ -456,7 +485,8 @@ int main (int argc, char** argv)
                         playsItsOwnClock,
                         followsTheHost,
                         followsTheSyncJack,
-                        triggersPlay,
+                        syncRatesGiveTheSameSteps,
+                        ownOutputsCarryOneVoice,
                         tapRecordsAtTheNearestStep,
                         snareSwitchSwapsTheSnares,
                         editingKnowsBothVoices })

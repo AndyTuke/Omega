@@ -70,6 +70,8 @@ public:
     // Jacks only: the jacks are drawn but no cable, and the mouse goes through to what is under the
     // panel (an instrument panel inside Omega Rack, whose cables the rack's layer draws).
     void setJacksOnly (bool);
+    // Plain black jacks with no names over them (the panel prints its own).
+    void setRoundJacks() { roundJacks = true; repaint(); }
     // Cables only: the jacks take the mouse but are not drawn (the rack's layer, over panels that draw
     // their own jacks).
     void setCablesOnly (bool);
@@ -181,7 +183,7 @@ private:
     std::unique_ptr<CableModel> ownedModel; // the instrument's own, when the panel made it
     CableModel& model;
     StatusBar& status;
-    bool jacksOnly = false, cablesOnly = false;
+    bool jacksOnly = false, cablesOnly = false, roundJacks = false;
 
     std::vector<std::unique_ptr<JackView>> outputViews, inputViews;
     std::vector<std::unique_ptr<Rope>> ropes; // one per lead; unused while it holds no cable

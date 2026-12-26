@@ -23,16 +23,8 @@ float resonanceForQ (float q) noexcept { return (1.41f - 1.0f / q) / 1.39f; }
 PatchBay MiniPopsEngine::makePatchBay()
 {
     using K = JackKind;
-    std::vector<JackDef> outs, ins;
-    for (const auto& i : instruments)
-    {
-        outs.push_back ({ i.id, i.shortName, K::audio });
-        ins.push_back ({ i.id, i.shortName, K::gate });
-    }
-    outs.push_back ({ "mix", "MIX", K::audio });
-    outs.push_back ({ "clock", "CLOCK", K::clock });
-    ins.push_back ({ "sync", "SYNC IN", K::clock });
-    return PatchBay (std::move (outs), std::move (ins));
+    return PatchBay ({ { "quijada", "QUIJADA", K::audio }, { "guiro", "GUIRO", K::audio }, { "tambourine", "TAMB", K::audio }, { "mix", "PHONES", K::audio } },
+                     { { "sync", "SYNC IN", K::clock } });
 }
 
 MiniPopsEngine::MiniPopsEngine() : bay (makePatchBay())
@@ -85,17 +77,19 @@ void MiniPopsEngine::prepare (double engineSampleRate)
     centre.prepare (sampleRate);
     pending.fill (0.0f);
     voiceNow.fill (0.0f);
-    for (auto& t : triggers)
-        t.reset();
     guiroNote = -1;
     bay.clear();
 
     player.prepare (sampleRate);
+    syncEdge.reset();
+    syncSteps.prepare (sampleRate);
     tapped = false;
 }
 
 void MiniPopsEngine::setSettings (const Settings& s)
 {
+    if (s.run && ! settings.run)
+        syncSteps.reset(); // START: the next pulse is step 1
     settings = s;
     knobs.setTargets (settings.knobs);
     player.setSettings ({ settings.run, settings.hostSync });
@@ -200,20 +194,15 @@ void MiniPopsEngine::recordTap() noexcept
 float MiniPopsEngine::tick() noexcept
 {
     const auto& k = knobs.next();
-    if (player.next ((double) k[tempo], bay.isCabled (inSync), bay.read (inSync)))
+    const int rate = syncRates[(size_t) settings.syncRate];
+    const float steps = syncSteps.next (syncEdge.process (bay.read (inSync)), rate == 0 ? 1.0 : (double) sequencer().stepsPerQuarter() / rate, clockHighVolts);
+    if (player.next ((double) k[tempo], settings.waitForSync || bay.isCabled (inSync), steps))
         playStep (player.hits());
-    bay.write (outClock, player.isClockHigh() ? clockHighVolts : 0.0f);
     if (tapped)
         recordTap();
     tapped = false;
 
     // ---- What is struck
-    for (int i = 0; i < numInstruments; ++i)
-        if (triggers[(size_t) i].process (bay.read (inTrigger1 + i)))
-        {
-            const int voice = instruments[(size_t) i].voice;
-            hit (voice == snare1 && settings.otherSnare ? (int) snare2 : voice, 1.0f);
-        }
     for (int v = 0; v < numVoices; ++v)
         if (pending[(size_t) v] > 0.0f)
         {
@@ -234,7 +223,7 @@ float MiniPopsEngine::tick() noexcept
     out[cowbell] = cowbellLow.next() * cowbellLowLevel + cowbellHigh.next() * cowbellHighLevel;
     // PITCH is how fast the teeth go by: 25 and 65 a second at the middle, an octave and a half either way.
     out[quijada] = quijadaRattle.next (25.0 * std::exp2 (3.0 * ((double) k[quijadaPitch] - 0.5))) * quijadaMix * k[quijadaLevel];
-    guiroRattle.hold (guiroNote >= 0 || triggers[numInstruments - 1].isHigh());
+    guiroRattle.hold (guiroNote >= 0);
     out[guiro] = guiroRattle.next (65.0 * std::exp2 (3.0 * ((double) k[guiroPitch] - 0.5))) * guiroMix * k[guiroLevel];
     out[cymbal1] = cymbalCoil.process (hiss * (burst (longCymbal) + burst (shortCymbal))).band * cymbalLevel; // both cymbals share a coil
     out[hiHat] = hiHatCoil.process (hiss * burst (hat)).band * hiHatLevel;
@@ -245,11 +234,12 @@ float MiniPopsEngine::tick() noexcept
     for (int i = 0; i < numInstruments; ++i)
     {
         const int voice = instruments[(size_t) i].voice;
-        const float v = out[(size_t) voice];
-        bay.write (outVoice1 + i, 5.0f * softClip (1.5f * v));
         if (voice != bassDrum && voice != cymbal1 && voice != hiHat)
-            rest += v;
+            rest += out[(size_t) voice];
     }
+    bay.write (outQuijada, 5.0f * softClip (1.5f * out[quijada]));
+    bay.write (outGuiro, 5.0f * softClip (1.5f * out[guiro]));
+    bay.write (outTambourine, 5.0f * softClip (1.5f * out[tambourine]));
 
     // ---- BALANCE: the bass drum at one end, the cymbals and hi-hat at the other, all of both in the middle
     const float bassShare = std::min (1.0f, 2.0f * (1.0f - k[balance])), metalShare = std::min (1.0f, 2.0f * k[balance]);

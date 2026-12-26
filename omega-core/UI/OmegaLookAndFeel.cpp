@@ -38,10 +38,8 @@ struct KnobShape
     float radius;
 };
 
-bool isSkirted (const juce::Slider& slider)
-{
-    return (int) slider.getProperties().getWithDefault (OmegaLookAndFeel::bodyProperty, 0) == (int) OmegaLookAndFeel::Body::skirted;
-}
+using Body = OmegaLookAndFeel::Body;
+Body bodyOf (const juce::Slider& slider) { return (Body) (int) slider.getProperties().getWithDefault (OmegaLookAndFeel::bodyProperty, 0); }
 // Its skirt nearly fills the space, as nothing is printed round it.
 constexpr float skirtedFill = 0.93f;
 
@@ -82,7 +80,12 @@ void OmegaLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
     const float outer = std::min (bounds.getWidth(), bounds.getHeight()) * 0.5f;
     const float angle = startAngle + position * (endAngle - startAngle);
 
-    if (isSkirted (slider))
+    const auto body = bodyOf (slider);
+    if (body == Body::facet)
+        return art::facetKnob (g, centre, outer * skirtedFill, angle);
+    if (body == Body::bar)
+        return art::barKnob (g, centre, outer * skirtedFill, angle);
+    if (body == Body::skirted)
     {
         // One white line, over the top, down the side and out across the skirt.
         const float r = outer * skirtedFill;
@@ -128,7 +131,10 @@ void OmegaLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int wi
 void OmegaLookAndFeel::drawKnobShadow (juce::Graphics& g, juce::Point<float> centre, float outer, const juce::Slider& slider)
 {
     const KnobShape knob (outer, scaleOf (slider));
-    if (isSkirted (slider))
+    const auto body = bodyOf (slider);
+    if (body == Body::facet || body == Body::bar)
+        art::facetKnobShadow (g, centre, outer * skirtedFill);
+    else if (body == Body::skirted)
         art::skirtedKnobShadow (g, centre, outer * skirtedFill);
     else if (knob.big)
         art::bigKnobShadow (g, centre, knob.radius);

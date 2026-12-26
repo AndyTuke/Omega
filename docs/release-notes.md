@@ -180,7 +180,7 @@ First version.
 
 - **New:** a programmable rhythm box with thirteen analogue-style percussion sounds, two snares, and a pedal distortion after the mix.
 - **New:** 32 patterns of up to 64 steps that follow the DAW. The original's 20 rhythms are already in, from I-13 to II-16, and can be changed like any other.
-- **New:** a trigger input and an output for every instrument, for patching in Omega Rack.
+- **New:** the front panel of the modern remake, with its five sockets: sync in, and outputs for the quijada, guiro, tambourine and the whole mix.
 
 ## Omega LmDrum
 

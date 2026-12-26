@@ -67,7 +67,11 @@ protected:
     void setInk (juce::Colour ink, juce::Colour paper, juce::Colour readout);
     void printColoured (const juce::String& text, int x, int y, float size, juce::Colour, bool bold = true);
     void addCustom (std::unique_ptr<juce::Component>, juce::Rectangle<int> bounds); // a product's own control, under those added later
-    void setFace (const juce::String& name);                              // a photographed face (art::face) instead of plain black
+    // A photographed face (art::face) instead of plain black. Whole: it is the instrument's own case, so
+    // its own window shows it without the walnut ends; the rack still puts its boards either side.
+    void setFace (const juce::String& name, bool whole = false);
+    void hideTitle();                                                     // the product prints its own name and mark
+    void setRoundJacks();                                                 // after patchBay: plain black jacks, their names printed by the product
 
     // --- Controls (x, y are the control's centre) ---
     PanelKnob& knob (const juce::String& id, const juce::String& label, int x, int y, int diameter, int labelDx = 0, int labelDy = 0);
@@ -87,7 +91,7 @@ protected:
     // names[position] is printed beside the position, on the given side, at the bat tip's height ("" for
     // none); the switch's target covers the names too. The hint says what each position does.
     enum class Side { left, right };
-    void selector (const juce::String& id, int x, int y, std::vector<int> choiceAtPosition, const juce::StringArray& names,
+    ThreeWaySwitch& selector (const juce::String& id, int x, int y, std::vector<int> choiceAtPosition, const juce::StringArray& names,
                    Side side, const juce::String& hint);
     // Lights listing a few choices of a choice parameter, the top-left corner at x, y. choice = firstChoice + row.
     void choiceLamps (const juce::String& id, int x, int y, const juce::StringArray& names, const juce::String& hint,
@@ -116,6 +120,7 @@ private:
     class Content;
     void timerCallback() override;
     void checkNothingOverlaps();
+    int hiddenEnds() const noexcept; // how much of each end the window leaves out
 
     omega::ProcessorBase& base;
     OmegaLookAndFeel lookAndFeel;
@@ -136,5 +141,6 @@ private:
     std::unique_ptr<PresetBar> presetBar;
     juce::StringArray overlapReport;
     juce::Rectangle<int> bayBounds;
+    bool insideAnother = false;
 };
 } // namespace omega::ui
