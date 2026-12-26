@@ -165,10 +165,10 @@ From its quick start guide.
 | M3 | Shared drum sequencer, 20 factory rhythms, host sync | Tests: every rhythm as listed; locks to the host after a jump |
 | M4 | Panel, rack slot, presets, manual | The owner's look-over |
 
-## Decisions for the owner
+## Owner decisions (2026-12-26)
 
-1. Do the step keys play the patterns with the DAW running, or only when START is pressed (recommended: follow the DAW, as the other Omegas do)?
-2. Keep Behringer's 250-bar song mode, or leave songs to the DAW (recommended: patterns first, songs later)?
+1. Patterns follow the DAW's play button, as the other Omegas do.
+2. Patterns first; Behringer's 250-bar song mode comes later.
 
 ## Sources
 
