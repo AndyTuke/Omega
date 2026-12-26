@@ -44,7 +44,6 @@ juce::AudioProcessorValueTreeState::ParameterLayout LmDrumProcessor::createLayou
         for (int c = 0; c < numChannels; ++c)
             addToggle (layout, switchId (c, what).toRawUTF8(), (juce::String (channelNames[c].name) + " " + what).toRawUTF8(), false);
 
-    addCableParameters (layout, LmDrumEngine::makePatchBay());
     return layout;
 }
 
@@ -67,7 +66,6 @@ LmDrumProcessor::LmDrumProcessor() : SynthProcessor (product, stateType, createL
         channelSwitches.push_back ({ parameterPointer (switchId (c, "Mute").toRawUTF8()), parameterPointer (switchId (c, "Solo").toRawUTF8()),
                                      parameterPointer (switchId (c, "Send").toRawUTF8()) });
     cacheButton ("btnFill");
-    cacheCableParameters (engine.patchBay());
     captureDefaultState();
 }
 
@@ -104,13 +102,13 @@ void LmDrumProcessor::readPanel()
     }
     engine.sequencer().selectPattern (selectedPattern());
     engine.setSettings (s);
-    applyCables (engine.patchBay());
     pollPresses ([this] (int) { engine.fill(); });
 
-    const auto loud = loudPads.exchange (0, std::memory_order_relaxed), soft = softPads.exchange (0, std::memory_order_relaxed);
-    for (int v = 0; v < numVoices; ++v)
-        if (((loud | soft) >> v & 1u) != 0)
-            engine.play (v, (loud >> v & 1u) != 0 ? 1.0f : softVelocity);
+    for (int hard = 0; hard < numStrengths; ++hard)
+        if (const auto struck = pads[(size_t) hard].exchange (0, std::memory_order_relaxed); struck != 0)
+            for (int v = 0; v < numVoices; ++v)
+                if ((struck >> v & 1u) != 0)
+                    engine.play (v, hard == loud ? 1.0f : hard == soft ? softVelocity : 0.28f); // -22 dB, as the loudness is its square
 }
 
 void LmDrumProcessor::handleMidi (const juce::MidiMessage& m)

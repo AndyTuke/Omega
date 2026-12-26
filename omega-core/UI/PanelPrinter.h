@@ -1,0 +1,57 @@
+#pragma once
+
+#include "UI/Theme.h"
+
+#include <juce_gui_basics/juce_gui_basics.h>
+
+namespace omega::ui
+{
+// Places measured on a picture of the original, turned into the panel's own pixels. Every panel in the rack is one size, so
+// places spread out across it (scaleX) while parts and lettering keep their shape (scaleY).
+struct PictureMap
+{
+    float left, top;      // the picture's pixel at the panel's top left corner, between the walnut ends
+    float scaleX, scaleY;
+
+    constexpr float x (float px) const { return (float) size::cheek + (px - left) * scaleX; }
+    constexpr float y (float py) const { return (py - top) * scaleY; }
+    juce::Point<float> at (float px, float py) const { return { x (px), y (py) }; }
+    juce::Point<int> spot (float px, float py) const { return at (px, py).roundToInt(); }
+    juce::Rectangle<float> box (float l, float t, float r, float b) const
+    {
+        return juce::Rectangle<float>::leftTopRightBottom (x (l), y (t), x (r), y (b));
+    }
+};
+
+enum class Face { wide, wideThin, narrow, narrowThin, narrowBold, name, serif, serifUpright };
+
+// Prints lettering and lines on a panel, everything placed and sized in the picture's pixels.
+struct PanelPrinter
+{
+    juce::Graphics& g;
+    PictureMap map;
+    juce::Colour ink;
+
+    PanelPrinter (juce::Graphics& graphics, const PictureMap& m, juce::Colour c) : g (graphics), map (m), ink (c) {}
+
+    juce::Font fontOf (Face, float capitals) const; // at the size that makes its capitals so many picture pixels high
+    juce::GlyphArrangement lineOf (const juce::String&, float capitals, Face) const;
+
+    // Middle of the text at px, py; align -1 ends there, +1 starts there.
+    void say (const juce::String&, float px, float py, float capitals, Face, juce::Colour, int align = 0) const;
+    void say (const juce::String& text, float px, float py, float capitals, Face face = Face::wide) const { say (text, px, py, capitals, face, ink); }
+
+    void frame (float l, float t, float r, float b, float corner, juce::Colour, float thick) const;
+    void frame (float l, float t, float r, float b, float corner = 4.0f) const { frame (l, t, r, b, corner, ink, 1.4f); }
+    void solid (float l, float t, float r, float b, float corner, juce::Colour) const;
+    void solid (float l, float t, float r, float b, float corner = 3.0f) const { solid (l, t, r, b, corner, ink); }
+    void line (std::initializer_list<juce::Point<float>>, juce::Colour, float thick = 1.3f) const;
+    void line (std::initializer_list<juce::Point<float>> points) const { line (points, ink, 1.3f); }
+    void dot (juce::Point<float> panelPlace, float radius, juce::Colour) const;
+    void dot (juce::Point<float> panelPlace, float radius) const { dot (panelPlace, radius, ink); }
+
+    // A heading with a line running out from it each way, from l to r. drop: the line turns down (or up, if negative) that
+    // far at its ends, round a corner, as a bracket over or under what it names.
+    void heading (const juce::String&, float px, float py, float l, float r, float capitals, Face, float thick, float drop = 0.0f) const;
+};
+} // namespace omega::ui

@@ -40,9 +40,9 @@ foreach(_i RANGE ${_last})
     set(_fields "")
     foreach(_key name panelTitle panelLine1 panelLine2 formerName)
         string(JSON _value GET "${OMEGA_NAMES_JSON}" ${_id} ${_key})
-        # The name is also a file name, and every value goes into a C++ string.
-        if(_value MATCHES "[\"\\\\/:*?<>|;]")
-            message(FATAL_ERROR "product-names.json: ${_id}.${_key} has a character a file name cannot hold: ${_value}")
+        # A name is also a file name, and every value goes into a C++ string.
+        if(_value MATCHES "[\"\\\\;]" OR (_key MATCHES "[nN]ame" AND _value MATCHES "[/:*?<>|]"))
+            message(FATAL_ERROR "product-names.json: ${_id}.${_key} has a character it cannot hold: ${_value}")
         endif()
         if(_key STREQUAL "name" AND _value STREQUAL "")
             message(FATAL_ERROR "product-names.json: ${_id} has no name")

@@ -87,16 +87,17 @@ void PresetBar::mouseDown (const juce::MouseEvent& e)
         case previous: presets.step (-1); break;
         case next:     presets.step (1); break;
         case name:     showMenu(); break;
-        case save:
-        {
-            const auto current = presets.currentName();
-            const bool readOnly = current == PresetManager::initName || presets.isFactory (current);
-            askNameAndSave (readOnly ? juce::String() : current);
-            break;
-        }
+        case save:     askToSave(); break;
         default:       break;
     }
     timerCallback();
+}
+
+void PresetBar::askToSave()
+{
+    const auto current = presets.currentName();
+    const bool readOnly = current == PresetManager::initName || presets.isFactory (current);
+    askNameAndSave (readOnly ? juce::String() : current);
 }
 
 void PresetBar::showMenu()

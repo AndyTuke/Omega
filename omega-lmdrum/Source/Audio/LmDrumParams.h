@@ -24,8 +24,8 @@ enum Knob
 {
     // The first knobs are the sliders, so a Channel is also its slider's number, and firstPan + channel its pan's.
     firstPan = numChannels,
-    snareTune = firstPan + numChannels, hiTomTune, midTomTune, loTomTune, hiCongaTune, loCongaTune, hatDecay, drumClock, volume,
-    tempo, swing, clickLevel,
+    snareTune = firstPan + (int) numChannels, hiTomTune, midTomTune, loTomTune, hiCongaTune, loCongaTune, hatDecay, drumClock, volume,
+    tempo, swing, clickLevel, clickPan,
     attack, sustain, cutoff, resonance,
     numKnobs
 };
@@ -76,6 +76,7 @@ inline constexpr omega::KnobSpec knobSpecs[numKnobs] =
     { "tempo",           "Tempo",            20.0f,    240.0f,   110.0f,   false, Display::bpm },
     { "swing",           "Swing",            0.5f,     0.75f,    0.5f,     false, Display::percent }, // where the second of each pair of steps falls: 50 % is straight
     { "clickLevel",      "Click Level",      0.0f,     1.0f,     0.5f,     false, Display::percent },
+    { "clickPan",        "Click Pan",        -1.0f,    1.0f,     0.0f,     false, Display::bipolarPercent },
     { "waveAttack",      "Wave Attack",      -1.0f,    1.0f,     0.0f,     false, Display::bipolarPercent },
     { "waveSustain",     "Wave Sustain",     -1.0f,    1.0f,     0.0f,     false, Display::bipolarPercent },
     { "cutoff",          "Filter Cutoff",    30.0f,    18000.0f, 18000.0f, true,  Display::hertz },

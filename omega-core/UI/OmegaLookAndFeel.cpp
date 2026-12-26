@@ -85,6 +85,8 @@ void OmegaLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
         return art::facetKnob (g, centre, outer * skirtedFill, angle);
     if (body == Body::bar)
         return art::barKnob (g, centre, outer * skirtedFill, angle);
+    if (body == Body::ringed || body == Body::endless)
+        return drawRingedKnob (g, centre, outer * skirtedFill, body == Body::ringed ? std::optional (angle) : std::nullopt);
     if (body == Body::skirted)
     {
         // One white line, over the top, down the side and out across the skirt.
@@ -117,6 +119,18 @@ void OmegaLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
     }
 }
 
+void OmegaLookAndFeel::drawRingedKnob (juce::Graphics& g, juce::Point<float> centre, float r, std::optional<float> angle)
+{
+    art::ringedKnob (g, centre, r);
+    if (! angle)
+        return;
+    juce::Path line;
+    line.startNewSubPath (onCircle (centre, *angle, r * 0.22f));
+    line.lineTo (onCircle (centre, *angle, r * 0.80f));
+    g.setColour (colour::pointer);
+    g.strokePath (line, juce::PathStrokeType (r * 0.135f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+}
+
 void OmegaLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int width, int height, float position, float, float,
                                          juce::Slider::SliderStyle, juce::Slider& slider)
 {
@@ -134,6 +148,8 @@ void OmegaLookAndFeel::drawKnobShadow (juce::Graphics& g, juce::Point<float> cen
     const auto body = bodyOf (slider);
     if (body == Body::facet || body == Body::bar)
         art::facetKnobShadow (g, centre, outer * skirtedFill);
+    else if (body == Body::ringed || body == Body::endless)
+        art::ringedKnobShadow (g, centre, outer * skirtedFill);
     else if (body == Body::skirted)
         art::skirtedKnobShadow (g, centre, outer * skirtedFill);
     else if (knob.big)

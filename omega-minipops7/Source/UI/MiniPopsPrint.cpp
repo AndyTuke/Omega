@@ -6,69 +6,12 @@ namespace omega::minipops7::print
 {
 namespace
 {
-enum class Face { wide, wideThin, narrow, narrowThin, name, serif };
+using omega::ui::Face;
 
-// A face at the size that makes its capitals so many picture pixels high.
-juce::Font fontOf (Face face, float capitals)
+struct Printer : omega::ui::PanelPrinter
 {
-    const float cap = capitals * partScale;
-    const auto make = [cap] (const char* family, float capShare, float stretch, int style)
-    {
-        return juce::Font (juce::FontOptions (family, cap / capShare, style).withHorizontalScale (stretch));
-    };
-    switch (face)
-    {
-        case Face::wide:       return make ("Arial", 0.640f, 1.02f, juce::Font::bold);
-        case Face::wideThin:   return make ("Arial", 0.640f, 1.04f, juce::Font::plain);
-        case Face::narrow:     return make ("Bahnschrift", 0.65f, 1.07f, juce::Font::plain);
-        case Face::narrowThin: return make ("Bahnschrift Light", 0.585f, 0.98f, juce::Font::plain);
-        case Face::name:       return make ("Segoe UI Semibold", 0.526f, 1.12f, juce::Font::plain);
-        case Face::serif:      break;
-    }
-    return make ("Times New Roman", 0.575f, 1.0f, juce::Font::italic);
-}
+    explicit Printer (juce::Graphics& graphics) : PanelPrinter (graphics, picture, print::ink) {}
 
-struct Printer
-{
-    juce::Graphics& g;
-
-    // Middle of the text at px, py; align -1 ends there, +1 starts there.
-    void say (const juce::String& text, float px, float py, float capitals, Face face = Face::wide, juce::Colour colour = ink, int align = 0) const
-    {
-        const auto font = fontOf (face, capitals);
-        juce::GlyphArrangement glyphs;
-        glyphs.addLineOfText (font, text, 0.0f, 0.0f);
-        const float width = glyphs.getBoundingBox (0, -1, true).getWidth();
-        const auto c = at (px, py);
-        const float left = align < 0 ? c.x - width : align > 0 ? c.x : c.x - width * 0.5f;
-        glyphs.moveRangeOfGlyphs (0, -1, left, c.y + capitals * partScale * 0.5f);
-        g.setColour (colour);
-        glyphs.draw (g);
-    }
-    void frame (float l, float t, float r, float b, float corner = 4.0f, juce::Colour colour = ink, float thick = 1.4f) const
-    {
-        g.setColour (colour);
-        g.drawRoundedRectangle (box (l, t, r, b), corner, thick);
-    }
-    void solid (float l, float t, float r, float b, float corner = 3.0f, juce::Colour colour = ink) const
-    {
-        g.setColour (colour);
-        g.fillRoundedRectangle (box (l, t, r, b), corner);
-    }
-    void line (std::initializer_list<juce::Point<float>> points, juce::Colour colour = ink, float thick = 1.3f) const
-    {
-        juce::Path p;
-        p.startNewSubPath (at (points.begin()->x, points.begin()->y));
-        for (const auto& q : points)
-            p.lineTo (at (q.x, q.y));
-        g.setColour (colour);
-        g.strokePath (p, juce::PathStrokeType (thick, juce::PathStrokeType::mitered));
-    }
-    void dot (juce::Point<float> middle, float radius, juce::Colour colour = ink) const
-    {
-        g.setColour (colour);
-        g.fillEllipse (juce::Rectangle<float> (2.0f * radius, 2.0f * radius).withCentre (middle));
-    }
     void boxed (const juce::String& text, float px, float py, float w, float h, float capitals) const
     {
         solid (px - w * 0.5f, py - h * 0.5f, px + w * 0.5f, py + h * 0.5f);
@@ -315,7 +258,7 @@ juce::Rectangle<float> barBox (int key) { return box (keyX (key) - 32.0f, 1228.0
 void paintBarWord (juce::Graphics& g, int key, bool chosen)
 {
     static const char* words[] = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "100", "200", "CPY", "PST", "DEL", "INS" };
-    const Printer p { g };
+    const Printer p (g);
     g.setColour (chosen ? orange : ink);
     g.fillRoundedRectangle (barBox (key), 3.0f);
     p.say (words[key], keyX (key), 1244.0f, key < 10 ? 22.0f : 20.0f, Face::narrow, paper);
@@ -323,7 +266,7 @@ void paintBarWord (juce::Graphics& g, int key, bool chosen)
 
 void paint (juce::Graphics& g, const juce::String& title, const juce::String& lip)
 {
-    const Printer p { g };
+    const Printer p (g);
     paintTop (p, title);
     paintMiddle (p);
 

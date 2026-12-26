@@ -29,6 +29,8 @@ inline const juce::Colour padRed      { 0xffe03030 };
 inline const juce::Colour padGrey     { 0xffa4a4a3 };
 inline const juce::Colour padBlack    { 0xff1c1c1e };
 inline const juce::Colour keyGrey     { 0xffb9bab4 }; // the grey rubber keys
+inline const juce::Colour frameGrey   { 0xffc9ccd8 }; // a framed key's frame, not lit
+inline const juce::Colour frameInk    { 0xffe6e8f0 }; // ... and what is printed on the key
 inline const juce::Colour keyInk      { 0xff26282a }; // ... and what is printed on them
 inline const juce::Colour faderLight  { 0xffdfe9ff }; // the light in a fader's cap
 inline const juce::Colour caseLip     { 0xff232326 }; // the case's edge above and below the panel
@@ -54,6 +56,7 @@ inline const juce::Colour ownOutLit { 0xff4fb3c8 }; // a rack channel on its own
 namespace size
 {
 inline constexpr float labelFont = 11.5f;
+inline constexpr float frameFont = 11.6f; // ... on a framed one
 inline constexpr float keyFont = 11.0f;  // a name printed on a key
 inline constexpr float titleFont = 13.0f;
 inline constexpr int labelHeight = 15;
@@ -99,7 +102,7 @@ inline constexpr float scaleFine = 1.1f;
 // A fader: its cap along the travel (as modelled in tools/panel-art), and how far its light reaches.
 inline constexpr float faderGlow = 22.0f;
 inline constexpr float faderCapAlong = 15.0f;
-inline constexpr float slimFaderCapAlong = 22.0f;
+inline constexpr float slimFaderCapAlong = 21.0f;
 inline constexpr int slimFaderWidth = 26;
 inline constexpr int faderWidth = 44;            // its bounds across the travel
 
@@ -140,6 +143,7 @@ inline constexpr float woodShadow = 0.6f;      // against the walnut
 // Buttons and lights: how bright one is, against its picture, off and on, and the light it gives.
 inline constexpr float unlitGain = 0.8f;
 inline constexpr float litGain = 1.45f;
+inline constexpr float frameGain = 0.95f;      // a framed key's frame, not lit
 inline constexpr float lampOff = 0.72f;       // how far an unlit lamp's colour goes to grey
 inline constexpr float litCore = 0.6f;
 inline constexpr float glow = 0.42f;

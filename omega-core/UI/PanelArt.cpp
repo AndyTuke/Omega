@@ -179,12 +179,28 @@ KeyPicture keyPicture (Key k)
         case Key::tall: return { "key-tall", 30.0f, 52.0f };
         case Key::broad: return { "key-broad", 52.0f, 30.0f };
         case Key::block: return { "key-block", 52.0f, 52.0f };
-        case Key::big: return { "key-big", 40.0f, 40.0f };
+        case Key::framedPad: return { "frame-pad", 58.0f, 58.0f };
+        case Key::framedSquare: return { "frame-square", 58.0f, 58.0f };
+        case Key::framedSmall: return { "frame-small", 42.0f, 27.0f };
+        case Key::framedMini: return { "frame-mini", 27.0f, 27.0f };
         case Key::left: return { "key-left", 20.0f, 20.0f };
         case Key::right: return { "key-right", 20.0f, 20.0f };
         case Key::square: break;
     }
     return { "key", 20.0f, 18.0f };
+}
+
+// The light a lit frame throws: out over the panel, and a little in over the key.
+void frameGlow (juce::Graphics& g, juce::Rectangle<float> frame, juce::Colour colour, bool outside)
+{
+    const float reach = outside ? 3.0f + frame.getHeight() * 0.11f : 5.0f, start = outside ? 0.0f : -3.0f;
+    for (float d = 0.5f; d < reach; d += 1.0f)
+    {
+        const float fade = 1.0f - d / reach;
+        g.setColour (colour.withAlpha ((outside ? 0.55f : 0.22f) * fade * fade));
+        const auto ring = frame.expanded (outside ? d : start - d);
+        g.drawRoundedRectangle (ring, std::max (0.5f, 3.0f + (outside ? d : start)), 1.3f);
+    }
 }
 
 const char* batName (Bat bat) { return bat == Bat::up ? "toggle-up" : bat == Bat::down ? "toggle-down" : "toggle-middle"; }
@@ -211,6 +227,8 @@ void skirtedKnob (juce::Graphics& g, juce::Point<float> c, float r) { part (g, "
 void skirtedKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-skirted", c, r / skirtedKnobRadius); }
 void facetKnob (juce::Graphics& g, juce::Point<float> c, float r, float angle) { knob (g, "knob-facet-", 1, 36, c, r / bigKnobRadius, angle); }
 void barKnob (juce::Graphics& g, juce::Point<float> c, float r, float angle) { knob (g, "knob-bar-", 1, 24, c, r / bigKnobRadius, angle); }
+void ringedKnob (juce::Graphics& g, juce::Point<float> c, float r) { part (g, "knob-ringed", c, r / bigKnobRadius); }
+void ringedKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-ringed", c, r / bigKnobRadius); }
 void facetKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-facet", c, r / bigKnobRadius); }
 void bigKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-big", c, r / bigKnobRadius); }
 void smallKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-small", c, r / smallKnobRadius); }
@@ -268,7 +286,14 @@ float keyWidth (Key k, float height)
 void key (juce::Graphics& g, juce::Point<float> c, float height, Key k, juce::Colour colour, bool lit)
 {
     const auto p = keyPicture (k);
-    button (g, p.name, c, height / p.height, colour, lit, height * 0.5f);
+    if (! isFramed (k))
+        return button (g, p.name, c, height / p.height, colour, lit, height * 0.5f);
+    const auto frame = juce::Rectangle<float> (keyWidth (k, height), height).withCentre (c);
+    if (lit)
+        frameGlow (g, frame, colour, true);
+    place (g, Store::getInstance()->tinted (p.name, colour, lit ? strength::litGain : strength::frameGain), partScale, c, height / p.height);
+    if (lit)
+        frameGlow (g, frame, colour, false);
 }
 void keyShadow (juce::Graphics& g, juce::Point<float> c, float height, Key k)
 {

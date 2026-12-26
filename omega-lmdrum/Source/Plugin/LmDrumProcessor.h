@@ -26,7 +26,8 @@ public:
     int selectedPattern() const noexcept;
     void setPattern (int index, const DrumPattern&);
     void patternChanged(); // after an edit through sequencer(): the project has something new to save
-    void hitPad (int which, bool softly) noexcept { (softly ? softPads : loudPads).fetch_or (1u << which, std::memory_order_relaxed); }
+    enum Strength { faint, soft, loud, numStrengths }; // faint: the snare's lowest level on the original
+    void hitPad (int which, Strength s) noexcept { pads[(size_t) s].fetch_or (1u << which, std::memory_order_relaxed); }
     // "A-1" to "B-16", and the beat's name when it still is one of ours.
     static juce::String patternName (int index);
     juce::String patternTitle (int index) const;
@@ -55,7 +56,7 @@ private:
     std::vector<ChannelSwitches> channelSwitches;
     std::atomic<float>*patternChoice = nullptr, *run = nullptr, *hostSync = nullptr, *record = nullptr, *click = nullptr, *voice = nullptr,
         *filterOn = nullptr, *highPass = nullptr, *trigger = nullptr, *stepRepeat = nullptr, *noteRepeat = nullptr;
-    std::atomic<std::uint32_t> loudPads { 0 }, softPads { 0 }; // clicked since the last block
+    std::array<std::atomic<std::uint32_t>, numStrengths> pads {}; // clicked since the last block, a bit for each voice
     std::atomic<int> stepView { -1 }, patternView { 0 };
     std::atomic<bool> sendView { false }, fillView { false };
 };

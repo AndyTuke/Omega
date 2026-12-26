@@ -135,7 +135,10 @@ public:
         keyTall,    // hard plastic keys with a flat top: a step key, higher than wide
         keyBroad,   // ... wider than high
         keyBlock,   // ... square
-        keyBig      // a drum machine's square sculpted key, its name printed above it
+        framedPad,    // a black key in a frame that lights up, its name printed on it: big, with a tab for a number
+        framedSquare, // ... big and square
+        framedSmall,  // ... small and wide
+        framedMini    // ... small and square
     };
 
     LedButton (const juce::String& label, juce::Colour colour, Look look, int diameter);
@@ -154,6 +157,9 @@ public:
     // A hint that carries the current value; it is shown again after a click changes it.
     void setHint (std::function<juce::String()> text, StatusBar* bar) { hintFor = std::move (text); status = bar; }
     LedButton& setBare(); // the key alone, with no room over it for a name
+    // A framed key's name, if it changes; or a sign drawn on it instead, in the middle of the key and the right colour.
+    void setName (const juce::String& s) { if (label != s) { label = s; repaint(); } }
+    std::function<void (juce::Graphics&, juce::Point<float> centre)> drawSign;
 
     static constexpr int labelSpace = 14;
     static constexpr int readoutSpace = 12;
@@ -190,7 +196,9 @@ public:
 private:
     juce::Point<float> buttonCentre() const;
     art::Key keyShape() const;
-    bool printedOnKey() const { return look == Look::keyNamed || look == Look::keyWide; }
+    bool isFramed() const { return art::isFramed (keyShape()); }
+    bool printedOnKey() const { return look == Look::keyNamed || look == Look::keyWide || isFramed(); }
+    void paintFramedName (juce::Graphics&, juce::Point<float> centre, bool bright) const;
 
     juce::String label, readout, hint;
     std::function<juce::String()> hintFor;
@@ -208,6 +216,7 @@ class IndicatorLight : public juce::Component
 public:
     explicit IndicatorLight (juce::Colour litColour) : colour (litColour) { setInterceptsMouseClicks (false, false); }
     void setLit (bool);
+    void setOblong() { oblong = true; } // a small window level with the panel instead of a dome
 
     // A light of this diameter centred there, with room round it for its glow.
     static constexpr int halo = 2; // the lit glow reaches this far outside the light (paint)
@@ -220,7 +229,33 @@ public:
 
 private:
     juce::Colour colour;
-    bool lit = false;
+    bool lit = false, oblong = false;
+};
+
+// A knob that turns without end and has no value of its own: it steps whatever the panel is showing. Drag up or down, or
+// scroll. With a fixed line it is one that stands on the original but does nothing here.
+class EndlessKnob : public juce::Component, public art::ShadowCaster
+{
+public:
+    EndlessKnob (StatusBar& s, std::function<juce::String()> hintToShow, std::function<void (int steps)> turned)
+        : status (s), hint (std::move (hintToShow)), onTurn (std::move (turned)) {}
+    void setLine (float angle) { line = angle; }
+
+    void paint (juce::Graphics&) override;
+    void paintShadow (juce::Graphics&) const override;
+    void mouseDown (const juce::MouseEvent&) override { used = 0; }
+    void mouseDrag (const juce::MouseEvent&) override;
+    void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
+    void mouseEnter (const juce::MouseEvent&) override { status.show (hint()); }
+    void mouseExit (const juce::MouseEvent&) override { status.show ({}); }
+
+private:
+    void turn (int steps);
+    StatusBar& status;
+    std::function<juce::String()> hint;
+    std::function<void (int)> onTurn;
+    std::optional<float> line;
+    int used = 0; // steps of this drag already taken
 };
 
 // A column of small lights, each with its name beside it, showing which of a few choices is set

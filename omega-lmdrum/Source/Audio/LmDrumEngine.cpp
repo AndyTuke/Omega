@@ -158,7 +158,9 @@ void LmDrumEngine::setSettings (const Settings& s)
         targets[(size_t) c] = (float) left;
         targets[(size_t) (firstPan + c)] = (float) right;
     }
-    targets[clickLevel] = (float) circuit::mixerGains (bassOut, settings.knobs[clickLevel], 0.0).left; // no resistor before its slider either
+    const auto clickGains = circuit::mixerGains (bassOut, settings.knobs[clickLevel], settings.knobs[clickPan]); // no resistor before its slider either
+    targets[clickLevel] = (float) clickGains.left;
+    targets[clickPan] = (float) clickGains.right;
     knobs.setTargets (targets);
     setHatDecay();
     for (int c = 0; c < numChannels; ++c)
@@ -432,15 +434,18 @@ StereoSample LmDrumEngine::tick() noexcept
     mixed[1] += sent.right;
 
     // The metronome: one pulse of a thousandth of a second.
-    float click = 0.0f;
     if (clickLeft > 0)
-        click = k[clickLevel] * std::sin (3.1415927f * (float) clickLeft-- / (float) clickSamples);
+    {
+        const float click = std::sin (3.1415927f * (float) clickLeft-- / (float) clickSamples);
+        mixed[0] += k[clickLevel] * click;
+        mixed[1] += k[clickPan] * click;
+    }
 
     StereoSample out;
     for (size_t side = 0; side < 2; ++side)
     {
         auto& m = mixAmplifiers[side];
-        const float sum = amplifierLimit * softClip ((mixed[side] + click) / amplifierLimit);
+        const float sum = amplifierLimit * softClip (mixed[side] / amplifierLimit);
         m.now += jackSmoothing * (sum - m.now);
         const float v = softClip (m.centre.process (m.now) * k[volume] * mixLevel);
         (side == 0 ? out.left : out.right) = v;

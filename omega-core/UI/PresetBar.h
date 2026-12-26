@@ -13,6 +13,8 @@ class PresetBar : public juce::Component, private juce::Timer
 public:
     PresetBar (PresetManager&, StatusBar&);
 
+    void askToSave(); // as its SAVE button does
+
     void paint (juce::Graphics&) override;
     void resized() override;
     void mouseDown (const juce::MouseEvent&) override;

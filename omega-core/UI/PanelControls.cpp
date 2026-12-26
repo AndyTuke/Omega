@@ -205,8 +205,20 @@ void LedButton::setReadout (const juce::String& text)
 
 art::Key LedButton::keyShape() const
 {
-    return look == Look::keyLeft ? art::Key::left : look == Look::keyRight ? art::Key::right : look == Look::keyWide ? art::Key::wide
-         : look == Look::keyTall ? art::Key::tall : look == Look::keyBroad ? art::Key::broad : look == Look::keyBlock ? art::Key::block : look == Look::keyBig ? art::Key::big : art::Key::square;
+    switch (look)
+    {
+        case Look::keyLeft:      return art::Key::left;
+        case Look::keyRight:     return art::Key::right;
+        case Look::keyWide:      return art::Key::wide;
+        case Look::keyTall:      return art::Key::tall;
+        case Look::keyBroad:     return art::Key::broad;
+        case Look::keyBlock:     return art::Key::block;
+        case Look::framedPad:    return art::Key::framedPad;
+        case Look::framedSquare: return art::Key::framedSquare;
+        case Look::framedSmall:  return art::Key::framedSmall;
+        case Look::framedMini:   return art::Key::framedMini;
+        default:                 return art::Key::square;
+    }
 }
 
 LedButton& LedButton::setBare()
@@ -228,7 +240,8 @@ LedButton& LedButton::setLook (Look newLook, int newDiameter)
     diameter = newDiameter;
     margin = haloMargin (diameter);
     const bool key = look != Look::coloured && look != Look::black && look != Look::pad;
-    const int width = std::max (face.getWidth(), key ? (int) std::ceil (art::keyWidth (keyShape(), (float) diameter)) : diameter);
+    const int keyed = (int) std::ceil (art::keyWidth (keyShape(), (float) diameter));
+    const int width = isFramed() ? keyed : std::max (face.getWidth(), key ? keyed : diameter);
     above = printedOnKey() ? 0 : labelSpace;
     setBounds (juce::Rectangle<int> (centre.x - width / 2, centre.y - above - diameter / 2 - 1, width, above + diameter + 2 + (withReadout ? readoutSpace : 0))
                    .expanded (margin));
@@ -291,7 +304,9 @@ void LedButton::paint (juce::Graphics& g)
             break;
         default:
             art::key (g, c, (float) diameter, keyShape(), bright ? colour : restColour, bright);
-            if (printedOnKey())
+            if (isFramed())
+                paintFramedName (g, c, bright);
+            else if (printedOnKey())
             {
                 g.setColour (colour::keyInk);
                 g.setFont (panelFont (size::keyFont));
@@ -307,6 +322,20 @@ void LedButton::paint (juce::Graphics& g)
         g.setFont (panelFont (10.0f));
         g.drawText (readout, 0, above + diameter + 2, faceWidth, readoutSpace, juce::Justification::centred);
     }
+}
+
+void LedButton::paintFramedName (juce::Graphics& g, juce::Point<float> c, bool bright) const
+{
+    // A pad's number is dark, on its lit tab; other names are pale, on the black key.
+    const bool tab = look == Look::framedPad;
+    g.setColour (tab ? colour::keyInk : bright ? colour.interpolatedWith (juce::Colours::white, 0.6f) : colour::frameInk);
+    if (drawSign)
+        return drawSign (g, c);
+    const float d = (float) diameter;
+    const auto room = tab ? juce::Rectangle<float> (d * 0.48f, d * 0.19f).withCentre (c.translated (0.0f, -d * 0.379f))
+                          : juce::Rectangle<float> (art::keyWidth (keyShape(), d) - 8.0f, d - 6.0f).withCentre (c);
+    g.setFont (juce::Font (juce::FontOptions ("Bahnschrift", size::frameFont, juce::Font::bold)).withHorizontalScale (0.86f));
+    g.drawFittedText (label, room.toNearestInt(), juce::Justification::centred, 1, 0.7f);
 }
 
 void LedButton::mouseDown (const juce::MouseEvent& e)
@@ -366,7 +395,60 @@ void IndicatorLight::paint (juce::Graphics& g)
 {
     const auto r = getLocalBounds().toFloat();
     const float whole = r.getWidth() * 0.5f;
+    if (oblong)
+    {
+        const auto window = r.reduced ((float) halo).withSizeKeepingCentre (r.getWidth() - 2.0f * (float) halo, (r.getWidth() - 2.0f * (float) halo) * 0.7f);
+        if (lit)
+        {
+            g.setColour (colour.withAlpha (strength::glow));
+            g.fillRoundedRectangle (window.expanded ((float) halo), 3.0f);
+        }
+        g.setColour (lit ? colour : colour::ledOff.brighter (0.25f));
+        g.fillRoundedRectangle (window, 1.0f);
+        g.setColour (juce::Colours::black.withAlpha (strength::panelEdgeShade));
+        g.drawRoundedRectangle (window, 1.0f, 1.0f);
+        return;
+    }
     art::lens (g, r.getCentre(), whole - (float) halo - 1.0f, lit ? colour : colour.interpolatedWith (colour::ledOff, strength::lampOff), lit, whole);
+}
+
+// ---------------------------------------------------------------- EndlessKnob
+
+void EndlessKnob::paint (juce::Graphics& g)
+{
+    const auto r = getLocalBounds().toFloat();
+    OmegaLookAndFeel::drawRingedKnob (g, r.getCentre(), r.getWidth() * 0.5f, line);
+}
+
+void EndlessKnob::paintShadow (juce::Graphics& g) const
+{
+    const auto r = getLocalBounds().toFloat();
+    art::ringedKnobShadow (g, r.getCentre(), r.getWidth() * 0.5f);
+}
+
+void EndlessKnob::mouseDrag (const juce::MouseEvent& e)
+{
+    constexpr int pixelsPerStep = 8;
+    const int steps = -e.getDistanceFromDragStartY() / pixelsPerStep;
+    if (steps != used)
+        turn (steps - used);
+    used = steps;
+}
+
+void EndlessKnob::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel)
+{
+    if (! onTurn || wheelScroll::passesOn (e))
+        Component::mouseWheelMove (e, wheel);
+    else if (wheel.deltaY != 0.0f)
+        turn (wheel.deltaY > 0.0f ? 1 : -1);
+}
+
+void EndlessKnob::turn (int steps)
+{
+    if (! onTurn)
+        return;
+    onTurn (steps);
+    status.show (hint());
 }
 
 // ---------------------------------------------------------------- ChoiceLamps

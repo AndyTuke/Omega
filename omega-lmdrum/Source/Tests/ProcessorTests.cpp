@@ -144,9 +144,9 @@ void patternsAreSaved()
 void panelControlsReachTheSound()
 {
     auto p = make();
-    p->hitPad (snare, false);
+    p->hitPad (snare, LmDrumProcessor::loud);
     const float loud = level (played (*p, 0), 0);
-    p->hitPad (snare, true);
+    p->hitPad (snare, LmDrumProcessor::soft);
     const float soft = level (played (*p, 0), 0);
     CHECK (loud > 0.01f && soft > 0.1f * loud && soft < 0.4f * loud);
     CHECK (level (played (*p, 0), 0) < 0.01f * loud); // a click plays once

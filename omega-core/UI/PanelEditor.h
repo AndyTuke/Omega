@@ -111,6 +111,8 @@ protected:
     void setChoice (const juce::String& id, int choice);
     void watch (const juce::String& id, std::function<void (float)> onChange);
 
+    void savePreset() { presetBar->askToSave(); }
+
     StatusBar status;
 
     // Call last in the product's constructor.
