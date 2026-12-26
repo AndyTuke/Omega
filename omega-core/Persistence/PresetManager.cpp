@@ -14,8 +14,22 @@ juce::File PresetManager::folder() const
 {
     if (folderOverride != juce::File())
         return folderOverride;
-    return juce::File::getSpecialLocation (juce::File::userDocumentsDirectory)
-        .getChildFile ("Omega").getChildFile ("Presets").getChildFile (processor.getProductInfo().name);
+    const auto& product = processor.getProductInfo();
+    return folderFor (juce::File::getSpecialLocation (juce::File::userDocumentsDirectory)
+                          .getChildFile ("Omega").getChildFile ("Presets"),
+                      product.name, product.formerName);
+}
+
+juce::File PresetManager::folderFor (const juce::File& root, const juce::String& name, const juce::String& formerName)
+{
+    const auto current = root.getChildFile (name);
+    if (formerName.isEmpty() || formerName == name || current.exists())
+        return current;
+    // First run under a new name. Copied, not moved: an older copy of the plugin still finds its own.
+    const auto former = root.getChildFile (formerName);
+    if (former.isDirectory())
+        former.copyDirectoryTo (current);
+    return current;
 }
 
 juce::File PresetManager::fileFor (const juce::String& name) const

@@ -14,7 +14,7 @@ constexpr double stepX[] = { 289, 398, 508, 617 };
 } // namespace
 
 SubharmoniconEditor::SubharmoniconEditor (SubharmoniconProcessor& p)
-    : PanelEditor (p, "OMEGA SUBHARMONICON", "POLYRHYTHMIC", "ANALOG SYNTHESIZER"), processor (p)
+    : PanelEditor (p), processor (p)
 {
     // The picture is the whole manual page: the panel starts at (183, 288) in it.
     setPictureMapping (0.7237, 183.0, 288.0);

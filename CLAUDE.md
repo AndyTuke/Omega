@@ -15,7 +15,9 @@ ThirdParty/     Vendored code and submodules (clap-juce-extensions)
 .claude/        Steward agents, slash commands, hooks and settings
 ```
 
-**A new plugin** is a folder `<product>/` with a `CMakeLists.txt` that calls `omega_add_plugin(...)` (with `INSTRUMENT` for an instrument the rack can hold; see [cmake/OmegaPlugin.cmake](cmake/OmegaPlugin.cmake)), a `CLAUDE.md`, and `Source/` with the eight standard folders and `Source/Plugin/PluginEntry.cpp` (the host entry point, alone); add one `add_subdirectory(<product>)` line to the root CMakeLists.txt. Its processor derives from `omega::ProcessorBase` and its editor from `omega::EditorBase`. The `architecture-steward` rules on its name and shape first.
+**Names people see** are all in `product-names.json`; never type one in code (docs/design-naming.md, "Changing a name").
+
+**A new plugin** is an entry in `product-names.json` and a folder `<product>/` with a `CMakeLists.txt` that calls `omega_add_plugin(...)` (with `INSTRUMENT` for an instrument the rack can hold; see [cmake/OmegaPlugin.cmake](cmake/OmegaPlugin.cmake)), a `CLAUDE.md`, and `Source/` with the eight standard folders and `Source/Plugin/PluginEntry.cpp` (the host entry point, alone); add one `add_subdirectory(<product>)` line to the root CMakeLists.txt. Its processor derives from `omega::ProcessorBase` and its editor from `omega::EditorBase`. The `architecture-steward` rules on its name and shape first.
 
 ## Prerequisites
 

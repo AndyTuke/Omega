@@ -176,7 +176,8 @@ private:
 
     void paintTitle (juce::Graphics& g) const
     {
-        OmegaLookAndFeel::drawPanelTitle (g, "OMEGA LABYRINTH", "PARALLEL GENERATIVE", "ANALOG SYNTHESIZER", { 165, 584 }, 750, 584);
+        constexpr auto& product = LabyrinthProcessor::product;
+        OmegaLookAndFeel::drawPanelTitle (g, product.panelTitle, product.panelLine1, product.panelLine2, { 165, 584 }, 750, 584);
     }
 };
 

@@ -1,6 +1,6 @@
 # Omega DFAM: the analogue percussion synth with an eight-step sequencer, built on omega-core.
 omega_add_plugin(omega-dfam
-    PRODUCT_NAME "Omega DFAM"   PLUGIN_CODE Odfa
+    PLUGIN_CODE Odfa
     CLAP_ID "com.transwarp.omega-dfam"   CLAP_FEATURES instrument synthesizer drum stereo
     IS_SYNTH TRUE   NEEDS_MIDI_INPUT TRUE   INSTRUMENT)
 

@@ -11,7 +11,7 @@ class DfamProcessor : public omega::SynthProcessor
 {
 public:
     // Who this product is; passed to the base instead of read from the JucePlugin_* macros (Omega Rack holds every instrument).
-    static constexpr omega::ProductInfo product { "Omega DFAM", "dfam" };
+    static constexpr omega::ProductInfo product = omega::products::dfam;
 
     DfamProcessor();
 

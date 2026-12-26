@@ -19,7 +19,7 @@ juce::String noteText (int midi)
 } // namespace
 
 Mother32Editor::Mother32Editor (Mother32Processor& p)
-    : PanelEditor (p, "OMEGA MOTHER-32", "SEMI-MODULAR", "ANALOG SYNTHESIZER"), processor (p)
+    : PanelEditor (p), processor (p)
 {
     setPictureMapping (0.743, 0.0, 0.0);
     setTitlePosition (40, 592, 455);

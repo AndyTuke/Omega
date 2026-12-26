@@ -15,6 +15,8 @@ Owner: the `architecture-steward` (Ted). Read before naming a class, file, folde
 
 Instrument names are "Omega" plus the reference instrument's name, kept as an unofficial fan project with the disclaimer in README.md and THIRD_PARTY_NOTICES.txt (owner ruling 2026-12-22, [design-plugin-family.md](design-plugin-family.md), "Clones of hardware Andy likes"). Omega Rack named by the owner 2026-12-23.
 
+**Changing a name.** Every name people see is in [product-names.json](../product-names.json): the plugin's name (also its files and preset folder), its panel title and the two lines beside it. Edit it there, put the old name in `formerName` so saved presets are carried over, and rebuild. Never type a product name in code. The folder, namespace, type id, plugin code and CLAP id stay as they are, so projects and racks still open. The user documents (README.md, the rack manual, release notes, THIRD_PARTY_NOTICES.txt) are edited by hand.
+
 Rules: a product name never contains the manufacturer's brand name (Moog, Behringer, Simmons), and a product named after a reference instrument is added to the disclaimer. Folders are lower-case with hyphens (`omega-<name>`); the namespace is `omega::<name>` with hyphens as underscores; plugin codes are four characters, unique in the family, starting with an upper-case letter; CLAP ids are `com.transwarp.<folder>`; the type id (`ProductInfo::typeId`, how a saved rack names an instrument) is the namespace name and never changes once released; the docs folder is `docs/<type id>/` (`docs/rack/` for the rack). The manufacturer code `TDP1` and company name are set once in the root CMakeLists.txt.
 
 ## Source layout

@@ -137,6 +137,28 @@ void checkIdentity (const Instrument& instrument)
         std::printf ("  preset folder: %s\n", folder.toRawUTF8());
 }
 
+// A renamed product finds the presets saved under its former name, once, and leaves the old folder alone.
+void checkRename()
+{
+    static constexpr omega::ProductInfo family { "Omega Foo", "foo" }, other { "Foo", "foo" };
+    CHECK (std::string (omega::shortName (family)) == "Foo" && std::string (omega::shortName (other)) == "Foo");
+
+    using Presets = omega::PresetManager;
+    const auto root = juce::File::createTempFile ("omega-rename");
+    const auto old = root.getChildFile ("Old/mine.omegapreset");
+    CHECK (old.create().wasOk() && old.replaceWithText ("a"));
+
+    CHECK (Presets::folderFor (root, "New", "").getFileName() == "New" && ! root.getChildFile ("New").exists());
+    const auto renamed = Presets::folderFor (root, "New", "Old").getChildFile ("mine.omegapreset");
+    CHECK (renamed.loadFileAsString() == "a" && old.existsAsFile());
+
+    // Deleted under the new name: it does not come back.
+    CHECK (renamed.deleteFile());
+    CHECK (! Presets::folderFor (root, "New", "Old").getChildFile ("mine.omegapreset").exists());
+    CHECK (Presets::folderFor (root, "Newer", "Missing") == root.getChildFile ("Newer"));
+    root.deleteRecursively();
+}
+
 void checkLockstep (const Instrument& instrument)
 {
     const auto plain = render (instrument);
@@ -189,11 +211,11 @@ int main()
     juce::ScopedJuceInitialiser_GUI juceRuntime; // processors and their parameter trees expect JUCE to be up
 
     const std::vector<Instrument> instruments {
-        { [] { return std::make_unique<omega::dfam::DfamProcessor>(); }, "Omega DFAM", "dfam", "vco1Cv" },
-        { [] { return std::make_unique<omega::mother32::Mother32Processor>(); }, "Omega Mother-32", "mother32", "vco1VOct" },
-        { [] { return std::make_unique<omega::subharmonicon::SubharmoniconProcessor>(); }, "Omega Subharmonicon", "subharmonicon", "vco1" },
-        { [] { return std::make_unique<omega::labyrinth::LabyrinthProcessor>(); }, "Omega Labyrinth", "labyrinth", "vco1VOct" },
-        { [] { return std::make_unique<omega::sds3::Sds3Processor>(); }, "Omega SDS-3", "sds3", "pitchPedal", true },
+        { [] { return std::make_unique<omega::dfam::DfamProcessor>(); }, omega::products::dfam.name, "dfam", "vco1Cv" },
+        { [] { return std::make_unique<omega::mother32::Mother32Processor>(); }, omega::products::mother32.name, "mother32", "vco1VOct" },
+        { [] { return std::make_unique<omega::subharmonicon::SubharmoniconProcessor>(); }, omega::products::subharmonicon.name, "subharmonicon", "vco1" },
+        { [] { return std::make_unique<omega::labyrinth::LabyrinthProcessor>(); }, omega::products::labyrinth.name, "labyrinth", "vco1VOct" },
+        { [] { return std::make_unique<omega::sds3::Sds3Processor>(); }, omega::products::sds3.name, "sds3", "pitchPedal", true },
     };
 
     // A saved rack names its instruments by type id, so no two may share one.
@@ -201,6 +223,8 @@ int main()
     for (const auto& instrument : instruments)
         typeIds.insert (instrument.typeId);
     CHECK (typeIds.size() == instruments.size());
+
+    checkRename();
 
     for (const auto& instrument : instruments)
     {

@@ -16,7 +16,7 @@ class LabyrinthProcessor : public omega::SynthProcessor
 {
 public:
     // Who this product is; passed to the base instead of read from the JucePlugin_* macros (Omega Rack holds every instrument).
-    static constexpr omega::ProductInfo product { "Omega Labyrinth", "labyrinth" };
+    static constexpr omega::ProductInfo product = omega::products::labyrinth;
 
     LabyrinthProcessor();
 

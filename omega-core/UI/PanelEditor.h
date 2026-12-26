@@ -29,7 +29,7 @@ public:
     static constexpr int referenceHeight = size::editorHeight;
     static constexpr int cheek = size::cheek;
 
-    PanelEditor (omega::ProcessorBase&, const juce::String& title, const juce::String& subtitleTop, const juce::String& subtitleBottom);
+    PanelEditor (omega::ProcessorBase&);
     ~PanelEditor() override;
 
     void resized() override;

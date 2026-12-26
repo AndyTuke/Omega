@@ -117,13 +117,13 @@ private:
     }
 };
 
-PanelEditor::PanelEditor (omega::ProcessorBase& p, const juce::String& title, const juce::String& top, const juce::String& bottom)
+PanelEditor::PanelEditor (omega::ProcessorBase& p)
     : EditorBase (p), base (p), content (std::make_unique<Content>())
 {
     setLookAndFeel (&lookAndFeel);
-    content->title = title;
-    content->subtitleTop = top;
-    content->subtitleBottom = bottom;
+    content->title = p.getProductInfo().panelTitle;
+    content->subtitleTop = p.getProductInfo().panelLine1;
+    content->subtitleBottom = p.getProductInfo().panelLine2;
     content->setSize (referenceWidth, referenceHeight);
     addAndMakeVisible (*content);
 }

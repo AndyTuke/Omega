@@ -1,6 +1,6 @@
 # Omega Mother-32: the semi-modular mono synth with a 32-step sequencer, built on omega-core.
 omega_add_plugin(omega-mother32
-    PRODUCT_NAME "Omega Mother-32"   PLUGIN_CODE Omot
+    PLUGIN_CODE Omot
     CLAP_ID "com.transwarp.omega-mother32"   CLAP_FEATURES instrument synthesizer mono
     IS_SYNTH TRUE   NEEDS_MIDI_INPUT TRUE   INSTRUMENT)
 

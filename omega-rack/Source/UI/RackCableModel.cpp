@@ -129,7 +129,7 @@ juce::String RackCableModel::describeUnpatched (int input) const
     const juce::String head = juce::String (inputs[(size_t) input].def.label) + " (input to mixer channel " + juce::String (n + 1) + "): ";
     if (auto* p = rack.instrument (n))
         return head + "plays slot " + juce::String (n + 1) + "'s "
-               + juce::String (p->getProductInfo().name).fromFirstOccurrenceOf ("Omega ", false, false).toUpperCase()
+               + juce::String (omega::shortName (p->getProductInfo())).toUpperCase()
                + " until a cable is patched. Drag to an output to patch";
     return head + "plays nothing. Drag to an output to patch";
 }
@@ -140,7 +140,7 @@ juce::String RackCableModel::bayName (int bay) const
         return "RACK";
     juce::String name = "SLOT";
     if (auto* p = rack.instrument (bay))
-        name = juce::String (p->getProductInfo().name).fromFirstOccurrenceOf ("Omega ", false, false).toUpperCase();
+        name = juce::String (omega::shortName (p->getProductInfo())).toUpperCase();
     return juce::String (bay + 1) + " " + name;
 }
 

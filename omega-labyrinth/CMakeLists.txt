@@ -1,6 +1,6 @@
 # Omega Labyrinth: the generative sequencer synth, built on omega-core.
 omega_add_plugin(omega-labyrinth
-    PRODUCT_NAME "Omega Labyrinth"   PLUGIN_CODE Olab
+    PLUGIN_CODE Olab
     CLAP_ID "com.transwarp.omega-labyrinth"   CLAP_FEATURES instrument synthesizer stereo
     IS_SYNTH TRUE   NEEDS_MIDI_INPUT TRUE   INSTRUMENT)
 

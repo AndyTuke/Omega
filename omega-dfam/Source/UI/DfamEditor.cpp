@@ -14,7 +14,7 @@ constexpr double stepX[] = { 527, 677, 826, 975, 1122, 1270, 1420, 1569 };
 } // namespace
 
 DfamEditor::DfamEditor (DfamProcessor& p)
-    : PanelEditor (p, "OMEGA DFAM", "DRUMMER FROM ANOTHER MOTHER", "SEMI-MODULAR ANALOG PERCUSSION SYNTHESIZER"), processor (p)
+    : PanelEditor (p), processor (p)
 {
     setPictureMapping (0.743, 0.0, 0.0);
     setTitlePosition (60, 584, 760);

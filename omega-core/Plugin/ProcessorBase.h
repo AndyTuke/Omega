@@ -2,6 +2,7 @@
 
 #include "Persistence/PresetManager.h"
 #include "Plugin/ProductInfo.h"
+#include <OmegaProductNames.h>
 
 #include <juce_audio_utils/juce_audio_utils.h>
 

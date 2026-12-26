@@ -37,7 +37,7 @@ namespace omega::rack
 class RackProcessor : public omega::ProcessorBase, private juce::Timer
 {
 public:
-    static constexpr omega::ProductInfo product { "Omega Rack", "rack" };
+    static constexpr omega::ProductInfo product = omega::products::rack;
     static constexpr int midiAllChannels = 0;
 
     RackProcessor();

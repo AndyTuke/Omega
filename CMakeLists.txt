@@ -66,6 +66,7 @@ if(NOT WIN32)
     message(WARNING "Omega is built and shipped on Windows only; other platforms are unsupported.")
 endif()
 
+include(cmake/ProductNames.cmake)
 include(cmake/OmegaPlugin.cmake)
 
 enable_testing()

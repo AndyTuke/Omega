@@ -36,13 +36,13 @@ juce::Identifier foldProperty (int slot) { return juce::Identifier ("fold" + juc
 // "DFAM", "MOTHER-32": the product's panel title.
 juce::String panelName (const omega::ProductInfo& info)
 {
-    return juce::String (info.name).fromFirstOccurrenceOf ("Omega ", false, false).toUpperCase();
+    return juce::String (omega::shortName (info)).toUpperCase();
 }
 
 // "a DFAM", "a Mother-32": for sentences.
 juce::String aName (const omega::ProductInfo& info)
 {
-    const auto name = juce::String (info.name).fromFirstOccurrenceOf ("Omega ", false, false);
+    const auto name = juce::String (omega::shortName (info));
     // Initials are read out letter by letter: "an SDS-3".
     const bool initials = name.length() > 1 && juce::CharacterFunctions::isUpperCase (name[1]);
     return (juce::String (initials ? "AEFHILMNORSX" : "AEIOU").containsChar (name[0]) ? "an " : "a ") + name;
@@ -50,7 +50,7 @@ juce::String aName (const omega::ProductInfo& info)
 
 juce::String theName (const omega::ProductInfo& info)
 {
-    return "the " + juce::String (info.name).fromFirstOccurrenceOf ("Omega ", false, false);
+    return "the " + juce::String (omega::shortName (info));
 }
 
 void drawRail (juce::Graphics& g, juce::Rectangle<float> r)
@@ -157,7 +157,7 @@ public:
             g.drawLine (x, 24.0f, x, 176.0f, size::dividerWidth);
 
         // The macro area holds the panel's title until the macros arrive (R5).
-        OmegaLookAndFeel::drawPanelTitle (g, "OMEGA RACK", "EIGHT-SLOT", "INSTRUMENT RACK", { 1160, 56 }, 1298, 104);
+        OmegaLookAndFeel::drawPanelTitle (g, RackProcessor::product.panelTitle, RackProcessor::product.panelLine1, RackProcessor::product.panelLine2, { 1160, 56 }, 1298, 104);
         art::paintShadows (g, *this);
     }
 
@@ -429,7 +429,7 @@ private:
         for (size_t i = 0; i < types.size(); ++i)
         {
             const bool current = shownFor != nullptr && juce::String (shownFor->getProductInfo().typeId) == types[i].info->typeId;
-            menu.addItem ((int) i + 1, juce::String (types[i].info->name).fromFirstOccurrenceOf ("Omega ", false, false), ! current, current);
+            menu.addItem ((int) i + 1, juce::String (omega::shortName (*types[i].info)), ! current, current);
         }
         juce::Component::SafePointer<SlotView> safe (this); // the window can close while the menu is open
         menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&change), [safe] (int result)

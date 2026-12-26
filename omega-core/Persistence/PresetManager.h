@@ -19,6 +19,8 @@ public:
     static constexpr const char* initName = "Init";
 
     juce::File folder() const;
+    // The product's folder in root. After a rename the presets under the former name are copied in first.
+    static juce::File folderFor (const juce::File& root, const juce::String& name, const juce::String& formerName);
     void setFolder (const juce::File& f) { folderOverride = f; } // for tests
 
     juce::Array<juce::File> presets() const;  // sorted by name

@@ -1496,7 +1496,7 @@ void checkCableModelNumbering()
     CHECK (m.flatOutput (rackJacks, 0) == -1);
     CHECK (m.flatInput (0, dfamIn) == -1 && m.flatOutput (1, m32Out) == -1 && m.flatInput (rackJacks, 8) == -1);
     CHECK (m.flatInput (-1, 0) == -1 && m.flatInput (rackJacks + 1, 0) == -1 && m.flatInput (0, -1) == -1);
-    CHECK (m.bayName (rackJacks) == "RACK" && m.bayName (1) == "2 MOTHER-32" && m.bayName (2) == "3 SLOT");
+    CHECK (m.bayName (rackJacks) == "RACK" && m.bayName (1) == "2 " + juce::String (omega::shortName (omega::products::mother32)).toUpperCase() && m.bayName (2) == "3 SLOT");
 
     // An empty slot between two loaded ones contributes nothing.
     ModelRack gap ({ "dfam", "", "mother32" });

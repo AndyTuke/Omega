@@ -3,18 +3,20 @@
 # <product>/Source/ except Source/Tests/. Example, in <product>/CMakeLists.txt:
 #
 #   omega_add_plugin(omega-foo
-#       PRODUCT_NAME "Omega Foo"   PLUGIN_CODE Ofoo
+#       PLUGIN_CODE Ofoo
 #       CLAP_ID "com.transwarp.omega-foo"   CLAP_FEATURES instrument synthesizer stereo
 #       IS_SYNTH TRUE   NEEDS_MIDI_INPUT TRUE   INSTRUMENT)
+#
+# The product's name comes from its entry in product-names.json (ProductNames.cmake).
 #
 # INSTRUMENT: the product is an instrument Omega Rack can hold. Everything under Source/ except
 # Source/Tests/ and Source/Plugin/PluginEntry.cpp goes into an INTERFACE library <target>-instrument
 # (Source/ as its include root, omega-core linked), which the plugin and omega-rack both link. CMake
 # adds an INTERFACE library's sources once per consuming target, so nothing compiles twice.
 function(omega_add_plugin target)
-    cmake_parse_arguments(P "INSTRUMENT" "PRODUCT_NAME;PLUGIN_CODE;CLAP_ID;IS_SYNTH;NEEDS_MIDI_INPUT;NEEDS_MIDI_OUTPUT;IS_MIDI_EFFECT"
+    cmake_parse_arguments(P "INSTRUMENT" "PLUGIN_CODE;CLAP_ID;IS_SYNTH;NEEDS_MIDI_INPUT;NEEDS_MIDI_OUTPUT;IS_MIDI_EFFECT"
                           "CLAP_FEATURES" ${ARGN})
-    foreach(_req PRODUCT_NAME PLUGIN_CODE CLAP_ID CLAP_FEATURES)
+    foreach(_req PLUGIN_CODE CLAP_ID CLAP_FEATURES)
         if(NOT P_${_req})
             message(FATAL_ERROR "omega_add_plugin(${target}): ${_req} is required")
         endif()
@@ -25,10 +27,11 @@ function(omega_add_plugin target)
         endif()
     endforeach()
 
+    omega_product_name(${target} _product_name)
     juce_add_plugin(${target}
         VERSION                  ${OMEGA_VERSION_BASE}.0.${OMEGA_BUILD_NUMBER}
         COMPANY_NAME             "${OMEGA_COMPANY_NAME}"
-        PRODUCT_NAME             "${P_PRODUCT_NAME}"
+        PRODUCT_NAME             "${_product_name}"
         PLUGIN_MANUFACTURER_CODE ${OMEGA_MANUFACTURER_CODE}
         PLUGIN_CODE              ${P_PLUGIN_CODE}
         IS_SYNTH                 ${P_IS_SYNTH}
@@ -66,6 +69,9 @@ function(omega_add_plugin target)
         target_sources(${target} PRIVATE ${_sources})
         target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source")
     endif()
+
+    # The generated names, for the preview and test programs that link the plugin.
+    target_include_directories(${target} PUBLIC "${OMEGA_STAMP_DIR}")
 
     target_compile_definitions(${target} PUBLIC
         JUCE_WEB_BROWSER=0

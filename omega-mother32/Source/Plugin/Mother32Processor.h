@@ -17,7 +17,7 @@ class Mother32Processor : public omega::SynthProcessor
 {
 public:
     // Who this product is; passed to the base instead of read from the JucePlugin_* macros (Omega Rack holds every instrument).
-    static constexpr omega::ProductInfo product { "Omega Mother-32", "mother32" };
+    static constexpr omega::ProductInfo product = omega::products::mother32;
 
     Mother32Processor();
 

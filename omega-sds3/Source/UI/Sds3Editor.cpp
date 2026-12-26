@@ -26,7 +26,7 @@ constexpr int overallX = 82, effectsX = 226, runOnX = 166;
 constexpr int drumLeft (int drum) { return size::cheek + drum * drumWidth; }
 } // namespace
 
-Sds3Editor::Sds3Editor (Sds3Processor& p) : PanelEditor (p, "SDS-3", {}, {}), processor (p)
+Sds3Editor::Sds3Editor (Sds3Processor& p) : PanelEditor (p), processor (p)
 {
     setTitlePosition (masterX + 52, 480, masterX + 82, 446);
     setFace ("sds3");

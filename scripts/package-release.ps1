@@ -1,6 +1,5 @@
-# Packages the Release build of every Omega product into one zip each, in <OutDir>:
-#   Omega-DFAM-Windows.zip, Omega-Mother-32-Windows.zip, Omega-Subharmonicon-Windows.zip,
-#   Omega-Labyrinth-Windows.zip, Omega-SDS-3-Windows.zip, Omega-Rack-Windows.zip
+# Packages the Release build of every Omega product into one zip each, in <OutDir>, named after the
+# product: "Omega Rack" becomes Omega-Rack-Windows.zip. The names come from product-names.json.
 # Each holds the VST3 bundle, the CLAP file, the Standalone app, an install note and the licence files,
 # and the product's user manual where it has one (docs/<product>/<name> User Manual.docx).
 # The zip names carry no version so a "latest release" download link never changes; the version is
@@ -13,16 +12,12 @@ param(
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 
-# folder = the product's directory and target; name = its PRODUCT_NAME, which names the built files;
+# folder = the product's directory and target; name = its product name, which names the built files;
 # docs = its folder under docs/, where a user manual is looked for.
-$products = @(
-    @{ folder = "omega-dfam";          name = "Omega DFAM";          zip = "Omega-DFAM";          docs = "dfam" },
-    @{ folder = "omega-mother32";      name = "Omega Mother-32";     zip = "Omega-Mother-32";     docs = "mother32" },
-    @{ folder = "omega-subharmonicon"; name = "Omega Subharmonicon"; zip = "Omega-Subharmonicon"; docs = "subharmonicon" },
-    @{ folder = "omega-labyrinth";     name = "Omega Labyrinth";     zip = "Omega-Labyrinth";     docs = "labyrinth" },
-    @{ folder = "omega-sds3";          name = "Omega SDS-3";         zip = "Omega-SDS-3";         docs = "sds3" },
-    @{ folder = "omega-rack";          name = "Omega Rack";          zip = "Omega-Rack";          docs = "rack" }
-)
+$names = Get-Content "$root/product-names.json" -Raw | ConvertFrom-Json
+$products = foreach ($entry in $names.PSObject.Properties) {
+    @{ folder = "omega-$($entry.Name)"; name = $entry.Value.name; zip = $entry.Value.name -replace ' ', '-'; docs = $entry.Name }
+}
 
 $version = "{0}.0.{1}" -f (Get-Content "$root/version.txt" -Raw).Trim(), (Get-Content "$root/build_number.txt" -Raw).Trim()
 $staging = Join-Path $OutDir "staging"

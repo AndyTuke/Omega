@@ -12,7 +12,7 @@ namespace omega::sds3
 class Sds3Processor : public omega::SynthProcessor
 {
 public:
-    static constexpr omega::ProductInfo product { "Omega SDS-3", "sds3" };
+    static constexpr omega::ProductInfo product = omega::products::sds3;
 
     Sds3Processor();
 

@@ -11,7 +11,7 @@ class SubharmoniconProcessor : public omega::SynthProcessor
 {
 public:
     // Who this product is; passed to the base instead of read from the JucePlugin_* macros (Omega Rack holds every instrument).
-    static constexpr omega::ProductInfo product { "Omega Subharmonicon", "subharmonicon" };
+    static constexpr omega::ProductInfo product = omega::products::subharmonicon;
 
     SubharmoniconProcessor();
 

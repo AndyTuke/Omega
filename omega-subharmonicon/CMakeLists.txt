@@ -1,6 +1,6 @@
 # Omega Subharmonicon: the polyrhythmic analogue synth with subharmonic oscillators, built on omega-core.
 omega_add_plugin(omega-subharmonicon
-    PRODUCT_NAME "Omega Subharmonicon"   PLUGIN_CODE Osub
+    PLUGIN_CODE Osub
     CLAP_ID "com.transwarp.omega-subharmonicon"   CLAP_FEATURES instrument synthesizer stereo
     IS_SYNTH TRUE   NEEDS_MIDI_INPUT TRUE   INSTRUMENT)
 

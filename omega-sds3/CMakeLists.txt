@@ -1,6 +1,6 @@
 # Omega SDS-3: the four-channel analogue drum synth, built on omega-core.
 omega_add_plugin(omega-sds3
-    PRODUCT_NAME "Omega SDS-3"   PLUGIN_CODE Osd3
+    PLUGIN_CODE Osd3
     CLAP_ID "com.transwarp.omega-sds3"   CLAP_FEATURES instrument synthesizer drum stereo
     IS_SYNTH TRUE   NEEDS_MIDI_INPUT TRUE   INSTRUMENT)
 

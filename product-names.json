@@ -1,0 +1,44 @@
+{
+  "dfam": {
+    "name": "Omega DFAM",
+    "panelTitle": "OMEGA DFAM",
+    "panelLine1": "DRUMMER FROM ANOTHER MOTHER",
+    "panelLine2": "SEMI-MODULAR ANALOG PERCUSSION SYNTHESIZER",
+    "formerName": ""
+  },
+  "mother32": {
+    "name": "Omega Mother-32",
+    "panelTitle": "OMEGA MOTHER-32",
+    "panelLine1": "SEMI-MODULAR",
+    "panelLine2": "ANALOG SYNTHESIZER",
+    "formerName": ""
+  },
+  "subharmonicon": {
+    "name": "Omega Subharmonicon",
+    "panelTitle": "OMEGA SUBHARMONICON",
+    "panelLine1": "POLYRHYTHMIC",
+    "panelLine2": "ANALOG SYNTHESIZER",
+    "formerName": ""
+  },
+  "labyrinth": {
+    "name": "Omega Labyrinth",
+    "panelTitle": "OMEGA LABYRINTH",
+    "panelLine1": "PARALLEL GENERATIVE",
+    "panelLine2": "ANALOG SYNTHESIZER",
+    "formerName": ""
+  },
+  "sds3": {
+    "name": "Omega SDS-3",
+    "panelTitle": "SDS-3",
+    "panelLine1": "",
+    "panelLine2": "",
+    "formerName": ""
+  },
+  "rack": {
+    "name": "Omega Rack",
+    "panelTitle": "OMEGA RACK",
+    "panelLine1": "EIGHT-SLOT",
+    "panelLine2": "INSTRUMENT RACK",
+    "formerName": ""
+  }
+}
