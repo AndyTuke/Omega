@@ -10,11 +10,12 @@
 
 namespace omega::rack
 {
-// The rack's basic mixer: one mono channel per OUT jack, with level, pan, mute and solo, into a
+// The rack's basic mixer: one channel per OUT jack, mono or stereo, with level, pan, mute and solo, into a
 // stereo master with its own level. Each channel goes to the master or, with OWN OUT on, to its own
 // output instead, never both (docs/rack/design.md, "Outputs"); on its own output the level, pan,
 // mute and solo still apply, the master does not. Moving between the two crossfades, so never clicks. Constant-power pan, scaled so a centred channel comes out at its
-// own level on both sides (as an instrument's own plugin plays it). Gains glide over a few
+// own level on both sides (as an instrument's own plugin plays it); on a stereo
+// channel PAN is a balance, turning one side down. Gains glide over a few
 // milliseconds so moving a control never clicks. No JUCE parameters here: the processor reads them
 // and hands the values over once per block.
 class RackMixer
@@ -90,10 +91,13 @@ public:
     // host has it off).
     struct OwnOutput { float* left = nullptr; float* right = nullptr; };
 
-    // Mix every channel (mono, numSamples each) into left and right (null if the host has no main
+    // A channel's two sides: the same pointer twice for a mono one.
+    struct ChannelInput { const float* left = nullptr; const float* right = nullptr; };
+
+    // Mix every channel (numSamples each) into left and right (null if the host has no main
     // out) and onto the own outputs; every one given is overwritten. A mono own output takes the
-    // channel at its level, without the pan.
-    void process (const std::array<const float*, numSlots>& channels, float* left, float* right,
+    // channel at its level, without the pan, both sides together.
+    void process (const std::array<ChannelInput, numSlots>& channels, float* left, float* right,
                   const std::array<OwnOutput, numSlots>& own, int numSamples) noexcept
     {
         for (int n = 0; n < numSamples; ++n)
@@ -101,20 +105,20 @@ public:
             float l = 0.0f, r = 0.0f;
             for (size_t i = 0; i < channels.size(); ++i)
             {
-                const float x = channels[i][n];
+                const float xl = channels[i].left[n], xr = channels[i].right[n];
                 const float gl = gains[i][0].getNextValue(), gr = gains[i][1].getNextValue(), level = levels[i].getNextValue();
                 const float inMain = toMain[i].getNextValue(), alone = 1.0f - inMain;
-                l += x * gl * inMain;
-                r += x * gr * inMain;
+                l += xl * gl * inMain;
+                r += xr * gr * inMain;
                 if (own[i].left != nullptr)
                 {
                     if (own[i].right != nullptr)
                     {
-                        own[i].left[n] = x * gl * alone;
-                        own[i].right[n] = x * gr * alone;
+                        own[i].left[n] = xl * gl * alone;
+                        own[i].right[n] = xr * gr * alone;
                     }
                     else
-                        own[i].left[n] = x * level * alone;
+                        own[i].left[n] = 0.5f * (xl + xr) * level * alone;
                 }
             }
             const float m = master.getNextValue();

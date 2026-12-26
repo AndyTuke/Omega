@@ -11,7 +11,7 @@
 #include <Audio/StateVariableFilter.h>
 #include <Audio/SwitchFade.h>
 #include <Modulation/PatchBay.h>
-#include <Sequencer/TransportClock.h>
+#include <Sequencer/DrumPlayer.h>
 
 #include <array>
 
@@ -44,8 +44,8 @@ public:
     void setSettings (const Settings&);
     void setHostTransport (double ppq, double bpm, bool playing) noexcept;
     PatchBay& patchBay() noexcept { return bay; }
-    DrumSequencer& sequencer() noexcept { return drums; }
-    const DrumSequencer& sequencer() const noexcept { return drums; }
+    DrumSequencer& sequencer() noexcept { return player.patterns(); }
+    const DrumSequencer& sequencer() const noexcept { return player.patterns(); }
 
     void hit (int voice, float velocity01) noexcept;  // at the next tick
     void noteOn (int midiNote, float velocity01) noexcept;
@@ -53,8 +53,8 @@ public:
     void allNotesOff() noexcept;
     void tap() noexcept { tapped = true; }            // plays the chosen instrument, and records it when writing
 
-    TransportClock& transport() noexcept { return clock; }
-    void midiStart() noexcept { clock.midiStart(); drums.rewind(); } // the next clock plays step 1
+    TransportClock& transport() noexcept { return player.transport(); }
+    void midiStart() noexcept { player.midiStart(); }
 
     float tick() noexcept;
 
@@ -62,8 +62,8 @@ public:
     static int voiceOfNote (int midiNote) noexcept;
 
     // For the panel's lights and the tests.
-    bool isRunning() const noexcept { return running; }
-    int playingStep() const noexcept { return running ? drums.playingStep() : -1; }
+    bool isRunning() const noexcept { return player.isRunning(); }
+    int playingStep() const noexcept { return player.playingStep(); }
     float voiceValue (int voice) const noexcept { return voiceNow[(size_t) voice]; }
 
 private:
@@ -76,7 +76,6 @@ private:
 
     void strike (int voice, float velocity) noexcept;
     void playStep (const DrumSequencer::Hits&) noexcept;
-    void runClock() noexcept;
     void recordTap() noexcept;
 
     PatchBay bay;
@@ -99,12 +98,7 @@ private:
     int guiroNote = -1;
 
     // Time
-    DrumSequencer drums;
-    TransportClock clock;
-    EdgeDetector clockEdge;
-    int stepsPerQuarter = 4;
-    int sinceStep = 0, stepSamples = 12000;
-    bool running = false, tapped = false, restartWanted = false, rateChanged = false;
-    int skipVoice = -1, skipStep = -1; // a tap recorded a moment early has already sounded
+    DrumPlayer player;
+    bool tapped = false;
 };
 } // namespace omega::minipops7

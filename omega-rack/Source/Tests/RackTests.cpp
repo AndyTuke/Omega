@@ -537,10 +537,9 @@ void checkOwnOutSwitchCrossfades()
     mixer.skipGlides();
     std::vector<float> one ((size_t) length, 1.0f), zero ((size_t) length, 0.0f), left ((size_t) length), right ((size_t) length),
         ownLeft ((size_t) length), ownRight ((size_t) length);
-    std::array<const float*, numSlots> channels {};
-    for (auto& c : channels)
-        c = zero.data();
-    channels[0] = one.data();
+    std::array<omega::rack::RackMixer::ChannelInput, numSlots> channels {};
+    channels.fill ({ zero.data(), zero.data() });
+    channels[0] = { one.data(), one.data() };
     std::array<omega::rack::RackMixer::OwnOutput, numSlots> own {};
     own[0] = { ownLeft.data(), ownRight.data() };
 
@@ -562,6 +561,42 @@ void checkOwnOutSwitchCrossfades()
     CHECK (left[fade / 2] > 0.3f && left[fade / 2] < 0.7f);
     CHECK (left[length - 1] == 0.0f && std::abs (ownLeft[length - 1] - 1.0f) < 1.0e-5f);
     CHECK (biggestStep < 2.0f / (float) fade);
+}
+
+void checkStereoChannelsKeepTheirSides()
+{
+    // Channel 1 is stereo: its sides stay where they are with PAN in the middle, PAN is a balance between them, and a
+    // mono own output hears both.
+    constexpr double rate = 48000.0;
+    constexpr int length = 2000;
+    std::vector<float> a ((size_t) length, 0.4f), b ((size_t) length, -0.2f), zero ((size_t) length, 0.0f), left ((size_t) length), right ((size_t) length),
+        ownMono ((size_t) length);
+    std::array<omega::rack::RackMixer::ChannelInput, numSlots> channels {};
+    channels.fill ({ zero.data(), zero.data() });
+    channels[0] = { a.data(), b.data() };
+    const auto mixed = [&] (float pan, bool alone)
+    {
+        omega::rack::RackMixer mixer;
+        mixer.prepare (rate);
+        std::array<omega::rack::RackMixer::ChannelSettings, numSlots> settings {};
+        settings[0].pan = pan;
+        mixer.setSettings (settings, 0.0f);
+        mixer.skipGlides();
+        std::array<bool, numSlots> routes {};
+        routes[0] = alone;
+        mixer.setRoutes (routes);
+        std::array<omega::rack::RackMixer::OwnOutput, numSlots> own {};
+        own[0] = { ownMono.data(), nullptr };
+        mixer.process (channels, left.data(), right.data(), own, length);
+    };
+    mixed (0.0f, false);
+    CHECK (std::abs (left.back() - 0.4f) < 1.0e-5f && std::abs (right.back() + 0.2f) < 1.0e-5f);
+    mixed (-1.0f, false);
+    CHECK (left.back() > 0.4f && std::abs (right.back()) < 1.0e-5f);
+    mixed (1.0f, false);
+    CHECK (std::abs (left.back()) < 1.0e-5f && right.back() < -0.2f);
+    mixed (0.0f, true);
+    CHECK (std::abs (ownMono.back() - 0.1f) < 1.0e-5f && left.back() == 0.0f);
 }
 
 // ---------------------------------------------------------------- Cables
@@ -2898,6 +2933,7 @@ int main (int argc, char** argv)
         { "aux bus layouts: mono, stereo and off", checkAuxBusLayouts },
         { "own outputs are after the fader", checkOwnOutputsAreAfterTheFader },
         { "OWN OUT switches with a crossfade", checkOwnOutSwitchCrossfades },
+        { "a stereo channel in the mixer", checkStereoChannelsKeepTheirSides },
         { "cables refused", checkCablesRefused },
         { "a cable changes only its destination", checkCableChangesOnlyItsDestination },
         { "a rack cable unplugs the input's own cable", checkCableUnplugsOwnCable },

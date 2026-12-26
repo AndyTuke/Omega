@@ -65,8 +65,8 @@ inline double hatSeconds (bool open, double knob) noexcept
 // near 0.56 and 0.28.
 constexpr float loudness (float velocity) noexcept { return velocity * velocity; }
 
-// ---- One mixer channel, its pan in the middle: a resistor that sets the drum's place in the balance, a 5k slider,
-// then 5.6k, half the 10k pan slider and 15k into an amplifier with 33k across it.
+// ---- One mixer channel: a resistor that sets the drum's place in the balance, a 5k slider, then 5.6k to each side with a
+// 10k pan slider between them, its wiper to ground, and 15k into an amplifier with 33k across it.
 constexpr double padKilohms (int channel) noexcept
 {
     switch (channel)
@@ -77,11 +77,14 @@ constexpr double padKilohms (int channel) noexcept
         default:                                          return 0.0;
     }
 }
-inline double mixerGain (int channel, double slider) noexcept
+struct Sides { double left, right; };
+inline Sides mixerGains (int channel, double slider, double pan) noexcept // pan -1 to +1
 {
     const double taper = (std::exp (3.2 * slider) - 1.0) / (std::exp (3.2) - 1.0); // an audio slider: a sixth of its track half way up
-    const double toPan = parallel (5.0, 15.0), side = 5.6 + toPan;
-    const double below = parallel (std::max (1.0e-9, 5.0 * taper), side * 0.5), above = padKilohms (channel) + 5.0 * (1.0 - taper);
-    return below / (below + above) * toPan / side * 33.0 / 15.0;
+    const auto toGround = [] (double share) { return parallel (std::max (1.0e-9, 10.0 * share), 15.0); };
+    const double left = toGround (0.5 - 0.5 * pan), right = toGround (0.5 + 0.5 * pan);
+    const double below = parallel (std::max (1.0e-9, 5.0 * taper), parallel (5.6 + left, 5.6 + right)), above = padKilohms (channel) + 5.0 * (1.0 - taper);
+    const double gain = below / (below + above) * 33.0 / 15.0;
+    return { gain * left / (5.6 + left), gain * right / (5.6 + right) };
 }
 } // namespace omega::lmdrum::circuit

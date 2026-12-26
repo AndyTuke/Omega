@@ -42,7 +42,7 @@ protected:
     void prepareEngine (double engineSampleRate) override { engine.prepare (engineSampleRate); }
     void readPanel() override;
     void setHostTransport (double ppq, double bpm, bool playing) noexcept override { engine.setHostTransport (ppq, bpm, playing); }
-    float tickEngine() noexcept override { return engine.tick(); }
+    omega::StereoSample tickEngine() noexcept override { return engine.tick(); }
     void handleMidi (const juce::MidiMessage&) override;
     void endBlock() override;
     const std::vector<omega::FactoryPreset>& presetTable() const override;

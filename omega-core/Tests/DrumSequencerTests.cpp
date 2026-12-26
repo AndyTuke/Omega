@@ -1,11 +1,14 @@
 // Unit tests for the shared 16-key drum sequencer. Plain executable, run by CTest.
 
+#include <Sequencer/DrumPlayer.h>
 #include <Sequencer/DrumSequencer.h>
 
 #include "TestSupport.h"
 
 #include <memory>
+#include <cmath>
 #include <string>
+#include <vector>
 #include <thread>
 
 namespace
@@ -130,6 +133,65 @@ void editedWhilePlaying()
     window.join();
     CHECK (wrong == 0);
 }
+
+void softHitsBelongToTheirSteps()
+{
+    auto s = std::make_unique<DrumSequencer>();
+    s->setPattern (0, patternOf (4, "...."));
+    s->setHit (0, 0, 0, true, true);
+    s->setHit (0, 0, 1, true);
+    auto h = s->pulse();
+    CHECK (h.has (0) && h.isSoft (0));
+    h = s->pulse();
+    CHECK (h.has (0) && ! h.isSoft (0));
+    s->setHit (0, 0, 0, false); // taking a hit off takes its softness too
+    CHECK (s->pattern (0) == patternOf (4, ".x.."));
+}
+
+// When each step sounds, in samples, from a player at 120 bpm: 1000 samples a sixteenth.
+std::vector<int> soundedAt (omega::DrumPlayer& p, int samples)
+{
+    std::vector<int> at;
+    for (int i = 0; i < samples; ++i)
+        if (p.next (120.0, false, 0.0f) && p.hits().has (0))
+            at.push_back (i);
+    return at;
+}
+
+void swingHoldsBackEverySecondStep()
+{
+    for (const auto& [stepsPerQuarter, step] : { std::pair { 4, 1000 }, { 8, 500 }, { 3, 1333 }, { 6, 667 } })
+    {
+        auto p = std::make_unique<omega::DrumPlayer>();
+        p->prepare (8000.0);
+        auto pattern = patternOf (8, "xxxxxxxx");
+        pattern.stepsPerQuarter = stepsPerQuarter;
+        p->patterns().setPattern (0, pattern);
+        p->setSettings ({ true, false, 0.3f });
+        const auto at = soundedAt (*p, 6 * step + step / 2);
+        CHECK (at.size() == 7);
+        const int late = stepsPerQuarter % 3 == 0 ? 0 : 3 * step / 10; // triplets have no second step to hold back
+        for (size_t i = 0; i < at.size(); ++i)
+            CHECK (std::abs (at[i] - (int) i * step - (i % 2 == 1 ? late : 0)) <= 6);
+    }
+}
+
+void aDrumPlayedByHandFindsItsStep()
+{
+    auto p = std::make_unique<omega::DrumPlayer>();
+    p->prepare (8000.0);
+    p->patterns().setPattern (0, patternOf (4, "xx.."));
+    p->setSettings ({ true, false, 0.4f });
+    CHECK (p->stepForHit (0) == -1); // not running yet
+    soundedAt (*p, 600);
+    CHECK (p->stepForHit (3) == 0);  // step 2 sounds at 1400: half way is 700
+    soundedAt (*p, 200);
+    CHECK (p->stepForHit (0) == 1);  // early for step 2, which now keeps quiet once
+    CHECK (soundedAt (*p, 3000).empty());
+    CHECK (soundedAt (*p, 2600).size() == 2);
+    p->setSettings ({ false, false, 0.4f });
+    CHECK (soundedAt (*p, 5000).empty() && p->stepForHit (0) == -1);
+}
 } // namespace
 
 int main()
@@ -141,6 +203,9 @@ int main()
     placedWhereTheTimelineIs();
     accentsAndEdits();
     editedWhilePlaying();
+    softHitsBelongToTheirSteps();
+    swingHoldsBackEverySecondStep();
+    aDrumPlayedByHandFindsItsStep();
 
     std::printf (failures == 0 ? "All drum sequencer tests passed\n" : "%d check(s) failed\n", failures);
     return failures == 0 ? 0 : 1;

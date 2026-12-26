@@ -197,9 +197,11 @@ private:
     Snapshot* current = nullptr;
     const omega::PatchBay jackLayout = makeRackJacks();
     omega::PatchBay outJacks = makeRackJacks(); // OUT 1 to 8, written by the audio thread
-    std::array<std::unique_ptr<juce::dsp::Oversampling<float>>, numSlots> decimators;
-    std::array<float*, numSlots> highRate {};
-    juce::AudioBuffer<float> silence, outs;
+    using Decimator = std::unique_ptr<juce::dsp::Oversampling<float>>;
+    std::array<Decimator, numSlots> decimators, rightDecimators; // the right side's run only for a stereo channel
+    std::array<float*, numSlots> highRate {}, highRateRight {};
+    std::array<bool, numSlots> stereoChannel {};
+    juce::AudioBuffer<float> silence, outs, rightOuts;
     RackMixer mixer;
 
     struct MixerParameters { std::atomic<float>*level, *pan, *mute, *solo, *ownOut; };

@@ -70,9 +70,12 @@ PatchBay LmDrumEngine::makePatchBay()
         ins.push_back ({ j.id, j.label, K::gate });
     ins.push_back ({ "snareCv", "SNARE CV", K::cv });
     ins.push_back ({ "tomCv", "TOM CV", K::cv });
+    ins.push_back ({ "sync", "SYNC IN", K::clock });
     for (const auto& j : channelJacks)
         outs.push_back ({ j.id, j.label, K::audio });
-    outs.push_back ({ "mix", "MIX", K::audio });
+    outs.push_back ({ "mixLeft", "MIX L", K::audio });
+    outs.push_back ({ "mixRight", "MIX R", K::audio });
+    outs.push_back ({ "clock", "CLOCK", K::clock });
     return PatchBay (std::move (outs), std::move (ins));
 }
 
@@ -81,11 +84,14 @@ LmDrumEngine::LmDrumEngine() : bay (makePatchBay())
     recording (bassChip); // makes them all now, off the audio thread
     for (size_t i = 0; i < settings.knobs.size(); ++i)
         settings.knobs[i] = knobSpecs[i].defaultValue;
+    for (int i = 0; i < DrumSequencer::numPatterns; ++i)
+        sequencer().setPattern (i, startingPattern (i));
 }
 
 void LmDrumEngine::prepare (double engineSampleRate)
 {
     sampleRate = engineSampleRate;
+    player.prepare (sampleRate);
     knobs.prepare (sampleRate, settings.knobs);
     setSettings (settings);
     knobs.prepare (sampleRate, knobs.next()); // begins at the sliders' gains, and takes the next settings at once
@@ -112,8 +118,13 @@ void LmDrumEngine::prepare (double engineSampleRate)
     for (auto& t : triggers)
         t.reset();
     jackSmoothing = (float) onePole (15900.0, sampleRate); // 1k and 0.01 uF at a jack, and 10k and 1000 pF at the mix
-    outputNow = 0.0f;
-    centre.prepare (sampleRate);
+    for (auto& m : mixAmplifiers)
+    {
+        m.now = 0.0f;
+        m.centre.prepare (sampleRate);
+    }
+    clickSamples = (int) (0.001 * sampleRate);
+    clickLeft = 0;
     bay.clear();
 }
 
@@ -122,9 +133,15 @@ void LmDrumEngine::setSettings (const Settings& s)
     settings = s;
     auto targets = settings.knobs;
     for (int c = 0; c < numChannels; ++c)
-        targets[(size_t) c] = (float) circuit::mixerGain (c, settings.knobs[(size_t) c]);
+    {
+        const auto [left, right] = circuit::mixerGains (c, settings.knobs[(size_t) c], settings.knobs[(size_t) (firstPan + c)]);
+        targets[(size_t) c] = (float) left;
+        targets[(size_t) (firstPan + c)] = (float) right;
+    }
+    targets[clickLevel] = (float) circuit::mixerGains (bassOut, settings.knobs[clickLevel], 0.0).left; // no resistor before its slider either
     knobs.setTargets (targets);
     setHatDecay();
+    player.setSettings ({ settings.run, settings.hostSync, 2.0f * settings.knobs[swing] - 1.0f });
 }
 
 void LmDrumEngine::setHatDecay() noexcept
@@ -160,10 +177,19 @@ int LmDrumEngine::voiceOfNote (int midiNote) noexcept
 
 void LmDrumEngine::hit (int voice, float velocity01) noexcept { pending[(size_t) voice] = std::clamp (velocity01, 0.0f, 1.0f); }
 
+void LmDrumEngine::play (int voice, float velocity01) noexcept
+{
+    hit (voice, velocity01);
+    if (! settings.recording)
+        return;
+    if (const int step = player.stepForHit (voice); step >= 0)
+        setStep (sequencer(), sequencer().playingPattern(), voice, step, velocity01 < softBelow ? Loudness::soft : Loudness::loud);
+}
+
 void LmDrumEngine::noteOn (int midiNote, float velocity01) noexcept
 {
     if (const int voice = voiceOfNote (midiNote); voice >= 0)
-        hit (voice, velocity01);
+        play (voice, velocity01);
 }
 
 void LmDrumEngine::strike (int voice, float velocity) noexcept
@@ -204,9 +230,21 @@ void LmDrumEngine::strike (int voice, float velocity) noexcept
     }
 }
 
-float LmDrumEngine::tick() noexcept
+StereoSample LmDrumEngine::tick() noexcept
 {
     const auto& k = knobs.next();
+
+    // ---- The sequencer
+    if (player.next ((double) k[tempo], bay.isCabled (inSync), bay.read (inSync)))
+    {
+        const auto& hits = player.hits();
+        for (int v = 0; v < numVoices; ++v)
+            if (hits.has (v))
+                hit (v, hits.isSoft (v) ? softVelocity : 1.0f);
+        if (settings.click && hits.step % sequencer().stepsPerQuarter() == 0)
+            clickLeft = clickSamples;
+    }
+    bay.write (outClock, player.isClockHigh() ? clockHighVolts : 0.0f);
 
     // ---- What is struck
     for (int v = 0; v < numVoices; ++v)
@@ -255,12 +293,13 @@ float LmDrumEngine::tick() noexcept
     }
 
     // ---- The outputs and the mixer
-    float mixed = 0.0f;
+    std::array<float, 2> mixed {};
     for (int c = 0; c < numChannels; ++c)
     {
         const float v = now[(size_t) c] + tails[(size_t) c].next();
         channelNow[(size_t) c] = v;
-        mixed += v * k[(size_t) c];
+        mixed[0] += v * k[(size_t) c];
+        mixed[1] += v * k[(size_t) (firstPan + c)];
 
         // A drum that shares the converter has a capacitor at its jack too, except the bass.
         const bool smoothed = c == hiHatOut || (c >= rideOut && c != hiCongaOut && c != loCongaOut);
@@ -268,11 +307,21 @@ float LmDrumEngine::tick() noexcept
         jack = smoothed ? jack + jackSmoothing * (v - jack) : v;
         bay.write (outChannel1 + c, 5.0f * jack);
     }
-    mixed = amplifierLimit * softClip (mixed / amplifierLimit);
-    outputNow += jackSmoothing * (mixed - outputNow);
+    // The metronome: one pulse of a thousandth of a second.
+    float click = 0.0f;
+    if (clickLeft > 0)
+        click = k[clickLevel] * std::sin (3.1415927f * (float) clickLeft-- / (float) clickSamples);
 
-    const float mix = softClip (centre.process (outputNow) * k[volume] * mixLevel);
-    bay.write (outMix, 5.0f * mix);
-    return mix;
+    StereoSample out;
+    for (size_t side = 0; side < 2; ++side)
+    {
+        auto& m = mixAmplifiers[side];
+        const float sum = amplifierLimit * softClip ((mixed[side] + click) / amplifierLimit);
+        m.now += jackSmoothing * (sum - m.now);
+        const float v = softClip (m.centre.process (m.now) * k[volume] * mixLevel);
+        (side == 0 ? out.left : out.right) = v;
+        bay.write (outMixLeft + (int) side, 5.0f * v);
+    }
+    return out;
 }
 } // namespace omega::lmdrum

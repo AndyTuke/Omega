@@ -186,13 +186,14 @@ void SynthProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
 
     // A 2x half-band oversampler: the factor 2^1 must match kEngineOversampling.
     static_assert (kEngineOversampling == 2);
+    const int channels = isStereo() ? 2 : 1;
     oversampling = std::make_unique<juce::dsp::Oversampling<float>> (
-        1, 1, juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true, false);
+        (size_t) channels, 1, juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true, false);
     oversampling->initProcessing ((size_t) maxBlockSize);
 
-    silence.setSize (1, maxBlockSize);
+    silence.setSize (channels, maxBlockSize);
     silence.clear();
-    mono.setSize (1, maxBlockSize);
+    decimated.setSize (channels, maxBlockSize);
 }
 
 void SynthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
@@ -227,14 +228,20 @@ void SynthProcessor::processChunk (juce::AudioBuffer<float>& buffer, int start, 
 {
     juce::dsp::AudioBlock<float> input (silence);
     auto high = oversampling->processSamplesUp (input.getSubBlock (0, (size_t) numSamples));
-    auto* highData = high.getChannelPointer (0);
+    auto* left = high.getChannelPointer (0);
+    auto* right = isStereo() ? high.getChannelPointer (1) : nullptr;
 
     int position = 0;
     const auto generateUpTo = [&] (int end)
     {
         end = std::max (end, position); // an event out of order never runs time backwards
         for (int i = position * kEngineOversampling; i < end * kEngineOversampling; ++i)
-            highData[i] = nextSample();
+        {
+            const auto s = nextSample();
+            left[i] = s.left;
+            if (right != nullptr)
+                right[i] = s.right;
+        }
         position = end;
     };
 
@@ -251,12 +258,17 @@ void SynthProcessor::processChunk (juce::AudioBuffer<float>& buffer, int start, 
     }
     generateUpTo (numSamples);
 
-    juce::dsp::AudioBlock<float> output (mono);
+    juce::dsp::AudioBlock<float> output (decimated);
     auto outBlock = output.getSubBlock (0, (size_t) numSamples);
     oversampling->processSamplesDown (outBlock);
 
     for (int channel = 0; channel < buffer.getNumChannels(); ++channel)
-        buffer.copyFrom (channel, start, mono, 0, 0, numSamples);
+        buffer.copyFrom (channel, start, decimated, std::min (channel, decimated.getNumChannels() - 1), 0, numSamples);
+    if (buffer.getNumChannels() == 1 && isStereo()) // a mono output hears both sides, as StereoSample::mono()
+    {
+        buffer.addFrom (0, start, decimated, 1, 0, numSamples);
+        buffer.applyGain (0, start, numSamples, 0.5f);
+    }
 }
 
 juce::StringArray SynthProcessor::getFactoryPresetNames() const

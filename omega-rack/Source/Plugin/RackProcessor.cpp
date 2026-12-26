@@ -427,16 +427,19 @@ void RackProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
         if (s.instance != nullptr)
             prepareInstance (*s.instance);
 
-    for (auto& d : decimators)
-    {
-        static_assert (omega::SynthProcessor::kEngineOversampling == 2); // one 2x half-band stage
-        d = std::make_unique<juce::dsp::Oversampling<float>> (1, 1, juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true, false);
-        d->initProcessing ((size_t) maxBlockSize);
-    }
+    for (auto* side : { &decimators, &rightDecimators })
+        for (auto& d : *side)
+        {
+            static_assert (omega::SynthProcessor::kEngineOversampling == 2); // one 2x half-band stage
+            d = std::make_unique<juce::dsp::Oversampling<float>> (1, 1, juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true, false);
+            d->initProcessing ((size_t) maxBlockSize);
+        }
     silence.setSize (1, maxBlockSize);
     silence.clear();
     outs.setSize (numSlots, maxBlockSize);
     outs.clear();
+    rightOuts.setSize (numSlots, maxBlockSize);
+    rightOuts.clear();
     mixer.prepare (sampleRate);
     outJacks.clear();
     prepareBypass (sampleRate);
@@ -519,6 +522,16 @@ void RackProcessor::playSnapshot (Snapshot& next) noexcept
         c.toBay->setExternal (c.toInput, c.toBay->externalCables (c.toInput) + 1);
     }
     outJacks.resolveIfChanged(); // the only place the OUT jacks' external inputs change
+
+    // A slot's own sound is stereo if its instrument is; a cable in the OUT jack replaces it with one signal.
+    for (int out = 0; out < numSlots; ++out)
+    {
+        const auto* p = current->slots[(size_t) out];
+        const bool stereo = p != nullptr && p->isStereo() && ! outJacks.isCabled (out);
+        if (stereo && ! stereoChannel[(size_t) out] && rightDecimators[(size_t) out] != nullptr)
+            rightDecimators[(size_t) out]->reset(); // it stood still with an older sound in it
+        stereoChannel[(size_t) out] = stereo;
+    }
     inUse.store (current->sequence);
 }
 
@@ -551,7 +564,11 @@ void RackProcessor::tickAll (int i) noexcept
     for (int slot = 0; slot < numSlots; ++slot)
     {
         auto* p = s.slots[(size_t) slot];
-        outJacks.write (slot, p != nullptr ? p->nextSample() : 0.0f);
+        const auto sample = p != nullptr ? p->nextSample() : omega::StereoSample();
+        const bool stereo = stereoChannel[(size_t) slot];
+        outJacks.write (slot, stereo ? sample.left : sample.mono());
+        if (stereo)
+            highRateRight[(size_t) slot][i] = sample.right;
     }
 
     for (int out = 0; out < numSlots; ++out)
@@ -621,7 +638,11 @@ void RackProcessor::processChunk (juce::AudioBuffer<float>& buffer, int start, i
 {
     juce::dsp::AudioBlock<float> input (silence);
     for (int out = 0; out < numSlots; ++out)
+    {
         highRate[(size_t) out] = decimators[(size_t) out]->processSamplesUp (input.getSubBlock (0, (size_t) numSamples)).getChannelPointer (0);
+        if (stereoChannel[(size_t) out])
+            highRateRight[(size_t) out] = rightDecimators[(size_t) out]->processSamplesUp (input.getSubBlock (0, (size_t) numSamples)).getChannelPointer (0);
+    }
 
     constexpr int k = omega::SynthProcessor::kEngineOversampling;
     int position = 0;
@@ -645,13 +666,19 @@ void RackProcessor::processChunk (juce::AudioBuffer<float>& buffer, int start, i
     }
     generateUpTo (numSamples);
 
-    juce::dsp::AudioBlock<float> decimated (outs);
-    std::array<const float*, numSlots> channels {};
+    juce::dsp::AudioBlock<float> decimated (outs), decimatedRight (rightOuts);
+    std::array<RackMixer::ChannelInput, numSlots> channels {};
     for (int out = 0; out < numSlots; ++out)
     {
         auto block = decimated.getSingleChannelBlock ((size_t) out).getSubBlock (0, (size_t) numSamples);
         decimators[(size_t) out]->processSamplesDown (block);
-        channels[(size_t) out] = outs.getReadPointer (out);
+        channels[(size_t) out] = { outs.getReadPointer (out), outs.getReadPointer (out) };
+        if (stereoChannel[(size_t) out])
+        {
+            auto right = decimatedRight.getSingleChannelBlock ((size_t) out).getSubBlock (0, (size_t) numSamples);
+            rightDecimators[(size_t) out]->processSamplesDown (right);
+            channels[(size_t) out].right = rightOuts.getReadPointer (out);
+        }
     }
 
     // Main out: the mixer. Aux out n: channel n alone, after its level, pan, mute and solo, when its

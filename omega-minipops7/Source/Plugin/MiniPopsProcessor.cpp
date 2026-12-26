@@ -2,13 +2,13 @@
 #include "Plugin/MiniPopsFactoryPresets.h"
 #include "UI/MiniPopsEditor.h"
 
+#include <Persistence/DrumPatternState.h>
+
 namespace omega::minipops7
 {
 namespace
 {
 const juce::Identifier stateType { "OmegaMiniPops7" };
-const juce::Identifier patternsType { "patterns" }, patternType { "pattern" }, numberProperty { "number" }, lengthProperty { "length" },
-    scaleProperty { "stepsPerQuarter" }, hitsProperty { "hits" };
 } // namespace
 
 juce::AudioProcessorValueTreeState::ParameterLayout MiniPopsProcessor::createLayout()
@@ -128,48 +128,6 @@ juce::String MiniPopsProcessor::patternTitle (int index) const
     return patternName (index);
 }
 
-// Every pattern that is not empty: its length, its scale and a row of steps for each voice, in hexadecimal.
-void MiniPopsProcessor::writeExtraState (juce::ValueTree& state) const
-{
-    state.removeChild (state.getChildWithName (patternsType), nullptr);
-    juce::ValueTree all (patternsType);
-    for (int i = 0; i < numPatterns; ++i)
-    {
-        const auto p = pattern (i);
-        if (p == omega::DrumPattern())
-            continue;
-        juce::StringArray rows;
-        for (int v = 0; v < numVoices; ++v)
-            rows.add (juce::String::toHexString ((juce::int64) p.hits[(size_t) v]));
-        juce::ValueTree one (patternType);
-        one.setProperty (numberProperty, i + 1, nullptr);
-        one.setProperty (lengthProperty, p.length, nullptr);
-        one.setProperty (scaleProperty, p.stepsPerQuarter, nullptr);
-        one.setProperty (hitsProperty, rows.joinIntoString (" "), nullptr);
-        all.appendChild (one, nullptr);
-    }
-    state.appendChild (all, nullptr);
-}
-
-void MiniPopsProcessor::readExtraState (const juce::ValueTree& state)
-{
-    const auto all = state.getChildWithName (patternsType);
-    if (! all.isValid())
-        return; // not one of ours: keep the patterns we have
-    std::array<omega::DrumPattern, numPatterns> loaded {};
-    for (const auto& one : all)
-    {
-        const int index = (int) one[numberProperty] - 1;
-        if (index < 0 || index >= numPatterns)
-            continue;
-        auto& p = loaded[(size_t) index];
-        p.length = one[lengthProperty];
-        p.stepsPerQuarter = one[scaleProperty];
-        const auto rows = juce::StringArray::fromTokens (one[hitsProperty].toString(), " ", {});
-        for (int v = 0; v < std::min ((int) numVoices, rows.size()); ++v)
-            p.hits[(size_t) v] = (std::uint64_t) rows[v].getHexValue64();
-    }
-    for (int i = 0; i < numPatterns; ++i)
-        engine.sequencer().setPattern (i, loaded[(size_t) i]);
-}
+void MiniPopsProcessor::writeExtraState (juce::ValueTree& state) const { writeDrumPatterns (state, engine.sequencer(), numVoices); }
+void MiniPopsProcessor::readExtraState (const juce::ValueTree& state) { readDrumPatterns (state, engine.sequencer(), numVoices); }
 } // namespace omega::minipops7

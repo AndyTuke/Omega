@@ -78,7 +78,9 @@ void tickBlock (omega::SynthProcessor& p, std::vector<float>& out, int externalI
         // Written before each tick, as the rack copies a cable's source every engine sample.
         if (externalInput >= 0)
             p.patchBay().writeExternal (externalInput, externalVolts);
-        out.push_back (p.tickEngine());
+        const auto s = p.tickEngine();
+        CHECK (p.isStereo() || s.left == s.right); // the rack plays only the left side of a mono instrument
+        out.push_back (s.left);
     }
     p.endBlock();
 }
@@ -182,8 +184,8 @@ void checkLockstep (const Instrument& instrument)
             b->beginBlock (blockSize);
             for (int i = 0; i < blockSize * omega::SynthProcessor::kEngineOversampling; ++i)
             {
-                outA.push_back (a->tickEngine());
-                outB.push_back (b->tickEngine());
+                outA.push_back (a->tickEngine().left);
+                outB.push_back (b->tickEngine().left);
             }
             a->endBlock();
             b->endBlock();

@@ -40,7 +40,7 @@ MiniPopsEngine::MiniPopsEngine() : bay (makePatchBay())
     for (size_t i = 0; i < settings.knobs.size(); ++i)
         settings.knobs[i] = knobSpecs[i].defaultValue;
     for (int i = 0; i < numPatterns; ++i)
-        drums.setPattern (i, startingPattern (i));
+        sequencer().setPattern (i, startingPattern (i));
 }
 
 void MiniPopsEngine::prepare (double engineSampleRate)
@@ -90,30 +90,20 @@ void MiniPopsEngine::prepare (double engineSampleRate)
     guiroNote = -1;
     bay.clear();
 
-    clock.prepare (sampleRate);
-    clockEdge.reset();
-    drums.rewind();
-    sinceStep = 0;
-    stepSamples = (int) (0.12 * sampleRate);
-    running = tapped = restartWanted = rateChanged = false;
-    skipVoice = skipStep = -1;
+    player.prepare (sampleRate);
+    tapped = false;
 }
 
 void MiniPopsEngine::setSettings (const Settings& s)
 {
     settings = s;
     knobs.setTargets (settings.knobs);
-    if (const int now = drums.stepsPerQuarter(); now != stepsPerQuarter)
-    {
-        stepsPerQuarter = now;
-        rateChanged = true;
-    }
-    clock.setHostSync (settings.hostSync, (double) stepsPerQuarter);
+    player.setSettings ({ settings.run, settings.hostSync });
 }
 
 void MiniPopsEngine::setHostTransport (double ppq, double bpm, bool playing) noexcept
 {
-    clock.setHostTransport (ppq, bpm, playing);
+    player.setHostTransport (ppq, bpm, playing);
 }
 
 int MiniPopsEngine::voiceOfNote (int midiNote) noexcept
@@ -185,7 +175,7 @@ void MiniPopsEngine::strike (int voice, float velocity) noexcept
         case cowbell:    cowbellLow.hit (velocity); cowbellHigh.hit (velocity); break;
         case quijada:    quijadaRattle.strike (velocity); break;
         // As long as most of a step, as the original's gate makes it.
-        case guiro:      guiroRattle.scrape (velocity, (int) std::clamp (0.9 * stepSamples, 0.06 * sampleRate, 0.4 * sampleRate)); break;
+        case guiro:      guiroRattle.scrape (velocity, (int) std::clamp (0.9 * player.currentStepSamples(), 0.06 * sampleRate, 0.4 * sampleRate)); break;
         default: break;
     }
 }
@@ -193,93 +183,26 @@ void MiniPopsEngine::strike (int voice, float velocity) noexcept
 void MiniPopsEngine::playStep (const DrumSequencer::Hits& hits) noexcept
 {
     for (int v = 0; v < numVoices; ++v)
-    {
-        if (! hits.has (v))
-            continue;
-        if (v == skipVoice && hits.step == skipStep)
-            continue;
-        // DRUM VARIANT swaps the two snares, so a rhythm that uses both still does.
-        const int played = settings.otherSnare && (v == snare1 || v == snare2) ? snare1 + snare2 - v : v;
-        hit (played, 1.0f);
-    }
-    skipVoice = skipStep = -1;
+        if (hits.has (v)) // DRUM VARIANT swaps the two snares, so a rhythm that uses both still does
+            hit (settings.otherSnare && (v == snare1 || v == snare2) ? snare1 + snare2 - v : v, 1.0f);
 }
 
 void MiniPopsEngine::recordTap() noexcept
 {
     const auto& i = instruments[(size_t) settings.instrument];
     hit (settings.otherSnare && i.voice == snare1 ? (int) snare2 : (int) i.voice, 1.0f);
-    if (! running || ! settings.writing || drums.playingStep() < 0)
+    if (! settings.writing)
         return;
-    const int pattern = drums.playingPattern();
-    const int length = drums.pattern (pattern).length;
-    int step = drums.playingStep();
-    if (sinceStep * 2 > stepSamples) // nearer the step to come
-    {
-        step = (step + 1) % length;
-        skipVoice = i.voice;
-        skipStep = step;
-    }
-    setStep (drums, pattern, settings.instrument, step, true);
-}
-
-// Moves the sequencer: SYNC IN when something is plugged into it, else MIDI clock, the host or TEMPO.
-void MiniPopsEngine::runClock() noexcept
-{
-    const bool external = bay.isCabled (inSync);
-    const bool followsHost = settings.hostSync && ! external;
-    const bool shouldRun = settings.run && ! clock.isMidiStopped();
-    if (shouldRun && ! running && ! followsHost)
-        restartWanted = true;
-    running = shouldRun;
-    if (restartWanted && ! followsHost)
-    {
-        drums.rewind();
-        clock.restartInternal(); // START plays its first step at once
-        clockEdge.reset();
-    }
-    restartWanted = false; // following the host, the song says which step it is
-
-    clock.setInternalRateHz ((double) knobs[tempo] / 60.0 * stepsPerQuarter);
-    const float generated = clock.next();
-    const float volts = external ? bay.read (inSync) : generated;
-
-    std::int64_t lastPulse = 0;
-    if (clock.takeTimelineLock (lastPulse) && ! external)
-    {
-        if (rateChanged && clockEdge.isHigh() && volts > EdgeDetector::highThreshold)
-            drums.place (lastPulse + 1); // the steps changed size on a step that has just played: do not play it again
-        else
-        {
-            drums.place (lastPulse);
-            clockEdge.reset();           // a pulse already high at the new place still counts as this one
-        }
-        rateChanged = false;
-    }
-
-    sinceStep = std::min (sinceStep + 1, 1 << 28);
-    const bool stepped = clockEdge.process (volts);
-    if (stepped && (running || followsHost)) // the song goes on counting while stopped, so START falls in with it
-    {
-        stepSamples = std::clamp (sinceStep, (int) (0.01 * sampleRate), (int) sampleRate);
-        sinceStep = 0;
-        const auto hits = drums.pulse();
-        if (running)
-            playStep (hits);
-        if (const int now = drums.stepsPerQuarter(); now != stepsPerQuarter) // a new pattern with steps of another size
-        {
-            stepsPerQuarter = now;
-            rateChanged = true;
-            clock.setHostSync (settings.hostSync, (double) now);
-        }
-    }
-    bay.write (outClock, running && clockEdge.isHigh() ? clockHighVolts : 0.0f);
+    if (const int step = player.stepForHit (i.voice); step >= 0)
+        setStep (sequencer(), sequencer().playingPattern(), settings.instrument, step, true);
 }
 
 float MiniPopsEngine::tick() noexcept
 {
     const auto& k = knobs.next();
-    runClock();
+    if (player.next ((double) k[tempo], bay.isCabled (inSync), bay.read (inSync)))
+        playStep (player.hits());
+    bay.write (outClock, player.isClockHigh() ? clockHighVolts : 0.0f);
     if (tapped)
         recordTap();
     tapped = false;

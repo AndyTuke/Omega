@@ -1,0 +1,179 @@
+#pragma once
+
+#include <Modulation/EdgeDetector.h>
+#include <Sequencer/DrumSequencer.h>
+#include <Sequencer/TransportClock.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+
+namespace omega
+{
+// Plays a DrumSequencer in time: START and STOP, the host's timeline, MIDI clock, a sync jack or its own tempo, with
+// swing, and finds the step a drum played by hand belongs to. Audio thread only, but for the patterns themselves.
+class DrumPlayer
+{
+public:
+    struct Settings
+    {
+        bool run = true, hostSync = true;
+        float swing = 0.0f; // how late every second step comes, as a share of a step: 0 to 0.5
+    };
+
+    DrumSequencer& patterns() noexcept { return drums; }
+    const DrumSequencer& patterns() const noexcept { return drums; }
+    TransportClock& transport() noexcept { return clock; }
+
+    void prepare (double newSampleRate) noexcept
+    {
+        sampleRate = newSampleRate;
+        clock.prepare (sampleRate);
+        clockEdge.reset();
+        drums.rewind();
+        sinceStep = 0;
+        stepSamples = (int) (0.12 * sampleRate);
+        running = restartWanted = rateChanged = false;
+        forget();
+    }
+
+    // Once per block.
+    void setSettings (const Settings& s) noexcept
+    {
+        settings = s;
+        settings.swing = std::clamp (settings.swing, 0.0f, 0.5f);
+        if (const int now = drums.stepsPerQuarter(); now != stepsPerQuarter)
+        {
+            stepsPerQuarter = now;
+            rateChanged = true;
+        }
+        clock.setHostSync (settings.hostSync, (double) stepsPerQuarter);
+    }
+
+    void setHostTransport (double ppq, double bpm, bool playing) noexcept
+    {
+        hostBpm = bpm;
+        clock.setHostTransport (ppq, bpm, playing);
+    }
+
+    void midiStart() noexcept { clock.midiStart(); drums.rewind(); forget(); } // the next clock plays step 1
+
+    // One sample. True when a step sounds now: hits() says what plays on it, perhaps nothing. `bpm` is the instrument's
+    // own tempo; while `external`, the steps come from syncVolts instead of any other clock.
+    bool next (double bpm, bool external, float syncVolts) noexcept
+    {
+        const bool followsHost = settings.hostSync && ! external;
+        const bool shouldRun = settings.run && ! clock.isMidiStopped();
+        if (shouldRun && ! running && ! followsHost)
+            restartWanted = true;
+        running = shouldRun;
+        if (! running)
+            forget();
+        if (restartWanted && ! followsHost)
+        {
+            drums.rewind();
+            clock.restartInternal(); // START plays its first step at once
+            clockEdge.reset();
+        }
+        restartWanted = false; // following the host, the song says which step it is
+
+        clock.setInternalRateHz (bpm / 60.0 * stepsPerQuarter);
+        const float generated = clock.next();
+        const float volts = external ? syncVolts : generated;
+
+        std::int64_t lastPulse = 0;
+        if (clock.takeTimelineLock (lastPulse) && ! external)
+        {
+            if (rateChanged && clockEdge.isHigh() && volts > EdgeDetector::highThreshold)
+                drums.place (lastPulse + 1); // the steps changed size on a step that has just played: do not play it again
+            else
+            {
+                drums.place (lastPulse);
+                clockEdge.reset();           // a pulse already high at the new place still counts as this one
+            }
+            rateChanged = false;
+            forget();
+        }
+
+        sinceStep = std::min (sinceStep + 1, 1 << 28);
+        const bool stepped = clockEdge.process (volts);
+        if (stepped && (running || followsHost)) // the song goes on counting while stopped, so START falls in with it
+        {
+            // How long a step is: from the tempo when it is known, else from the last two pulses of whatever sends them.
+            const double known = external || clock.isMidiClockActive() ? 0.0 : settings.hostSync ? hostBpm : bpm;
+            if (known > 0.0 || ! firstStep)
+                stepSamples = (int) std::clamp (known > 0.0 ? sampleRate * 60.0 / (known * stepsPerQuarter) : (double) sinceStep, 0.01 * sampleRate, sampleRate);
+            firstStep = false;
+            sinceStep = 0;
+            auto fresh = drums.pulse();
+            if (fresh.step == skipStep)
+                fresh.voices &= ~skipVoices;
+            skipVoices = 0;
+            skipStep = -1;
+            if (const int now = drums.stepsPerQuarter(); now != stepsPerQuarter) // a new pattern with steps of another size
+            {
+                stepsPerQuarter = now;
+                rateChanged = true;
+                clock.setHostSync (settings.hostSync, (double) now);
+            }
+            if (running)
+            {
+                if (lateBy > 0) // the clock leapt ahead of a swung step: it sounds with this one
+                {
+                    fresh.voices |= due.voices;
+                    fresh.soft |= due.soft & due.voices;
+                }
+                due = fresh;
+                lateBy = 1 + lateness (due.step);
+            }
+        }
+        return lateBy > 0 && --lateBy == 0;
+    }
+
+    const DrumSequencer::Hits& hits() const noexcept { return due; }
+
+    // The step a drum played by hand right now belongs to, the nearest one; -1 while stopped. When that is the step
+    // still to come, it will not play this voice: it has just sounded.
+    int stepForHit (int voice) noexcept
+    {
+        const int step = drums.playingStep();
+        if (! running || step < 0)
+            return -1;
+        const int next = (step + 1) % drums.lengthOf (drums.playingPattern());
+        if (sinceStep * 2 <= lateness (step) + stepSamples + lateness (next))
+            return step;
+        if (skipStep != next)
+            skipVoices = 0;
+        skipStep = next;
+        skipVoices |= 1u << voice;
+        return next;
+    }
+
+    bool isRunning() const noexcept { return running; }
+    int playingStep() const noexcept { return running ? drums.playingStep() : -1; }
+    int currentStepSamples() const noexcept { return stepSamples; }
+    bool isClockHigh() const noexcept { return running && clockEdge.isHigh(); } // for a CLOCK jack: straight, without the swing
+
+private:
+    // Swing holds back every second step. Triplets have none to hold back.
+    int lateness (int step) const noexcept
+    {
+        return step % 2 == 1 && stepsPerQuarter % 2 == 0 && stepsPerQuarter % 3 != 0 ? (int) (settings.swing * (float) stepSamples) : 0;
+    }
+    // Playing stops, or goes on from somewhere else.
+    void forget() noexcept { lateBy = 0; skipVoices = 0; skipStep = -1; firstStep = true; }
+
+    DrumSequencer drums;
+    TransportClock clock;
+    EdgeDetector clockEdge;
+    Settings settings;
+    DrumSequencer::Hits due;
+    double sampleRate = 96000.0, hostBpm = 120.0;
+    int stepsPerQuarter = 4;
+    int sinceStep = 0, stepSamples = 12000;
+    int lateBy = 0; // samples until `due` sounds; 0 when nothing waits
+    std::uint32_t skipVoices = 0;
+    int skipStep = -1;
+    bool running = false, restartWanted = false, rateChanged = false, firstStep = true;
+};
+} // namespace omega

@@ -1,0 +1,73 @@
+#include "Persistence/DrumPatternState.h"
+
+#include <algorithm>
+#include <array>
+#include <vector>
+
+namespace omega
+{
+namespace
+{
+const juce::Identifier patternsType { "patterns" }, patternType { "pattern" }, numberProperty { "number" }, lengthProperty { "length" },
+    scaleProperty { "stepsPerQuarter" }, hitsProperty { "hits" }, softProperty { "soft" };
+
+using Rows = std::array<std::uint64_t, DrumPattern::maxVoices>;
+
+juce::String textOf (const Rows& rows, int numVoices)
+{
+    juce::StringArray text;
+    for (int v = 0; v < numVoices; ++v)
+        text.add (juce::String::toHexString ((juce::int64) rows[(size_t) v]));
+    return text.joinIntoString (" ");
+}
+
+void readRows (const juce::var& value, Rows& rows, int numVoices)
+{
+    const auto text = juce::StringArray::fromTokens (value.toString(), " ", {});
+    for (int v = 0; v < std::min (numVoices, text.size()); ++v)
+        rows[(size_t) v] = (std::uint64_t) text[v].getHexValue64();
+}
+} // namespace
+
+void writeDrumPatterns (juce::ValueTree& state, const DrumSequencer& sequencer, int numVoices)
+{
+    state.removeChild (state.getChildWithName (patternsType), nullptr);
+    juce::ValueTree all (patternsType);
+    for (int i = 0; i < DrumSequencer::numPatterns; ++i)
+    {
+        const auto p = sequencer.pattern (i);
+        if (p == DrumPattern())
+            continue;
+        juce::ValueTree one (patternType);
+        one.setProperty (numberProperty, i + 1, nullptr);
+        one.setProperty (lengthProperty, p.length, nullptr);
+        one.setProperty (scaleProperty, p.stepsPerQuarter, nullptr);
+        one.setProperty (hitsProperty, textOf (p.hits, numVoices), nullptr);
+        if (p.soft != Rows {})
+            one.setProperty (softProperty, textOf (p.soft, numVoices), nullptr);
+        all.appendChild (one, nullptr);
+    }
+    state.appendChild (all, nullptr);
+}
+
+void readDrumPatterns (const juce::ValueTree& state, DrumSequencer& sequencer, int numVoices)
+{
+    const auto all = state.getChildWithName (patternsType);
+    if (! all.isValid())
+        return;
+    std::vector<DrumPattern> loaded ((size_t) DrumSequencer::numPatterns);
+    for (const auto& one : all)
+    {
+        const int index = (int) one[numberProperty] - 1;
+        if (index < 0 || index >= DrumSequencer::numPatterns)
+            continue;
+        auto& p = loaded[(size_t) index];
+        p.length = one[lengthProperty];
+        p.stepsPerQuarter = one[scaleProperty];
+        readRows (one[hitsProperty], p.hits, numVoices);
+        readRows (one[softProperty], p.soft, numVoices);
+    }
+    for (int i = 0; i < DrumSequencer::numPatterns; ++i)
+        sequencer.setPattern (i, loaded[(size_t) i]);
+}
+} // namespace omega

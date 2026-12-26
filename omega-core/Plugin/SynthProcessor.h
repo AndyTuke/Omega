@@ -4,6 +4,7 @@
 #include "Plugin/KnobSpec.h"
 #include "Plugin/ProcessorBase.h"
 
+#include <Audio/StereoSample.h>
 #include <Audio/SwitchFade.h>
 #include <Modulation/PatchBay.h>
 
@@ -14,7 +15,8 @@
 
 namespace omega
 {
-// The shared shell of a patchable synth: the host's parameters in, one oversampled mono voice out.
+// The shared shell of a patchable synth: the host's parameters in, one oversampled sound out, mono or
+// stereo (isStereo).
 // A product supplies its engine through five hooks and a parameter layout built with the helpers
 // below; this class does everything else the audio thread needs:
 //   - runs the engine at twice the host rate (folding, saturation and audio-rate patching alias),
@@ -55,8 +57,10 @@ public:
     // preset loads the panel is left alone until the sound has faded out, then taken all at once.
     void beginBlock (int numSamples);
     // One engine-rate sample with those fades: what a listener hears.
-    float nextSample() noexcept { return tickEngine() * outputFade.next (! waitingForSilence && ! leaving); }
-    virtual float tickEngine() noexcept = 0;                 // one engine-rate sample, unfaded
+    StereoSample nextSample() noexcept { return tickEngine() * outputFade.next (! waitingForSilence && ! leaving); }
+    virtual StereoSample tickEngine() noexcept = 0;          // one engine-rate sample, unfaded
+    // True for an instrument whose two sides can differ. Never changes: a mono one is decimated once, not twice.
+    virtual bool isStereo() const noexcept { return false; }
     virtual void handleMidi (const juce::MidiMessage&) = 0;  // at its sample position
     virtual void endBlock() {}                               // publish what the panel shows
     virtual PatchBay& patchBay() noexcept = 0;               // the engine's jacks, for cables from outside
@@ -105,7 +109,7 @@ protected:
 
 private:
     std::unique_ptr<juce::dsp::Oversampling<float>> oversampling;
-    juce::AudioBuffer<float> silence, mono;
+    juce::AudioBuffer<float> silence, decimated;
 
     bool panelMayChange() noexcept;
     SwitchFade outputFade;

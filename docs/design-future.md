@@ -36,7 +36,7 @@ The owner's queue (2026-12-25), each a close clone and each a rack instrument fr
 | later | [RD-6](rd6/design.md) | Roland TR-606 | 16 step keys |
 | later | [RD-8](rd8/design.md) | Roland TR-808 | 16 step keys, a control strip per voice |
 
-All of them, and the SDS-3 sequencer still to come, need a drum sequencer with 16 step keys, patterns and songs. That sequencer is one shared part in omega-core with a panel layout per product, never one written per product. Its core is `omega-core/Sequencer/DrumSequencer.h`: 32 patterns (16 keys, A and B) of up to 64 steps and 16 voices, accents, a pattern change that waits for the bar line, and a place on the host's timeline. Still to come: songs, swing, step recording and its keys on the panel.
+All of them, and the SDS-3 sequencer still to come, need a drum sequencer with 16 step keys, patterns and songs. That sequencer is one shared part in omega-core with a panel layout per product, never one written per product. Its core is `omega-core/Sequencer/DrumSequencer.h`: 32 patterns (16 keys, A and B) of up to 64 steps and 16 voices, accents, a pattern change that waits for the bar line, and a place on the host's timeline. `omega-core/Sequencer/DrumPlayer.h` plays it: the host, MIDI clock, a sync jack or its own tempo, with swing and recording by hand. Still to come: songs.
 
 Each has its folder and a first design document. None is a plugin yet, so none can reach a release.
 

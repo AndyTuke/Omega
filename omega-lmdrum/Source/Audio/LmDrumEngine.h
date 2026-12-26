@@ -2,13 +2,16 @@
 
 #include "Audio/LmDrumParams.h"
 #include "Audio/LmDrumRecordings.h"
+#include "Sequencer/LmDrumPatterns.h"
 
 #include <Audio/DcBlocker.h>
 #include <Audio/LadderFilter.h>
 #include <Audio/SmoothedKnobs.h>
 #include <Audio/SteppedSample.h>
+#include <Audio/StereoSample.h>
 #include <Modulation/EdgeDetector.h>
 #include <Modulation/PatchBay.h>
+#include <Sequencer/DrumPlayer.h>
 
 #include <array>
 
@@ -17,15 +20,20 @@ namespace omega::lmdrum
 struct Settings
 {
     std::array<float, numKnobs> knobs {};
+    bool run = true, hostSync = true;
+    bool recording = false; // drums played by hand go into the pattern
+    bool click = false;     // the metronome, while the sequencer runs
 };
 
-// The jacks: a trigger input for each voice, the original's two tuning inputs, and an output for each mixer channel.
-enum Input { inTrigger1 = 0, inSnareCv = numVoices, inTomCv, numInputs };
-enum Output { outChannel1 = 0, outMix = numChannels, numOutputs };
+// The jacks: a trigger input for each voice, the original's two tuning inputs and its sync, and an output for each
+// mixer channel.
+enum Input { inTrigger1 = 0, inSnareCv = numVoices, inTomCv, inSync, numInputs };
+enum Output { outChannel1 = 0, outMixLeft = numChannels, outMixRight, outClock, numOutputs };
 
 // A digital drum machine of 1982, built as its circuit is (docs/lmdrum/design.md): recordings in memory chips, stepped
 // through by counters into 8-bit companding converters, then what little analogue circuitry each drum has. Ten drums can
 // sound at once: snare and sidestick share one counter, the toms and congas another, the two hi-hats a third.
+// The family's shared drum sequencer plays it.
 // No JUCE here: the processor feeds it settings and MIDI and calls tick() once per sample at twice the host rate. The
 // patch bay is in volts: audio +/-5 V, as at the original's converters, gates 0 to 5 V.
 class LmDrumEngine
@@ -36,16 +44,23 @@ public:
 
     void prepare (double engineSampleRate);
     void setSettings (const Settings&);
+    void setHostTransport (double ppq, double bpm, bool playing) noexcept { player.setHostTransport (ppq, bpm, playing); }
     PatchBay& patchBay() noexcept { return bay; }
+    DrumSequencer& sequencer() noexcept { return player.patterns(); }
+    const DrumSequencer& sequencer() const noexcept { return player.patterns(); }
+    TransportClock& transport() noexcept { return player.transport(); }
+    void midiStart() noexcept { player.midiStart(); }
 
-    void hit (int voice, float velocity01) noexcept; // at the next tick
+    void hit (int voice, float velocity01) noexcept;  // at the next tick
+    void play (int voice, float velocity01) noexcept; // by hand: a hit, and into the pattern when recording
     void noteOn (int midiNote, float velocity01) noexcept;
 
-    float tick() noexcept;
+    StereoSample tick() noexcept;
 
     // The note numbers of Behringer's version, and their General MIDI neighbours; -1 for a note that is none of ours.
     static int voiceOfNote (int midiNote) noexcept;
 
+    int playingStep() const noexcept { return player.playingStep(); }
     float channelValue (int channel) const noexcept { return channelNow[(size_t) channel]; }
 
 private:
@@ -75,7 +90,7 @@ private:
 
     PatchBay bay;
     Settings settings;
-    SmoothedKnobs<numKnobs> knobs; // what tick() plays from; the sliders here are gains
+    SmoothedKnobs<numKnobs> knobs; // what tick() plays from; the sliders here are the left side's gains, the pans the right's
     double sampleRate = 96000.0;
 
     std::array<Core, numCores> cores;
@@ -90,7 +105,11 @@ private:
     std::array<float, numVoices> pending {};
     std::array<float, numChannels> channelNow {}, jackNow {};
     std::array<EdgeDetector, numVoices> triggers;
-    float jackSmoothing = 1.0f, outputNow = 0.0f;
-    DcBlocker centre;
+    float jackSmoothing = 1.0f;
+    struct MixAmplifier { float now = 0.0f; DcBlocker centre; };
+    std::array<MixAmplifier, 2> mixAmplifiers; // left and right
+
+    DrumPlayer player;
+    int clickLeft = 0, clickSamples = 96; // of the metronome's pulse
 };
 } // namespace omega::lmdrum

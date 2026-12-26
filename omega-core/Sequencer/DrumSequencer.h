@@ -16,6 +16,7 @@ struct DrumPattern
     static constexpr int maxVoices = 16, maxSteps = 64;
 
     std::array<std::uint64_t, maxVoices> hits {};
+    std::array<std::uint64_t, maxVoices> soft {}; // which of the hits are soft ones, on a machine that has them
     std::uint64_t accents = 0;
     int length = 16;
     int stepsPerQuarter = 4; // 2 = eighths, 3 = eighth triplets, 4 = sixteenths, 6 = sixteenth triplets, 8 = thirty-seconds
@@ -34,7 +35,7 @@ constexpr std::uint64_t drumRow (const char* text) noexcept
 }
 
 // The 16-key drum sequencer every Omega drum machine shares: a bank of patterns, one playing and one waiting for the
-// next bar line. It has no clock of its own; the engine calls pulse() once per step and plays what comes back.
+// next bar line. It has no clock of its own: DrumPlayer calls pulse() once per step.
 //
 // Threads: the window edits steps while the audio thread plays them. Each row is one atomic word, so there is nothing
 // to lock and a step is never half written. pulse(), place() and rewind() belong to the audio thread.
@@ -47,9 +48,11 @@ public:
     struct Hits
     {
         std::uint32_t voices = 0; // bit v = voice v plays now
+        std::uint32_t soft = 0;   // the same, for those that play softly
         bool accent = false;
         int step = -1;
         bool has (int voice) const noexcept { return (voices >> voice & 1u) != 0; }
+        bool isSoft (int voice) const noexcept { return (soft >> voice & 1u) != 0; }
     };
 
     // ---- Editing (any thread)
@@ -58,7 +61,10 @@ public:
     {
         auto& s = at (index);
         for (int v = 0; v < maxVoices; ++v)
+        {
             s.hits[(size_t) v].store (p.hits[(size_t) v], std::memory_order_relaxed);
+            s.soft[(size_t) v].store (p.soft[(size_t) v], std::memory_order_relaxed);
+        }
         s.accents.store (p.accents, std::memory_order_relaxed);
         s.length.store (std::clamp (p.length, 1, maxSteps), std::memory_order_relaxed);
         s.stepsPerQuarter.store (std::clamp (p.stepsPerQuarter, 1, maxStepsPerQuarter), std::memory_order_relaxed);
@@ -69,20 +75,27 @@ public:
         const auto& s = at (index);
         DrumPattern p;
         for (int v = 0; v < maxVoices; ++v)
+        {
             p.hits[(size_t) v] = s.hits[(size_t) v].load (std::memory_order_relaxed);
+            p.soft[(size_t) v] = s.soft[(size_t) v].load (std::memory_order_relaxed);
+        }
         p.accents = s.accents.load (std::memory_order_relaxed);
         p.length = s.length.load (std::memory_order_relaxed);
         p.stepsPerQuarter = s.stepsPerQuarter.load (std::memory_order_relaxed);
         return p;
     }
 
-    void setHit (int index, int voice, int stepIndex, bool on) noexcept
+    void setHit (int index, int voice, int stepIndex, bool on, bool soft = false) noexcept
     {
-        if (voice >= 0 && voice < maxVoices)
-            setBit (at (index).hits[(size_t) voice], stepIndex, on);
+        if (voice < 0 || voice >= maxVoices)
+            return;
+        setBit (at (index).soft[(size_t) voice], stepIndex, on && soft);
+        setBit (at (index).hits[(size_t) voice], stepIndex, on);
     }
     void setAccent (int index, int stepIndex, bool on) noexcept { setBit (at (index).accents, stepIndex, on); }
     void setLength (int index, int steps) noexcept { at (index).length.store (std::clamp (steps, 1, maxSteps), std::memory_order_relaxed); }
+
+    int lengthOf (int index) const noexcept { return at (index).length.load (std::memory_order_relaxed); }
 
     // Plays from the next time the pattern now playing comes round to its first step, or at once when stopped.
     void selectPattern (int index) noexcept { wanted.store (std::clamp (index, 0, numPatterns - 1), std::memory_order_relaxed); }
@@ -107,7 +120,11 @@ public:
         const auto bit = std::uint64_t { 1 } << step;
         for (int v = 0; v < maxVoices; ++v)
             if ((s.hits[(size_t) v].load (std::memory_order_relaxed) & bit) != 0)
+            {
                 out.voices |= 1u << v;
+                if ((s.soft[(size_t) v].load (std::memory_order_relaxed) & bit) != 0)
+                    out.soft |= 1u << v;
+            }
         out.accent = (s.accents.load (std::memory_order_relaxed) & bit) != 0;
         return out;
     }
@@ -131,7 +148,7 @@ private:
 
     struct Stored
     {
-        std::array<std::atomic<std::uint64_t>, maxVoices> hits {};
+        std::array<std::atomic<std::uint64_t>, maxVoices> hits {}, soft {};
         std::atomic<std::uint64_t> accents { 0 };
         std::atomic<int> length { 16 }, stepsPerQuarter { 4 };
     };

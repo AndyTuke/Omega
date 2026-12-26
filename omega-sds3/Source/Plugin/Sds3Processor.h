@@ -30,7 +30,7 @@ protected:
     void prepareEngine (double engineSampleRate) override { engine.prepare (engineSampleRate); }
     void readPanel() override;
     void setHostTransport (double, double, bool) noexcept override {} // nothing in it keeps time
-    float tickEngine() noexcept override { return engine.tick(); }
+    omega::StereoSample tickEngine() noexcept override { return engine.tick(); }
     void handleMidi (const juce::MidiMessage&) override;
     void endBlock() override;
     const std::vector<omega::FactoryPreset>& presetTable() const override;
