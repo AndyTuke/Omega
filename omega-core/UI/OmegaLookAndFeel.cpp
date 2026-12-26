@@ -10,6 +10,9 @@ OmegaLookAndFeel::OmegaLookAndFeel()
     setColour (juce::PopupMenu::backgroundColourId, colour::menuBack);
     setColour (juce::PopupMenu::textColourId, colour::text);
     setColour (juce::PopupMenu::highlightedBackgroundColourId, colour::menuHighlight);
+    setColour (inkColourId, colour::text);
+    setColour (paperColourId, juce::Colours::black);
+    setColour (readoutColourId, colour::accent);
 }
 
 namespace
@@ -45,9 +48,9 @@ constexpr float skirtedFill = 0.93f;
 Scale scaleOf (const juce::Slider& slider) { return (Scale) (int) slider.getProperties().getWithDefault (OmegaLookAndFeel::scaleProperty, (int) Scale::automatic); }
 
 // The printed scale round a knob: eleven marks over its travel.
-void drawScale (juce::Graphics& g, juce::Point<float> centre, float outer, const KnobShape& knob, float startAngle, float endAngle, bool bipolar)
+void drawScale (juce::Graphics& g, juce::Point<float> centre, float outer, const KnobShape& knob, float startAngle, float endAngle, bool bipolar, juce::Colour ink)
 {
-    g.setColour (colour::text);
+    g.setColour (ink);
     const float thick = knob.big ? size::scaleMark : size::scaleMark * 0.8f, thin = knob.big ? size::scaleFine : size::scaleFine * 0.8f;
     if (knob.scale == Scale::none)
     {
@@ -92,7 +95,7 @@ void OmegaLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
     }
 
     const KnobShape knob (outer, scaleOf (slider));
-    drawScale (g, centre, outer, knob, startAngle, endAngle, slider.getMinimum() < 0.0 && slider.getMaximum() > 0.0);
+    drawScale (g, centre, outer, knob, startAngle, endAngle, slider.getMinimum() < 0.0 && slider.getMaximum() > 0.0, ink (slider));
 
     if (knob.big)
     {
@@ -205,9 +208,9 @@ void OmegaLookAndFeel::drawPanelBackdrop (juce::Graphics& g, int width, int heig
 }
 
 void OmegaLookAndFeel::drawPanelTitle (juce::Graphics& g, const juce::String& title, const juce::String& subTop,
-                                       const juce::String& subBottom, juce::Point<int> at, int markX, int markY)
+                                       const juce::String& subBottom, juce::Point<int> at, int markX, int markY, juce::Colour ink)
 {
-    g.setColour (colour::text);
+    g.setColour (ink);
     const auto font = panelFont (size::panelTitleFont);
     g.setFont (font);
     juce::GlyphArrangement glyphs;

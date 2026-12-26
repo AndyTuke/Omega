@@ -176,6 +176,7 @@ KeyPicture keyPicture (Key k)
     switch (k)
     {
         case Key::wide: return { "key-wide", 36.0f, 20.0f };
+        case Key::tall: return { "key-tall", 20.0f, 40.0f };
         case Key::left: return { "key-left", 20.0f, 20.0f };
         case Key::right: return { "key-right", 20.0f, 20.0f };
         case Key::square: break;

@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace omega::sds3
+namespace omega
 {
 // The envelope of an electronic drum: a hit charges a capacitor and a resistor empties it. A hit only
 // ever tops it up, so a soft one during a loud one's tail leaves the tail as it was.
@@ -48,4 +48,4 @@ private:
     float level = 0.0f, target = 0.0f, chargeStep = 0.01f, keep = 0.999f;
     bool charging = false;
 };
-} // namespace omega::sds3
+} // namespace omega

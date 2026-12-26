@@ -30,6 +30,7 @@ inline const juce::Colour padGrey     { 0xffa4a4a3 };
 inline const juce::Colour padBlack    { 0xff1c1c1e };
 inline const juce::Colour keyGrey     { 0xffb9bab4 }; // the grey rubber keys
 inline const juce::Colour keyInk      { 0xff26282a }; // ... and what is printed on them
+inline const juce::Colour keyCream    { 0xffe9e4d2 }; // the tall step keys
 inline const juce::Colour faderLight  { 0xffdfe9ff }; // the light in a fader's cap
 inline const juce::Colour caseLip     { 0xff232326 }; // the case's edge above and below the panel
 

@@ -16,6 +16,7 @@
 
 #include "Plugin/DfamProcessor.h"
 #include "Plugin/LabyrinthProcessor.h"
+#include "Plugin/MiniPopsProcessor.h"
 #include "Plugin/Mother32Processor.h"
 #include "Plugin/Sds3Processor.h"
 #include "Plugin/SubharmoniconProcessor.h"
@@ -216,6 +217,7 @@ int main()
         { [] { return std::make_unique<omega::subharmonicon::SubharmoniconProcessor>(); }, omega::products::subharmonicon.name, "subharmonicon", "vco1" },
         { [] { return std::make_unique<omega::labyrinth::LabyrinthProcessor>(); }, omega::products::labyrinth.name, "labyrinth", "vco1VOct" },
         { [] { return std::make_unique<omega::sds3::Sds3Processor>(); }, omega::products::sds3.name, "sds3", "pitchPedal", true },
+        { [] { return std::make_unique<omega::minipops7::MiniPopsProcessor>(); }, omega::products::minipops7.name, "minipops7", "sync" }, // held high, it stops the steps
     };
 
     // A saved rack names its instruments by type id, so no two may share one.

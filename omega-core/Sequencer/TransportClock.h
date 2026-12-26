@@ -35,6 +35,8 @@ public:
         timeline.reset();
     }
 
+    // The free-running clock's next pulse comes on the next sample: a START button.
+    void restartInternal() noexcept { internal.reset(); }
     void setInternalRateHz (double hz) noexcept { internal.setRateHz (hz); }
     void setHostSync (bool on, double pulsesPerQuarter) noexcept
     {

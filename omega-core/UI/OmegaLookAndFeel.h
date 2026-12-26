@@ -12,6 +12,13 @@ class OmegaLookAndFeel : public juce::LookAndFeel_V4
 public:
     OmegaLookAndFeel();
 
+    // What the panel is printed with: white on the black ones. A panel painted another colour sets its own on its
+    // content (PanelEditor::setInk), and every control on it follows.
+    enum ColourIds { inkColourId = 0x20660001, paperColourId = 0x20660002, readoutColourId = 0x20660003 };
+    static juce::Colour ink (const juce::Component& c) { return c.findColour (inkColourId, true); }     // lettering
+    static juce::Colour paper (const juce::Component& c) { return c.findColour (paperColourId, true); } // lettering on a box of ink
+    static juce::Colour readout (const juce::Component& c) { return c.findColour (readoutColourId, true); }
+
     // A fader's lit cap; its slot is cut in the panel's face. The slider's bounds are its travel plus room for the cap.
     void drawLinearSlider (juce::Graphics&, int x, int y, int width, int height, float position, float min, float max,
                            juce::Slider::SliderStyle, juce::Slider&) override;
@@ -41,6 +48,7 @@ public:
     // The title, its rule and two subtitle lines from titleTopLeft, and the mark centred on markX
     // (its box from markY - 8, 46 high).
     static void drawPanelTitle (juce::Graphics& g, const juce::String& title, const juce::String& subTop,
-                                const juce::String& subBottom, juce::Point<int> titleTopLeft, int markX, int markY);
+                                const juce::String& subBottom, juce::Point<int> titleTopLeft, int markX, int markY,
+                                juce::Colour ink = colour::text);
 };
 } // namespace omega::ui

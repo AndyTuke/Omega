@@ -135,10 +135,10 @@ public:
         const auto textArea = juce::Rectangle<int> (0, labelTop, jackWidth, labelHeight);
         if (isOutput)
         {
-            g.setColour (colour::text);
+            g.setColour (OmegaLookAndFeel::ink (*this));
             g.fillRect (textArea.toFloat().reduced (1.0f, 1.0f));
         }
-        g.setColour (isOutput ? juce::Colours::black : colour::text);
+        g.setColour (isOutput ? OmegaLookAndFeel::paper (*this) : OmegaLookAndFeel::ink (*this));
         g.setFont (panelFont (10.0f));
         g.drawFittedText (def.label, textArea, juce::Justification::centred, 1, 0.65f);
 

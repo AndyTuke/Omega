@@ -1,10 +1,9 @@
 #pragma once
 
-#include "Audio/StruckCapacitor.h"
-
 #include <Audio/Noise.h>
 #include <Audio/RingingLadder.h>
 #include <Audio/Saturation.h>
+#include <Audio/StruckCapacitor.h>
 #include <Audio/SwitchFade.h>
 
 #include <algorithm>

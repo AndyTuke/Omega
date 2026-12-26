@@ -1,5 +1,5 @@
 # Omega Rack: eight slots of Omega instruments patched together, with a mixer. Not an instrument
-# itself: it links the five -instrument libraries (docs/rack/design.md).
+# itself: it links the -instrument libraries (docs/rack/design.md).
 omega_add_plugin(omega-rack
     PLUGIN_CODE Orck
     CLAP_ID "com.transwarp.omega-rack"   CLAP_FEATURES instrument synthesizer stereo
@@ -10,7 +10,8 @@ target_link_libraries(omega-rack PRIVATE
     omega-mother32-instrument
     omega-subharmonicon-instrument
     omega-labyrinth-instrument
-    omega-sds3-instrument)
+    omega-sds3-instrument
+    omega-minipops7-instrument)
 
 # Unit tests for the rack engine: the rack driven offline through processBlock, as a host would,
 # with real instruments in its slots (run with ctest). Linked to the plugin's shared code like the

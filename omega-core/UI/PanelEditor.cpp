@@ -6,7 +6,7 @@ namespace omega::ui
 {
 namespace
 {
-struct Printed { juce::String text; int x, y; float size; bool bold; int align = 0; }; // align: -1 ends at x, 0 centred on x, +1 starts at x
+struct Printed { juce::String text; int x, y; float size; bool bold; int align = 0; juce::Colour colour {}; }; // align: -1 ends at x, 0 centred on x, +1 starts at x
 struct Line { float x1, y1, x2, y2, thickness; };
 
 // A row of round lights driven by a word the processor publishes.
@@ -72,13 +72,15 @@ public:
         else
             OmegaLookAndFeel::drawPanelBackdrop (g, referenceWidth, panelHeight, cheek);
 
-        g.setColour (colour::text);
+        const auto ink = OmegaLookAndFeel::ink (*this);
+        g.setColour (ink);
         for (const auto& l : lines)
             g.drawLine (l.x1, l.y1, l.x2, l.y2, l.thickness);
         for (const auto& b : boxes)
             g.drawRect (b, 1);
         for (const auto& l : labels)
         {
+            g.setColour (l.colour.isTransparent() ? ink : l.colour);
             g.setFont (panelFont (l.size, l.bold));
             if (l.align < 0)
                 g.drawText (l.text, l.x - 180, l.y - 8, 180, 16, juce::Justification::centredRight, false);
@@ -87,19 +89,20 @@ public:
             else
                 g.drawText (l.text, l.x - 90, l.y - 8, 180, 16, juce::Justification::centred, false);
         }
+        g.setColour (ink);
         for (const auto& j : hostJacks)
             paintHostJack (g, j.first, j.second);
         if (extras)
             extras (g);
         art::paintShadows (g, *this);
-        OmegaLookAndFeel::drawPanelTitle (g, title, subtitleTop, subtitleBottom, { titleX, titleY }, markX, markY);
+        OmegaLookAndFeel::drawPanelTitle (g, title, subtitleTop, subtitleBottom, { titleX, titleY }, markX, markY, ink);
 
         // Top right: which build this is, so a test build can be told from the one before.
         if (! showVersion)
             return;
-        g.setColour (colour::textDim);
+        g.setColour (ink == colour::text ? colour::textDim : ink);
         g.setFont (panelFont (size::versionFont, false));
-        g.drawText (omega::EditorBase::versionText(), referenceWidth - cheek - 460, 3, 410, 14, juce::Justification::centredRight, false);
+        g.drawText (omega::EditorBase::versionText(), referenceWidth - cheek - 460, 6, 410, 14, juce::Justification::centredRight, false);
     }
 
 private:
@@ -171,6 +174,25 @@ void PanelEditor::printLine (double x1, double y1, double x2, double y2, float t
 void PanelEditor::printBox (juce::Rectangle<int> area, float)
 {
     content->boxes.push_back (area);
+}
+
+void PanelEditor::setInk (juce::Colour ink, juce::Colour paper, juce::Colour readout)
+{
+    content->setColour (OmegaLookAndFeel::inkColourId, ink);
+    content->setColour (OmegaLookAndFeel::paperColourId, paper);
+    content->setColour (OmegaLookAndFeel::readoutColourId, readout);
+}
+
+void PanelEditor::printColoured (const juce::String& text, int x, int y, float size, juce::Colour c, bool bold)
+{
+    content->labels.push_back ({ text, x, y, size, bold, 0, c });
+}
+
+void PanelEditor::addCustom (std::unique_ptr<juce::Component> component, juce::Rectangle<int> bounds)
+{
+    component->setBounds (bounds);
+    content->addAndMakeVisible (*component);
+    customs.push_back (std::move (component));
 }
 
 void PanelEditor::setFace (const juce::String& name) { content->face = name; }

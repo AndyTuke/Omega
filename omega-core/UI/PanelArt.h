@@ -36,8 +36,8 @@ void blackButtonShadow (juce::Graphics&, juce::Point<float> centre, float radius
 void colouredButtonShadow (juce::Graphics&, juce::Point<float> centre, float radius);
 void padShadow (juce::Graphics&, juce::Point<float> centre, float radius);
 
-// A rubber key of the given height: 1.1 times as wide, 1.8 times as wide, or an arrow.
-enum class Key { square, wide, left, right };
+// A rubber key of the given height: 1.1 times as wide, 1.8 times as wide, or twice as high as wide, or an arrow.
+enum class Key { square, wide, tall, left, right };
 float keyWidth (Key, float height);
 void key (juce::Graphics&, juce::Point<float> centre, float height, Key, juce::Colour, bool lit);
 void keyShadow (juce::Graphics&, juce::Point<float> centre, float height, Key);

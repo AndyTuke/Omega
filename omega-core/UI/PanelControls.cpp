@@ -205,7 +205,8 @@ void LedButton::setReadout (const juce::String& text)
 
 art::Key LedButton::keyShape() const
 {
-    return look == Look::keyLeft ? art::Key::left : look == Look::keyRight ? art::Key::right : look == Look::keyWide ? art::Key::wide : art::Key::square;
+    return look == Look::keyLeft ? art::Key::left : look == Look::keyRight ? art::Key::right : look == Look::keyWide ? art::Key::wide
+         : look == Look::keyTall ? art::Key::tall : art::Key::square;
 }
 
 LedButton& LedButton::setLook (Look newLook, int newDiameter)
@@ -248,7 +249,7 @@ void LedButton::paint (juce::Graphics& g)
     // Drawn in the face's own coordinates; the margin round it takes the glow.
     g.setOrigin (margin, margin);
     const int faceWidth = getWidth() - 2 * margin;
-    g.setColour (colour::text);
+    g.setColour (OmegaLookAndFeel::ink (*this));
     g.setFont (panelFont (size::labelFont));
     if (! printedOnKey())
         g.drawFittedText (label, 0, 0, faceWidth, labelSpace, juce::Justification::centred, 1, 0.8f);
@@ -279,7 +280,7 @@ void LedButton::paint (juce::Graphics& g)
             art::pad (g, c, r, colour, bright);
             break;
         default:
-            art::key (g, c, (float) diameter, keyShape(), bright ? colour : colour::keyGrey, bright);
+            art::key (g, c, (float) diameter, keyShape(), bright ? colour : restColour, bright);
             if (printedOnKey())
             {
                 g.setColour (colour::keyInk);
@@ -292,7 +293,7 @@ void LedButton::paint (juce::Graphics& g)
 
     if (readout.isNotEmpty())
     {
-        g.setColour (colour::accent);
+        g.setColour (OmegaLookAndFeel::readout (*this));
         g.setFont (panelFont (10.0f));
         g.drawText (readout, 0, above + diameter + 2, faceWidth, readoutSpace, juce::Justification::centred);
     }
@@ -380,7 +381,7 @@ void ChoiceLamps::paint (juce::Graphics& g)
         const bool on = i == selected;
         const float cy = (float) i * (float) rowHeight + (float) rowHeight * 0.5f;
         art::lens (g, { 8.0f, cy }, 3.6f, on ? colour::accent : colour::accent.interpolatedWith (colour::ledOff, strength::lampOff), on, 7.0f);
-        g.setColour (colour::text);
+        g.setColour (OmegaLookAndFeel::ink (*this));
         g.setFont (panelFont (9.5f, false));
         g.drawText (labels[i], 18, i * rowHeight, getWidth() - 18, rowHeight, juce::Justification::centredLeft, false);
     }

@@ -346,12 +346,13 @@ def black_button():
     lathe('cap', [(9.6, 0.0), (9.6, 4.0), (9.3, 4.8), (8.6, 5.3), (7.6, 5.35), (5.0, 4.3), (3.4, 4.0), (0.01, 3.9)],
           black_plastic(0.22), 192, None, 60)
 
+TALL = [(-7.0, -17.0), (7.0, -17.0), (7.0, 17.0), (-7.0, 17.0)]  # 20 by 40, 3 in
 KEY = [(-6.0, -5.0), (6.0, -5.0), (6.0, 5.0), (-6.0, 5.0)]     # the corners' centres, 4 in from the edges
 WIDE = [(-15.0, -7.0), (15.0, -7.0), (15.0, 7.0), (-15.0, 7.0)]  # 36 by 20, 3 in
 ARROW = [(5.4, -6.4), (5.4, 6.4), (-5.6, 0.0)]
 
-def key(kind, corners):  # a rubber key, square, wide or an arrow, in its cut-out
-    corner = 3.0 if corners is WIDE else 4.0
+def key(kind, corners):  # a rubber key, square, wide, tall or an arrow, in its cut-out
+    corner = 3.0 if corners in (WIDE, TALL) else 4.0
     if kind == 'body':
         moulded(corners, corner, [(-1.2, 0.05), (-1.2, 0.1)], dark_hole())
     moulded(corners, corner, [(0.0, 0.0), (0.0, 3.6), (0.15, 4.2), (0.6, 4.7), (1.3, 4.9)], tinted(kind, 0.34))
@@ -405,31 +406,53 @@ def skirted_knob():
     lathe('knob', [(23.0, 0.0), (23.0, 1.6), (22.7, 2.4), (22.0, 2.9), (20.2, 3.5), (18.9, 4.2), (18.2, 5.4), (17.9, 8.0), (17.2, 15.0), (16.6, 22.0),
                    (16.4, 23.4), (15.8, 24.4), (14.8, 24.9), (13.4, 24.9), (9.0, 24.3), (0.01, 24.0)], gloss, 432, grip, 50)
 
-# The SDS-3's whole front, in the editor's own pixels (Sds3Editor.cpp puts the controls on it): a painted
-# plate with its colours screened on thick enough to feel, slots cut through for the faders, the MIDI
-# socket and the screws. Lettering is the plugin's, so it stays sharp at any size.
+# A whole front, in the editor's own pixels (the product's editor puts the controls on it): a painted plate with
+# its colours screened on thick enough to feel, slots cut through it for faders, sockets and screws. Lettering is
+# the plugin's, so it stays sharp at any size.
 FACE_W, FACE_H, FACE_INK = 1456, 640, 3  # ink pixels per reference pixel
-def sds3_ink():
+class Ink:
     # Each shape is a distance to its edge, negative inside, so edges come out smooth.
-    import numpy as np
-    k = FACE_INK
-    X, Y = np.meshgrid((np.arange(FACE_W * k, dtype=np.float32) + 0.5) / k + 22, (np.arange(FACE_H * k, dtype=np.float32) + 0.5) / k)
-    def box(l, t, r, b, tl=0.0, tr=None, br=None, bl=None):
+    def __init__(self, paint):
+        import numpy as np
+        self.np, k = np, FACE_INK
+        self.X, self.Y = np.meshgrid((np.arange(FACE_W * k, dtype=np.float32) + 0.5) / k + 22, (np.arange(FACE_H * k, dtype=np.float32) + 0.5) / k)
+        self.colour = np.empty(self.X.shape + (3,), np.float32); self.colour[:] = paint
+        self.height = np.zeros(self.X.shape + (1,), np.float32)
+    def box(self, l, t, r, b, tl=0.0, tr=None, br=None, bl=None):
+        np, X, Y = self.np, self.X, self.Y
         tr, br, bl = (tl if q is None else q for q in (tr, br, bl))
         cx, cy = (l + r) / 2, (t + b) / 2
         q = np.where(X < cx, np.where(Y < cy, tl, bl), np.where(Y < cy, tr, br)).astype(np.float32)
         dx, dy = np.abs(X - cx) - (r - l) / 2 + q, np.abs(Y - cy) - (b - t) / 2 + q
         return np.minimum(np.maximum(dx, dy), 0) + np.hypot(np.maximum(dx, 0), np.maximum(dy, 0)) - q
-    def poly(points):  # a convex shape, its points clockwise on the panel
+    def outline(self, l, t, r, b, corner, thick=1.5): return self.np.abs(self.box(l, t, r, b, corner) + thick / 2) - thick / 2
+    def poly(self, points):  # a convex shape, its points clockwise on the panel
+        np, X, Y = self.np, self.X, self.Y
         d = np.full_like(X, -1e6)
         for (x0, y0), (x1, y1) in zip(points, points[1:] + points[:1]):
             n = math.hypot(x1 - x0, y1 - y0)
             d = np.maximum(d, ((X - x0) * (y1 - y0) - (Y - y0) * (x1 - x0)) / n)
         return d
-    def union(shapes):
-        d = np.full_like(X, 1e6)
+    def print(self, shapes, ink):
+        np, d = self.np, self.np.full_like(self.X, 1e6)
         for q in shapes: np.minimum(d, q, out=d)
-        return d
+        self.colour += (np.array(ink, np.float32) - self.colour) * np.clip(0.5 - d * FACE_INK, 0, 1)[..., None]
+        self.height = np.maximum(self.height, np.clip(0.5 - d / 1.4, 0, 1)[..., None])  # the ink's rounded edge
+    def images(self):
+        def image(name, data, plain):
+            im = bpy.data.images.new(name, self.X.shape[1], self.X.shape[0], float_buffer=plain)
+            if plain: im.colorspace_settings.name = 'Non-Color'
+            rgba = self.np.ones(self.X.shape + (4,), self.np.float32)
+            rgba[..., :3] = data
+            im.pixels.foreach_set(rgba[::-1].ravel())
+            im.update()
+            im.pack()
+            return im
+        return image('ink', self.colour, False), image('ink height', self.height, True)
+
+def sds3_ink():
+    ink = Ink((0.115, 0.115, 0.122))
+    np, X, Y, box, poly = ink.np, ink.X, ink.Y, ink.box, ink.poly
     drums, master = [22 + 296 * i for i in range(4)], 1206
     overall, effects = master + 82, master + 226
     red = [box(drums[0] + 146, 144, overall + 45, 238, 45, 45, 0, 45), box(overall - 38, 144, overall + 45, 402, 0, 45, 38, 38),
@@ -452,22 +475,9 @@ def sds3_ink():
             head = np.maximum(np.abs(d - r) - np.clip((tip - a) / (tip - back), 0, 1) * half, np.maximum((back - a) * r, (a - tip) * r + 1.0))
             whole = np.minimum(band, head)
             white.append(np.where((X - c) * side > 0, np.abs(whole + 0.8) - 0.8, 1e6))
-    cover = lambda d: np.clip(0.5 - d * k, 0, 1)[..., None]
-    colour = np.empty(X.shape + (3,), np.float32); colour[:] = (0.115, 0.115, 0.122)
-    height = np.zeros(X.shape + (1,), np.float32)
-    for d, ink in ((union(red), (0.72, 0.135, 0.115)), (union(blue), (0.045, 0.36, 0.83)), (union(white), (0.92, 0.92, 0.89))):
-        colour += (np.array(ink, np.float32) - colour) * cover(d)
-        height = np.maximum(height, np.clip(0.5 - d / 1.4, 0, 1)[..., None])  # the ink's rounded edge
-    def image(name, data, plain):
-        im = bpy.data.images.new(name, X.shape[1], X.shape[0], float_buffer=plain)
-        if plain: im.colorspace_settings.name = 'Non-Color'
-        rgba = np.ones(X.shape + (4,), np.float32)
-        rgba[..., :3] = data
-        im.pixels.foreach_set(rgba[::-1].ravel())
-        im.update()
-        im.pack()
-        return im
-    return image('ink', colour, False), image('ink height', height, True)
+    for shapes, colour in ((red, (0.72, 0.135, 0.115)), (blue, (0.045, 0.36, 0.83)), (white, (0.92, 0.92, 0.89))):
+        ink.print(shapes, colour)
+    return ink
 
 def prism(name, outline, low, high, mat):  # a closed solid from an outline
     n = len(outline)
@@ -499,10 +509,12 @@ def midi_socket():  # radius 27: a polished shell round a black face with five p
         move(before, 14.5 * math.cos(a), 14.5 * math.sin(a))
     prism('key', capsule(0, 21.5, 7.0, 5.0), -4.0, -3.6, dark_hole())
 
-def sds3_face():
+FACE_SCREWS = [(x, y) for y in (17, 623) for x in (76, 568, 960, 1454)]
+def front(ink, slots=(), sockets=(), screws=FACE_SCREWS, metallic=0.0, rough=0.42):
+    # slots: outlines cut through, each with a fader's rail behind it. sockets: (model, x, y, radius).
     at = lambda x, y: (x - 750, 320 - y)
-    colour, height = sds3_ink()
-    m = material('ink', (0, 0, 0), 0.0, 0.42, 0.34)
+    colour, height = ink.images()
+    m = material('ink', (0, 0, 0), metallic, rough, 0.34)
     n, l = m.node_tree.nodes, m.node_tree.links
     p = n['Principled BSDF']
     c, mp = n.new('ShaderNodeTexCoord'), n.new('ShaderNodeMapping')
@@ -529,8 +541,8 @@ def sds3_face():
 
     W, H = FACE_W / 2, FACE_H / 2
     plate = prism('plate', [(-W, -H + 6), (W, -H + 6), (W, H - 6), (-W, H - 6)], -4.0, 0.0, m)
-    holes = [capsule(*at(22 + 296 * i + 148, 570), 208, 10) for i in range(4)] + [capsule(*at(1342, 570), 198, 10), capsule(*at(1288, 272), 10, 188)]
-    holes.append(capsule(*at(1356, 88), 50.4, 50))
+    slots = [capsule(*at(x, y), w, h) for x, y, w, h in slots]
+    holes = slots + [capsule(*at(x, y), 2 * radius + 0.4, 2 * radius) for model, x, y, radius in sockets]
     for hole in holes:
         cutter = prism('cutter', hole, -10.0, 10.0, m)
         cutter.hide_render = True
@@ -539,7 +551,7 @@ def sds3_face():
     # Behind the slots: a dark case, and each fader's rail catching a little light.
     prism('inside', [(-W, -H), (W, -H), (W, H), (-W, H)], -30.0, -22.0, dark_hole())
     rail = material('rail', (0.10, 0.10, 0.105), 1.0, 0.45)
-    for hole in holes[:-1]:
+    for hole in slots:
         xs, ys = [x for x, y in hole], [y for x, y in hole]
         across = max(xs) - min(xs) > max(ys) - min(ys)
         cx, cy = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2
@@ -551,8 +563,8 @@ def sds3_face():
         v = [(x, side * (H - inset), z) for x in (-W - 2, W + 2) for inset, z in edge_line]
         k = len(edge_line)
         mesh('lip', v, [(i, i + 1, k + i + 1, k + i) for i in range(k - 1)], lip, angle=30)
-    parts = [(midi_socket, 1356, 88)]
-    parts += [(lambda t=t: screw(t), x, y) for t, (x, y) in zip((0.3, 1.1, 0.7, 1.4, 0.95, 0.2, 1.25, 0.55), [(x, y) for y in (17, 623) for x in (76, 568, 960, 1454)])]
+    parts = [(model, x, y) for model, x, y, radius in sockets]
+    parts += [(lambda t=t: screw(t), x, y) for t, (x, y) in zip((0.3, 1.1, 0.7, 1.4, 0.95, 0.2, 1.25, 0.55), screws)]
     for build, x, y in parts:
         before = set(bpy.data.objects)
         build()
@@ -565,6 +577,47 @@ def sds3_face():
     s.collection.objects.link(o)
     o.location = (-430, 330, 620)
     o.rotation_euler = (Vector((-150, 40, 0)) - Vector(o.location)).to_track_quat('-Z', 'Y').to_euler()
+
+def sds3_face():
+    front(sds3_ink(), [(22 + 296 * i + 148, 570, 208, 10) for i in range(4)] + [(1342, 570, 198, 10), (1288, 272, 10, 188)], [(midi_socket, 1356, 88, 25)])
+
+# The Mini Pops 7's front (MiniPopsEditor.cpp): cream-gold metallic paint, green blocks round the transport and the
+# steps, and black lines between the sections.
+def minipops7_ink():
+    ink = Ink((0.735, 0.690, 0.530))
+    box, outline = ink.box, ink.outline
+    first, pitch = 252, 53  # the step keys
+    ink.print([box(38, 452, 150, 572, 3), box(1064, 452, 1176, 572, 3)], (0.075, 0.300, 0.225))  # START/STOP, TAP
+    # Four rows of bars over the keys: how many steps make a beat at each SCALE.
+    left, right = first - 24, first + 15 * pitch + 24
+    bars = [box(left, 494 - 126, right, 494 + 74, 3)]
+    ink.print(bars, (0.075, 0.300, 0.225))
+    gaps = []
+    for row, beat in enumerate((6, 3, 8, 4)):
+        top = 374 + row * 15
+        gaps += [box(left, top - 1.6, right, top - 0.4)] if row else []
+        gaps += [box(first + pitch * (n - 0.5) - 1.0, top, first + pitch * (n - 0.5) + 1.0, top + 13) for n in range(beat, 16, beat)]
+    notes = []  # a crotchet on each beat
+    for row, beat in enumerate((6, 3, 8, 4)):
+        for n in range(0, 16, beat):
+            x, y = first + pitch * n, 374 + row * 15 + 9.6
+            notes += [(ink.np.hypot((ink.X - x) / 2.7, (ink.Y - y) / 2.0) - 1) * 2.2, box(x + 1.7, y - 7.6, x + 2.7, y)]
+    ink.print(gaps + notes + [box(left, 432, right, 433.4)], (0.735, 0.690, 0.530))
+    black = [outline(l, 194, r, 212, 3) for l, r in ((38, 154), (166, 280), (292, 464), (476, 662), (938, 1058), (1070, 1176))]
+    black += [box(x - 0.8, 194, x + 0.8, 352) for x in (160, 286, 470, 668, 932, 1064)]
+    def marks(x, y, inner, outer, count, a0=0.8):  # round a knob, from one end of its turn to the other
+        for i in range(count):
+            a = PI * (2 - a0 + 2 * a0 * i / (count - 1))
+            s, c = math.sin(a), -math.cos(a)
+            along, across = (ink.X - x) * s + (ink.Y - y) * c, (ink.X - x) * c - (ink.Y - y) * s
+            black.append(ink.np.maximum(ink.np.abs(along - (inner + outer) / 2) - (outer - inner) / 2, ink.np.abs(across) - 0.55))
+    for x in (84, 172, 268, 356, 452, 544, 956, 1040, 1124): marks(x, 150, 27.5, 31.5, 11)
+    for x in (96, 1123): marks(x, 284, 41, 46, 11)
+    marks(378, 284, 33.5, 38, 13)
+    marks(524, 284, 33.5, 38, 2)
+    black += [box(38, 352, 1186, 353.6), box(1200, 40, 1201.6, 604), outline(44, 46, 330, 82, 6, 2.0)]
+    ink.print(black, (0.09, 0.09, 0.085))
+    return ink
 
 # The walnut ends: a real board, 22 wide, with its outer edge rounded over, lit like everything else.
 def wood(left):
@@ -651,9 +704,11 @@ for name, model, half in (('cap', round_button, 13), ('pad', pad, 25), ('lens', 
                           ('key-left', lambda k: key(k, ARROW), 13), ('key-right', lambda k: key(k, [(-x, -y) for x, y in ARROW]), 13)):
     parts += [(name + '-' + kind, lambda model=model, kind=kind: model(kind), half, half) for kind in ('body', 'shine')]
 parts += [('key-wide-' + kind, lambda kind=kind: key(kind, WIDE), 20, 13) for kind in ('body', 'shine')]
+parts += [('key-tall-' + kind, lambda kind=kind: key(kind, TALL), 13, 23) for kind in ('body', 'shine')]
 parts += [('plug-collar', plug_collar, 11, 11),
           ('wood-left', lambda: wood(True), 11, WOOD_LENGTH / 2), ('wood-right', lambda: wood(False), 11, WOOD_LENGTH / 2),
-          ('face-sds3', sds3_face, FACE_W / 2, FACE_H / 2)]
+          ('face-sds3', sds3_face, FACE_W / 2, FACE_H / 2),
+          ('face-minipops7', lambda: front(minipops7_ink(), screws=[(66, 17), (560, 623), (1186, 17), (66, 623), (1186, 623), (1456, 17), (1456, 623)], metallic=0.35, rough=0.46), FACE_W / 2, FACE_H / 2)]
 shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small', small_knob, 40, 40),
            ('shadow-knob-skirted', skirted_knob, 58, 58),
            ('shadow-toggle-up', lambda: toggle(1), 36, 40), ('shadow-toggle-middle', lambda: toggle(0), 36, 40),
@@ -661,7 +716,8 @@ shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small
            ('shadow-fader-across', lambda: fader(False), 26, 30), ('shadow-fader-up', lambda: fader(True), 30, 26),
            ('shadow-cap', lambda: round_button('body'), 24, 24), ('shadow-pad', lambda: pad('body'), 42, 42), ('shadow-lens', lambda: lens('body'), 18, 18),
            ('shadow-key', lambda: key('body', KEY), 24, 24), ('shadow-key-left', lambda: key('body', ARROW), 24, 24),
-           ('shadow-key-right', lambda: key('body', [(-x, -y) for x, y in ARROW]), 24, 24), ('shadow-key-wide', lambda: key('body', WIDE), 34, 24), ('shadow-plug', plug_collar, 34, 34)]
+           ('shadow-key-right', lambda: key('body', [(-x, -y) for x, y in ARROW]), 24, 24), ('shadow-key-wide', lambda: key('body', WIDE), 34, 24),
+           ('shadow-key-tall', lambda: key('body', TALL), 26, 36), ('shadow-plug', plug_collar, 34, 34)]
 shadows += [('shadow-jack-%d' % i, lambda t=t: jack(t), 28, 28) for i, t in enumerate(NUT_TURNS)]
 
 for name, build, half_w, half_h in parts + shadows:

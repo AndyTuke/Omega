@@ -63,6 +63,10 @@ protected:
     void printBipolar (int x, int y, int diameter) { printEnds (x, y, diameter, "(-)", "(+)"); }
     void printHostJack (const juce::String& text, int x, int y);          // the host's MIDI input, drawn as a jack
     void paintExtras (std::function<void (juce::Graphics&)> painter);     // anything else printed on the panel
+    // Lettering for a panel that is not black: ink on the panel, paper for lettering on a box of ink, and small readouts.
+    void setInk (juce::Colour ink, juce::Colour paper, juce::Colour readout);
+    void printColoured (const juce::String& text, int x, int y, float size, juce::Colour, bool bold = true);
+    void addCustom (std::unique_ptr<juce::Component>, juce::Rectangle<int> bounds); // a product's own control, under those added later
     void setFace (const juce::String& name);                              // a photographed face (art::face) instead of plain black
 
     // --- Controls (x, y are the control's centre) ---
@@ -117,6 +121,7 @@ private:
     std::unique_ptr<Content> content;
     double scale = 0.743, originX = 0.0, originY = 0.0, offsetX = cheek, offsetY = 14.0;
 
+    std::vector<std::unique_ptr<juce::Component>> customs;
     std::vector<std::unique_ptr<PanelKnob>> knobs;
     std::vector<std::unique_ptr<LedButton>> leds;
     std::vector<std::unique_ptr<ButtonPulse>> pulses;

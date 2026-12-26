@@ -1,6 +1,6 @@
 # Omega Mini Pops 7: design document
 
-A clone of the Korg Mini Pops 7 (1966) with the panel, sequencer and distortion of Behringer's 2026 version (MP-7). The living design for this product; kept current as it is built. **State: researched 2026-12-25; the 20 rhythms are in code and tested, nothing sounds yet.** It loads in Omega Rack from its first stage ([../rack/design.md](../rack/design.md)).
+A clone of the Korg Mini Pops 7 (1966) with the panel, sequencer and distortion of Behringer's 2026 version (MP-7). The living design for this product; kept current as it is built. **State: first version built 2026-12-26: voices, distortion, programmable sequencer, panel, presets and rack slot, all passing their tests. Waiting for the owner's ears; no manual yet.** It loads in Omega Rack ([../rack/design.md](../rack/design.md)).
 
 What is known and what is not is marked throughout. Circuit facts are read from Korg's own overall circuit diagram of the MP-7; the drawing itself, makers' manuals and photos stay out of this public repository.
 
@@ -154,7 +154,23 @@ From its quick start guide.
 - **Sound engine:** each ring is a two-pole resonator with the values above, hit by a shaped pulse, so a new hit adds to a ring still sounding and never clicks (`D:\Dev\lessons\audio.md`). Noise voices: one shared noise source, a decaying gain, a tuned resonator. Checked against the diagram's frequencies in tests.
 - **Jacks:** every instrument gets a trigger input and its own output, so it patches in the rack like the SDS-3. That is more than Behringer has.
 - **Sequencer:** the shared 16-key drum sequencer ([../design-future.md](../design-future.md), "The next instruments"), used here first. The original's 20 rhythms are factory patterns, with their skipped steps as 12-step and triplet patterns.
-- **Panel:** cream-gold face with green lower blocks and orange lettering, following the owner's picture of Behringer's: a rendered face, as the SDS-3 has. 1500 x 640 like every instrument. "OMEGA MINI POPS 7", no maker's logo.
+- **Panel:** cream-gold face with green lower blocks and orange lettering, following the owner's picture of Behringer's: a rendered face, as the SDS-3 has. 1500 x 640 like every instrument. The name comes from `product-names.json`; no maker's name or logo.
+
+### What the panel does (as built)
+
+- **It is programmable.** 32 patterns, in groups I and II of sixteen. I-1 starts as a plain beat, I-2 to I-12 empty, and I-13 to II-16 hold the original's 20 rhythms, which can be edited like any other.
+- **MODE** has two positions, PATTERN PLAY (the keys choose a pattern) and PATTERN WRITE (the keys put steps in for the instrument chosen). Behringer's two track positions belong to the song mode, which comes later.
+- **One job per key.** Behringer hides functions behind FUNCTION and key pairs; here CLEAR (press twice), LAST STEP, PAGE, COPY, PASTE, RANDOM, SCALE and HOST SYNC are their own buttons.
+- **Up to 64 steps** in a pattern, sixteen keys at a time (PAGE). Behringer's has 16; Rock 4 and Latin Swing need 32.
+- **SCALE** is saved per pattern: 1/8, 1/8 T, 1/16, 1/16 T, 1/32 (T is triplets).
+- **TAP** plays the chosen instrument and, in PATTERN WRITE, records it on the nearest step.
+- **DRUM VARIANT** swaps the two snares, so a rhythm that uses both still does.
+- **Jacks:** 13 trigger inputs and SYNC IN; an output for each instrument, the mix and a clock, in a block at the right that Behringer's has on its back.
+- **MIDI:** the usual General MIDI drum notes.
+
+### Judged by measurement, not against a recording
+
+Decay times, the levels between instruments and the distortion's drive. The owner listens; Rock 3, Rock 4 and Swing also want comparing with a recording of the original.
 
 ## Stages
 
@@ -169,6 +185,8 @@ From its quick start guide.
 
 1. Patterns follow the DAW's play button, as the other Omegas do.
 2. Patterns first; Behringer's 250-bar song mode comes later.
+3. The panel follows Behringer's, not Korg's. Korg's rhythms are included for interest, but the unit is programmable.
+4. The plugin gets a name of its own, not the original's; to be chosen.
 
 ## Sources
 

@@ -1205,9 +1205,9 @@ void checkBypassFadesAndLetsGo()
 void checkSavingTwiceIsIdentical()
 {
     // Save, load, save again: byte for byte the same, whatever values a host gave the parameters.
-    auto rack = makeRack ({ "dfam", "mother32", "subharmonicon", "labyrinth", "sds3" });
+    auto rack = makeRack ({ "dfam", "mother32", "subharmonicon", "labyrinth", "sds3", "minipops7" });
     juce::Random random (3);
-    for (int slot = 0; slot < 5; ++slot)
+    for (int slot = 0; slot < 6; ++slot)
     {
         auto& p = *rack->instrument (slot);
         juce::MemoryBlock untouched, first, second, third;
@@ -2862,7 +2862,7 @@ void checkRealWindowCatchesUp()
 //   omega-rack-tests cpu        (a Release build; Debug is many times slower)
 void printCpuLoad()
 {
-    for (const char* type : { "dfam", "mother32", "subharmonicon", "labyrinth", "sds3" })
+    for (const char* type : { "dfam", "mother32", "subharmonicon", "labyrinth", "sds3", "minipops7" })
     {
         auto rack = makeRack ({ type, type, type, type, type, type, type, type });
         prepare (*rack, 48000.0, 256);

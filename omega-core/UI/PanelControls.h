@@ -121,7 +121,8 @@ public:
         keyLeft,    // ... shaped as an arrow
         keyRight,
         keyNamed,   // a key with its name printed on it (the Subharmonicon's)
-        keyWide     // ... and nearly twice as wide as high
+        keyWide,    // ... and nearly twice as wide as high
+        keyTall     // a drum machine's step key, twice as high as wide, its name printed above it
     };
 
     LedButton (const juce::String& label, juce::Colour colour, Look look, int diameter);
@@ -133,6 +134,7 @@ public:
     std::function<void (int direction)> onWheel;
 
     void setLit (bool);
+    LedButton& setRestColour (juce::Colour c) { restColour = c; repaint(); return *this; } // a key's own colour, not lit
     void setReadout (const juce::String&);   // small text under the button (a scale name, a count)
     void setHint (const juce::String& text, StatusBar* bar) { hint = text; hintFor = nullptr; status = bar; }
     // A hint that carries the current value; it is shown again after a click changes it.
@@ -178,7 +180,7 @@ private:
 
     juce::String label, readout, hint;
     std::function<juce::String()> hintFor;
-    juce::Colour colour;
+    juce::Colour colour, restColour { colour::keyGrey };
     Look look;
     int diameter, margin;
     int above = labelSpace; // the room over the button for its name

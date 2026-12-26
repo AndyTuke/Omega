@@ -46,6 +46,7 @@ jobs:
           omega-subharmonicon_VST3 omega-subharmonicon_CLAP omega-subharmonicon_Standalone
           omega-labyrinth_VST3 omega-labyrinth_CLAP omega-labyrinth_Standalone
           omega-sds3_VST3 omega-sds3_CLAP omega-sds3_Standalone
+          omega-minipops7_VST3 omega-minipops7_CLAP omega-minipops7_Standalone
           omega-rack_VST3 omega-rack_CLAP omega-rack_Standalone
 
       - name: Package zips

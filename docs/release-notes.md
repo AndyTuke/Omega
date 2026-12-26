@@ -170,11 +170,23 @@ Nothing yet.
 - **New:** play it from MIDI (C, C#, D and D# in any octave are channels 1 to 4), with its HIT buttons, or by patching another instrument's trigger into a MIC jack. (39)
 - **New:** eight factory presets, from disco toms to thunder. (39)
 
+## Omega Tea Dance
+
+A provisional name for the clone of the Mini Pops 7.
+
+### Next release · In testing
+
+First version.
+
+- **New:** a programmable rhythm box with thirteen analogue-style percussion sounds, two snares, and a pedal distortion after the mix.
+- **New:** 32 patterns of up to 64 steps that follow the DAW. The original's 20 rhythms are already in, from I-13 to II-16, and can be changed like any other.
+- **New:** a trigger input and an output for every instrument, for patching in Omega Rack.
+
 ## Omega Rack
 
 ### Next release · In testing
 
-Nothing yet.
+- **New:** the Tea Dance rhythm box can be loaded into any slot.
 
 ### v1.0.0.50 · released 26 December 2026
 
