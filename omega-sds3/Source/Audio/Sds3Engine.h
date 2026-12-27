@@ -1,10 +1,10 @@
 #pragma once
 
 #include "Audio/DrumVoice.h"
-#include "Audio/MicTrigger.h"
 #include "Audio/RunGenerator.h"
 #include "Audio/Sds3Params.h"
 
+#include <Audio/MicTrigger.h>
 #include <Audio/Oscillator.h>
 #include <Audio/Smoother.h>
 #include <Audio/SmoothedKnobs.h>

@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace omega::sds3
+namespace omega
 {
 // Turns whatever is at a MIC jack into hits: a drum microphone's signal or another instrument's
 // trigger. A hit starts when the level first rises past a threshold; its loudest point over the next
@@ -50,4 +50,4 @@ private:
     int looking = 0, lookSamples = 96;
     bool armed = true;
 };
-} // namespace omega::sds3
+} // namespace omega

@@ -30,6 +30,8 @@ public:
         charging = target > level;
     }
 
+    bool isRising() const noexcept { return charging; }
+
     float next() noexcept
     {
         if (charging)
