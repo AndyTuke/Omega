@@ -399,7 +399,7 @@ void everyRouteArrives()
                 s.knobs[filterSustain] = 0.5f;
                 s.knobs[oscBFrequency] = 4.0f;
                 s.knobs[(size_t) (filEnvAmount + source)] = 0.8f;
-                s.on[(size_t) (envDirect + source)] = directRoute;
+                s.on[(size_t) (envByWheel + source)] = ! directRoute;
                 s.sources[(size_t) d] = bus;
                 s.knobs[modWheel] = wheel;
                 Rig rig (s);

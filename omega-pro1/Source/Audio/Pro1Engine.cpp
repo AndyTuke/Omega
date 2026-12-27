@@ -353,9 +353,9 @@ float Pro1Engine::tick() noexcept
     float byWheel = 0.0f, direct = 0.0f;
     for (int i = 0; i < 3; ++i)
     {
-        const float share = fade ((Switch) (envDirect + i));
-        direct += share * sources[i];
-        byWheel += (1.0f - share) * sources[i];
+        const float share = fade ((Switch) (envByWheel + i));
+        byWheel += share * sources[i];
+        direct += (1.0f - share) * sources[i];
     }
     byWheel *= hand;
     std::array<float, numDestinations> moved;

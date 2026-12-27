@@ -9,6 +9,7 @@
 #include "Plugin/Rd78Processor.h"
 #include "Plugin/Rd6Processor.h"
 #include "Plugin/Rd8Processor.h"
+#include "Plugin/Pro1Processor.h"
 #include "Plugin/Rd9Processor.h"
 #include "Plugin/Sds3Processor.h"
 #include "Plugin/SubharmoniconProcessor.h"
@@ -30,6 +31,7 @@ const std::vector<InstrumentType>& instrumentTypes()
         { &rd6::Rd6Processor::product,                     [] { return std::make_unique<rd6::Rd6Processor>(); } },
         { &rd8::Rd8Processor::product,                     [] { return std::make_unique<rd8::Rd8Processor>(); } },
         { &rd9::Rd9Processor::product,                     [] { return std::make_unique<rd9::Rd9Processor>(); } },
+        { &pro1::Pro1Processor::product,                   [] { return std::make_unique<pro1::Pro1Processor>(); } },
     };
     return types;
 }

@@ -51,7 +51,7 @@ enum Switch
 {
     oscASaw, oscAPulse, oscSync, oscBSaw, oscBTriangle, oscBPulse, oscBLow, oscBKeyboard, glideAuto,
     lfoSaw, lfoTriangle, lfoPulse, record, poly, retrigger, repeatExternal, drone,
-    envDirect, oscBDirect, lfoDirect, // MODULATION's ROUTE: off is WHEEL
+    envByWheel, oscBByWheel, lfoByWheel, // MODULATION's ROUTE: off is DIRECT
     numSwitches
 };
 struct SwitchSpec { const char *id, *name, *off, *on; bool initially; };
@@ -66,13 +66,13 @@ inline constexpr SwitchSpec switchSpecs[numSwitches] =
     { "record",       "Sequencer Record", "Play", "Record", false }, { "poly",        "Keyboard Voices", "Mono", "Poly", false },
     { "retrigger",    "Trigger Mode",     "Normal", "Retrig", false }, { "repeat",    "Repeat / Ext",    "Normal", "Repeat/Ext", false },
     { "drone",        "Drone",            "Off", "Drone", false },
-    { "envRoute",     "Mod Filter Env Route", "Wheel", "Direct", false }, { "oscBRoute", "Mod Osc B Route", "Wheel", "Direct", false },
-    { "lfoRoute",     "Mod LFO Route",    "Wheel", "Direct", false },
+    { "envRoute",     "Mod Filter Env Route", "Direct", "Wheel", true }, { "oscBRoute", "Mod Osc B Route", "Direct", "Wheel", true },
+    { "lfoRoute",     "Mod LFO Route",    "Direct", "Wheel", true },
 };
 
 // Where modulation goes; each takes the WHEEL's, none, or the DIRECT.
 enum Destination { toOscAFrequency, toOscAWidth, toOscBFrequency, toOscBWidth, toFilter, numDestinations };
-enum Bus { busWheel, busOff, busDirect };
+enum Bus { busDirect, busOff, busWheel }; // of every switch with three positions, the lowest first
 struct DestinationSpec { const char *id, *name; int initially; };
 inline constexpr DestinationSpec destinationSpecs[numDestinations] =
 {
@@ -80,6 +80,6 @@ inline constexpr DestinationSpec destinationSpecs[numDestinations] =
     { "oscBWidthMod", "Osc B PW Mod", busOff }, { "filterMod", "Filter Mod", busOff },
 };
 
-enum Bank { bank1, bankOff, bank2 };
-enum Arpeggio { arpUp, arpOff, arpUpDown };
+enum Bank { bank2, bankOff, bank1 };
+enum Arpeggio { arpUpDown, arpOff, arpUp };
 } // namespace omega::pro1
