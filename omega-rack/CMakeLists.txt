@@ -16,7 +16,8 @@ target_link_libraries(omega-rack PRIVATE
     omega-bmx-instrument
     omega-rd78-instrument
     omega-rd6-instrument
-    omega-rd8-instrument)
+    omega-rd8-instrument
+    omega-rd9-instrument)
 
 # Unit tests for the rack engine: the rack driven offline through processBlock, as a host would,
 # with real instruments in its slots (run with ctest). Linked to the plugin's shared code like the
@@ -35,13 +36,14 @@ target_include_directories(omega-rack-tests PRIVATE
     "${CMAKE_SOURCE_DIR}/omega-bmx/Source"
     "${CMAKE_SOURCE_DIR}/omega-rd78/Source"
     "${CMAKE_SOURCE_DIR}/omega-rd6/Source"
-    "${CMAKE_SOURCE_DIR}/omega-rd8/Source")
+    "${CMAKE_SOURCE_DIR}/omega-rd8/Source"
+    "${CMAKE_SOURCE_DIR}/omega-rd9/Source")
 target_link_libraries(omega-rack-tests PRIVATE omega-rack juce::juce_audio_utils juce::juce_dsp
     juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 foreach(part 1 2 3) # side by side: the slowest tests in Omega
     add_test(NAME omega-rack-tests-${part} COMMAND omega-rack-tests part ${part} 3)
 endforeach()
-foreach(type dfam mother32 subharmonicon labyrinth sds3 minipops7 bmx lmdrum rd78 rd6 rd8)
+foreach(type dfam mother32 subharmonicon labyrinth sds3 minipops7 bmx lmdrum rd78 rd6 rd8 rd9)
     add_test(NAME omega-levels-${type} COMMAND omega-rack-tests levels ${type}) # every preset as loud as the next
     set_tests_properties(omega-levels-${type} PROPERTIES TIMEOUT 600)
 endforeach()

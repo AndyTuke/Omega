@@ -177,12 +177,13 @@ void DrumPanelBase::addFilter (Place cutoff, Place resonance, Place highPass, Pl
     onOffKey (filterOn, Look::framedSmall, "ON", "filterOn", [this] { return juce::String ("FILTER:  ") + (choiceOf ("filterOn") != 0 ? "On" : "Off") + "  |  for the drums sent to it with SEND"; });
 }
 
-void DrumPanelBase::addChannelKey (Place at, Look look, const juce::String& name)
+LedButton& DrumPanelBase::addChannelKey (Place at, Look look, const juce::String& name)
 {
     const int c = (int) channelKeys.size();
     auto& k = key (at, look, name, [this, c] { return channelKeyText (c); });
     k.onDown = [this, c] (bool secondary) { channelKeyPressed (c, secondary); };
     channelKeys.push_back (&k);
+    return k;
 }
 
 juce::String DrumPanelBase::channelKeyText (int c) const

@@ -18,6 +18,7 @@
 #include "Plugin/Rd78Processor.h"
 #include "Plugin/Rd6Processor.h"
 #include "Plugin/Rd8Processor.h"
+#include "Plugin/Rd9Processor.h"
 #include "Plugin/DfamProcessor.h"
 #include "Plugin/LabyrinthProcessor.h"
 #include "Plugin/LmDrumProcessor.h"
@@ -233,6 +234,7 @@ int main()
         { [] { return std::make_unique<omega::rd78::Rd78Processor>(); }, omega::products::rd78.name, "rd78", "sync" },
         { [] { return std::make_unique<omega::rd6::Rd6Processor>(); }, omega::products::rd6.name, "rd6", "sync" },
         { [] { return std::make_unique<omega::rd8::Rd8Processor>(); }, omega::products::rd8.name, "rd8", "" },
+        { [] { return std::make_unique<omega::rd9::Rd9Processor>(); }, omega::products::rd9.name, "rd9", "" },
     };
 
     // A saved rack names its instruments by type id, so no two may share one.

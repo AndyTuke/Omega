@@ -45,7 +45,7 @@ protected:
     void addFillAndTrigger (Place fill, Place trigger, Look fillLook, Look triggerLook, const juce::String& fillName, const juce::String& triggerName);
     void addMixKeys (Place mute, Place solo, Look, Place send, const juce::String& sendName);
     void addFilter (Place cutoff, Place resonance, Place highPass, Place filterOn, Place attack, Place sustain, Place signalLamp);
-    void addChannelKey (Place, Look, const juce::String& name); // for the next channel
+    LedButton& addChannelKey (Place, Look, const juce::String& name); // for the next channel
     static std::function<void (juce::Graphics&, juce::Point<float>)> twoTriangles (float way); // << and >>, a key's sign
 
     // ---- What the keys do

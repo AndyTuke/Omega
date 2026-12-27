@@ -202,7 +202,8 @@ void DesignerPanel::addDisplay()
     auto& mode = key (layout.dataMode, Look::framedWide, "DATA MODE", [this]
     {
         static constexpr const char* what[] = { "the machine's own tempo", "holds back every second step; 50 % is straight", "how often the steps marked with PROB play", "how far apart the two hits of a flam are" };
-        return "DATA MODE:  " + juce::String (dataNames[data]) + ", " + what[data] + "  |  click for the next";
+        const bool canBeEarly = data == swingData && parameter ("swing")->getNormalisableRange().start < 0.5f;
+        return "DATA MODE:  " + juce::String (dataNames[data]) + ", " + (canBeEarly ? "every second step later, or earlier below 50 %, which is straight" : what[data]) + "  |  click for the next";
     });
     mode.onDown = [this] (bool back) { data = (data + (back ? numData - 1 : 1)) % numData; refresh(); };
     mode.onWheel = [this] (int by) { data = juce::negativeAwareModulo (data + by, (int) numData); refresh(); };
@@ -359,7 +360,8 @@ void DesignerPanel::stepKeyPressed (int i, bool secondary)
     }
     else if (step < lengthOfVoice())
     {
-        processor.setStep (now, voice(), step, stepOf (patterns.pattern (now), voice(), step) == Loudness::off ? Loudness::loud : Loudness::off);
+        const auto was = stepOf (patterns.pattern (now), voice(), step);
+        processor.setStep (now, voice(), step, was == Loudness::off ? Loudness::loud : was == Loudness::loud && canAccentSteps() ? Loudness::soft : Loudness::off);
         processor.patternChanged();
     }
     arm (Armed::nothing);
@@ -438,7 +440,7 @@ juce::String DesignerPanel::stepKeyHint (int i) const
         return armed == Armed::copy ? "COPY: put it in " + pattern
              : "PATTERN " + pattern + ": click to play it" + (i >= firstFill ? ", right-click for AUTO FILL to play this one" : "");
     }
-    return "STEP " + number + ": click for " + drum + ", again to take it off";
+    return "STEP " + number + ": click for " + drum + (canAccentSteps() ? ", again for an accent of its own, once more to take it off" : ", again to take it off");
 }
 
 void DesignerPanel::showStepKey (int i)
@@ -469,7 +471,7 @@ void DesignerPanel::showStepKey (int i)
     }
     // The playing step runs along as a light, or a gap in the lit ones.
     const bool here = processor.playingPattern() == now && processor.playingStep() == step;
-    light (hit != here);
+    light (hit != here, hit && ! here && canAccentSteps() && ! isOn (p.soft[v]) ? dimRed : red);
 }
 
 void DesignerPanel::turnPage (int by)

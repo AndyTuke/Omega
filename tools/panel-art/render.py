@@ -466,7 +466,8 @@ def capped_knob(kind):  # radius 40: a black toothed foot and a flat cap in any 
 def lamped_key(kind):  # 52 x 52: a square key in a sloping surround, with a small window for its lamp near the top (black: the plugin lights it)
     def square(half, q): return [(q - half, q - half), (half - q, q - half), (half - q, half - q), (q - half, half - q)]
     edge = material('edge', (0.40, 0.40, 0.40), 0.0, 0.7, 0.0) if kind == 'body' else tinted(kind, 0.42)
-    moulded(square(26.0, 1.5), 1.5, [(0.0, 0.0), (0.0, 1.0), (4.6, 5.0), (5.4, 5.0), (5.4, 2.0)], edge, angle=20)
+    v = [(x, y, z) for half, z in ((26.0, 0.0), (26.0, 1.0), (21.2, 5.0), (20.6, 5.0), (20.6, 2.0)) for x, y in square(half, 0.0)]
+    mesh('surround', v, [(4 * r + i, 4 * r + (i + 1) % 4, 4 * r + 4 + (i + 1) % 4, 4 * r + 4 + i) for r in range(4) for i in range(4)], edge, smooth=False)
     if kind == 'body': moulded(square(20.6, 2.5), 2.5, [(0.0, 2.0), (0.0, 2.2)], dark_hole())
     moulded(square(19.6, 3.5), 3.5, [(0.0, 2.0), (0.0, 7.6), (0.5, 8.7), (1.6, 9.4), (3.0, 9.6)], tinted(kind, 0.36))
     moulded([(-7.0, 11.4), (7.0, 11.4), (7.0, 15.4), (-7.0, 15.4)], 0.6, [(0.0, 9.0), (0.0, 9.7)], emission('unlit', (0, 0, 0), 1.0) if kind == 'body' else black_plastic(0.3))
@@ -811,6 +812,8 @@ def rd9_face():
     dark = [box(82, 733, 776, 852), box(82, 840, 432, 1026), box(786, 733, 1180, 852), box(1190, 733, 1780, 852), box(1791, 852, 1918, 1026)]
     ink.print(dark + [box(l, 984, r, 1026) for l, r in ((420, 766), (777, 1106), (1117, 1447), (1457, 1918))], (0.215, 0.222, 0.245))
     front(ink, screws=(), rough=0.55, gold=R9_Y(1046), rails=False)
+    for o in bpy.data.objects:  # a pale case: no ink is light enough by itself
+        if o.type == 'LIGHT': o.data.energy *= 1.5
 
 # The walnut ends: a real board, 22 wide, with its outer edge rounded over, lit like everything else.
 def wood(left):

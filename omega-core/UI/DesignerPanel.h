@@ -31,6 +31,7 @@ protected:
         std::array<juce::Colour, 16> stepColours;
         LedButton::Look stepLook = LedButton::Look::keyStep;
         int stepHeight = 58;
+        bool stepAccents = false;    // a step pressed again gets an accent of its own (Loudness::soft), and comes off at the third press
         juce::Colour cap, capLine;   // of the knobs of the output and the filter
     };
 
@@ -59,6 +60,7 @@ private:
     bool isChoosingPatterns() const { return armed == Armed::copy || (choiceOf ("mode") == choosePattern && ! isMarking() && armed != Armed::length && armed != Armed::settings); }
     bool isMarking() const { return armed >= Armed::poly; } // SETTINGS has given the step keys a job that lasts
     int lengthOfVoice() const; // its own, or the pattern's
+    bool canAccentSteps() const { return layout.stepAccents && voice() >= processor.machine().firstVoice; }
     void stepKeyPressed (int key, bool secondary);
     void useFunction (int which, bool secondary);
     void markStep (int step);

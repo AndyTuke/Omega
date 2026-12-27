@@ -76,6 +76,13 @@
     "panelLine2": "Computer Controlled",
     "formerName": ""
   },
+  "rd9": {
+    "name": "Omega RD-9",
+    "panelTitle": "RD-9",
+    "panelLine1": "Rhythm Designer",
+    "panelLine2": "",
+    "formerName": ""
+  },
   "rack": {
     "name": "Omega Rack",
     "panelTitle": "OMEGA RACK",

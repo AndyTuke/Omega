@@ -337,7 +337,7 @@ void LedButton::paint (juce::Graphics& g)
             if (look == Look::lettering)
             {
                 g.setColour (bright ? colour : restColour);
-                g.setFont (panelFont (size::labelFont + 1.0f));
+                g.setFont (juce::Font (juce::FontOptions ("Arial", 14.0f, juce::Font::bold))); // as the headings beside it
                 g.drawText (label, juce::Rectangle<float> (94.0f, 16.0f).withCentre (c), juce::Justification::centred, false);
                 break;
             }
