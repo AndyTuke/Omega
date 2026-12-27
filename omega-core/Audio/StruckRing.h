@@ -5,9 +5,9 @@
 #include <algorithm>
 #include <cmath>
 
-namespace omega::minipops7
+namespace omega
 {
-// A coil and a capacitor knocked by a pulse: the whole of a drum here, as there are no oscillators. A hit
+// A coil and a capacitor knocked by a pulse: the whole of a drum in the old rhythm boxes, which have no oscillators. A hit
 // adds to a ring still sounding, as it does in the circuit, so nothing is ever cut off.
 class Ring
 {
@@ -102,10 +102,10 @@ public:
 
 private:
     Ring ring;
-    omega::StruckCapacitor fade;
+    StruckCapacitor fade;
     double sampleRate = 96000.0, toNext = 0.0;
     float strength = 0.0f;
     int held = 0;
     bool fades = true, holding = false;
 };
-} // namespace omega::minipops7
+} // namespace omega

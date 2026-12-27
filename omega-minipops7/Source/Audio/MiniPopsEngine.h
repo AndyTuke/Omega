@@ -1,7 +1,6 @@
 #pragma once
 
 #include "Audio/MiniPopsParams.h"
-#include "Audio/MiniPopsVoices.h"
 #include "Audio/PedalDistortion.h"
 #include "Sequencer/PatternEditing.h"
 
@@ -9,6 +8,7 @@
 #include <Audio/Noise.h>
 #include <Audio/SmoothedKnobs.h>
 #include <Audio/StateVariableFilter.h>
+#include <Audio/StruckRing.h>
 #include <Audio/SwitchFade.h>
 #include <Modulation/PatchBay.h>
 #include <Sequencer/DrumPlayer.h>

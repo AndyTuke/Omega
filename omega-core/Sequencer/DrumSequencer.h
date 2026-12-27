@@ -43,7 +43,8 @@ class DrumSequencer
 {
 public:
     static constexpr int maxVoices = DrumPattern::maxVoices, maxSteps = DrumPattern::maxSteps;
-    static constexpr int numPatterns = 32; // 16 keys, A and B
+    static constexpr int numPatterns = 32; // 16 keys, A and B: the ones a player edits and saves
+    static constexpr int numSlots = numPatterns + 36; // and room for rhythms of the machine's own, which stay as they are
 
     struct Hits
     {
@@ -98,7 +99,7 @@ public:
     int lengthOf (int index) const noexcept { return at (index).length.load (std::memory_order_relaxed); }
 
     // Plays from the next time the pattern now playing comes round to its first step, or at once when stopped.
-    void selectPattern (int index) noexcept { wanted.store (std::clamp (index, 0, numPatterns - 1), std::memory_order_relaxed); }
+    void selectPattern (int index) noexcept { wanted.store (std::clamp (index, 0, numSlots - 1), std::memory_order_relaxed); }
     int selectedPattern() const noexcept { return wanted.load (std::memory_order_relaxed); }
 
     // ---- Playing (audio thread)
@@ -111,6 +112,7 @@ public:
         {
             playing = selectedPattern();
             next = 0;
+            ++round;
         }
         step = next;
         return hitsOn (step);
@@ -139,13 +141,16 @@ public:
     void place (std::int64_t lastPulse) noexcept
     {
         playing = selectedPattern();
-        step = lastPulse < 0 ? -1 : TimelineLock::wrap (lastPulse, at (playing).length.load (std::memory_order_relaxed));
+        const int length = at (playing).length.load (std::memory_order_relaxed);
+        step = lastPulse < 0 ? -1 : TimelineLock::wrap (lastPulse, length);
+        round = lastPulse < 0 ? -1 : lastPulse / length;
     }
 
-    void rewind() noexcept { step = -1; playing = selectedPattern(); } // the next pulse plays step 1
+    void rewind() noexcept { step = -1; round = -1; playing = selectedPattern(); } // the next pulse plays step 1
 
     int playingPattern() const noexcept { return playing; }
     int playingStep() const noexcept { return step; } // -1 before the first
+    std::int64_t timesRound() const noexcept { return round; }  // how often it had been played before: from the start, or from the song's
     int stepsPerQuarter() const noexcept { return at (playing).stepsPerQuarter.load (std::memory_order_relaxed); }
 
 private:
@@ -167,11 +172,12 @@ private:
         else    row.fetch_and (~mask, std::memory_order_relaxed);
     }
 
-    Stored& at (int index) noexcept { return patterns[(size_t) std::clamp (index, 0, numPatterns - 1)]; }
-    const Stored& at (int index) const noexcept { return patterns[(size_t) std::clamp (index, 0, numPatterns - 1)]; }
+    Stored& at (int index) noexcept { return patterns[(size_t) std::clamp (index, 0, numSlots - 1)]; }
+    const Stored& at (int index) const noexcept { return patterns[(size_t) std::clamp (index, 0, numSlots - 1)]; }
 
-    std::array<Stored, numPatterns> patterns {};
+    std::array<Stored, numSlots> patterns {};
     std::atomic<int> wanted { 0 };
     int playing = 0, step = -1;
+    std::int64_t round = -1;
 };
 } // namespace omega
