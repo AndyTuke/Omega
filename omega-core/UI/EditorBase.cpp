@@ -1,8 +1,14 @@
 #include "UI/EditorBase.h"
-#include "Plugin/BuildNumber.h"
 #include "Plugin/ProcessorBase.h"
 
 #include <OmegaBuildStamp.h>
+
+// The device's own version (versions.json), which JUCE hands each plugin; a test program that is no plugin has none.
+#ifdef JucePlugin_VersionString
+ #define OMEGA_VERSION_STRING JucePlugin_VersionString
+#else
+ #define OMEGA_VERSION_STRING "0"
+#endif
 
 namespace omega
 {

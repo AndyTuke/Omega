@@ -64,3 +64,12 @@ function(omega_product_name target out)
     string(JSON _name GET "${OMEGA_NAMES_JSON}" ${_id} name)
     set(${out} "${_name}" PARENT_SCOPE)
 endfunction()
+
+# Each device's own version, from versions.json (scripts/build-debug.ps1 raises it). A new device starts there at 1.0.0.0.
+set_property(DIRECTORY "${CMAKE_SOURCE_DIR}" APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/versions.json")
+file(READ "${CMAKE_SOURCE_DIR}/versions.json" OMEGA_VERSIONS_JSON)
+function(omega_product_version target out)
+    string(REGEX REPLACE "^omega-" "" _id "${target}")
+    string(JSON _version GET "${OMEGA_VERSIONS_JSON}" ${_id})
+    set(${out} "${_version}" PARENT_SCOPE)
+endfunction()

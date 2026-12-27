@@ -3,7 +3,7 @@
 # Each holds the VST3 bundle, the CLAP file, the Standalone app, an install note and the licence files,
 # and the product's user manual where it has one (docs/<product>/<name> User Manual.docx).
 # The zip names carry no version so a "latest release" download link never changes; the version is
-# in the GitHub release tag and in each plugin's top-right stamp.
+# in each zip's Read me.txt and in each plugin's top-right stamp.
 # Used by .github/workflows/release.yml and runnable locally after `cmake --build build --config Release`.
 param(
     [string] $BuildDir = "build",
@@ -24,7 +24,7 @@ $products = foreach ($entry in $names.PSObject.Properties) {
     @{ folder = "omega-$($entry.Name)"; name = $entry.Value.name; zip = $entry.Value.name -replace ' ', '-'; docs = $entry.Name }
 }
 
-$version = "{0}.0.{1}" -f (Get-Content "$root/version.txt" -Raw).Trim(), (Get-Content "$root/build_number.txt" -Raw).Trim()
+$versions = Get-Content "$root/versions.json" -Raw | ConvertFrom-Json # each device has its own
 $staging = Join-Path $OutDir "staging"
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 if (Test-Path $staging) { Remove-Item -Recurse -Force $staging }
@@ -44,7 +44,7 @@ foreach ($p in $products) {
     if (Test-Path -LiteralPath $manual) { Copy-Item -LiteralPath $manual $dir }
 
     @"
-$($p.name) v$version (Windows, 64-bit)
+$($p.name) v$($versions.($p.docs)) (Windows, 64-bit)
 
 Install
   VST3        copy "$($p.name).vst3" into  C:\Program Files\Common Files\VST3

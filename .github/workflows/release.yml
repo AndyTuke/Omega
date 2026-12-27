@@ -2,9 +2,9 @@ name: Release
 
 # Manual release, the same shape as the mu-family's: builds every Omega plugin in Release on Windows,
 # packages one zip per product (VST3 + CLAP + Standalone + licence files) with
-# scripts/package-release.ps1, then creates or updates the GitHub Release tagged
-# v<major>.<minor>.0.<build> (the mu-family form) from the committed version.txt and build_number.txt.
-# Pin and push the build number before dispatching: `gh workflow run release.yml --ref main`.
+# scripts/package-release.ps1, then creates or updates the GitHub Release named by the day.
+# Each device has its own version, from the committed versions.json.
+# Push that before dispatching: `gh workflow run release.yml --ref main`.
 # MANUAL ONLY: never add push or pull_request triggers.
 on:
   workflow_dispatch:
@@ -85,15 +85,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          base=$(tr -d '[:space:]' < version.txt)
-          build=$(tr -d '[:space:]' < build_number.txt)
-          tag="v$base.0.$build"
+          # Each device has a version of its own, so a release of them all is named by its day.
+          tag="$(date -u +%Y-%m-%d)"
+          versions=$(jq -r 'to_entries | map("- omega-" + .key + " v" + .value) | join("\n")' versions.json)
           echo "Publishing $tag with:"; ls -1 dist
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" dist/*.zip --clobber
           else
             gh release create "$tag" --target "$GITHUB_SHA" \
               --title "Omega $tag" \
-              --notes "Windows 64-bit. One zip per plugin, each with the VST3, CLAP and Standalone app; installation is in the README and in each zip's Read me.txt. What changed: docs/release-notes.md. Unofficial fan project, not made by or connected with Moog Music." \
+              --notes "Windows 64-bit. One zip per plugin, each with the VST3, CLAP and Standalone app; installation is in the README and in each zip's Read me.txt. What changed: docs/release-notes.md. Unofficial fan project, not made by or connected with Moog Music.
+
+          $versions" \
               dist/*.zip
           fi

@@ -1,6 +1,0 @@
-#pragma once
-#define BUILD_NUMBER 124
-#define OMEGA_VERSION_BASE "1.0"
-#define OMEGA_STR_(x) #x
-#define OMEGA_STR(x) OMEGA_STR_(x)
-#define OMEGA_VERSION_STRING OMEGA_VERSION_BASE ".0." OMEGA_STR(BUILD_NUMBER)

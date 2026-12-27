@@ -1,26 +1,40 @@
-# One Debug build: everything, or just the targets named. The build number goes up by exactly 1.
-#   scripts/build-debug.ps1
-#   scripts/build-debug.ps1 omega-dfam_VST3, omega-dfam_CLAP
-param([string[]] $Target = @(), [string] $Log = "$PSScriptRoot/../build/build-debug.log")
+# One Debug build of the devices named, and nothing else. Each device has its own version (versions.json); the last number
+# of those built goes up by exactly 1.
+#   scripts/build-debug.ps1 rd8, rd9          the plugins of these two in every format, their previews and tests
+#   scripts/build-debug.ps1 omega-rd9-preview one target; a preview or a test program leaves the version alone
+#   scripts/build-debug.ps1 all               everything
+param([Parameter(Mandatory)] [string[]] $Target, [string] $Log = "$PSScriptRoot/../build/build-debug.log")
 
 Push-Location "$PSScriptRoot/.."
 try
 {
-    # Shared by every target of this build; see cmake/IncrementBuildNumber.cmake. The number goes up before
-    # CMake reads it, so the version a host shows is this build's too.
-    $env:OMEGA_BUILD_ID = [guid]::NewGuid().ToString()
-    cmake -DBUILD_CONFIG=Debug -P cmake/IncrementBuildNumber.cmake *> $Log
-    if ($LASTEXITCODE -eq 0) { cmake -B build *>> $Log }
+    $env:OMEGA_BUILD_ID = [guid]::NewGuid().ToString() # shared by every target of this build; see cmake/BuildStamp.cmake
+    $text = Get-Content versions.json -Raw
+    $devices = ($text | ConvertFrom-Json).PSObject.Properties.Name
+    $wanted = @($Target -split ',' | ForEach-Object Trim | Where-Object { $_ }) # from bash the list comes as one string
+    $all = $wanted -contains 'all'
+    foreach ($w in $wanted) { if ($w -ne 'all' -and $w -notlike 'omega-*' -and $w -notin $devices) { "No such device: $w (versions.json has $($devices -join ', '))"; exit 1 } }
+
+    # The versions go up before CMake reads them, so the one a host shows is this build's.
+    $raised = $devices | Where-Object { $all -or $_ -in $wanted -or ($wanted -match "^omega-${_}_(VST3|CLAP|Standalone)$") }
+    foreach ($d in $raised) { $text = [regex]::Replace($text, "(`"$d`":\s*`"\d+\.\d+\.\d+\.)(\d+)", { param($m) $m.Groups[1].Value + ([int] $m.Groups[2].Value + 1) }) }
+    if ($raised) { [IO.File]::WriteAllText("$PWD/versions.json", $text) }
+
+    cmake -B build *> $Log
     if ($LASTEXITCODE -ne 0) { Get-Content $Log -Tail 20; exit 1 }
 
-    $Target = @($Target -split ',' | ForEach-Object Trim | Where-Object { $_ }) # from bash the list comes as one string
-    $options = if ($Target) { @('--target') + $Target } else { @() }
+    $targets = foreach ($w in $wanted) {
+        if ($w -like 'omega-*') { $w }
+        elseif ($w -ne 'all') { (Get-ChildItem "build/omega-$w/omega-$w*.vcxproj").BaseName -match "^omega-$w(_VST3|_CLAP|_Standalone|-.*tests|-preview)$" }
+    }
+    $options = if ($all) { @() } else { @('--target') + @($targets) }
     # Eight at once: with all sixteen the compilers ran out of memory (C1060) once the family had eleven instruments.
     cmake --build build --config Debug --parallel 8 @options *>> $Log
     $result = $LASTEXITCODE
 
     Select-String -Path $Log -Pattern ' error |warning C' | Select-Object -First 20 | ForEach-Object Line
-    "Build $(if ($result) { 'FAILED' } else { 'succeeded' }), number $(Get-Content build_number.txt) (log: $Log)"
+    $now = Get-Content versions.json -Raw | ConvertFrom-Json
+    "Build $(if ($result) { 'FAILED' } else { 'succeeded' }): $(if ($raised) { ($raised | ForEach-Object { "$_ $($now.$_)" }) -join ', ' } else { $wanted -join ', ' }) (log: $Log)"
     exit $result
 }
 finally

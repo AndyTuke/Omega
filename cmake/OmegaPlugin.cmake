@@ -28,8 +28,9 @@ function(omega_add_plugin target)
     endforeach()
 
     omega_product_name(${target} _product_name)
+    omega_product_version(${target} _version)
     juce_add_plugin(${target}
-        VERSION                  ${OMEGA_VERSION_BASE}.0.${OMEGA_BUILD_NUMBER}
+        VERSION                  ${_version}
         COMPANY_NAME             "${OMEGA_COMPANY_NAME}"
         PRODUCT_NAME             "${_product_name}"
         PLUGIN_MANUFACTURER_CODE ${OMEGA_MANUFACTURER_CODE}
@@ -45,7 +46,7 @@ function(omega_add_plugin target)
         CLAP_ID "${P_CLAP_ID}"
         CLAP_FEATURES ${P_CLAP_FEATURES})
 
-    add_dependencies(${target} increment_build_number)
+    add_dependencies(${target} omega_build_stamp)
 
     # Product sources: everything under Source/ except the tests.
     file(GLOB_RECURSE _sources CONFIGURE_DEPENDS
