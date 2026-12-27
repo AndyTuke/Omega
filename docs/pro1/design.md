@@ -26,7 +26,8 @@ A one-voice synthesizer after the Behringer Pro-1, itself after the Sequential C
 | POLY | The original chains machines. Here oscillator A gets the lowest key and B the highest |
 | FREQUENCY knobs | Seven semitones each way; OCTAVE covers four |
 | Pitch bend | Two semitones each way |
-| OSC CV | A cable replaces the keyboard's pitch, as its socket's switch does on the original |
+| OSC CV | A cable replaces the keyboard's pitch, as its socket's switch does on the original. 0 V is the low C (note 36), as the 1601 and the BQ-10 mean it |
+| GATE/CLK | A cable plays the envelopes whether or not REPEAT/EXT is on; the original wants it on. Two cables from a sequencer are then enough |
 
 ## Panel
 

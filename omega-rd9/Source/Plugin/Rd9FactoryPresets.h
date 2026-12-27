@@ -12,7 +12,7 @@ inline const std::vector<omega::FactoryPreset>& factoryPresets()
     static const std::vector<omega::FactoryPreset> presets
     {
         { "Warehouse",      { { "pattern", 0.0f }, { "tempo", 130.0f }, { "bassAttack", 0.7f }, { "bassDecay", 0.45f }, { "bassLevel", 0.9f }, { "volume", 0.32f } }, {} },
-        { "Second City",    { { "pattern", 1.0f }, { "tempo", 122.0f }, { "swing", 0.54f }, { "snareTune", 0.6f }, { "openDecay", 0.35f }, { "volume", 0.37f } }, {} },
+        { "Second City",    { { "pattern", 1.0f }, { "tempo", 122.0f }, { "swing", 0.54f }, { "snareTune", 0.6f }, { "openDecay", 0.35f }, { "volume", 0.36f } }, {} },
         { "Belleville Bus", { { "pattern", 2.0f }, { "tempo", 132.0f }, { "lowTune", 0.3f }, { "lowDecay", 0.35f }, { "hiDecay", 0.3f }, { "rideLevel", 0.55f }, { "volume", 0.36f } }, {} },
         { "Rolling",        { { "pattern", 3.0f }, { "tempo", 136.0f }, { "snareSnappy", 0.8f }, { "snareTone", 0.3f }, { "bassDepth", 0.7f }, { "bassTune", 0.6f }, { "volume", 0.37f } }, {} },
         { "Piano Morning",  { { "pattern", 4.0f }, { "tempo", 124.0f }, { "crashTune", 0.45f }, { "clapLevel", 0.85f }, { "openDecay", 0.5f }, { "volume", 0.33f } }, {} },

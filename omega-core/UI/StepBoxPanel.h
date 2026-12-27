@@ -34,7 +34,9 @@ struct StepBoxPrinter : PanelPrinter
     void sockets (std::initializer_list<const char*>) const; // an arrow in or out over each, its name under it
     void headings (const char* second) const;              // the row of names over the big knobs; the second differs
     void mode() const;                                     // MODE: four places, two for whole songs and two for one pattern
-    void nameAndGroove() const;                            // "omega", and the groove across the case
+    void name() const;                                     // "omega"
+    void groove() const;                                   // across the case
+    void nameAndGroove() const { name(); groove(); }
     void keyArea() const;                                  // all of the lower half but the bars' words
     void barWord (int key, bool chosen) const;
     void lip (const juce::String& words, juce::Colour letter) const; // pressed into the front edge, spread along it

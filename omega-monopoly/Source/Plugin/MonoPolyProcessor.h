@@ -25,7 +25,7 @@ public:
     MonoPolyProcessor();
 
     juce::AudioProcessorEditor* createEditor() override;
-    omega::PatchBay& patchBay() noexcept override { return bay; }
+    omega::PatchBay& patchBay() noexcept override { return engine.patchBay(); }
     void writeExtraState (juce::ValueTree&) const override;
     void readExtraState (const juce::ValueTree&) override;
 
@@ -51,7 +51,6 @@ private:
     void offer (const Chord&) noexcept;
 
     MonoPolyEngine engine;
-    omega::PatchBay bay { {}, {} }; // the original has no sockets on its front
     std::array<std::atomic<float>*, numKnobs> knobParameters {};
     std::array<std::atomic<float>*, numChoices> choiceParameters {};
     std::atomic<float>*hostSync = nullptr, *hostSteps = nullptr;

@@ -200,7 +200,7 @@ void Seq1601Engine::tick() noexcept
 
     // ---- Stepping
     const double fm = settings.sliders[clockFm] * std::clamp (bay.read (inClockFm), 0.0f, 10.0f) * 0.1f;
-    const bool pulse = clock.next (bay.read (inSync), settings.sliders[clockRate] / 60.0 * StepClock::stepsPerBeat * std::exp2 (2.0 * fm), going);
+    const bool pulse = clock.next (bay.read (inSync), settings.sliders[clockRate] / 60.0 * clock.stepsPerBeat() * std::exp2 (2.0 * fm), going);
     std::int64_t lastPulse = 0;
     if (clock.takePlace (lastPulse))
         place (lastPulse);

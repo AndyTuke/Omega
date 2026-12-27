@@ -16,6 +16,8 @@
 #include "Plugin/Sy1Processor.h"
 #include "Plugin/Rs9Processor.h"
 #include "Plugin/MonoPolyProcessor.h"
+#include "Plugin/Td3Processor.h"
+#include "Plugin/Td3MoProcessor.h"
 #include "Plugin/Sds3Processor.h"
 #include "Plugin/SubharmoniconProcessor.h"
 
@@ -42,6 +44,8 @@ const std::vector<InstrumentType>& instrumentTypes()
         { &sy1::Sy1Processor::product,                     [] { return std::make_unique<sy1::Sy1Processor>(); } },
         { &rs9::Rs9Processor::product,                     [] { return std::make_unique<rs9::Rs9Processor>(); } },
         { &monopoly::MonoPolyProcessor::product,           [] { return std::make_unique<monopoly::MonoPolyProcessor>(); } },
+        { &td3::Td3Processor::product,                     [] { return std::make_unique<td3::Td3Processor>(); } },
+        { &td3mo::Td3MoProcessor::product,                 [] { return std::make_unique<td3mo::Td3MoProcessor>(); } },
     };
     return types;
 }

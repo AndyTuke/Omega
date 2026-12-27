@@ -165,7 +165,7 @@ void Bq10Engine::tick() noexcept
     if (bay.isCabled (inSpeed))
         beats = slowestClock + (fastestClock - slowestClock) * std::clamp (bay.read (inSpeed), 0.0f, 5.0f) / 5.0;
     beats *= std::exp2 ((double) within (bay.read (inSpeedUp), 5.0f) - (double) within (bay.read (inSpeedDown), 5.0f));
-    const bool pulse = clock.next (bay.read (inSync), beats / 60.0 * StepClock::stepsPerBeat, going);
+    const bool pulse = clock.next (bay.read (inSync), beats / 60.0 * clock.stepsPerBeat(), going);
     std::int64_t lastPulse = 0;
     if (clock.takePlace (lastPulse) && settings.mode != single && ! waitsForStep())
     {

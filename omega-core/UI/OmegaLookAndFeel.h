@@ -12,7 +12,7 @@ namespace omega::ui
 class OmegaLookAndFeel : public juce::LookAndFeel_V4
 {
 public:
-    enum class Body { automatic, skirted, slim, facet, bar, ringed, endless, chrome, capped, greyDrum, blackDrum }; // see drawRingedKnob
+    enum class Body { automatic, skirted, slim, facet, bar, facetRed, barRed, silver, silverBar, ringed, endless, chrome, capped, greyDrum, blackDrum }; // see drawRingedKnob
     static inline const juce::Identifier bodyProperty { "omegaBody" }, capProperty { "omegaCap" }, capLineProperty { "omegaCapLine" }, litProperty { "omegaLit" };
 
     OmegaLookAndFeel();
@@ -45,7 +45,7 @@ public:
 
     // How a knob is built. Automatic: by its size, the big fluted one or the small plain one. Skirted: the
     // SDS-3's tall black knob on a wide thin skirt, no scale. Facet: a black knob sloped where it points. Bar: a selector with
-    // a bar across it. Ringed: a small flat black knob with a bright edge and a white line; endless: the same with no line, for
+    // a bar across it. Those two with Red: a red block where they point; silver and silverBar: in silver. Ringed: a small flat black knob with a bright edge and a white line; endless: the same with no line, for
     // one that stands for a wheel. Slim: an upright fader with a narrow black lever for its cap; chrome: with a wide metal bar. Kept in
     // the slider's property of this name.
     // A ringed knob, its foot this wide; angle: where its line points, or none.

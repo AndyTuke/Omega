@@ -531,12 +531,41 @@ void everyKnobIsHeard()
         }
     }
 }
+
+// Played by another instrument's cables alone: its pitch, its trigger, and the keys' turn again afterwards.
+void socketsWork()
+{
+    const auto cable = [] (Rig& rig, int input, int source) { rig.engine.patchBay().setCable (input, source + 1); rig.engine.patchBay().resolveIfChanged(); };
+    Rig rig;
+    cable (rig, inCv, omega::PatchBay::fiveVoltSource); // 5 V: five octaves over the low C
+    CHECK (peak (rig.play (0.1)) < 1.0e-4f);
+    cable (rig, inTrig, omega::PatchBay::fiveVoltSource);
+    CHECK (peak (rig.play (0.2)) > 0.05f && rig.engine.gateIsOn());
+    for (int v = 0; v < 4; ++v)
+        CHECK (rig.engine.vcoIsOn (v) && std::fabs (cents (rig.engine.hertzOf (v), keyHz (96))) < 10.0);
+    rig.engine.patchBay().setCable (inTrig, 0);
+    rig.engine.patchBay().resolveIfChanged();
+    rig.play (0.5);
+    CHECK (! rig.engine.gateIsOn() && peak (rig.play (0.1)) < 1.0e-3f);
+
+    // What it sends: the key's volts, a gate, and a gap where a second key starts the envelopes over.
+    Rig sends;
+    sends.set (trigger, 0);
+    sends.on (48);
+    sends.play (0.1);
+    CHECK (std::fabs (sends.engine.patchBay().readOutput (outCv) - 1.0f) < 0.01f && sends.engine.patchBay().readOutput (outTrig) > 4.0f);
+    sends.on (60);
+    sends.play (0.0005);
+    CHECK (sends.engine.patchBay().readOutput (outTrig) < 1.0f);
+    sends.play (0.1);
+    CHECK (std::fabs (sends.engine.patchBay().readOutput (outCv) - 2.0f) < 0.01f && sends.engine.patchBay().readOutput (outTrig) > 4.0f);
+}
 } // namespace
 
 int main()
 {
     for (auto* test : { playsInTune, keysAreSharedOut, remembersAChord, holds, triggers, arpeggiates, arpeggioFollowsTheSong, effectsBindOscillators,
-                        wheelsReachTheirPlaces, pulsesHaveTheirWidths, newNotesDoNotClick, switchesDoNotClick, safeAtEverySetting, everyKnobIsHeard })
+                        wheelsReachTheirPlaces, pulsesHaveTheirWidths, newNotesDoNotClick, switchesDoNotClick, safeAtEverySetting, everyKnobIsHeard, socketsWork })
         test();
     std::printf (failures == 0 ? "All MonoPoly engine tests passed\n" : "%d check(s) failed\n", failures);
     return failures == 0 ? 0 : 1;

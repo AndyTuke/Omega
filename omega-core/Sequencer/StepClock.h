@@ -10,7 +10,7 @@
 
 namespace omega
 {
-// The clock of the family's sequencers without a sound of their own (1601, BQ-10): SYNC SOURCE picks its own clock, the
+// The clock of the family's sequencers without a sound of their own (1601, BQ-10), and of the bass line machines: SYNC SOURCE picks its own clock, the
 // song (their USB), MIDI clock or pulses at SYNC IN, and SYNC DIVIDER says how many pulses there are to a beat. It gives
 // the start of each step and how far through the step it is, so that a gate can be any part of one.
 class StepClock
@@ -18,7 +18,6 @@ class StepClock
 public:
     enum Source { fromClock, fromSong, fromMidi, fromTrigger };
     enum Divider { perStep, perQuarter2, perQuarter24, perQuarter48 };
-    static constexpr double stepsPerBeat = 4.0;
 
     void prepare (double newSampleRate) noexcept
     {
@@ -36,7 +35,7 @@ public:
     void setSource (int newSource, int newDivider, bool hasHost) noexcept
     {
         song = newSource == fromSong && hasHost;
-        transport.setHostSync (song, stepsPerBeat);
+        transport.setHostSync (song, stepsPerBeat());
         if (std::exchange (source, newSource) == newSource && std::exchange (divider, newDivider) == newDivider)
             return;
         divider = newDivider;
@@ -45,6 +44,16 @@ public:
         songEdge.reset();
         transport.relock();
     }
+
+    // Three steps to a beat instead of four; changed while it follows the song, it takes its place there again.
+    void setTriplets (bool on) noexcept
+    {
+        if (std::exchange (triplets, on) == on)
+            return;
+        transport.setHostSync (song, stepsPerBeat());
+        transport.rejoin();
+    }
+    double stepsPerBeat() const noexcept { return triplets ? 3.0 : 4.0; }
 
     void setHostTransport (double newPpq, double newBpm, bool playing) noexcept
     {
@@ -87,7 +96,7 @@ public:
 
 private:
     static constexpr int never = 1 << 30;
-    int pulsesPerStep() const noexcept { return divider == perQuarter24 ? 6 : divider == perQuarter48 ? 12 : 1; }
+    int pulsesPerStep() const noexcept { return divider == perQuarter24 ? (triplets ? 8 : 6) : divider == perQuarter48 ? (triplets ? 16 : 12) : 1; }
 
     bool step (float syncVolts, double ownHz, bool running) noexcept
     {
@@ -95,7 +104,7 @@ private:
         const float clock = transport.next();
         sinceStep = std::min (sinceStep + 1, never);
         sincePulse = std::min (sincePulse + 1, never);
-        const double songStep = sampleRate * 60.0 / bpm / stepsPerBeat;
+        const double songStep = sampleRate * 60.0 / bpm / stepsPerBeat();
 
         std::int64_t last = 0;
         if (transport.takeTimelineLock (last) && song)
@@ -103,7 +112,7 @@ private:
             placed = true;
             placeAt = last;
             songEdge.reset();
-            const double at = ppq * stepsPerBeat;
+            const double at = ppq * stepsPerBeat();
             through = at - std::floor (at);
             stepSamples = songStep;
         }
@@ -176,6 +185,6 @@ private:
     int source = fromSong, divider = perStep, sinceStep = 0, sincePulse = never, pulseSamples = 0, pulseCount = 0;
     std::int64_t placeAt = 0;
     double sampleRate = 96000.0, through = 1.0, stepSamples = 12000.0, ppq = 0.0, bpm = 120.0;
-    bool song = false, placed = false, halfOwed = false, midiStepSeen = false;
+    bool triplets = false, song = false, placed = false, halfOwed = false, midiStepSeen = false;
 };
 } // namespace omega

@@ -33,7 +33,7 @@ SINGLE makes VCO 1 the master of the others; DOUBLE makes two pairs. SYNC starts
 | TUNE | Twelve semitones each way |
 | HIGH / LOW / OFF | LOW is 10 dB down |
 | FULL | The arpeggio's three octaves, as the keyboard has |
-| Sockets | None: the original's are at the back |
+| Sockets | The original's are at its back; here they are along the bottom edge, so the 1601, the BQ-10 and other instruments can play it by cable. CV IN takes the keys' place, with 0 V the low C (note 36). TRIG IN sounds all four oscillators. VCO and VCF add to the pitch and the filter, 1 V an octave. ARP steps the arpeggiator |
 | Factory chord | A minor seventh, until the player stores another |
 
 ## Panel

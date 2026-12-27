@@ -20,6 +20,7 @@ constexpr float envReach = 8.0f;                               // octaves the fi
 float clamp01 (float v) noexcept { return std::clamp (v, 0.0f, 1.0f); }
 float audioTaper (float v) noexcept { return v * v; }
 float voltsOf (int note) noexcept { return (float) (note - 60) / 12.0f; }
+constexpr float socketZero = 2.0f; // 0 V in a socket is the low C, MIDI note 36, two octaves under middle C
 } // namespace
 
 PatchBay Pro1Engine::makePatchBay()
@@ -309,6 +310,8 @@ float Pro1Engine::tick() noexcept
     bool gate = mode != Playing::keys ? stepGate : keys.size() > 0;
     if (mode == Playing::keys && settings.on[repeatExternal])
         gate = cabledClock ? clockNow > 2.5f : (gate && clockNow > 2.5f) || follower > 0.1f;
+    else if (mode == Playing::keys && bay.isCabled (inGateClock)) // a cable plays it without REPEAT/EXT too, and beside the keys
+        gate = gate || bay.read (inGateClock) > 2.5f;
     gate = gate || settings.on[drone];
     gateNow = gate;
     bay.write (outGate, gate ? gateVolts : 0.0f);
@@ -338,9 +341,9 @@ float Pro1Engine::tick() noexcept
     // ---- Pitch: the keyboard's voltage and its glide
     for (size_t i = 0; i < pitch.size(); ++i)
         pitch[i] += (glideNext ? glideShare : 1.0f) * (target[i] - pitch[i]);
-    bay.write (outKeyboard, pitch[0]);
+    bay.write (outKeyboard, pitch[0] + socketZero);
     const bool ownPitch = ! bay.isCabled (inOscCv);
-    const float voltsA = bay.read (inOscCv), voltsB = ownPitch ? pitch[1] : voltsA;
+    const float voltsA = bay.read (inOscCv) - socketZero, voltsB = ownPitch ? pitch[1] : voltsA;
     bend += slowShare * (bendTarget - bend);
 
     // ---- Modulation: three sources onto two busses, one of them through the wheel

@@ -1,4 +1,5 @@
 #include "UI/StepKeyPanel.h"
+#include "UI/PrintedWord.h"
 
 namespace omega::ui
 {
@@ -24,36 +25,6 @@ std::optional<DrumPattern>& clipboard()
     static std::optional<DrumPattern> copied;
     return copied;
 }
-
-// A word printed on the panel that can be clicked.
-class Word : public juce::Component
-{
-public:
-    Word (StatusBar& s, std::function<juce::String()> hintToShow, std::function<void()> clicked)
-        : status (s), hint (std::move (hintToShow)), onClick (std::move (clicked)) {}
-    std::function<void (juce::Graphics&)> onPaint;
-
-    void paint (juce::Graphics& g) override
-    {
-        if (! onPaint)
-            return;
-        g.setOrigin (-getPosition());
-        onPaint (g);
-    }
-    void mouseEnter (const juce::MouseEvent&) override { status.show (hint()); }
-    void mouseExit (const juce::MouseEvent&) override { status.show ({}); }
-    void mouseDown (const juce::MouseEvent&) override
-    {
-        if (onClick)
-            onClick();
-        status.show (hint());
-    }
-
-private:
-    StatusBar& status;
-    std::function<juce::String()> hint;
-    std::function<void()> onClick;
-};
 } // namespace
 
 StepKeyPanel::StepKeyPanel (RhythmBoxProcessor& p, const Layout& l) : PanelEditor (p), processor (p), layout (l) {}
@@ -73,7 +44,7 @@ void StepKeyPanel::start()
 
 void StepKeyPanel::word (Box area, std::function<juce::String()> hint, std::function<void()> clicked)
 {
-    addCustom (std::make_unique<Word> (status, std::move (hint), std::move (clicked)), onPanel (area));
+    addCustom (std::make_unique<PrintedWord> (status, std::move (hint), std::move (clicked)), onPanel (area));
 }
 
 void StepKeyPanel::changeGroup() { setChoice ("pattern", (processor.selectedPattern() + 16) % DrumSequencer::numPatterns); }
@@ -177,7 +148,7 @@ void StepKeyPanel::addSteps()
         k.onDown = [this, i] (bool secondary) { stepPressed (i, secondary); };
         k.onWheel = [this] (int direction) { showPage (page - direction); };
 
-        auto bar = std::make_unique<Word> (status, [this, i] { return barHint (i); }, [this, i] { barWordPressed (i); });
+        auto bar = std::make_unique<PrintedWord> (status, [this, i] { return barHint (i); }, [this, i] { barWordPressed (i); });
         bar->onPaint = [this, i] (juce::Graphics& g)
         {
             layout.paintBarWord (g, i, i == page && processor.pattern (processor.selectedPattern()).length > keysPerPage);

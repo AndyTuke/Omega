@@ -19,6 +19,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout MonoPolyProcessor::createLay
         addChoice (layout, c.id, c.name, juce::StringArray (c.labels, c.count), c.initially);
     addToggle (layout, ids::hostSync, "Sync To Host", true);
     addChoice (layout, ids::hostSteps, "Host Steps Per Quarter", { "1", "2", "4", "8" }, 2);
+    addCableParameters (layout, MonoPolyEngine::makePatchBay());
     return layout;
 }
 
@@ -30,6 +31,7 @@ MonoPolyProcessor::MonoPolyProcessor() : SynthProcessor (product, stateType, cre
         choiceParameters[i] = parameterPointer (choiceSpecs[i].id);
     hostSync = parameterPointer (ids::hostSync);
     hostSteps = parameterPointer (ids::hostSteps);
+    cacheCableParameters (engine.patchBay());
     captureDefaultState();
 }
 
@@ -46,6 +48,7 @@ void MonoPolyProcessor::readPanel()
     s.hostSync = hostSync->load() > 0.5f && canSyncToHost();
     s.hostPulsesPerQuarter = hostStepChoices[juce::jlimit (0, 3, (int) std::lround (hostSteps->load()))];
     engine.setSettings (s);
+    applyCables (engine.patchBay());
     if (const auto waiting = chordWaiting.exchange (0); waiting != 0) // after the settings, which can make a chord of held keys
         engine.setChord (Chord::unpacked (waiting));
 }

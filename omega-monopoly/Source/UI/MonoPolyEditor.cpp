@@ -22,6 +22,10 @@ constexpr float legend = 6.9f, heading = 8.6f, small = 6.1f, numbers = 6.0f;
 constexpr float pitchOfThree = 14.0f, pitchOfTwo = 14.0f, extraRow = 553.0f;
 const juce::Colour ink (0xfff1f1ee), white (0xffd9d9d4), yellow (0xfff6efa4), line (0xff17181a), red (0xffff4a2a);
 
+// The sockets, at the back of the original: along the bottom edge here, each name before its socket.
+struct SocketPlace { const char* id; bool output; float x; const char* name; };
+constexpr SocketPlace socketPlaces[] = { { "cvIn", false, 146, "CV IN" }, { "trigIn", false, 252, "TRIG IN" }, { "vco", false, 336, "VCO" }, { "vcf", false, 418, "VCF" }, { "arpeggio", false, 500, "ARP" },
+                                         { "cvOut", true, 1500, "CV OUT" }, { "trigOut", true, 1640, "TRIG OUT" }, { "output", true, 1770, "OUTPUT" } };
 enum class Scale { tenths, bipolar, tune, waves, mgWaves, octaves };
 struct KnobPlace { const char* id; float x; int row; Scale scale; const char* name; };
 constexpr float vcoX[4] = { 1057, 1173, 1289, 1405 };
@@ -213,6 +217,9 @@ void printPanel (juce::Graphics& g, const juce::String& title)
     g.setColour (juce::Colours::white.withAlpha (0.18f));
     g.fillRect (rocker.withTrimmedTop (rocker.getHeight() * 0.36f).withHeight (1.0f));
 
+    for (const auto& s : socketPlaces)
+        say (s.name, s.x - 23, extraRow, small, -1);
+
     // Ours: the song's steps.
     say ("SONG SYNC", syncX - 60, extraRow, legend, -1);
     say ("OFF", syncX - 32, extraRow, small, -1);
@@ -234,6 +241,7 @@ MonoPolyEditor::MonoPolyEditor (MonoPolyProcessor& p) : PanelEditor (p), synth (
     addSwitches();
     addKeys();
     addLamps();
+    addSockets();
     finish();
 }
 
@@ -272,6 +280,14 @@ void MonoPolyEditor::addKeys()
             made.onDown = [this, id] (bool) { setChoice (id, 1 - choiceOf (id)); };
         watch (id, [&made, value = k.value] (float v) { made.setLit (juce::roundToInt (v) == value); });
     }
+}
+
+void MonoPolyEditor::addSockets()
+{
+    static const PatchBay sockets = MonoPolyEngine::makePatchBay();
+    const auto at = [] (int i) { const auto& s = socketPlaces[i]; return JackPlace { s.id, s.output, (double) picture.x (s.x), (double) picture.y (extraRow), true }; };
+    patchBay (sockets, { at (0), at (1), at (2), at (3), at (4), at (5), at (6), at (7) }, false);
+    setRoundJacks();
 }
 
 void MonoPolyEditor::addLamps()

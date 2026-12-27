@@ -11,6 +11,7 @@ void smallKnob (juce::Graphics&, juce::Point<float> centre, float radius);      
 void skirtedKnob (juce::Graphics&, juce::Point<float> centre, float skirtRadius);          // tall, on a wide thin skirt; its line too
 void facetKnob (juce::Graphics&, juce::Point<float> centre, float skirtRadius, float angle); // black, sloped where it points: no line needed
 void barKnob (juce::Graphics&, juce::Point<float> centre, float skirtRadius, float angle);   // a selector with a bar to hold, the same
+void silverKnob (juce::Graphics&, juce::Point<float> centre, float skirtRadius, float angle, bool bar); // the last two in silver plastic
 void ringedKnob (juce::Graphics&, juce::Point<float> centre, float footRadius);            // flat, black, with a bright edge; its line is the caller's
 void ringedKnobShadow (juce::Graphics&, juce::Point<float> centre, float footRadius);
 void cappedKnob (juce::Graphics&, juce::Point<float> centre, float footRadius, juce::Colour cap); // a black foot under a flat cap; its line too

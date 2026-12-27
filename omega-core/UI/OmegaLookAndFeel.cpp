@@ -85,6 +85,19 @@ void OmegaLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
         return art::facetKnob (g, centre, outer * skirtedFill, angle);
     if (body == Body::bar)
         return art::barKnob (g, centre, outer * skirtedFill, angle);
+    if (body == Body::silver || body == Body::silverBar)
+        return art::silverKnob (g, centre, outer * skirtedFill, angle, body == Body::silverBar);
+    if (body == Body::facetRed || body == Body::barRed)
+    {
+        // The black ones with a small red block where they point.
+        const float r = outer * skirtedFill / 40.0f;
+        body == Body::facetRed ? art::facetKnob (g, centre, 40.0f * r, angle) : art::barKnob (g, centre, 40.0f * r, angle);
+        const auto turned = juce::AffineTransform::rotation (angle).translated (centre);
+        juce::Path block;
+        block.addRoundedRectangle (-2.4f * r, -37.0f * r, 4.8f * r, 9.5f * r, 0.8f * r);
+        g.setGradientFill ({ juce::Colour (0xffe0342a), centre.x - 30.0f * r, centre.y - 30.0f * r, juce::Colour (0xff9c1a14), centre.x + 30.0f * r, centre.y + 30.0f * r, false });
+        return g.fillPath (block, turned);
+    }
     if (body == Body::ringed || body == Body::endless)
         return drawRingedKnob (g, centre, outer * skirtedFill, body == Body::ringed ? std::optional (angle) : std::nullopt, slider.findColour (pointerColourId, true));
     if (body == Body::capped || body == Body::greyDrum || body == Body::blackDrum)
@@ -191,7 +204,7 @@ void OmegaLookAndFeel::drawKnobShadow (juce::Graphics& g, juce::Point<float> cen
 {
     const KnobShape knob (outer, scaleOf (slider));
     const auto body = bodyIn (slider);
-    if (body == Body::facet || body == Body::bar)
+    if (body == Body::facet || body == Body::bar || body == Body::facetRed || body == Body::barRed || body == Body::silver || body == Body::silverBar)
         art::facetKnobShadow (g, centre, outer * skirtedFill);
     else if (body == Body::ringed || body == Body::endless)
         art::ringedKnobShadow (g, centre, outer * skirtedFill);

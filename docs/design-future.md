@@ -41,8 +41,7 @@ The owner's queue (2026-12-25), each a close clone and each a rack instrument fr
 | 11 | [SY-1](sy1/design.md) | Pearl Syncussion | two identical halves of eight faders, a mode knob and levers; 8 sockets |
 | 12 | [RS-9](rs9/design.md) | the RD-9's sequencer | 10 tracks, each with trigger and accent sockets, 16 step keys; no sound of its own. In the rack its cables play the SDS-3 and the Syncussion |
 | 13 | [MonoPoly](monopoly/design.md) | Korg Mono/Poly | four oscillators, knobs and slide switches |
-| next | TD-3 (added 2026-12-27) | Roland TB-303 | one oscillator, a filter, distortion, and a pattern sequencer with accent and slide; 5 sockets |
-| then | TD-3-MO (added 2026-12-27) | a modified TB-303 | the TD-3's sound and sequencer with more knobs, a sub oscillator, filter FM and 13 sockets; build the two on one engine |
+| 14 | [TD-3 and TD-3-MO](td3/design.md) | Roland TB-303 | one engine, sequencer and panel for two machines: one oscillator, a ringing filter, a pattern sequencer with accent and slide; 5 and 13 sockets |
 
 All the drum machines, and the SDS-3 sequencer still to come, need a drum sequencer with 16 step keys, patterns and songs. That sequencer is one shared part in omega-core with a panel layout per product, never one written per product. Its core is `omega-core/Sequencer/DrumSequencer.h`: 32 patterns (16 keys, A and B) of up to 64 steps and 24 voices, accents, a pattern change that waits for the bar line, and a place on the host's timeline. `omega-core/Sequencer/DrumPlayer.h` plays it: the host, MIDI clock, a sync jack or its own tempo, with swing and recording by hand. Still to come: songs.
 

@@ -850,6 +850,98 @@ void checkDfamClocksMother32()
     CHECK (clockedSteps > 2.0 * freeSteps);
 }
 
+// The length of one cycle, in samples: the shortest shift at which the sound is nearly itself again.
+int cycleOf (const std::vector<float>& s, size_t from)
+{
+    constexpr int longest = 1600, window = 4800;
+    if (from + (size_t) (longest + window) > s.size())
+        return 0;
+    std::vector<double> alike ((size_t) longest);
+    for (int lag = 30; lag < longest; ++lag)
+    {
+        double both = 0.0, one = 1.0e-12, other = 1.0e-12;
+        for (int i = 0; i < window; ++i)
+        {
+            const double a = s[from + (size_t) i], b = s[from + (size_t) (i + lag)];
+            both += a * b;
+            one += a * a;
+            other += b * b;
+        }
+        alike[(size_t) lag] = both / std::sqrt (one * other);
+    }
+    const double best = *std::max_element (alike.begin(), alike.end());
+    for (int lag = 31; lag + 1 < longest; ++lag)
+        if (alike[(size_t) lag] > 0.97 * best && alike[(size_t) lag] >= alike[(size_t) lag - 1] && alike[(size_t) lag] >= alike[(size_t) lag + 1])
+            return lag;
+    return 0;
+}
+
+// Two cables, pitch and gate, are all the 1601 and the BQ-10 need to play a synth: a note for every step, and the note its
+// slider or knob says, the same as the synth plays from a keyboard.
+void checkSequencersPlaySynthsByCable()
+{
+    struct Sequencer { const char *type, *pitch, *gate; };
+    struct Synth { const char *type, *pitch, *gate, *gateOut; };
+    for (const auto& synth : { Synth { "pro1", "oscCv", "gateClock", "gate" }, { "monopoly", "cvIn", "trigIn", "trigOut" }, { "td3mo", "cvIn", "gateIn", "gate" } })
+    {
+        const auto steady = [&] (RackProcessor& rack, int slot) // a plain sound that holds its pitch
+        {
+            auto& p = *rack.instrument (slot);
+            for (const char* id : { "detune", "glide", "portamento", "resonance" })
+                if (p.getState().getParameter (id) != nullptr)
+                    setPlainValue (p, id, 0.0f);
+        };
+        auto byKeys = std::make_unique<RackProcessor>();
+        byKeys->setCanSyncToHost (false);
+        byKeys->enableAllBuses();
+        byKeys->setInstrument (0, synth.type);
+        steady (*byKeys, 0);
+        const auto played = render (*byKeys, 1.0, [] (int b, juce::MidiBuffer& m) { if (b == 0) m.addEvent (juce::MidiMessage::noteOn (1, 48, (juce::uint8) 90), 0); });
+        const int wanted = cycleOf (played[mainLeft], 9600);
+        CHECK (wanted > 0);
+
+        for (const auto& from : { Sequencer { "seq1601", "seqA", "clockedGate" }, { "bq10", "chA", "multipleTrig" } })
+        {
+            const auto patched = [&]
+            {
+                auto rack = std::make_unique<RackProcessor>();
+                rack->setCanSyncToHost (false);
+                rack->enableAllBuses();
+                putPlaying (*rack, 0, from.type);
+                rack->setInstrument (1, synth.type);
+                steady (*rack, 1);
+                const bool is1601 = juce::String (from.type) == "seq1601";
+                for (int i = 1; i <= 16; ++i) // a volt from every step: an octave over the low C
+                    if (const auto id = is1601 ? "step" + juce::String (i) : "a" + juce::String (i); rack->instrument (0)->getState().getParameter (id) != nullptr)
+                        setPlainValue (*rack->instrument (0), id, is1601 ? 0.2f : 0.5f);
+                CHECK (rack->addCable ({ 0, from.pitch, 1, synth.pitch, {} }));
+                CHECK (rack->addCable ({ 0, from.gate, 1, synth.gate, {} }));
+                return rack;
+            };
+            auto rack = patched();
+            CHECK (rack->addCable ({ 0, from.gate, rackJacks, "out3", {} }));
+            CHECK (rack->addCable ({ 1, synth.gateOut, rackJacks, "out4", {} }));
+            const auto out = render (*rack, 3.0);
+            const double steps = crossingsPerSecond (out[auxChannel (3)], defaultRate, 2.5f), notes = crossingsPerSecond (out[auxChannel (4)], defaultRate, 2.5f);
+
+            // The pitch is measured on one long note: the slowest clock, so a step lasts half a second.
+            auto held = patched();
+            setPlainValue (*held->instrument (0), "clockRate", 30.0f);
+            const auto tone = render (*held, 2.0);
+            size_t at = 0; // just after a note has begun
+            const auto& sound = tone[mainLeft];
+            for (size_t i = 24000; i < sound.size() && at == 0; ++i)
+                if (std::fabs (sound[i]) > 0.02f)
+                    at = i;
+            const int got = cycleOf (sound, at + 480);
+            std::printf ("  %s plays %s: %.2f steps and %.2f notes a second, a cycle of %d samples (%d from a key)\n", from.type, synth.type, steps, notes, got, wanted);
+            CHECK (steps > 2.0 && std::fabs (steps - notes) < 0.5);
+            CHECK (peak (out[mainLeft]) > 0.02f);
+            CHECK (std::abs (got - wanted) <= 2 + wanted / 100);
+        }
+    }
+}
+
 void checkOutJacks()
 {
     // DFAM's VCO 1 into OUT 2: aux 2 carries it in place of slot 2's own output, not added to it, so
@@ -3275,6 +3367,7 @@ int main (int argc, char** argv)
         { "cables stacked in one input add", checkStackedCablesAdd },
         { "feedback stays finite", checkFeedbackStaysFinite },
         { "DFAM clocks the Mother-32", checkDfamClocksMother32 },
+        { "the 1601 and the BQ-10 play synths by cable", checkSequencersPlaySynthsByCable },
         { "OUT jacks", checkOutJacks },
         { "MIDI by channel", checkMidiByChannel },
         { "MIDI clock reaches every slot", checkMidiClockReachesEverySlot },

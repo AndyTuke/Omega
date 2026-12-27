@@ -509,6 +509,8 @@ def black_drum(): drum_knob((0.008, 0.008, 0.009), (0.44, 0.43, 0.36))
 # picture for every few degrees and the light stays where it is.
 def grey_plastic(): return material('grey', (0.050, 0.050, 0.052), 0.0, 0.46, 0.5, bump=('noise', 2.6, 0.22, 0.12))
 
+def silver_plastic(): return material('silver', (0.560, 0.565, 0.570), 0.55, 0.36, 0.5, bump=('noise', 2.6, 0.16, 0.10))
+
 def solid(outline, height, foot, mat, split=None):
     # A block from its outline, standing on `foot`, its top at height(along); split: where along it the top bends.
     v, n = [], len(outline)
@@ -525,8 +527,8 @@ def pointing(turn, points):  # (across, along the pointer) to the picture, the p
     c, s = math.cos(turn), math.sin(turn)
     return [(x, y, x * c + y * s, -x * s + y * c) for x, y in points]
 
-def facet_knob(turn):  # a round knob with a slope cut from the side it points to, a ring of teeth and a small index
-    m = grey_plastic()
+def facet_knob(turn, silver=False):  # a round knob with a slope cut from the side it points to, a ring of teeth and a small index
+    m = silver_plastic() if silver else grey_plastic()
     lathe('skirt', [(40.0, 0.0), (40.0, 5.0), (39.4, 8.0), (38.0, 11.5), (36.4, 14.0), (35.0, 15.2), (34.6, 15.0)], m, 192, None, 60)
     lathe('under', [(34.8, 13.0), (0.01, 13.0)], m, 96)
     lathe('teeth', [(34.6, 13.0), (34.6, 22.0), (33.6, 23.0), (32.4, 23.0)], m, 480, lambda a, r, z: r - (0.9 * (0.5 - 0.5 * math.cos(60 * (a + turn))) if r > 33 else 0), 30)
@@ -535,20 +537,20 @@ def facet_knob(turn):  # a round knob with a slope cut from the side it points t
     arcs = [a + (PI - 2 * a) * i / 60 for i in range(61)] + [PI - a + (PI + 2 * a) * i / 120 for i in range(1, 120)]
     height = lambda y: 27.0 - max(0.0, y - bend) * slope
     solid(pointing(turn, [(top * math.cos(q), top * math.sin(q)) for q in arcs]), height, 12.0, m, bend)
-    ridge = material('ridge', (0.16, 0.16, 0.165), 0.0, 0.4, 0.5)
+    ridge = material('ridge', (0.8,) * 3 if silver else (0.16, 0.16, 0.165), 0.0, 0.4, 0.5)
     w = math.sqrt(top * top - bend * bend) - 0.6
     solid(pointing(turn, [(-w, bend - 0.45), (w, bend - 0.45), (w, bend + 0.45), (-w, bend + 0.45)]), lambda y: 27.05, 26.0, ridge)
-    solid(pointing(turn, [(-2.2, 30.5), (2.2, 30.5), (2.2, 36.6), (-2.2, 36.6)]), lambda y: 24.0, 10.0, material('index', (0.085, 0.085, 0.088), 0.0, 0.4, 0.5))
+    solid(pointing(turn, [(-2.2, 30.5), (2.2, 30.5), (2.2, 36.6), (-2.2, 36.6)]), lambda y: 24.0, 10.0, material('index', (0.40, 0.40, 0.405) if silver else (0.085, 0.085, 0.088), 0.0, 0.4, 0.5))
 
-def bar_knob(turn):  # a selector: a wide bar across it to hold, sloped where it points
-    m = grey_plastic()
+def bar_knob(turn, silver=False):  # a selector: a wide bar across it to hold, sloped where it points
+    m = silver_plastic() if silver else grey_plastic()
     lathe('skirt', [(40.0, 0.0), (40.0, 9.0), (39.5, 10.5), (38.6, 11.0), (0.01, 11.0)], m, 192, None, 50)
     half, edge, bend = 20.5, 38.4, 13.0
     end = lambda r, x: math.sqrt(r * r - x * x)
     arc = [(x, end(edge, x)) for x in [half - 2 * half * i / 24 for i in range(25)]]
     bar = arc + [(-half, bend)] + [(-x, -y) for x, y in arc] + [(half, bend)]
     solid(pointing(turn, bar), lambda y: 25.0 - max(0.0, y - bend) * 0.42, 8.0, m, bend)
-    ridge = material('ridge', (0.15, 0.15, 0.155), 0.0, 0.4, 0.5)
+    ridge = material('ridge', (0.8,) * 3 if silver else (0.15, 0.15, 0.155), 0.0, 0.4, 0.5)
     solid(pointing(turn, [(-half, bend - 0.45), (half, bend - 0.45), (half, bend + 0.45), (-half, bend + 0.45)]), lambda y: 25.05, 24.0, ridge)
     for side in (1, -1):
         x0 = half + 2.0
@@ -589,8 +591,8 @@ def round_jack():  # a black ring, radius 16.5, round a bright sleeve
     lathe('sleeve', [(11.0, 2.0), (10.8, 3.6), (10.0, 4.4), (9.0, 4.4), (8.0, 3.4), (7.5, 1.0), (7.3, -3.0)], chrome(0.12), 192, None, 60)
     lathe('hole', [(7.4, 0.0), (6.4, -1.0), (6.2, -3.0), (0.01, -3.0)], material('sleeve', (0.03, 0.03, 0.032), 0.3, 0.4), 96)
 
-def collar(inner, outer):  # the raised ring of the panel's own metal that a knob stands in
-    gold = material('collar', (0.42, 0.395, 0.245), 0.35, 0.40, 0.4)
+def collar(inner, outer, colour=(0.42, 0.395, 0.245)):  # the raised ring of the panel's own metal that a knob stands in
+    gold = material('collar', colour, 0.35, 0.40, 0.4)
     band = outer - inner
     return lambda: lathe('collar', [(outer, 0.0), (outer - 0.4, 1.4), (outer - 0.3 * band, 2.0), (outer - 0.42 * band, 1.0), (inner + 0.2 * band, 0.9), (inner, 1.6), (inner - 0.6, 0.0)], gold, 192, None, 40) \
         and lathe('well', [(inner - 0.4, 0.3), (0.01, 0.3)], dark_hole(), 96)
@@ -818,6 +820,21 @@ def step_box(paint, blocks, switches):
 def minipops7_face(): step_box((0.800, 0.775, 0.625), (0.215, 0.375, 0.285), [(MP_X(x), MP_Y(618), 24, 58) for x in (429, 2078)])
 def rd6_face(): step_box((0.720, 0.725, 0.695), (0.022, 0.022, 0.022), [(MP_X(x), MP_Y(618), 54, 22, True) for x in (428, 2078)])
 
+# The two bass line machines' fronts (BassLineEditor.cpp), in the same case; measured on the owner's pictures at 1500 pixels
+# wide, as BassLinePrint.h is. Black blocks behind the headings, the black keys, START / STOP and WRITE.
+TD_X, TD_Y = (lambda x: 22 + x * 1456 / 1500), (lambda y: (y - 20) * 640 / 789.8)
+def bass_line_face(paint, metallic, slots, small, big):
+    ink = Ink(paint)
+    def box(l, t, r, b, corner=4): return ink.box(TD_X(l), TD_Y(t), TD_X(r), TD_Y(b), corner)
+    ink.print([box(20, 583, 166, 754), box(1334, 583, 1480, 754), box(175, 461, 342, 487), box(354, 461, 996, 487), box(1007, 461, 1326, 487)]
+              + [box(x - 23, 470, x + 23, 606) for x in (430, 511, 675, 756, 838)], (0.022, 0.022, 0.022))
+    fixtures = [(collar(28.6, 33.8, paint), TD_X(x), TD_Y(y)) for x, y in small] + [(collar(44.0, 51.0, paint), TD_X(x), TD_Y(363)) for x in big]
+    front(ink, [(TD_X(x), TD_Y(363), w, h, True) for x, w, h in slots], screws=(), metallic=metallic, rough=0.42, gold=TD_Y(762), fixtures=fixtures, rails=False)
+def td3_face(): bass_line_face((0.840, 0.845, 0.835), 0.20, [(257, 54, 22), (1243, 54, 22)], [(x, 193) for x in (93, 212, 332, 451, 571, 690, 1168, 1287, 1406)], (93, 452, 692, 1406))
+def td3mo_face():
+    knobs = [(x, 193) for x in (93, 212, 332, 451, 571, 690, 929, 1048, 1168, 1287, 1406)] + [(929, 363), (1168, 363)]
+    bass_line_face((0.780, 0.765, 0.730), 0.08, [(320, 22, 54)], knobs, (181, 494, 692, 1320))
+
 # The LmDrum's front (LmDrumEditor.cpp), measured on the owner's picture of the original: charcoal paint and a slot for each
 # slider. Its lines and lettering are the plugin's (LmDrumPrint.h has the same LM_X and LM_Y).
 LM_X, LM_Y = (lambda x: 22 + (x - 37) * 1456 / 1926), (lambda y: (y - 62) * 0.635)
@@ -984,6 +1001,8 @@ for kind in ('body', 'shine'):
 parts += [('knob-drum-grey', grey_drum, 46, 46), ('knob-drum-black', black_drum, 46, 46)]
 parts += [('knob-facet-%d' % i, lambda i=i: facet_knob(math.radians(10 * i)), 42, 42) for i in range(36)]
 parts += [('knob-bar-%d' % i, lambda i=i: bar_knob(math.radians(15 * i)), 42, 42) for i in range(24)]
+parts += [('knob-silver-%d' % i, lambda i=i: facet_knob(math.radians(10 * i), True), 42, 42) for i in range(36)]
+parts += [('knob-slab-%d' % i, lambda i=i: bar_knob(math.radians(15 * i), True), 42, 42) for i in range(24)]
 parts += [('lever-up', lambda: lever(1), 12, 46), ('lever-down', lambda: lever(-1), 12, 46), ('slide-cap', slide_cap, 12, 14), ('jack-round', round_jack, 18, 18)]
 parts += [('lever-steel-' + way, lambda q=q: steel_lever(*q), 13 + abs(q[0]), 13 + abs(q[1])) for way, q in STEEL.items()]
 parts += [('plug-collar', plug_collar, 11, 11),
@@ -996,7 +1015,8 @@ parts += [('plug-collar', plug_collar, 11, 11),
           ('face-rd6', rd6_face, FACE_W / 2, FACE_H / 2),
           ('face-rd8', rd8_face, FACE_W / 2, FACE_H / 2),
           ('face-rd9', rd9_face, FACE_W / 2, FACE_H / 2),
-          ('face-rs9', rs9_face, FACE_W / 2, FACE_H / 2), ('face-monopoly', monopoly_face, FACE_W / 2, FACE_H / 2)]
+          ('face-rs9', rs9_face, FACE_W / 2, FACE_H / 2), ('face-monopoly', monopoly_face, FACE_W / 2, FACE_H / 2),
+          ('face-td3', td3_face, FACE_W / 2, FACE_H / 2), ('face-td3mo', td3mo_face, FACE_W / 2, FACE_H / 2)]
 shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small', small_knob, 40, 40),
            ('shadow-knob-skirted', skirted_knob, 58, 58),
            ('shadow-toggle-up', lambda: toggle(1), 36, 40), ('shadow-toggle-middle', lambda: toggle(0), 36, 40),

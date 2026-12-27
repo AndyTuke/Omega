@@ -233,6 +233,7 @@ void skirtedKnob (juce::Graphics& g, juce::Point<float> c, float r) { part (g, "
 void skirtedKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-skirted", c, r / skirtedKnobRadius); }
 void facetKnob (juce::Graphics& g, juce::Point<float> c, float r, float angle) { knob (g, "knob-facet-", 1, 36, c, r / bigKnobRadius, angle); }
 void barKnob (juce::Graphics& g, juce::Point<float> c, float r, float angle) { knob (g, "knob-bar-", 1, 24, c, r / bigKnobRadius, angle); }
+void silverKnob (juce::Graphics& g, juce::Point<float> c, float r, float angle, bool bar) { knob (g, bar ? "knob-slab-" : "knob-silver-", 1, bar ? 24 : 36, c, r / bigKnobRadius, angle); }
 void ringedKnob (juce::Graphics& g, juce::Point<float> c, float r) { part (g, "knob-ringed", c, r / bigKnobRadius); }
 void ringedKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-ringed", c, r / bigKnobRadius); }
 void cappedKnob (juce::Graphics& g, juce::Point<float> c, float r, juce::Colour cap) { place (g, Store::getInstance()->tinted ("knob-capped", cap, 1.0f), partScale, c, r / bigKnobRadius); }

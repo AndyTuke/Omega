@@ -358,6 +358,21 @@ First version.
 
 - **New:** a four-oscillator synthesizer after the Behringer MonoPoly: all four oscillators on one key, shared out among up to four, or taking turns; sync and cross-modulation between them; chord memory; and an arpeggiator that gives each note to the next oscillator. Twelve presets.
 
+## Omega TD-3
+
+### Next release · In testing
+
+- **New:** a bass line synthesizer after the Behringer TD-3: one oscillator into a filter that rings, accents that build on each other, slides, and a distortion pedal.
+- **New:** its own sequencer with 64 patterns, chains and 7 tracks, written with the panel's keys as on the original. It follows the DAW's tempo and place.
+- **New:** five sockets: filter in, sync in, and pitch, gate and phones out.
+
+## Omega TD-3-MO
+
+### Next release · In testing
+
+- **New:** the TD-3 with a sub oscillator, separate decays for ordinary and accented notes, longer slides, softer attacks, filter tracking and shaking, overdrive, three accent sweeps and a muffler.
+- **New:** thirteen sockets, so other instruments can play its notes, accents and slides.
+
 ## Omega Rack
 
 ### Next release · In testing
@@ -366,6 +381,8 @@ First version.
 - **New:** the 1601 and BQ-10 sequencers can be loaded into any slot, and play the instruments beside them by notes or by cable.
 - **New:** the SY-1 percussion synthesizer can be loaded into any slot.
 - **New:** the MonoPoly synthesizer can be loaded into any slot.
+- **New:** the TD-3 and TD-3-MO bass line synthesizers can be loaded into any slot.
+- **Fixed:** following a MIDI clock, the sequenced instruments missed the second step after a silence.
 - **New:** the RS-9 rhythm sequencer can be loaded into any slot. Cable its triggers to the SDS-3 or the SY-1 to play them.
 
 ### v1.0.0.127 · released 27 December 2026

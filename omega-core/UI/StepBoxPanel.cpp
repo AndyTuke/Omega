@@ -80,13 +80,15 @@ void StepBoxPrinter::mode() const
     line ({ { 1337, 682 }, { 1348, 682 } });
 }
 
-void StepBoxPrinter::nameAndGroove() const
+void StepBoxPrinter::name() const
 {
     g.setColour (c.ink);
     g.setFont (juce::Font (juce::FontOptions ("Segoe UI", 44.0f, juce::Font::plain)));
     g.drawText ("omega", juce::Rectangle<float> (220.0f, 60.0f).withCentre (at (1705, 625)), juce::Justification::centred, false);
+}
 
-    // The groove across the case.
+void StepBoxPrinter::groove() const
+{
     line ({ { 0, 757 }, { 2507, 757 } }, c.ink.withAlpha (0.45f), 1.0f);
     line ({ { 0, 761 }, { 2507, 761 } }, juce::Colours::white.withAlpha (0.45f), 1.0f);
 }

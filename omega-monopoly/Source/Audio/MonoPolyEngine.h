@@ -12,12 +12,17 @@
 #include <Audio/SwitchFade.h>
 #include <Audio/SyncOscillator.h>
 #include <Modulation/EdgeDetector.h>
+#include <Modulation/PatchBay.h>
 #include <Sequencer/TransportClock.h>
 
 #include <array>
 
 namespace omega::monopoly
 {
+// The sockets, which the original has at its back. 0 V is the low C, MIDI note 36, as in the 1601 and the Pro-1.
+enum Input { inCv, inTrig, inVco, inVcf, inArpeggio, numInputs };
+enum Output { outCv, outTrig, outAudio, numOutputs };
+
 // The panel, read from the host's parameters once per block.
 struct Settings
 {
@@ -36,6 +41,9 @@ class MonoPolyEngine
 {
 public:
     MonoPolyEngine();
+
+    static PatchBay makePatchBay();
+    PatchBay& patchBay() noexcept { return bay; }
 
     void prepare (double engineSampleRate);
     void setSettings (const Settings&);
@@ -58,7 +66,7 @@ public:
     void setChord (const Chord& c) noexcept { assigner.setChord (c); }
 
     // For the panel and the tests.
-    bool vcoIsOn (int vco) const noexcept { return gateNow && assigner.isOn (vco); }
+    bool vcoIsOn (int vco) const noexcept { return gateNow && (outsideOn || assigner.isOn (vco)); }
     int noteOf (int vco) const noexcept { return assigner.noteOf (vco); }
     double hertzOf (int vco) const noexcept { return hertz[(size_t) vco]; }
     bool gateIsOn() const noexcept { return gateNow; }
@@ -73,6 +81,7 @@ private:
     void stepArpeggio() noexcept;
     void dropLetGo() noexcept;
 
+    PatchBay bay;
     Settings settings;
     SmoothedKnobs<numKnobs> smoothedKnobs;
     double sampleRate = 96000.0;
@@ -97,6 +106,11 @@ private:
     HeldKeys fingers, arpKeys; // what is really down; what the arpeggiator goes through
     int arpAt = -1;            // which of its notes
     bool arpUpwards = true, stepGate = false, gateNow = false, triggerNow = false, songPlays = false;
+
+    // A cable in TRIG IN sounds all four until a key takes them back; TRIG OUT drops for a moment when a held gate starts again.
+    EdgeDetector outsideEdge;
+    bool outsideOn = false, trigWasHigh = false;
+    int trigGap = 0;
 
     double mg1Phase = 0.0, mg2Phase = 0.0;
     float mg1Smoothed = 0.0f, mgShare = 0.1f, slowShare = 0.01f, midiWheel = 0.0f, wheel = 0.0f, bendTarget = 0.0f, bend = 0.0f;

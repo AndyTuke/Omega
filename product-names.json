@@ -125,6 +125,20 @@
     "panelLine2": "",
     "formerName": ""
   },
+  "td3": {
+    "name": "Omega TD-3",
+    "panelTitle": "TD-3",
+    "panelLine1": "Computer Controlled",
+    "panelLine2": "Analog Bass Line Synthesizer",
+    "formerName": ""
+  },
+  "td3mo": {
+    "name": "Omega TD-3-MO",
+    "panelTitle": "TD-3-MO",
+    "panelLine1": "Modded Out Analog Bass Line Synthesizer",
+    "panelLine2": "",
+    "formerName": ""
+  },
   "rack": {
     "name": "Omega Rack",
     "panelTitle": "OMEGA RACK",

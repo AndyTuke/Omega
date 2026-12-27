@@ -23,6 +23,8 @@ target_link_libraries(omega-instruments-link-check PRIVATE
     omega-sy1-instrument
     omega-rs9-instrument
     omega-monopoly-instrument
+    omega-td3-instrument
+    omega-td3mo-instrument
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 # The same JUCE switches omega_add_plugin gives every plugin.

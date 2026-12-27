@@ -265,7 +265,7 @@ std::vector<int> notesOf (Rig& rig, double seconds)
         const bool gate = rig.engine.gateIsOn();
         since = gate && ! was ? 1 : since > 0 ? since + 1 : 0;
         if (since == 200)
-            notes.push_back (60 + (int) std::lround (12.0 * rig.out (outKeyboard)));
+            notes.push_back (36 + (int) std::lround (12.0 * rig.out (outKeyboard)));
         was = gate;
     }
     return notes;
@@ -429,9 +429,9 @@ void socketsWork()
     // The original's own trick: a cable in OSC CV takes the keyboard's place.
     Rig rig;
     rig.engine.noteOn (72, 100);
-    rig.cable (inOscCv, outAmpEnv); // 5 V: five octaves over middle C
+    rig.cable (inOscCv, outAmpEnv); // 5 V: five octaves over the low C
     rig.play (0.2);
-    CHECK (std::fabs (cents (rig.engine.pitchOfA(), keyHz (60) * 32.0)) < 10.0);
+    CHECK (std::fabs (cents (rig.engine.pitchOfA(), keyHz (36) * 32.0)) < 10.0);
 
     auto s = plain();
     s.on[repeatExternal] = true;
@@ -446,6 +446,13 @@ void socketsWork()
     clocked.apply();
     clocked.cable (inGateClock, outLfo);
     CHECK (notesOf (clocked, 1.0).size() >= 9); // the socket opens the gate by itself
+    Rig byCable; // REPEAT/EXT off: a cable is enough
+    byCable.s.on[lfoPulse] = true;
+    byCable.s.on[lfoTriangle] = false;
+    byCable.s.knobs[lfoRate] = 10.0f;
+    byCable.apply();
+    byCable.cable (inGateClock, outLfo);
+    CHECK (notesOf (byCable, 1.0).size() >= 9);
     s = plain();
     s.on[drone] = true;
     Rig drones (s);

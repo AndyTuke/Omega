@@ -25,6 +25,8 @@
 #include "Plugin/Sy1Processor.h"
 #include "Plugin/Rs9Processor.h"
 #include "Plugin/MonoPolyProcessor.h"
+#include "Plugin/Td3Processor.h"
+#include "Plugin/Td3MoProcessor.h"
 #include "Plugin/DfamProcessor.h"
 #include "Plugin/LabyrinthProcessor.h"
 #include "Plugin/LmDrumProcessor.h"
@@ -247,7 +249,9 @@ int main()
         { [] { return std::make_unique<omega::bq10::Bq10Processor>(); }, omega::products::bq10.name, "bq10", "", false, true },
         { [] { return std::make_unique<omega::sy1::Sy1Processor>(); }, omega::products::sy1.name, "sy1", "tune1", true },
         { [] { return std::make_unique<omega::rs9::Rs9Processor>(); }, omega::products::rs9.name, "rs9", "", false, true },
-        { [] { return std::make_unique<omega::monopoly::MonoPolyProcessor>(); }, omega::products::monopoly.name, "monopoly", "", true, false },
+        { [] { return std::make_unique<omega::monopoly::MonoPolyProcessor>(); }, omega::products::monopoly.name, "monopoly", "cvIn", true, false },
+        { [] { return std::make_unique<omega::td3::Td3Processor>(); }, omega::products::td3.name, "td3", "", false, false },
+        { [] { return std::make_unique<omega::td3mo::Td3MoProcessor>(); }, omega::products::td3mo.name, "td3mo", "cvIn", false, false },
     };
 
     // A saved rack names its instruments by type id, so no two may share one.

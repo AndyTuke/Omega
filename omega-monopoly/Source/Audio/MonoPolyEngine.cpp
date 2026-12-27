@@ -23,9 +23,17 @@ constexpr float detuneOf[numVcos] = { 1.0f, -1.0f, 0.45f, -0.45f };
 float clamp01 (float v) noexcept { return std::clamp (v, 0.0f, 1.0f); }
 float audioTaper (float v) noexcept { return v * v; }
 float voltsOf (int note) noexcept { return (float) (note - 60) / 12.0f; }
+constexpr float socketZero = 2.0f; // 0 V in a socket is two octaves under middle C
 } // namespace
 
-MonoPolyEngine::MonoPolyEngine()
+PatchBay MonoPolyEngine::makePatchBay()
+{
+    using K = JackKind;
+    return PatchBay ({ { "cvOut", "CV OUT", K::cv }, { "trigOut", "TRIG OUT", K::gate }, { "output", "OUTPUT", K::audio } },
+                     { { "cvIn", "CV IN", K::cv }, { "trigIn", "TRIG IN", K::gate }, { "vco", "VCO", K::cv }, { "vcf", "VCF", K::cv }, { "arpeggio", "ARPEGGIO", K::clock } });
+}
+
+MonoPolyEngine::MonoPolyEngine() : bay (makePatchBay())
 {
     for (size_t i = 0; i < settings.knobs.size(); ++i)
         settings.knobs[i] = knobSpecs[i].defaultValue;
@@ -62,6 +70,10 @@ void MonoPolyEngine::prepare (double engineSampleRate)
     ampEnv.prepare (sampleRate);
     clock.prepare (sampleRate);
     clockEdge.reset();
+    outsideEdge.reset();
+    outsideOn = false;
+    trigGap = 0;
+    bay.clear();
     mgShare = (float) (1.0 - std::exp (-1.0 / (0.0004 * sampleRate)));
     slowShare = (float) (1.0 - std::exp (-1.0 / (0.005 * sampleRate)));
     mg1Phase = mg2Phase = 0.0;
@@ -137,6 +149,7 @@ void MonoPolyEngine::startNote (int note) noexcept
     if (! assigner.anyHeld() || choice (trigger) == 0)
         triggerNow = true;
     assigner.press (note);
+    outsideOn = false;
     trackedTarget = voltsOf (note);
 }
 
@@ -246,7 +259,7 @@ float MonoPolyEngine::tick() noexcept
     // ---- The arpeggiator, stepped by MG 2 or by the song
     const float songClock = clock.next();
     const bool withSong = clock.isMidiClockActive() || (settings.hostSync && songPlays);
-    const float clockNow = withSong ? songClock : mg2Phase < 0.5 ? 5.0f : 0.0f;
+    const float clockNow = bay.isCabled (inArpeggio) ? bay.read (inArpeggio) : withSong ? songClock : mg2Phase < 0.5 ? 5.0f : 0.0f;
     if (clockEdge.process (clockNow) && arpeggiates())
         stepArpeggio();
     if (clockNow <= 2.5f || arpKeys.size() == 0)
@@ -254,6 +267,13 @@ float MonoPolyEngine::tick() noexcept
 
     // ---- The envelopes
     gateNow = arpeggiates() ? stepGate : assigner.anyHeld();
+    if (outsideEdge.process (bay.read (inTrig)))
+        outsideOn = triggerNow = true;
+    gateNow = gateNow || (outsideOn && outsideEdge.isHigh());
+    const bool cabledPitch = bay.isCabled (inCv);
+    const float cablePitch = bay.read (inCv) - socketZero;
+    if (cabledPitch)
+        trackedTarget = cablePitch;
     if (controlCounter-- <= 0)
     {
         controlCounter = controlInterval - 1;
@@ -270,7 +290,11 @@ float MonoPolyEngine::tick() noexcept
     {
         filterEnv.trigger();
         ampEnv.trigger();
+        trigGap = trigWasHigh ? (int) (0.001 * sampleRate) : 0;
     }
+    trigWasHigh = gateNow;
+    trigGap = std::max (0, trigGap - 1);
+    bay.write (outTrig, gateNow && trigGap == 0 ? PatchBay::fiveVolts : 0.0f);
     const float envF = filterEnv.next(), envA = ampEnv.next();
 
     // ---- The wheels, each to one of three places
@@ -302,7 +326,8 @@ float MonoPolyEngine::tick() noexcept
 
     octaveShift += slowShare * ((float) (choice (transpose) - 1) - octaveShift);
     trackedPitch += glideShare * (trackedTarget - trackedPitch);
-    const float common = k[masterTune] / 12.0f + toAll + octaveShift;
+    bay.write (outCv, trackedPitch + octaveShift + socketZero);
+    const float common = k[masterTune] / 12.0f + toAll + octaveShift + bay.read (inVco);
     const float tunes[] = { 0.0f, k[tune2], k[tune3], k[tune4] };
     std::array<float, numVcos> waves {};
     float mix = 0.0f;
@@ -311,7 +336,7 @@ float MonoPolyEngine::tick() noexcept
         const bool secondPair = v == 3; // VCO 4 follows 3 in DOUBLE; VCO 3 follows 1 only in SINGLE
         const float slave = v == 0 ? 0.0f : v == 2 ? single : 1.0f;
         const float master = secondPair ? single * waves[0] + (1.0f - single) * waves[2] : waves[0];
-        pitch[v] += glideShare * (voltsOf (assigner.noteOf ((int) v)) - pitch[v]);
+        pitch[v] += glideShare * ((cabledPitch ? cablePitch : voltsOf (assigner.noteOf ((int) v))) - pitch[v]);
         const float octaves = pitch[v] + (float) (choice ((Choice) (octave1 + (int) v)) - 1) + tunes[v] / 12.0f + common + detuneOf[v] * detuneOctaves * k[detune]
                             + drifts[v].next() + slave * (slaveBend + crossDepth * master) + (v == 0 ? (1.0f - fx) * toOne : 0.0f);
         hertz[v] = std::min (middleC * std::exp2 ((double) octaves), 0.45 * sampleRate);
@@ -327,19 +352,21 @@ float MonoPolyEngine::tick() noexcept
         vcos[v].next (hertz[v], (double) (asPwm * widthPwm + (1.0f - asPwm) * widthPw), restart);
         waves[v] = shapes[v][0].next (wave == waveTriangle) * vcos[v].getTriangle() - shapes[v][1].next (wave == waveSaw) * vcos[v].getSaw()
                  + shapes[v][2].next (wave >= wavePwm) * vcos[v].getPulse();
-        mix += sounding[v].next (assigner.isOn ((int) v)) * audioTaper (k[(size_t) (level1 + (int) v)]) * waves[v];
+        mix += sounding[v].next (outsideOn || assigner.isOn ((int) v)) * audioTaper (k[(size_t) (level1 + (int) v)]) * waves[v];
     }
     mix = 0.4f * (mix + audioTaper (k[noiseLevel]) * noise.next());
 
     // ---- The filter
     const double open = (double) (envReach * k[envAmount] * envF + k[keyTrack] * (trackedPitch + octaveShift)
-                                  + bendFilterReach * bendAt[toFilter] + wheelFilterReach * waveAt[toFilter]);
+                                  + bendFilterReach * bendAt[toFilter] + wheelFilterReach * waveAt[toFilter] + bay.read (inVcf));
     const double cutoffHz = std::clamp ((double) k[cutoff] * std::exp2 (open), 8.0, 0.42 * sampleRate);
     const float filtered = filter.process (mix, cutoffHz, 1.12f * RingingLadder::edge * clamp01 (k[resonance]));
 
     // ---- The amplifier
     const float range = choice (outputRange) == 2 ? 1.0f : choice (outputRange) == 1 ? lowRange : 0.0f;
     outputGain += slowShare * (range - outputGain);
-    return softClip (4.5f * beforeAmp.process (filtered) * envA * audioTaper (k[volume])) * outputGain;
+    const float out = softClip (4.5f * beforeAmp.process (filtered) * envA * audioTaper (k[volume])) * outputGain;
+    bay.write (outAudio, PatchBay::fiveVolts * out);
+    return out;
 }
 } // namespace omega::monopoly
