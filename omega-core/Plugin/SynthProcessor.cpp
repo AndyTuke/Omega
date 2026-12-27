@@ -231,6 +231,8 @@ bool SynthProcessor::panelMayChange() noexcept
 
 void SynthProcessor::beginBlock (int)
 {
+    outgoing.clear();
+    sampleNow = 0;
     double ppq = 0.0, bpm = 120.0;
     bool playing = false;
     const bool hasTransport = getHostTransport (ppq, bpm, playing);
@@ -253,6 +255,7 @@ void SynthProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
     maxBlockSize = std::max (1, maxBlockSize); // a block of pieces 0 long would never end
     prepareLockstep (sampleRate, maxBlockSize);
     prepareBypass (sampleRate);
+    outgoing.ensureSize (4096);
 
     // A 2x half-band oversampler: the factor 2^1 must match kEngineOversampling.
     static_assert (kEngineOversampling == 2);
@@ -290,6 +293,8 @@ void SynthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiB
     for (int start = 0; start < numSamples; start += piece)
         processChunk (buffer, start, std::min (piece, numSamples - start), midi);
     midi.clear();
+    if (producesMidi())
+        midi.addEvents (outgoing, 0, -1, 0);
     endBlock();
     fadeAfterBypass (buffer);
 }
@@ -307,6 +312,7 @@ void SynthProcessor::processChunk (juce::AudioBuffer<float>& buffer, int start, 
         end = std::max (end, position); // an event out of order never runs time backwards
         for (int i = position * kEngineOversampling; i < end * kEngineOversampling; ++i)
         {
+            sampleNow = start + i / kEngineOversampling;
             const auto s = nextSample();
             left[i] = s.left;
             if (right != nullptr)
@@ -343,6 +349,24 @@ void SynthProcessor::processChunk (juce::AudioBuffer<float>& buffer, int start, 
     for (int channel = 0; channel < buffer.getNumChannels(); ++channel)
         for (auto *sample = buffer.getWritePointer (channel, start), *end = sample + numSamples; sample != end; ++sample)
             *sample = softClip (*sample, 0.9f);
+}
+
+void SynthProcessor::sendNote (int channel, int note, bool on) noexcept
+{
+    if (! juce::isPositiveAndBelow (note, 128) || channel < 1 || channel > 16)
+        return;
+    sentNotes[(size_t) channel - 1][(size_t) note] = on;
+    outgoing.addEvent (on ? juce::MidiMessage::noteOn (channel, note, (juce::uint8) 100) : juce::MidiMessage::noteOff (channel, note), sampleNow);
+}
+
+void SynthProcessor::endSentNotes (juce::MidiBuffer& midi) noexcept
+{
+    for (size_t channel = 0; channel < sentNotes.size(); ++channel)
+        for (size_t note = 0; note < 128; ++note)
+            if (sentNotes[channel][note])
+                midi.addEvent (juce::MidiMessage::noteOff ((int) channel + 1, (int) note), 0);
+    for (auto& c : sentNotes)
+        c.reset();
 }
 
 juce::StringArray SynthProcessor::getFactoryPresetNames() const

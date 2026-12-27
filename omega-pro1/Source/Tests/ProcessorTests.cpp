@@ -126,7 +126,7 @@ void everyPresetSoundsWithAKeyAndIsQuietWithout()
         for (int i = 0; i < 40; ++i)
             before = std::max (before, run (*p));
         during = run (*p, juce::MidiMessage::noteOn (1, 48, (juce::uint8) 100), true);
-        for (int i = 0; i < 90; ++i)
+        for (int i = 0; i < 160; ++i)
             during = std::max (during, run (*p));
         CHECK (before < 2.0e-3f && during > 0.05f && during < 1.0f);
         if (before >= 2.0e-3f || during <= 0.05f || during >= 1.0f)

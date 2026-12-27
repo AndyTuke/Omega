@@ -4,7 +4,7 @@
 #   scripts/build-debug.ps1 omega-rd9-preview one target; a preview or a test program leaves the version alone
 #   scripts/build-debug.ps1 all               everything
 #   scripts/build-debug.ps1 all -RaiseOnly   only the versions, for a release, which GitHub builds
-param([Parameter(Mandatory)] [string[]] $Target, [switch] $RaiseOnly, [string] $Log = "$PSScriptRoot/../build/build-debug.log")
+param([Parameter(Mandatory, Position = 0, ValueFromRemainingArguments)] [string[]] $Target, [switch] $RaiseOnly, [string] $Log = "$PSScriptRoot/../build/build-debug.log")
 
 Push-Location "$PSScriptRoot/.."
 try

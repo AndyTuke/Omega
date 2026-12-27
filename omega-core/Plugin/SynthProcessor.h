@@ -10,6 +10,8 @@
 
 #include <juce_dsp/juce_dsp.h>
 
+#include <array>
+#include <bitset>
 #include <memory>
 #include <vector>
 
@@ -89,6 +91,11 @@ protected:
             handleMidi (juce::MidiMessage::allNotesOff (channel));
     }
 
+    // From tickEngine: a note to whatever the host plays with this product's notes (its info says producesMidi), at this
+    // sample. A note still sounding is ended when the plugin is bypassed.
+    void sendNote (int channel, int note, bool on) noexcept;
+    void endSentNotes (juce::MidiBuffer&) noexcept override;
+
     // Called when the sample rate is known: the engine runs at kEngineOversampling times the host rate.
     virtual void prepareEngine (double engineSampleRate) = 0;
 
@@ -132,6 +139,9 @@ protected:
 private:
     std::unique_ptr<juce::dsp::Oversampling<float>> oversampling;
     juce::AudioBuffer<float> silence, decimated;
+    juce::MidiBuffer outgoing;
+    std::array<std::bitset<128>, 16> sentNotes;
+    int sampleNow = 0; // in the host's block
 
     std::atomic<float>* runSwitch = nullptr;
     std::atomic<bool> startPressed { false }, playsNow { false }, runningView { true };

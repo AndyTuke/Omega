@@ -112,6 +112,7 @@ protected:
     void prepareBypass (double sampleRate) noexcept;
     void fadeAfterBypass (juce::AudioBuffer<float>&) noexcept;
     virtual void releaseHeldNotes() noexcept {} // audio thread
+    virtual void endSentNotes (juce::MidiBuffer&) noexcept {} // the same for notes it has sent out to the host
 
     // Cached once for the audio thread; never look a parameter up per block.
     std::atomic<float>* parameterPointer (const juce::String& id) const;

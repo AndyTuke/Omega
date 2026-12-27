@@ -139,7 +139,10 @@ void ProcessorBase::processBlockBypassed (juce::AudioBuffer<float>& buffer, juce
     inBypassedBlock = false;
     fade (buffer, -1.0f);
     if (bypassGain <= 0.0f)
+    {
         releaseHeldNotes();
+        endSentNotes (midi);
+    }
 }
 
 void ProcessorBase::getStateInformation (juce::MemoryBlock& destData)

@@ -21,6 +21,13 @@ struct ProductInfo
     bool isMidiEffect = false;
 };
 
+// A sequencer that plays other instruments: the same product, with notes going out to the host.
+constexpr ProductInfo sendingNotes (ProductInfo info)
+{
+    info.producesMidi = true;
+    return info;
+}
+
 // The name without the family's "Omega " in front, for places that already say Omega.
 constexpr const char* shortName (const ProductInfo& info)
 {

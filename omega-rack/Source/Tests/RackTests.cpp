@@ -3202,12 +3202,12 @@ void checkLevels (const char* wanted, bool tune)
         for (int i = 0; i < names.size(); ++i)
         {
             auto l = measure (type, i);
-            for (int go = 0; tune && go < 2; ++go)
+            for (int go = 0; tune && go < 5; ++go)
             {
                 double by = std::pow (10.0, (target - l.lufs) / 20.0);
                 if (by > 1.0)
                     by = std::min (by, std::max (1.0, 0.85 / (double) l.peak));
-                l = measure (type, i, std::min (1.0f, l.volume * (float) by));
+                l = measure (type, i, std::min (1.0f, l.volume * (float) std::pow (by, 0.6))); // a step short: some VOLUME knobs do more than their share
             }
             const bool right = std::fabs (l.lufs - target) < 2.0 || (l.lufs < target && l.peak > 0.7f);
             std::printf ("%-14s %-30s %6.1f LUFS  peak %.2f  VOLUME %.2f%s\n", wanted, names[i].toRawUTF8(), l.lufs, (double) l.peak, (double) l.volume, right ? "" : "  WRONG");

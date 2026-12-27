@@ -387,7 +387,7 @@ float Pro1Engine::tick() noexcept
 
     // ---- The amplifier
     const float voice = beforeAmp.process (filtered) * envA;
-    const float sound = softClip (1.5f * voice * audioTaper (k[volume]) * 2.0f);
+    const float sound = softClip (4.5f * voice * audioTaper (k[volume]));
     bay.write (outPhones, sound * fullVolts);
     bay.write (outAudio, sound * fullVolts);
     return sound;
