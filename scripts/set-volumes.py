@@ -1,6 +1,6 @@
 # Writes the volumes scripts/levels.sh tune found into the factory presets: python scripts/set-volumes.py <types>, from the repository root.
 import re,sys,glob
-ids={'sds3':'output'}
+ids={'sds3':'output','sy1':'ch.1.output'} # sy1: channel 2 keeps its balance with 1
 only=sys.argv[1:]
 for f in glob.glob('build/levels/*.txt'):
     t=f.replace('\\','/').split('/')[-1][:-4]
@@ -24,6 +24,9 @@ for f in glob.glob('build/levels/*.txt'):
         knobs=s[j:k+1]
         pat=r'\{ "%s", [\d.]+f \}'%vid
         new='{ "%s", %.2ff }'%(vid,v)
+        if t=='sy1':
+            old=float(re.search(r'"ch.1.output", ([\d.]+)f',knobs)[1])
+            knobs=re.sub(r'("ch.2.output", )([\d.]+)f',lambda o:'%s%.2ff'%(o[1],min(1,float(o[2])*v/old)),knobs)
         knobs=re.sub(pat,new,knobs) if re.search(pat,knobs) else knobs[:-1].rstrip()+', '+new+' }'
         s=s[:j]+knobs+s[k+1:]
     open(p,'w',encoding='utf-8',newline='\n').write(s)

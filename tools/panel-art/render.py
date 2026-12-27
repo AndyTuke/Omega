@@ -566,6 +566,17 @@ def lever(direction):  # a slot switch's thick metal lever, leaning up (1) or do
     tip.location = (0, direction * away, tall - 4)
     tip.rotation_euler = (-direction * math.radians(16), 0, 0)
 
+STEEL = {'up': (0, 28), 'down': (0, -28), 'left': (-26, 0), 'middle': (0, 0), 'right': (26, 0)}
+def steel_lever(x, y):  # the same thing thinner and of bright steel, leaning x and y pixels out of its slot
+    away, tall = math.hypot(x, y), 32.0
+    turn = math.atan2(-x, y) if away else 0.0
+    shaft = lathe('shaft', [(8.6, 0.0), (10.0, math.hypot(away, tall))], material('steel', (0.42, 0.42, 0.41), 0.45, 0.26, 0.6), 128)
+    shaft.location = (0, 0, -4)
+    shaft.rotation_euler = (-math.atan2(away, tall), 0, turn)
+    tip = lathe('tip', [(10.0, -6.0), (10.0, 1.4), (9.6, 2.4), (8.6, 2.9), (0.01, 3.2)], chrome(0.2), 128, None, 40)
+    tip.location = (x, y, tall - 4)
+    tip.rotation_euler = (-math.radians(16) if away else 0.0, 0, turn)
+
 def slide_cap():  # a slide switch's ridged cap, 20 by 24
     m = grey_plastic()
     moulded([(-9, -11), (9, -11), (9, 11), (-9, 11)], 1.0, [(0.0, 0.0), (0.0, 5.0), (0.6, 5.6)], m)
@@ -949,6 +960,7 @@ parts += [('knob-drum-grey', grey_drum, 46, 46), ('knob-drum-black', black_drum,
 parts += [('knob-facet-%d' % i, lambda i=i: facet_knob(math.radians(10 * i)), 42, 42) for i in range(36)]
 parts += [('knob-bar-%d' % i, lambda i=i: bar_knob(math.radians(15 * i)), 42, 42) for i in range(24)]
 parts += [('lever-up', lambda: lever(1), 12, 46), ('lever-down', lambda: lever(-1), 12, 46), ('slide-cap', slide_cap, 12, 14), ('jack-round', round_jack, 18, 18)]
+parts += [('lever-steel-' + way, lambda q=q: steel_lever(*q), 13 + abs(q[0]), 13 + abs(q[1])) for way, q in STEEL.items()]
 parts += [('plug-collar', plug_collar, 11, 11),
           ('wood-left', lambda: wood(True), 11, WOOD_LENGTH / 2), ('wood-right', lambda: wood(False), 11, WOOD_LENGTH / 2),
           ('face-sds3', sds3_face, FACE_W / 2, FACE_H / 2),
@@ -972,6 +984,7 @@ shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small
            ('shadow-slide-cap', slide_cap, 26, 28), ('shadow-jack-round', round_jack, 28, 28), ('shadow-plug', plug_collar, 34, 34),
            ('shadow-key-step', lambda: step_key('body'), 35, 43), ('shadow-knob-capped', lambda: capped_knob('body'), 70, 70),
            ('shadow-key-lamped', lambda: lamped_key('body'), 40, 40), ('shadow-knob-drum', grey_drum, 70, 70)]
+shadows += [('shadow-lever-steel-' + way, lambda q=q: steel_lever(*q), 30 + abs(q[0]), 30 + abs(q[1])) for way, q in STEEL.items()]
 shadows += [('shadow-key-' + name, lambda w=w, h=h: flat_key('body', w, h), w / 2 + 14, h / 2 + 14) for name, (w, h) in FLAT.items()]
 shadows += [('shadow-frame-' + name, lambda q=q: framed_key('body', *q), q[0] / 2 + 14, q[1] / 2 + 14) for name, q in FRAMED.items()]
 shadows += [('shadow-jack-%d' % i, lambda t=t: jack(t), 28, 28) for i, t in enumerate(NUT_TURNS)]

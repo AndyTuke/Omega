@@ -357,6 +357,7 @@ public:
         : status (s), positions (numPositions), across (goesAcross), pitch (positionPitch), onPick (std::move (pick)) {}
     void show (int position) { if (position != shown) { shown = position; repaint(); } }
     void setHint (std::function<juce::String()> f) { hint = std::move (f); }
+    void setLever() { lever = true; } // a steel lever leaning out of the slot instead of the cap; two or three positions
 
     void paint (juce::Graphics&) override;
     void mouseDown (const juce::MouseEvent& e) override { pick (nearest (e.position)); }
@@ -375,6 +376,7 @@ private:
     std::function<void (int)> onPick;
     std::function<juce::String()> hint;
     int shown = 0;
+    bool lever = false;
 };
 
 // A parameter that acts when it goes from off to on (a panel button). Raising it holds it on long

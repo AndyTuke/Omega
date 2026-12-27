@@ -653,6 +653,8 @@ void SlideSwitch::paint (juce::Graphics& g)
 {
     const float off = ((float) shown - (float) (positions - 1) * 0.5f) * pitch;
     const auto c = getLocalBounds().toFloat().getCentre();
+    if (lever)
+        return art::steelLever (g, c, across, shown, positions);
     if (across)
         g.addTransform (juce::AffineTransform::rotation (juce::MathConstants<float>::halfPi, c.x, c.y));
     art::slideCap (g, { c.x, c.y - off });

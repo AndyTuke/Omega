@@ -61,6 +61,8 @@
 #include "Plugin/LabyrinthProcessor.h"
 #include "Plugin/LmDrumProcessor.h"
 #include "Plugin/BmxProcessor.h"
+#include "Plugin/Bq10Processor.h"
+#include "Plugin/Seq1601Processor.h"
 #include "Plugin/Rd78Processor.h"
 #include "Plugin/MiniPopsProcessor.h"
 #include "Plugin/SubharmoniconProcessor.h"
@@ -1036,6 +1038,8 @@ std::vector<std::uint32_t> placeOf (omega::SynthProcessor& p)
     if (auto* d = dynamic_cast<omega::labyrinth::LabyrinthProcessor*> (&p)) return { d->bankView (0), d->bankView (1) };
     if (auto* d = dynamic_cast<omega::RhythmBoxProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
     if (auto* d = dynamic_cast<omega::DrumMachineProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
+    if (auto* d = dynamic_cast<omega::seq1601::Seq1601Processor*> (&p)) return { (std::uint32_t) d->position (0), (std::uint32_t) d->position (1) };
+    if (auto* d = dynamic_cast<omega::bq10::Bq10Processor*> (&p)) return { (std::uint32_t) d->column() };
     CHECK (false); // a new sequenced instrument belongs in this list
     return {};
 }
@@ -1061,8 +1065,8 @@ void checkPlayStateIsTheDaws()
     for (const auto& type : omega::rack::instrumentTypes())
     {
         const juce::String id (type.info->typeId);
-        if (id == "sds3")
-            continue; // no sequencer
+        if (id == "sds3" || id == "sy1" || id == "pro1")
+            continue; // no sequencer, or one that waits to be switched on (the Pro-1's own tests have it)
         std::printf ("  %s\n", id.toRawUTF8());
         Host host;
         const auto make = [&] (bool inDaw)
@@ -1086,6 +1090,21 @@ void checkPlayStateIsTheDaws()
             }
             return peak (out[0]);
         };
+        // Whether the first of them is heard, or if it only sends notes, steps.
+        const auto plays = [&] (std::initializer_list<omega::SynthProcessor*> all, int blocks = 94)
+        {
+            omega::SynthProcessor& p = **all.begin();
+            if (dynamic_cast<omega::SequencerProcessor*> (&p) == nullptr)
+                return listen (all, blocks) > silenceThreshold;
+            int steps = 0;
+            for (int b = 0; b < blocks; ++b)
+            {
+                const auto before = placeOf (p);
+                listen (all, 1);
+                steps += placeOf (p) != before;
+            }
+            return steps > 2; // stopping may take it back to the start
+        };
         const auto stopHost = [&] { host.playing = false; host.ppq = 0.0; };
         const auto together = [&] (omega::SynthProcessor& a, omega::SynthProcessor& b)
         {
@@ -1101,11 +1120,11 @@ void checkPlayStateIsTheDaws()
         // ---- In a DAW
         {
             auto first = make (true);
-            CHECK (listen ({ first.get() }) < silenceThreshold);
+            CHECK (! plays ({ first.get() }));
             first->startSequencer(); // pressed while the DAW is stopped: it goes on waiting
-            CHECK (listen ({ first.get() }) < silenceThreshold);
+            CHECK (! plays ({ first.get() }));
             host.playing = true;
-            CHECK (listen ({ first.get() }, 150) > silenceThreshold);
+            CHECK (plays ({ first.get() }, 150));
             const auto from = placeOf (*first);
             bool moved = false;
             for (int b = 0; b < 40; ++b)
@@ -1117,7 +1136,7 @@ void checkPlayStateIsTheDaws()
 
             auto late = make (true); // put into the running song
             CHECK (together (*late, *first));
-            CHECK (listen ({ late.get(), first.get() }) > silenceThreshold);
+            CHECK (plays ({ late.get(), first.get() }));
 
             juce::MemoryBlock project;
             first->getStateInformation (project);
@@ -1146,45 +1165,45 @@ void checkPlayStateIsTheDaws()
                 listen ({ loaded.get(), first.get() }, 40);
                 CHECK (together (*loaded, *first));
             }
-            CHECK (listen ({ loaded.get() }) > silenceThreshold);
+            CHECK (plays ({ loaded.get() }));
             loaded->getPresets().loadInit();
             prepare (*loaded, 44100.0, defaultBlock);
-            CHECK (listen ({ loaded.get() }) > silenceThreshold);
+            CHECK (plays ({ loaded.get() }));
             stopHost();
             listen ({ loaded.get() }, 300); // what sounded dies away
-            CHECK (listen ({ loaded.get() }) < silenceThreshold);
+            CHECK (! plays ({ loaded.get() }));
 
             // At its own tempo it still starts and stops with the DAW.
             auto free = make (true);
-            setParameter (*free, id == "minipops7" ? "sync" : "hostSync", 0.0f);
-            CHECK (listen ({ free.get() }) < silenceThreshold);
+            setParameter (*free, id == "minipops7" ? "sync" : dynamic_cast<omega::SequencerProcessor*> (free.get()) != nullptr ? "syncSource" : "hostSync", 0.0f);
+            CHECK (! plays ({ free.get() }));
             host.playing = true;
-            CHECK (listen ({ free.get() }) > silenceThreshold);
+            CHECK (plays ({ free.get() }));
             stopHost();
         }
 
         // ---- The standalone app
         {
             auto p = make (false);
-            CHECK (listen ({ p.get() }) < silenceThreshold);
+            CHECK (! plays ({ p.get() }));
             p->getPresets().loadFactory (0);
-            CHECK (listen ({ p.get() }) < silenceThreshold);
+            CHECK (! plays ({ p.get() }));
             p->startSequencer();
-            CHECK (listen ({ p.get() }) > silenceThreshold);
+            CHECK (plays ({ p.get() }));
             p->getPresets().loadInit();
-            CHECK (listen ({ p.get() }) > silenceThreshold);
+            CHECK (plays ({ p.get() }));
 
             juce::MemoryBlock project;
             p->getStateInformation (project);
             p->setStateInformation (project.getData(), (int) project.getSize()); // loaded while it plays
-            CHECK (listen ({ p.get() }) > silenceThreshold);
+            CHECK (plays ({ p.get() }));
             auto next = type.create(); // the app opened again: loaded before the sound runs
             next->setCanSyncToHost (false);
             next->setStateInformation (project.getData(), (int) project.getSize());
             prepare (*next, defaultRate, defaultBlock);
-            CHECK (listen ({ next.get() }) < silenceThreshold);
+            CHECK (! plays ({ next.get() }));
             next->startSequencer();
-            CHECK (listen ({ next.get() }) > silenceThreshold);
+            CHECK (plays ({ next.get() }));
         }
     }
 }
@@ -3164,6 +3183,15 @@ Loudness measure (const omega::rack::InstrumentType& type, int preset, float vol
     auto* knob = p->getState().getParameter ("volume");
     if (knob == nullptr)
         knob = p->getState().getParameter ("output");
+    if (knob == nullptr) // one for each of its channels, which keep their balance
+    {
+        knob = p->getState().getParameter ("ch.1.output");
+        if (volume >= 0.0f)
+        {
+            auto* other = p->getState().getParameter ("ch.2.output");
+            other->setValueNotifyingHost (std::min (1.0f, other->getValue() * volume / knob->getValue()));
+        }
+    }
     if (volume >= 0.0f)
         knob->setValueNotifyingHost (volume);
     p->setCanSyncToHost (true);

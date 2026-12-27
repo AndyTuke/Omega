@@ -20,6 +20,7 @@ target_link_libraries(omega-instruments-link-check PRIVATE
     omega-pro1-instrument
     omega-seq1601-instrument
     omega-bq10-instrument
+    omega-sy1-instrument
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 # The same JUCE switches omega_add_plugin gives every plugin.

@@ -38,8 +38,8 @@ The owner's queue (2026-12-25), each a close clone and each a rack instrument fr
 | 8 | [Pro-1](pro1/design.md) | Sequential Pro-One | knobs and slide switches, 15 sockets |
 | 9 | [1601](seq1601/design.md) | ARP 1601 | 16 sliders, three gate busses, two quantizers, sockets; no sound of its own |
 | 10 | [BQ-10](bq10/design.md) | Korg SQ-10 | three rows of eight knobs, slide switches, 24 sockets, no sound of its own |
-| next | Syncussion SY-1 (added 2026-12-27) | Pearl Syncussion | two identical halves of knobs and switches |
-| then | RS-9 (added 2026-12-27) | the RD-9's sequencer | 10 tracks, each with trigger and accent sockets, 16 step keys; no sound of its own. In the rack its cables play the SDS-3 and the Syncussion |
+| 11 | [SY-1](sy1/design.md) | Pearl Syncussion | two identical halves of eight faders, a mode knob and levers; 8 sockets |
+| next | RS-9 (added 2026-12-27) | the RD-9's sequencer | 10 tracks, each with trigger and accent sockets, 16 step keys; no sound of its own. In the rack its cables play the SDS-3 and the Syncussion |
 | then | MonoPoly (added 2026-12-27) | Korg Mono/Poly | four oscillators, knobs and slide switches |
 | then | TD-3 (added 2026-12-27) | Roland TB-303 | one oscillator, a filter, distortion, and a pattern sequencer with accent and slide; 5 sockets |
 | then | TD-3-MO (added 2026-12-27) | a modified TB-303 | the TD-3's sound and sequencer with more knobs, a sub oscillator, filter FM and 13 sockets; build the two on one engine |

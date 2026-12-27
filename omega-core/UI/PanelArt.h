@@ -39,6 +39,8 @@ void toggleShadow (juce::Graphics&, juce::Point<float> centre, Bat);
 void lever (juce::Graphics&, juce::Point<float> centre, bool up);
 void leverShadow (juce::Graphics&, juce::Point<float> centre, bool up);
 void slideCap (juce::Graphics&, juce::Point<float> centre);
+// A bright steel lever leaning out of its slot, up and down or across; place 0 is at the bottom or the left. With its shadow.
+void steelLever (juce::Graphics&, juce::Point<float> centre, bool across, int place, int places);
 
 // A fader's cap with its shadow and the light it gives; upright: it travels up and down. Its slot is
 // part of the panel's face.

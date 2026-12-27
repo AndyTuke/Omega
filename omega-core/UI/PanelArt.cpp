@@ -265,6 +265,14 @@ void slideCap (juce::Graphics& g, juce::Point<float> c)
     part (g, "slide-cap", c, 1.0f);
 }
 
+void steelLever (juce::Graphics& g, juce::Point<float> c, bool across, int place, int places)
+{
+    const bool least = place == 0, most = place == places - 1;
+    const juce::String name = juce::String ("lever-steel-") + (least ? (across ? "left" : "down") : most ? (across ? "right" : "up") : "middle");
+    shadow (g, name, c, 1.0f);
+    part (g, name, c, 1.0f);
+}
+
 void toggle (juce::Graphics& g, juce::Point<float> c, Bat bat) { part (g, batName (bat), c, switchScale); }
 void toggleShadow (juce::Graphics& g, juce::Point<float> c, Bat bat) { shadow (g, batName (bat), c, switchScale); }
 

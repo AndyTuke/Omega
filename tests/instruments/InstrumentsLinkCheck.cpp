@@ -22,6 +22,7 @@
 #include "Plugin/Pro1Processor.h"
 #include "Plugin/Seq1601Processor.h"
 #include "Plugin/Bq10Processor.h"
+#include "Plugin/Sy1Processor.h"
 #include "Plugin/DfamProcessor.h"
 #include "Plugin/LabyrinthProcessor.h"
 #include "Plugin/LmDrumProcessor.h"
@@ -242,6 +243,7 @@ int main()
         { [] { return std::make_unique<omega::pro1::Pro1Processor>(); }, omega::products::pro1.name, "pro1", "cutoffCv", true },
         { [] { return std::make_unique<omega::seq1601::Seq1601Processor>(); }, omega::products::seq1601.name, "seq1601", "", false, true },
         { [] { return std::make_unique<omega::bq10::Bq10Processor>(); }, omega::products::bq10.name, "bq10", "", false, true },
+        { [] { return std::make_unique<omega::sy1::Sy1Processor>(); }, omega::products::sy1.name, "sy1", "tune1", true },
     };
 
     // A saved rack names its instruments by type id, so no two may share one.

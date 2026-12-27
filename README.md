@@ -11,6 +11,7 @@ Twelve Windows plugins modelled on hardware instruments, and **Omega Rack** to p
 | **Omega Pro-1** | Behringer Pro-1, after the Sequential Circuits Pro-One | One-voice synth: two oscillators with sync, deep modulation, an arpeggiator and a two-bank note sequencer |
 | **Omega 1601** | Behringer 1601, after the ARP 1601 | Sixteen-step voltage sequencer with gate busses and quantizers; plays other instruments, makes no sound itself |
 | **Omega BQ-10** | Behringer BQ-10, after the Korg SQ-10 | Three-row, eight-step voltage sequencer with maths and trigger circuits; plays other instruments, makes no sound itself |
+| **Omega SY-1** | Behringer Syncussion SY-1, after the Pearl Syncussion | Two channels of analogue percussion: zaps, falling toms, bells, noise and random notes |
 | **Omega SDS-3** | Behringer SDS-3, after the Simmons SDS-3 | Four-channel analogue drum synth: tone, noise, pitch bend and impact click per channel, with a shared LFO and drum runs that step down in pitch |
 | **Omega Tea Dance** | Korg Mini Pops 7 (1966), with Behringer's sequencer and distortion | Early rhythm box: coils that ring and a noise source, with its preset rhythms and your own patterns |
 | **Omega RD-78** | Behringer RD-78, after the Roland CR-78 | Analogue rhythm box with programmable patterns |

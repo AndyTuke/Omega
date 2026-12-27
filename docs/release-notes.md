@@ -328,7 +328,15 @@ First version.
 
 ## Omega BQ-10
 
+### Omega SY-1
+
 ### Next release · In testing
+
+- **New:** a two-channel percussion synthesizer after the Behringer Syncussion SY-1 and the 1979 Pearl Syncussion, held against recordings of the original: falling toms, zaps, bells, noise and random notes, in the original's six oscillator modes.
+- **New:** play it as drums (C1 strikes channel 1, D1 channel 2) or, with MIDI NOTES at PITCH, as a tuned instrument with a MIDI channel for each half.
+- **New:** all eight sockets of the front panel, which also work across Omega Rack: a gate at TRIG strikes a channel, and SENSE sets how small a signal will.
+
+## Next release · In testing
 
 First version.
 
@@ -342,6 +350,7 @@ First version.
 
 - **New:** the Pro-1 synth can be loaded into any slot.
 - **New:** the 1601 and BQ-10 sequencers can be loaded into any slot, and play the instruments beside them by notes or by cable.
+- **New:** the SY-1 percussion synthesizer can be loaded into any slot.
 
 ### v1.0.0.127 · released 27 December 2026
 
