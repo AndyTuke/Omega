@@ -1,5 +1,6 @@
 // Unit tests for the shared 16-key drum sequencer. Plain executable, run by CTest.
 
+#include <Sequencer/DrumPerformance.h>
 #include <Sequencer/DrumPlayer.h>
 #include <Sequencer/DrumSequencer.h>
 
@@ -192,6 +193,69 @@ void aDrumPlayedByHandFindsItsStep()
     p->setSettings ({ false, false, 0.4f });
     CHECK (soundedAt (*p, 5000).empty() && p->stepForHit (0) == -1);
 }
+
+// A voice with a length of its own goes round by itself, and keeps its place in the song wherever the song is started.
+void aVoiceCanHaveItsOwnLength()
+{
+    auto s = std::make_unique<DrumSequencer>();
+    DrumPattern p;
+    p.length = 4;
+    p.hits[0] = omega::drumRow ("x...");
+    p.hits[1] = omega::drumRow ("x..");
+    p.lengths[1] = 3;
+    s->setPattern (0, p);
+    CHECK (s->pattern (0) == p);
+    s->rewind();
+    for (int i = 0; i < 24; ++i)
+    {
+        const auto h = s->pulse();
+        CHECK (h.has (0) == (i % 4 == 0) && h.has (1) == (i % 3 == 0));
+    }
+    s->place (8); // the song's tenth step is next: the first of the voice's fourth time round
+    CHECK (s->pulse().has (1));
+    CHECK (! s->pulse().has (1));
+    CHECK (! s->pulse().has (1));
+    CHECK (s->pulse().has (1));
+}
+
+// Chance, flams and repeats: what a step asks for is what is struck, and when.
+void aStepCanAskForMore()
+{
+    auto s = std::make_unique<DrumSequencer>();
+    DrumPattern p;
+    for (size_t v = 0; v < 5; ++v)
+        p.hits[v] = 1;
+    s->setPattern (0, p);
+    s->setChance (0, 0, 0, true);
+    s->setFlam (0, 1, 0, true);
+    s->setTimes (0, 2, 0, 2);
+    s->setTimes (0, 3, 0, 8);
+    s->setTimes (0, 4, 0, 8);
+    s->setTimes (0, 4, 0, 1);
+    s->rewind();
+    const auto h = s->pulse();
+    CHECK (h.times (1) == 1 && h.times (2) == 2 && h.times (3) == 8 && h.times (4) == 1);
+
+    omega::StepExtras extras;
+    std::uint32_t dice = 12345;
+    int struck[5] {}, graces = 0;
+    for (int round = 0; round < 1000; ++round)
+    {
+        extras.play (h, 0.3f, 100, 800, dice, [&] (int v, bool grace) { ++struck[v]; graces += grace ? 1 : 0; });
+        for (int i = 1; i <= 800; ++i)
+            extras.tick ([&] (int v)
+            {
+                ++struck[v];
+                CHECK (v == 1 ? i == 100 : v == 2 ? i == 400 : i % 100 == 0);
+            });
+    }
+    CHECK (struck[0] > 240 && struck[0] < 360);
+    CHECK (struck[1] == 2000 && graces == 1000 && struck[2] == 2000 && struck[3] == 8000 && struck[4] == 1000);
+
+    s->setHit (0, 3, 0, false); // taken away with all it asked for
+    s->setHit (0, 3, 0, true);
+    CHECK (s->pattern (0).twice[3] == 0 && s->pattern (0).often[3] == 0);
+}
 } // namespace
 
 int main()
@@ -206,6 +270,8 @@ int main()
     softHitsBelongToTheirSteps();
     swingHoldsBackEverySecondStep();
     aDrumPlayedByHandFindsItsStep();
+    aVoiceCanHaveItsOwnLength();
+    aStepCanAskForMore();
 
     std::printf (failures == 0 ? "All drum sequencer tests passed\n" : "%d check(s) failed\n", failures);
     return failures == 0 ? 0 : 1;

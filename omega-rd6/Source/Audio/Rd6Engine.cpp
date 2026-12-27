@@ -40,7 +40,7 @@ void Rd6Engine::prepare (double engineSampleRate)
     kick.prepare (sampleRate);
     snareDrum.prepare (sampleRate);
     toms.prepare (sampleRate);
-    metal.prepare (sampleRate);
+    metal.prepare (sampleRate, { 245.0, 306.0, 365.0, 415.0, 437.0, 619.0 }, 5.0f / 156.0f); // 5 V through 150k each into 1k
     crash.prepare (sampleRate);
     hats.prepare (sampleRate);
     hands.prepare (sampleRate);

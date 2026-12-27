@@ -9,7 +9,11 @@ namespace omega
 namespace
 {
 const juce::Identifier patternsType { "patterns" }, patternType { "pattern" }, numberProperty { "number" }, lengthProperty { "length" },
-    scaleProperty { "stepsPerQuarter" }, hitsProperty { "hits" }, softProperty { "soft" }, accentsProperty { "accents" };
+    scaleProperty { "stepsPerQuarter" }, hitsProperty { "hits" }, accentsProperty { "accents" },
+    lengthsProperty { "voiceLengths" };
+// Rows only some machines have.
+const struct { juce::Identifier property; std::array<std::uint64_t, DrumPattern::maxVoices> DrumPattern::* row; } extraRows[] = {
+    { "soft", &DrumPattern::soft }, { "chance", &DrumPattern::maybe }, { "flam", &DrumPattern::flam }, { "twice", &DrumPattern::twice }, { "often", &DrumPattern::often } };
 
 using Rows = std::array<std::uint64_t, DrumPattern::maxVoices>;
 
@@ -43,8 +47,16 @@ void writeDrumPatterns (juce::ValueTree& state, const DrumSequencer& sequencer, 
         one.setProperty (lengthProperty, p.length, nullptr);
         one.setProperty (scaleProperty, p.stepsPerQuarter, nullptr);
         one.setProperty (hitsProperty, textOf (p.hits, numVoices), nullptr);
-        if (p.soft != Rows {})
-            one.setProperty (softProperty, textOf (p.soft, numVoices), nullptr);
+        for (const auto& extra : extraRows)
+            if (p.*extra.row != Rows {})
+                one.setProperty (extra.property, textOf (p.*extra.row, numVoices), nullptr);
+        if (p.lengths != std::array<int, DrumPattern::maxVoices> {})
+        {
+            juce::StringArray text;
+            for (int v = 0; v < numVoices; ++v)
+                text.add (juce::String (p.lengths[(size_t) v]));
+            one.setProperty (lengthsProperty, text.joinIntoString (" "), nullptr);
+        }
         if (p.accents != 0)
             one.setProperty (accentsProperty, juce::String::toHexString ((juce::int64) p.accents), nullptr);
         all.appendChild (one, nullptr);
@@ -67,7 +79,11 @@ void readDrumPatterns (const juce::ValueTree& state, DrumSequencer& sequencer, i
         p.length = one[lengthProperty];
         p.stepsPerQuarter = one[scaleProperty];
         readRows (one[hitsProperty], p.hits, numVoices);
-        readRows (one[softProperty], p.soft, numVoices);
+        for (const auto& extra : extraRows)
+            readRows (one[extra.property], p.*extra.row, numVoices);
+        const auto lengths = juce::StringArray::fromTokens (one[lengthsProperty].toString(), " ", {});
+        for (int v = 0; v < std::min (numVoices, lengths.size()); ++v)
+            p.lengths[(size_t) v] = lengths[v].getIntValue();
         p.accents = (std::uint64_t) one[accentsProperty].toString().getHexValue64();
     }
     for (int i = 0; i < DrumSequencer::numPatterns; ++i)

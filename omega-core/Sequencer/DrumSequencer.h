@@ -19,6 +19,10 @@ struct DrumPattern
     std::array<std::uint64_t, maxVoices> soft {}; // which of the hits are soft ones, on a machine that has them
     std::uint64_t accents = 0;
     int length = 16;
+    // For machines that have them. Of the hits: which play only by chance, which are flams, and which play 2, 4 or 8 times in
+    // their step (twice alone, often alone, both).
+    std::array<std::uint64_t, maxVoices> maybe {}, flam {}, twice {}, often {};
+    std::array<int, maxVoices> lengths {}; // of a voice that goes round by itself; 0: with the pattern
     int stepsPerQuarter = 4; // 2 = eighths, 3 = eighth triplets, 4 = sixteenths, 6 = sixteenth triplets, 8 = thirty-seconds
 
     bool operator== (const DrumPattern&) const = default;
@@ -54,6 +58,8 @@ public:
         int step = -1;
         bool has (int voice) const noexcept { return (voices >> voice & 1u) != 0; }
         bool isSoft (int voice) const noexcept { return (soft >> voice & 1u) != 0; }
+        std::uint32_t maybe = 0, flam = 0, twice = 0, often = 0;
+        int times (int voice) const noexcept { return 1 << ((twice >> voice & 1u) | (often >> voice & 1u) << 1); }
     };
 
     // ---- Editing (any thread)
@@ -65,6 +71,11 @@ public:
         {
             s.hits[(size_t) v].store (p.hits[(size_t) v], std::memory_order_relaxed);
             s.soft[(size_t) v].store (p.soft[(size_t) v], std::memory_order_relaxed);
+            s.maybe[(size_t) v].store (p.maybe[(size_t) v], std::memory_order_relaxed);
+            s.flam[(size_t) v].store (p.flam[(size_t) v], std::memory_order_relaxed);
+            s.twice[(size_t) v].store (p.twice[(size_t) v], std::memory_order_relaxed);
+            s.often[(size_t) v].store (p.often[(size_t) v], std::memory_order_relaxed);
+            s.lengths[(size_t) v].store (std::clamp (p.lengths[(size_t) v], 0, maxSteps), std::memory_order_relaxed);
         }
         s.accents.store (p.accents, std::memory_order_relaxed);
         s.length.store (std::clamp (p.length, 1, maxSteps), std::memory_order_relaxed);
@@ -79,6 +90,11 @@ public:
         {
             p.hits[(size_t) v] = s.hits[(size_t) v].load (std::memory_order_relaxed);
             p.soft[(size_t) v] = s.soft[(size_t) v].load (std::memory_order_relaxed);
+            p.maybe[(size_t) v] = s.maybe[(size_t) v].load (std::memory_order_relaxed);
+            p.flam[(size_t) v] = s.flam[(size_t) v].load (std::memory_order_relaxed);
+            p.twice[(size_t) v] = s.twice[(size_t) v].load (std::memory_order_relaxed);
+            p.often[(size_t) v] = s.often[(size_t) v].load (std::memory_order_relaxed);
+            p.lengths[(size_t) v] = s.lengths[(size_t) v].load (std::memory_order_relaxed);
         }
         p.accents = s.accents.load (std::memory_order_relaxed);
         p.length = s.length.load (std::memory_order_relaxed);
@@ -92,7 +108,18 @@ public:
             return;
         setBit (at (index).soft[(size_t) voice], stepIndex, on && soft);
         setBit (at (index).hits[(size_t) voice], stepIndex, on);
+        if (! on)
+            for (auto* row : { &at (index).maybe, &at (index).flam, &at (index).twice, &at (index).often })
+                setBit ((*row)[(size_t) voice], stepIndex, false);
     }
+    void setChance (int index, int voice, int stepIndex, bool on) noexcept { setBit (at (index).maybe[(size_t) voice], stepIndex, on); }
+    void setFlam (int index, int voice, int stepIndex, bool on) noexcept { setBit (at (index).flam[(size_t) voice], stepIndex, on); }
+    void setTimes (int index, int voice, int stepIndex, int times) noexcept // 1, 2, 4 or 8
+    {
+        setBit (at (index).twice[(size_t) voice], stepIndex, times == 2 || times == 8);
+        setBit (at (index).often[(size_t) voice], stepIndex, times >= 4);
+    }
+    void setVoiceLength (int index, int voice, int steps) noexcept { at (index).lengths[(size_t) voice].store (std::clamp (steps, 0, maxSteps), std::memory_order_relaxed); }
     void setAccent (int index, int stepIndex, bool on) noexcept { setBit (at (index).accents, stepIndex, on); }
     void setLength (int index, int steps) noexcept { at (index).length.store (std::clamp (steps, 1, maxSteps), std::memory_order_relaxed); }
 
@@ -118,22 +145,39 @@ public:
         return hitsOn (step);
     }
 
-    // What the playing pattern has on one of its steps.
-    Hits hitsOn (int which) const noexcept
+    // What the playing pattern has on one of its steps; a voice with a length of its own is where that takes it.
+    Hits hitsOn (int which) const noexcept { return hitsOf (playing, which, std::max<std::int64_t> (0, round)); }
+
+    // The same of any pattern, when it has gone round so many times.
+    Hits hitsOf (int index, int which, std::int64_t timesRound) const noexcept
     {
         Hits out;
         out.step = which;
-        const auto& s = at (playing);
-        const auto bit = std::uint64_t { 1 } << which;
+        const auto& s = at (index);
         for (int v = 0; v < maxVoices; ++v)
-            if ((s.hits[(size_t) v].load (std::memory_order_relaxed) & bit) != 0)
-            {
-                out.voices |= 1u << v;
-                if ((s.soft[(size_t) v].load (std::memory_order_relaxed) & bit) != 0)
-                    out.soft |= 1u << v;
-            }
-        out.accent = (s.accents.load (std::memory_order_relaxed) & bit) != 0;
+        {
+            const auto i = (size_t) v;
+            const int place = placeOf (index, v, which, timesRound);
+            const auto has = [place] (const std::atomic<std::uint64_t>& row) { return (std::uint32_t) (row.load (std::memory_order_relaxed) >> place & 1); };
+            if (has (s.hits[i]) == 0)
+                continue;
+            out.voices |= 1u << v;
+            out.soft |= has (s.soft[i]) << v;
+            out.maybe |= has (s.maybe[i]) << v;
+            out.flam |= has (s.flam[i]) << v;
+            out.twice |= has (s.twice[i]) << v;
+            out.often |= has (s.often[i]) << v;
+        }
+        out.accent = (s.accents.load (std::memory_order_relaxed) >> which & 1) != 0;
         return out;
+    }
+
+    // Where a voice is in its own row while the pattern is on a step: only a length of its own makes the two differ.
+    int placeOf (int index, int voice, int which, std::int64_t timesRound) const noexcept
+    {
+        const auto& s = at (index);
+        const int own = s.lengths[(size_t) voice].load (std::memory_order_relaxed);
+        return own == 0 ? which : (int) ((timesRound * s.length.load (std::memory_order_relaxed) + which) % own);
     }
 
     // The host's timeline started, looped or jumped (TimelineLock): lastPulse is the last pulse already played, so the
@@ -158,7 +202,8 @@ private:
 
     struct Stored
     {
-        std::array<std::atomic<std::uint64_t>, maxVoices> hits {}, soft {};
+        std::array<std::atomic<std::uint64_t>, maxVoices> hits {}, soft {}, maybe {}, flam {}, twice {}, often {};
+        std::array<std::atomic<int>, maxVoices> lengths {};
         std::atomic<std::uint64_t> accents { 0 };
         std::atomic<int> length { 16 }, stepsPerQuarter { 4 };
     };

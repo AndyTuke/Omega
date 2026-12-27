@@ -8,7 +8,7 @@ Read privately, never committed (the repository is public): Roland's TR-606 serv
 
 ## Sound
 
-No recordings: every voice is its circuit's arithmetic, in volts, up to the output (`Rd6Circuit.h`, `Rd6Voices.h`).
+No recordings: every voice is its circuit's arithmetic, in volts, up to the output (`omega-core/Audio/DrumCircuit.h`, `Rd6Voices.h`).
 
 | Voice | How it is made | Values |
 |---|---|---|

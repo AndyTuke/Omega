@@ -1,10 +1,8 @@
 #pragma once
 
-#include "Audio/Rd6Circuit.h"
-
 #include <Audio/Clap.h>
+#include <Audio/DrumCircuit.h>
 #include <Audio/Noise.h>
-#include <Audio/StateVariableFilter.h>
 
 #include <algorithm>
 #include <array>
@@ -12,34 +10,16 @@
 
 namespace omega::rd6
 {
-// One resistor and one capacitor, true to them up to the highest notes at any rate.
-struct OnePole
-{
-    float step = 0.1f, held = 0.0f;
-    void prepare (double sampleRate, double hz) noexcept
-    {
-        const double g = std::tan (3.141592653589793 * hz / sampleRate);
-        step = (float) (g / (1.0 + g));
-        held = 0.0f;
-    }
-    float low (float in) noexcept
-    {
-        const float move = step * (in - held), out = held + move;
-        held = out + move;
-        return out;
-    }
-    float high (float in) noexcept { return in - low (in); }
-};
+using namespace omega::circuit;
 
-struct Filter : StateVariableFilter
+// ---- The mixer: each level knob is a 50k potentiometer between its sources and a resistor into the summing amplifier.
+// sources: what feeds the knob, as one conductance (1 / ohms); into: the resistor after it.
+inline float mixerGain (float knob, float sources, float into) noexcept
 {
-    void tune (double newSampleRate, double hz, double q) noexcept
-    {
-        prepare (newSampleRate);
-        setResonance ((float) ((1.41 - 1.0 / q) / 1.39));
-        setCutoff (hz);
-    }
-};
+    constexpr float track = 50.0e3f, feedback = 47.0e3f;
+    const float low = std::max (1.0f, knob * track), loaded = low * into / (low + into), whole = (1.0f - knob) * track + loaded;
+    return knob <= 0.0f ? 0.0f : loaded / whole / (sources + 1.0f / whole) * feedback / into; // volts out for each ampere in
+}
 
 // Two ringing filters knocked together: the drum, and the snap at the front of it.
 class BassDrum
@@ -165,48 +145,6 @@ private:
     Filter dark;
     OnePole soft;
     float dt = 1.0e-5f, bend = 0.0f, fill = 0.1f, share = 1.0f;
-};
-
-// The sound of the cymbal and both hi-hats: six square waves that never stop and belong to no scale, through two filters.
-class Metal
-{
-public:
-    void prepare (double sampleRate) noexcept
-    {
-        constexpr std::array<double, 6> hz { 245.0, 306.0, 365.0, 415.0, 437.0, 619.0 };
-        for (std::size_t i = 0; i < hz.size(); ++i)
-        {
-            step[i] = (float) (hz[i] / sampleRate);
-            phase[i] = 0.137f * (float) (i + 1);
-        }
-        intoHigh.prepare (sampleRate, 7234.0);
-        intoLow.prepare (sampleRate, 1461.0);
-        highBand.tune (sampleRate, 7117.0, 6.05);
-        lowBand.tune (sampleRate, 3454.0, 6.05);
-        low = high = 0.0f;
-    }
-    void next() noexcept
-    {
-        float sum = 0.0f;
-        for (std::size_t i = 0; i < step.size(); ++i)
-        {
-            const float before = phase[i], after = before + step[i];
-            // The part of this sample the wave spent up, which keeps its folded-back harmonics down.
-            const float up = std::max (0.0f, std::min (after, 0.5f) - before) + std::max (0.0f, after - 1.0f);
-            sum += up / step[i] - 0.5f;
-            phase[i] = after >= 1.0f ? after - 1.0f : after;
-        }
-        sum *= 5.0f / 156.0f; // through 150k each into 1k
-        const auto h = highBand.process (intoHigh.high (sum) * 82.0f / 22.0f), l = lowBand.process (intoLow.high (sum) * 82.0f / 33.0f);
-        high = -(h.low + h.band);
-        low = -(l.low + l.band);
-    }
-    float low = 0.0f, high = 0.0f;
-
-private:
-    std::array<float, 6> step {}, phase {};
-    OnePole intoHigh, intoLow;
-    Filter highBand, lowBand;
 };
 
 // Two layers: the low band swells and stays, the high one bursts and then rests on the same slow envelope.
