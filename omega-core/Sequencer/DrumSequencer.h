@@ -13,7 +13,7 @@ namespace omega
 // copy and paste.
 struct DrumPattern
 {
-    static constexpr int maxVoices = 16, maxSteps = 64;
+    static constexpr int maxVoices = 24, maxSteps = 64;
 
     std::array<std::uint64_t, maxVoices> hits {};
     std::array<std::uint64_t, maxVoices> soft {}; // which of the hits are soft ones, on a machine that has them

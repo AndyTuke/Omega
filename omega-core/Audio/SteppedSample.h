@@ -43,6 +43,7 @@ public:
     void setSettling (float share) noexcept { settling = share; }
 
     bool isSounding() const noexcept { return sounding; }
+    int stepsPlayed() const noexcept { return (int) position; } // what the counter shows
 
     float next (double clockHz) noexcept
     {

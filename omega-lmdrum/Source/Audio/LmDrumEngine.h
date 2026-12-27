@@ -6,13 +6,14 @@
 
 #include <Audio/DcBlocker.h>
 #include <Audio/LadderFilter.h>
+#include <Audio/SendSection.h>
 #include <Audio/SmoothedKnobs.h>
 #include <Audio/Smoother.h>
 #include <Audio/SteppedSample.h>
 #include <Audio/StereoSample.h>
-#include <Audio/TransientShaper.h>
 #include <Modulation/EdgeDetector.h>
 #include <Modulation/PatchBay.h>
+#include <Sequencer/DrumPerformance.h>
 #include <Sequencer/DrumPlayer.h>
 
 #include <array>
@@ -61,7 +62,7 @@ public:
     void hit (int voice, float velocity01) noexcept;  // at the next tick
     void play (int voice, float velocity01) noexcept; // by hand: a hit, and into the pattern when recording
     void noteOn (int midiNote, float velocity01) noexcept;
-    void fill() noexcept { fillWanted = true; }       // AUTOFILL: from the next step to the end of the bar
+    void fill() noexcept { autofill.want(); }       // AUTOFILL: from the next step to the end of the bar
 
     StereoSample tick() noexcept;
 
@@ -69,8 +70,8 @@ public:
     static int voiceOfNote (int midiNote) noexcept;
 
     int playingStep() const noexcept { return player.playingStep(); }
-    bool isFilling() const noexcept { return fillWanted || fillSteps > 0; }
-    float sentLevel() const noexcept { return sentPeak; } // of what goes to the wave designer
+    bool isFilling() const noexcept { return autofill.isActive(); }
+    float sentLevel() const noexcept { return sendSection.level(); } // of what goes to the wave designer
     float channelValue (int channel) const noexcept { return channelNow[(size_t) channel]; }
 
 private:
@@ -97,8 +98,6 @@ private:
 
     void strike (int voice, float velocity) noexcept;
     void playStep() noexcept;
-    void playRepeats() noexcept;
-    StereoSample shapeAndFilter (StereoSample) noexcept;
     bool isSilenced (int channel) const noexcept
     {
         return (settings.muted >> channel & 1u) != 0 || (settings.soloed != 0 && (settings.soloed >> channel & 1u) == 0);
@@ -128,16 +127,12 @@ private:
 
     // The wave designer and the filter, for the channels sent there.
     std::array<Smoother, numChannels> sends;
-    TransientShaper shaper;
-    std::array<LadderFilter, 2> filters;
-    Smoother filterIn, filterHigh;
-    float sentPeak = 0.0f, sentFall = 0.999f;
+    SendSection sendSection;
 
     // Autofill, and TRIGGER's repeats.
-    bool fillWanted = false, crashNext = false, triggerWas = false;
-    int fillSteps = 0, fillLength = 0;
+    DrumFill autofill;
+    HeldRepeats repeats;
     std::uint32_t dice = 0x2f6b51u;
-    int repeatStep = -1, repeatPart = -1, repeatIn = 0;
 
     DrumPlayer player;
     int clickLeft = 0, clickSamples = 96; // of the metronome's pulse

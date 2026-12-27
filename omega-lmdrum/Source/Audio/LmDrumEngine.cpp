@@ -129,22 +129,9 @@ void LmDrumEngine::prepare (double engineSampleRate)
         sends[(size_t) c].prepare (sampleRate);
         sends[(size_t) c].snapTo ((settings.sent >> c & 1u) != 0 ? 1.0f : 0.0f);
     }
-    shaper.prepare (sampleRate);
-    for (auto& f : filters)
-    {
-        f.prepare (sampleRate);
-        f.setDrive (0.5f);
-    }
-    filterIn.prepare (sampleRate);
-    filterIn.snapTo (settings.filterOn ? 1.0f : 0.0f);
-    filterHigh.prepare (sampleRate);
-    filterHigh.snapTo (settings.highPass ? 1.0f : 0.0f);
-    sentPeak = 0.0f;
-    sentFall = (float) std::exp (-1.0 / (0.15 * sampleRate));
-    fillWanted = crashNext = triggerWas = false;
-    fillSteps = 0;
-    repeatStep = repeatPart = -1;
-    repeatIn = 0;
+    sendSection.prepare (sampleRate, settings.filterOn, settings.highPass);
+    autofill.stop();
+    repeats.reset();
     bay.clear();
 }
 
@@ -165,8 +152,7 @@ void LmDrumEngine::setSettings (const Settings& s)
     setHatDecay();
     for (int c = 0; c < numChannels; ++c)
         sends[(size_t) c].setTarget ((settings.sent >> c & 1u) != 0 ? 1.0f : 0.0f);
-    filterIn.setTarget (settings.filterOn ? 1.0f : 0.0f);
-    filterHigh.setTarget (settings.highPass ? 1.0f : 0.0f);
+    sendSection.set (settings.filterOn, settings.highPass);
     player.setSettings ({ settings.run, settings.hostSync, 2.0f * settings.knobs[swing] - 1.0f, settings.trigger ? settings.stepRepeat : 0 });
 }
 
@@ -261,92 +247,15 @@ void LmDrumEngine::strike (int voice, float velocity) noexcept
 // One step of the pattern, or of a fill in its place.
 void LmDrumEngine::playStep() noexcept
 {
-    auto hits = player.hits();
-    const int now = player.playingStep(), perQuarter = sequencer().stepsPerQuarter();
-    if (settings.click && now % perQuarter == 0)
+    const int now = player.playingStep();
+    if (settings.click && now % sequencer().stepsPerQuarter() == 0)
         clickLeft = clickSamples;
-
-    if (crashNext)
-    {
-        hits.voices |= 1u << crash | 1u << bass;
-        hits.soft &= ~(1u << crash | 1u << bass);
-        crashNext = false;
-    }
-    if (fillWanted)
-    {
-        const int bar = 4 * perQuarter, end = std::min (sequencer().lengthOf (sequencer().playingPattern()), (now / bar + 1) * bar);
-        if (end - now >= std::min (2, bar)) // too late for this bar: wait for the next
-        {
-            fillWanted = false;
-            fillSteps = fillLength = end - now;
-        }
-    }
-    if (fillSteps > 0)
-    {
-        hits = fillHits (hits, fillLength - fillSteps, fillLength, dice);
-        crashNext = --fillSteps == 0;
-    }
+    const auto hits = autofill.process (player.hits(), now, sequencer(), 1u << crash | 1u << bass,
+                                        [this] (const auto& from, int at, int length) { return fillHits (from, at, length, dice); });
 
     for (int v = 0; v < numVoices; ++v)
         if (hits.has (v))
             hit (v, hits.isSoft (v) ? softVelocity : 1.0f);
-}
-
-// While TRIGGER is held. Note repeat keeps to the parts of the step when the sequencer runs, to the tempo when it does not.
-void LmDrumEngine::playRepeats() noexcept
-{
-    const bool pressed = settings.trigger && ! triggerWas;
-    triggerWas = settings.trigger;
-    if (! settings.trigger)
-        return;
-    const int parts = settings.noteRepeat;
-    if (parts == 0)
-    {
-        if (pressed && settings.stepRepeat == 0)
-            play (settings.chosen, 1.0f);
-        return;
-    }
-    if (! player.isRunning())
-    {
-        if (pressed || --repeatIn <= 0)
-        {
-            play (settings.chosen, 1.0f);
-            repeatIn = (int) (sampleRate * 60.0 / ((double) knobs[tempo] * sequencer().stepsPerQuarter() * parts));
-        }
-        return;
-    }
-    const float place = player.placeInStep();
-    const int step = player.playingStep(), part = place < 0.0f ? -1 : std::min (parts - 1, (int) (place * (float) parts));
-    if (part >= 0 && ! pressed && (step != repeatStep || part != repeatPart))
-    {
-        if (part == 0) play (settings.chosen, 1.0f); // so that recording keeps it
-        else           hit (settings.chosen, 1.0f);
-    }
-    if (part >= 0)
-    {
-        repeatStep = step;
-        repeatPart = part;
-    }
-}
-
-StereoSample LmDrumEngine::shapeAndFilter (StereoSample in) noexcept
-{
-    const float size = std::max (std::fabs (in.left), std::fabs (in.right));
-    sentPeak = std::max (size, sentPeak * sentFall);
-    in = in * shaper.gainFor (size, knobs[attack], knobs[sustain]);
-
-    const float wet = filterIn.next(), high = filterHigh.next();
-    if (wet < 1.0e-5f)
-        return in;
-    const double hz = (double) knobs[cutoff] * std::exp2 ((double) bay.read (inFilterCv)); // a volt an octave
-    const auto filtered = [&] (LadderFilter& f, float v)
-    {
-        f.setCutoff (hz);
-        f.setResonance (0.98f * knobs[resonance]);
-        const float low = f.process (v);
-        return v + wet * (low + high * (f.highPass() - low) - v);
-    };
-    return { filtered (filters[0], in.left), filtered (filters[1], in.right) };
 }
 
 StereoSample LmDrumEngine::tick() noexcept
@@ -357,11 +266,10 @@ StereoSample LmDrumEngine::tick() noexcept
     if (player.next ((double) k[tempo], bay.isCabled (inSync), bay.read (inSync)))
         playStep();
     if (! player.isRunning())
-    {
-        fillWanted = crashNext = false;
-        fillSteps = 0;
-    }
-    playRepeats();
+        autofill.stop();
+    repeats.tick (settings.trigger, settings.noteRepeat, settings.stepRepeat, player,
+                  settings.trigger ? sampleRate * 60.0 / ((double) k[tempo] * sequencer().stepsPerQuarter()) : 0.0,
+                  [this] { play (settings.chosen, 1.0f); }, [this] { hit (settings.chosen, 1.0f); });
     bay.write (outClock, player.isClockHigh() ? clockHighVolts : 0.0f);
 
     // ---- What is struck
@@ -429,7 +337,7 @@ StereoSample LmDrumEngine::tick() noexcept
         jack = smoothed ? jack + jackSmoothing * (v - jack) : v;
         bay.write (outChannel1 + c, 5.0f * jack);
     }
-    sent = shapeAndFilter (sent);
+    sent = sendSection.process (sent, k[attack], k[sustain], (double) k[cutoff] * std::exp2 ((double) bay.read (inFilterCv)), k[resonance]); // a volt an octave
     mixed[0] += sent.left;
     mixed[1] += sent.right;
 

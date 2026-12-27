@@ -19,13 +19,13 @@ constexpr double bassRate = 32000.0, snareRate = 29800.0, cardRate = 25700.0, sh
 Bytes makeBass()
 {
     StruckSound t (chip, bassRate, 0xd01);
-    t.ring ({ 38.0, 0.070, 0.85 }, 5.2, 0.013);
-    t.ring ({ 61.0, 0.040, 0.55 }, 1.6, 0.012);
+    t.ring ({ 38.0, 0.110, 1.30 }, 4.6, 0.012);
+    t.ring ({ 60.0, 0.055, 0.70 }, 1.6, 0.012);
     t.ring ({ 118.0, 0.016, 0.45 }, 0.6, 0.008);
     t.ring ({ 236.0, 0.009, 0.35 });
     t.noise (1200.0, 5200.0, 0.0001, 0.0030, 5.0);
     t.noise (260.0, 1200.0, 0.0003, 0.0080, 1.6);
-    t.press (1.7);
+    t.press (2.4);
     return t.store (0.22);
 }
 
@@ -60,10 +60,10 @@ Bytes makeHat()
 }
 
 // A tom with both heads on: the note falls by an octave at first, and two close partials beat above it.
-Bytes makeTom (double hz, double bend, double seconds, std::uint32_t seed)
+Bytes makeTom (double hz, double bend, double bendSeconds, double seconds, std::uint32_t seed)
 {
     StruckSound t (chip, cardRate, seed);
-    t.ring ({ hz, seconds, 1.0 }, bend, 0.022);
+    t.ring ({ hz, seconds, 1.0 }, bend, bendSeconds);
     t.ring ({ hz * 1.93, 0.45 * seconds, 0.40 }, 0.18, 0.018);
     t.ring ({ hz * 2.62, 0.32 * seconds, 0.26 }, 0.08, 0.016);
     t.ring ({ hz * 3.55, 0.20 * seconds, 0.15 });
@@ -158,7 +158,7 @@ Bytes makeClaps()
 std::span<const std::uint8_t> recording (Recording which)
 {
     static const std::array<Bytes, numRecordings> chips {
-        makeBass(), makeSnare(), makeHat(), makeTom (122.0, 1.15, 0.075, 0xd04), makeTom (76.0, 1.45, 0.092, 0xd14), makeRide(), makeCrash(),
+        makeBass(), makeSnare(), makeHat(), makeTom (122.0, 1.15, 0.018, 0.075, 0xd04), makeTom (76.0, 1.45, 0.011, 0.105, 0xd14), makeRide(), makeCrash(),
         makeTambourine(), makeRimshot(), makeShaker(), makeClaps()
     };
     return chips[(size_t) which];
