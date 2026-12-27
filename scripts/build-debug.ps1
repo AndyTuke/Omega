@@ -13,6 +13,7 @@ try
     if ($LASTEXITCODE -eq 0) { cmake -B build *>> $Log }
     if ($LASTEXITCODE -ne 0) { Get-Content $Log -Tail 20; exit 1 }
 
+    $Target = @($Target -split ',' | ForEach-Object Trim | Where-Object { $_ }) # from bash the list comes as one string
     $options = if ($Target) { @('--target') + $Target } else { @() }
     cmake --build build --config Debug --parallel @options *>> $Log
     $result = $LASTEXITCODE
