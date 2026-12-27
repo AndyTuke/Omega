@@ -467,6 +467,13 @@ void LmDrumEditor::moveCursor (int by)
 
 void LmDrumEditor::changeStep (int by)
 {
+    // The page may have turned with the playing step and left the arrows' step behind: show it before changing anything.
+    following = false;
+    if (page != cursor / padsPerPage)
+    {
+        page = cursor / padsPerPage;
+        return refresh();
+    }
     const int pattern = processor.selectedPattern();
     const auto now = stepOf (processor.sequencer().pattern (pattern), voice(), cursor);
     setStep (processor.sequencer(), pattern, voice(), cursor, (Loudness) juce::jlimit (0, 2, (int) now + by));
