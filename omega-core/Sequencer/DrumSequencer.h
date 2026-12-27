@@ -16,7 +16,7 @@ struct DrumPattern
     static constexpr int maxVoices = 24, maxSteps = 64;
 
     std::array<std::uint64_t, maxVoices> hits {};
-    std::array<std::uint64_t, maxVoices> soft {}; // which of the hits are soft ones, on a machine that has them
+    std::array<std::uint64_t, maxVoices> soft {}; // which of the hits have the machine's other strength: soft on most, accented on the RD-9
     std::uint64_t accents = 0;
     int length = 16;
     // For machines that have them. Of the hits: which play only by chance, which are flams, and which play 2, 4 or 8 times in

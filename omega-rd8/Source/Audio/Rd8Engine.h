@@ -38,7 +38,7 @@ public:
     static int voiceOfNote (int midiNote) noexcept; // -1 for a note that is none of ours
 
 private:
-    void strike (int voice, float strength) noexcept override;
+    void strike (int voice, float strength, float hardness) noexcept override;
 
     Settings panel;
     BassDrum bass;

@@ -481,6 +481,76 @@ void accentsAreForTheWholeStep()
     }
 }
 
+// A hit marked by itself is accented as much wherever the ACCENT knob is, and the other drums on the step are not.
+void someHitsHaveTheirOwnAccent()
+{
+    std::vector<float> marked;
+    for (const float knob : { 0.0f, 0.5f, 1.0f })
+    {
+        auto s = still();
+        s.run = true;
+        s.knobs[accentLevel] = knob;
+        auto e = make (s);
+        auto p = on (rimShot, "x...x...........");
+        p.soft[rimShot] = omega::drumRow ("....x...........");
+        p.hits[handClap] = omega::drumRow ("x...x...........");
+        e->sequencer().setPattern (0, p);
+        const auto heard = listen (*e, rimShot, 96000);
+        CHECK (heard.size() == 2 && heard[1].peak > 1.3f * heard[0].peak);
+        marked.push_back (heard.size() == 2 ? heard[1].peak : 0.0f);
+        const auto claps = listen (*e, handClap, 192000);
+        CHECK (! claps.empty());
+        for (const auto& c : claps)
+            CHECK (c.peak < 1.25f * claps[0].peak);
+    }
+    CHECK (std::fabs (marked[0] - marked[1]) < 0.02f * marked[0] && std::fabs (marked[0] - marked[2]) < 0.02f * marked[0]);
+}
+
+// Below 50 % every second step comes early and the others stay where they are, by its own clock and by the host's.
+void swingGoesBothWays()
+{
+    constexpr double perSample = 2.0 / rate; // quarters a sample at 120
+    for (const bool withHost : { false, true })
+        for (const float amount : { 0.25f, 0.38f, 0.5f, 0.62f, 0.75f })
+        {
+            auto s = still();
+            s.run = true;
+            s.hostSync = withHost;
+            s.knobs[omega::rd9::swing] = amount;
+            auto e = make (s);
+            e->sequencer().setPattern (0, on (rimShot, "x..x..x..x..x..x"));
+            const auto heard = listen (*e, rimShot, (int) (3.98 * rate), [&] (int i) { if (withHost) e->setHostTransport (i * perSample, 120.0, true); });
+            CHECK (heard.size() == 12);
+            const int steps[] = { 0, 3, 6, 9, 12, 15 };
+            for (size_t i = 0; i < heard.size() && i < 12; ++i)
+            {
+                const int step = steps[i % 6];
+                const double wanted = 12000.0 * (step + 16.0 * (double) (i / 6) + (step % 2 == 1 ? 2.0 * amount - 1.0 : 0.0));
+                CHECK (std::fabs (heard[i].at - heard[0].at - wanted) < 80.0);
+            }
+        }
+}
+
+// 12 dB an octave each way: two octaves past the corner a tone is some 24 dB down, not 48.
+void theFilterIsAGentleOne()
+{
+    for (const bool highPass : { false, true })
+    {
+        omega::SendSectionOf<omega::TwoPoleFilter> section;
+        section.prepare (rate, true, highPass);
+        double sum = 0.0;
+        const double hertz = highPass ? 250.0 : 4000.0;
+        for (int i = 0; i < 96000; ++i)
+        {
+            const float in = 0.1f * (float) std::sin (2.0 * 3.141592653589793 * hertz * i / rate);
+            const float out = section.process ({ in, in }, 0.0f, 0.0f, 1000.0, 0.0f).left;
+            sum += i >= 48000 ? (double) out * out : 0.0;
+        }
+        const double dB = 10.0 * std::log10 (sum / 48000.0 / 0.005);
+        CHECK (dB < -21.0 && dB > -27.0);
+    }
+}
+
 void stepsRepeatAndFlam()
 {
     auto s = still();
@@ -542,7 +612,8 @@ void playedByHandAndRecorded()
     e->tick();
     const auto p = e->sequencer().pattern (0);
     CHECK (p.hits[rimShot] == omega::drumRow ("..x.x..........."));
-    CHECK (p.hits[accent] == omega::drumRow ("....x..........."));
+    CHECK (p.soft[rimShot] == omega::drumRow ("....x...........")); // struck hard: with an accent of its own
+    CHECK (p.hits[accent] == 0);
 }
 
 void startingPatternsAreUsable()
@@ -579,7 +650,7 @@ int main (int argc, char** argv)
     std::vector<std::thread> tests;
     for (auto* test : { everyVoiceIsAsTheCircuitSays, theKnobsReachAsFar, everyVoiceSoundsAndStops, loudnessDoesNotDependOnTheRate, hitsOverASoundingDrumDoNotClick,
                         nothingClicksWhenMoved, safeAtEverySetting, everyKnobIsHeard, aClosedHatShutsTheOpenOne, playsItsOwnClock, followsTheHost,
-                        accentsAreForTheWholeStep, stepsRepeatAndFlam, theFillComesAndGoes, playedByHandAndRecorded, startingPatternsAreUsable })
+                        accentsAreForTheWholeStep, someHitsHaveTheirOwnAccent, swingGoesBothWays, theFilterIsAGentleOne, stepsRepeatAndFlam, theFillComesAndGoes, playedByHandAndRecorded, startingPatternsAreUsable })
         tests.emplace_back (test);
     for (auto& t : tests)
         t.join();

@@ -10,9 +10,9 @@ namespace
 constexpr float plainVolts = 4.0f, softestVolts = 1.2f;
 
 // The trigger's height. The accent's knob is a variable resistor from the 15 V supply, 4 to 14 V.
-float triggerVolts (float strength, float accentKnob) noexcept
+float triggerVolts (float strength, float hardness) noexcept
 {
-    return strength <= 1.0f ? softestVolts + (plainVolts - softestVolts) * strength : plainVolts + 10.0f * accentKnob * (strength - 1.0f);
+    return softestVolts + (plainVolts - softestVolts) * strength + 10.0f * hardness;
 }
 
 // How much of an accent each voice makes, as an exponent, and what brings its output to the level on the makers' chart. The
@@ -28,6 +28,7 @@ constexpr DesignerSpec<numVoices> parts {
     .level = { firstLevel, firstLevel + 1, firstLevel + 2, firstLevel + 3, firstLevel + 4, firstLevel + 5, firstLevel + 6, firstLevel + 7, firstLevel + 8, firstLevel + 9, firstLevel + 10, firstLevel + 11 },
     .squaredLevels = true,
     .volume = volume, .tempo = tempo, .swing = swing, .chance = chance, .flam = flam, .attack = attack, .sustain = sustain, .cutoff = cutoff, .resonance = resonance,
+    .stepAccent = 0.0f,
     .fullScale = 0.28f };
 } // namespace
 
@@ -106,13 +107,13 @@ void Rd8Engine::noteOn (int midiNote, float velocity01) noexcept
         play (voice, strengthOf (velocity01));
 }
 
-void Rd8Engine::strike (int voice, float strength) noexcept
+void Rd8Engine::strike (int voice, float strength, float hardness) noexcept
 {
     auto b = balance[voice];
     for (int i = 0; i < numSwitches; ++i)
         if (switchedVoice[i] == voice && panel.switches[(size_t) i])
             b = switchedBalance[i];
-    float volts = triggerVolts (strength, accentKnob());
+    float volts = triggerVolts (strength, hardness);
     if (volts > plainVolts)
         volts = plainVolts * std::pow (volts / plainVolts, b.accent);
     // The metal voices' triggers are raised by a circuit of their own: 7 to 14 V, the cowbell's a little less.

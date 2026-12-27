@@ -18,7 +18,7 @@ public:
     struct Settings
     {
         bool run = true, hostSync = true;
-        float swing = 0.0f; // how late every second step comes, as a share of a step: 0 to 0.5
+        float swing = 0.0f; // how late every second step comes, as a share of a step: -0.5 to 0.5; below 0 it comes early
         int repeat = 0;     // above 0, the last so many steps go round and round; the pattern counts on underneath
     };
 
@@ -32,7 +32,8 @@ public:
         clock.prepare (sampleRate);
         clockEdge.reset();
         drums.rewind();
-        sinceStep = 0;
+        sinceStep = sincePulse = 0;
+        isAhead = false;
         stepSamples = (int) (0.12 * sampleRate);
         running = restartWanted = rateChanged = false;
         forget();
@@ -42,7 +43,7 @@ public:
     void setSettings (const Settings& s) noexcept
     {
         settings = s;
-        settings.swing = std::clamp (settings.swing, 0.0f, 0.5f);
+        settings.swing = std::clamp (settings.swing, -0.5f, 0.5f);
         if (const int now = drums.stepsPerQuarter(); now != stepsPerQuarter)
         {
             stepsPerQuarter = now;
@@ -57,7 +58,7 @@ public:
         clock.setHostTransport (ppq, bpm, playing);
     }
 
-    void midiStart() noexcept { clock.midiStart(); drums.rewind(); forget(); } // the next clock plays step 1
+    void midiStart() noexcept { clock.midiStart(); drums.rewind(); isAhead = false; forget(); } // the next clock plays step 1
 
     // One sample. True when a step sounds now: hits() says what plays on it, perhaps nothing. `bpm` is the instrument's
     // own tempo; while `external`, the steps come from syncVolts instead of any other clock.
@@ -73,6 +74,7 @@ public:
         if (restartWanted && ! followsHost)
         {
             drums.rewind();
+            isAhead = false;
             clock.restartInternal(); // START plays its first step at once
             clockEdge.reset();
         }
@@ -92,49 +94,38 @@ public:
                 drums.place (lastPulse);
                 clockEdge.reset();           // a pulse already high at the new place still counts as this one
             }
-            rateChanged = false;
+            rateChanged = isAhead = false;
             forget();
         }
 
         sinceStep = std::min (sinceStep + 1, 1 << 28);
+        sincePulse = std::min (sincePulse + 1, 1 << 28);
         const bool stepped = clockEdge.process (volts);
         if (stepped && (running || followsHost)) // the song goes on counting while stopped, so START falls in with it
         {
             // How long a step is: from the tempo when it is known, else from the last two pulses of whatever sends them.
             const double known = external || clock.isMidiClockActive() ? 0.0 : settings.hostSync ? hostBpm : bpm;
             if (known > 0.0 || ! firstStep)
-                stepSamples = (int) std::clamp (known > 0.0 ? sampleRate * 60.0 / (known * stepsPerQuarter) : (double) sinceStep, 0.01 * sampleRate, sampleRate);
+                stepSamples = (int) std::clamp (known > 0.0 ? sampleRate * 60.0 / (known * stepsPerQuarter) : (double) sincePulse, 0.01 * sampleRate, sampleRate);
+            const bool lengthIsKnown = known > 0.0 || ! firstStep;
             firstStep = false;
-            sinceStep = 0;
-            auto fresh = drums.pulse();
-            if (fresh.step == skipStep)
-                fresh.voices &= ~skipVoices;
-            if (settings.repeat != repeating)
+            sinceStep = sincePulse = 0;
+            earlyIn = 0;
+            if (isAhead)
+                isAhead = false; // this one came early, and has played
+            else
             {
-                repeating = settings.repeat;
-                repeated = 0;
-                repeatFrom = fresh.step - repeating;
+                advance();
+                const int early = -lateness ((drums.playingStep() + 1) % drums.lengthOf (drums.playingPattern()));
+                if (running && lengthIsKnown && early > 0)
+                    earlyIn = stepSamples - early;
             }
-            if (repeating > 0)
-                fresh = drums.hitsOn (TimelineLock::wrap (repeatFrom + repeated++ % repeating, drums.lengthOf (drums.playingPattern())));
-            skipVoices = 0;
-            skipStep = -1;
-            if (const int now = drums.stepsPerQuarter(); now != stepsPerQuarter) // a new pattern with steps of another size
-            {
-                stepsPerQuarter = now;
-                rateChanged = true;
-                clock.setHostSync (settings.hostSync, (double) now);
-            }
-            if (running)
-            {
-                if (lateBy > 0) // the clock leapt ahead of a swung step: it sounds with this one
-                {
-                    fresh.voices |= due.voices;
-                    fresh.soft |= due.soft & due.voices;
-                }
-                due = fresh;
-                lateBy = 1 + lateness (drums.playingStep());
-            }
+        }
+        else if (earlyIn > 0 && --earlyIn == 0)
+        {
+            advance();
+            isAhead = true;
+            sinceStep = lateness (drums.playingStep()); // below 0, until its pulse
         }
         return lateBy > 0 && --lateBy == 0;
     }
@@ -158,7 +149,7 @@ public:
         return next;
     }
 
-    // How far into the step now sounding, counting its swing, in steps; below 0 before a swung one, -1 while stopped.
+    // How far into the step now sounding, counting its swing, in steps; below 0 before a late one, -1 while stopped.
     float placeInStep() const noexcept
     {
         const int step = drums.playingStep();
@@ -171,13 +162,46 @@ public:
     bool isClockHigh() const noexcept { return running && clockEdge.isHigh(); } // for a CLOCK jack: straight, without the swing
 
 private:
-    // Swing holds back every second step. Triplets have none to hold back.
+    // Swing holds back every second step, or below 0 brings it forward. Triplets have none to move.
     int lateness (int step) const noexcept
     {
         return step % 2 == 1 && stepsPerQuarter % 2 == 0 && stepsPerQuarter % 3 != 0 ? (int) (settings.swing * (float) stepSamples) : 0;
     }
+    // The pattern's next step.
+    void advance() noexcept
+    {
+        auto fresh = drums.pulse();
+        if (fresh.step == skipStep)
+            fresh.voices &= ~skipVoices;
+        if (settings.repeat != repeating)
+        {
+            repeating = settings.repeat;
+            repeated = 0;
+            repeatFrom = fresh.step - repeating;
+        }
+        if (repeating > 0)
+            fresh = drums.hitsOn (TimelineLock::wrap (repeatFrom + repeated++ % repeating, drums.lengthOf (drums.playingPattern())));
+        skipVoices = 0;
+        skipStep = -1;
+        if (const int now = drums.stepsPerQuarter(); now != stepsPerQuarter) // a new pattern with steps of another size
+        {
+            stepsPerQuarter = now;
+            rateChanged = true;
+            clock.setHostSync (settings.hostSync, (double) now);
+        }
+        if (running)
+        {
+            if (lateBy > 0) // the clock leapt ahead of a swung step: it sounds with this one
+            {
+                fresh.voices |= due.voices;
+                fresh.soft |= due.soft & due.voices;
+            }
+            due = fresh;
+            lateBy = 1 + std::max (0, lateness (drums.playingStep()));
+        }
+    }
     // Playing stops, or goes on from somewhere else.
-    void forget() noexcept { lateBy = 0; skipVoices = 0; skipStep = -1; firstStep = true; }
+    void forget() noexcept { lateBy = earlyIn = 0; skipVoices = 0; skipStep = -1; firstStep = true; }
 
     DrumSequencer drums;
     TransportClock clock;
@@ -186,7 +210,9 @@ private:
     DrumSequencer::Hits due;
     double sampleRate = 96000.0, hostBpm = 120.0;
     int stepsPerQuarter = 4;
-    int sinceStep = 0, stepSamples = 12000;
+    int sinceStep = 0, sincePulse = 0, stepSamples = 12000;
+    int earlyIn = 0;      // samples until the next step comes before its pulse; 0 when it does not
+    bool isAhead = false; // it has, and its pulse is still to come
     int lateBy = 0; // samples until `due` sounds; 0 when nothing waits
     std::uint32_t skipVoices = 0;
     int skipStep = -1;

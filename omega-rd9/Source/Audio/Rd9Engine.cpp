@@ -10,9 +10,9 @@ namespace
 constexpr float plainVolts = 6.0f, softestVolts = 1.6f;
 
 // The accent line's volts. The ACCENT knob is how much higher an accented step is than a plain one.
-float lineVolts (float strength, float accentKnob) noexcept
+float lineVolts (float strength, float hardness) noexcept
 {
-    return strength <= 1.0f ? softestVolts + (plainVolts - softestVolts) * strength : plainVolts + 8.0f * accentKnob * (strength - 1.0f);
+    return softestVolts + (plainVolts - softestVolts) * strength + 8.0f * hardness;
 }
 
 // What brings each voice to the volts the original's circuit gives.
@@ -23,6 +23,7 @@ constexpr DesignerSpec<numVoices> parts {
     .level = { accentLevel, bassLevel, snareLevel, lowLevel, midLevel, hiLevel, rimLevel, clapLevel, hatLevel, hatLevel, crashLevel, rideLevel },
     .squaredLevels = false,
     .volume = volume, .tempo = tempo, .swing = swing, .chance = chance, .flam = flam, .attack = attack, .sustain = sustain, .cutoff = cutoff, .resonance = resonance,
+    .stepAccent = 0.6f,
     .fullScale = 0.5f };
 } // namespace
 
@@ -78,9 +79,9 @@ void Rd9Engine::noteOn (int midiNote, float velocity01) noexcept
         play (voice, strengthOf (velocity01));
 }
 
-void Rd9Engine::strike (int voice, float strength) noexcept
+void Rd9Engine::strike (int voice, float strength, float hardness) noexcept
 {
-    const float volts = lineVolts (strength, accentKnob());
+    const float volts = lineVolts (strength, hardness);
     const float loud = volts / plainVolts; // the cymbals' amplifiers
     switch (voice)
     {

@@ -24,6 +24,7 @@ struct DesignerSpec
     std::array<int, numVoices> level; // each voice's LEVEL knob; two may share one
     bool squaredLevels;               // the LEVELs are logarithmic controls, nearly
     int volume, tempo, swing, chance, flam, attack, sustain, cutoff, resonance;
+    float stepAccent;                 // how far up the ACCENT knob a hit marked by itself is, wherever the knob stands; 0: a machine without those
     float fullScale;                  // the mixer's volts to the family's loudness (docs/design-plugin-family.md)
 };
 
@@ -63,7 +64,12 @@ public:
     void midiStart() noexcept { player.midiStart(); }
 
     // At the next tick. 1 is a plain hit, 2 one as hard as the ACCENT knob is set to.
-    void hit (int voice, float strength) noexcept { pending[(std::size_t) voice] = std::clamp (strength, 0.0f, 2.0f); }
+    // marked: with an accent of its own.
+    void hit (int voice, float strength, bool marked = false) noexcept
+    {
+        pending[(std::size_t) voice] = std::clamp (strength, 0.0f, 2.0f);
+        pendingMarks = (pendingMarks & ~(1u << voice)) | (marked ? 1u : 0u) << voice;
+    }
 
     // By hand: a hit, and into the pattern when recording.
     void play (int voice, float strength) noexcept
@@ -77,9 +83,10 @@ public:
         {
             auto& s = sequencer();
             const int now = s.playingPattern();
+            const bool isHard = strength > 1.3f; // velocity 110, as on the originals
             const auto round = std::max<std::int64_t> (0, s.timesRound()) + (step < s.playingStep() ? 1 : 0); // an early hit for the next time round
-            s.setHit (now, voice, s.placeOf (now, voice, step, round), true);
-            if (strength > 1.3f) // velocity 110, as on the originals
+            s.setHit (now, voice, s.placeOf (now, voice, step, round), true, isHard && spec.stepAccent > 0.0f);
+            if (isHard && spec.stepAccent == 0.0f)
                 s.setHit (now, spec.accent, s.placeOf (now, spec.accent, step, round), true);
         }
     }
@@ -98,8 +105,8 @@ public:
     float voiceValue (int voice) const noexcept { return voiceNow[(std::size_t) voice]; } // volts, before its LEVEL
 
 protected:
-    // A hit now, never of a silenced voice.
-    virtual void strike (int voice, float strength) noexcept = 0;
+    // A hit now, never of a silenced voice. strength: 0 to 1, a plain hit; hardness: 0 to 1, how much of an accent it has.
+    virtual void strike (int voice, float strength, float hardness) noexcept = 0;
 
     void prepareShared (double engineSampleRate)
     {
@@ -121,6 +128,7 @@ protected:
         repeats.reset();
         extras.reset();
         accented = false;
+        marks = pendingMarks = 0;
     }
 
     void setShared (const Settings& s) noexcept
@@ -149,7 +157,7 @@ protected:
     {
         const auto& k = knobs.next();
         const double bpm = k[(std::size_t) spec.tempo];
-        extras.tick ([this] (int v) { if (v != spec.accent) hit (v, accented ? 2.0f : 1.0f); });
+        extras.tick ([this] (int v) { if (v != spec.accent) hit (v, accented ? 2.0f : 1.0f, isMarked (v)); });
         if (player.next (bpm, false, 0.0f))
             playStep();
         if (! player.isRunning())
@@ -164,7 +172,7 @@ protected:
             if (pending[v] > 0.0f)
             {
                 if ((int) v != spec.accent && ! isSilenced ((int) v))
-                    strike ((int) v, pending[v]);
+                    strike ((int) v, std::min (1.0f, pending[v]), std::max (accentKnob() * std::max (0.0f, pending[v] - 1.0f), (pendingMarks >> v & 1u) != 0 ? spec.stepAccent : 0.0f));
                 pending[v] = 0.0f;
             }
         return k;
@@ -194,6 +202,8 @@ protected:
     std::array<float, numVoices> voiceNow {};
 
 private:
+    bool isMarked (int voice) const noexcept { return (marks >> voice & 1u) != 0; }
+
     // One step of the pattern, or of a fill in its place.
     void playStep() noexcept
     {
@@ -205,21 +215,23 @@ private:
             return s.hitsOf (from, now % bar % s.lengthOf (from), 0);
         });
         accented = false;
+        marks = spec.stepAccent > 0.0f ? hits.soft : 0u;
         extras.play (hits, settings.knobs[(std::size_t) spec.chance], (int) (settings.knobs[(std::size_t) spec.flam] * 0.002f * (float) sampleRate), player.currentStepSamples(), dice,
                      [this] (int v, bool grace)
         {
             if (v == spec.accent) // the first of the rows, so the others know
                 accented = true;
             else
-                hit (v, grace ? 0.55f : accented ? 2.0f : 1.0f); // the light hit before a flam
+                hit (v, grace ? 0.55f : accented ? 2.0f : 1.0f, ! grace && isMarked (v)); // the light hit before a flam
         });
     }
 
     PatchBay bay { {}, {} };
     SmoothedKnobs<numKnobs> knobs; // what tick() plays from; the LEVELs here are gains
     std::array<float, numVoices> pending {};
+    std::uint32_t pendingMarks = 0, marks = 0; // a bit for each voice whose hit has an accent of its own; marks: on the step now playing
     std::array<Smoother, numVoices> sends;
-    SendSection sendSection;
+    SendSectionOf<TwoPoleFilter> sendSection;
     DcBlocker centre;
 
     DrumFill autofill;

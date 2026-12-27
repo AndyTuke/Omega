@@ -19,8 +19,8 @@ public:
 
     DrumSequencer& sequencer() noexcept override { return engine.sequencer(); }
     const DrumSequencer& sequencer() const noexcept override { return engine.sequencer(); }
-    // One strength of hit here: the ACCENT strip is what makes a step harder.
-    void setStep (int pattern, int voice, int step, Loudness l) noexcept override { sequencer().setHit (pattern, voice, step, l != Loudness::off); }
+    // Loudness::soft here is a hit with an accent of its own, loud a plain one.
+    void setStep (int pattern, int voice, int step, Loudness l) noexcept override { sequencer().setHit (pattern, voice, step, l != Loudness::off, l == Loudness::soft && voice != accent); }
     void randomise (int pattern, int voice, std::uint32_t& dice) noexcept override { randomiseVoice (sequencer(), pattern, voice, dice); }
     int channelOf (int voice) const noexcept override { return voice; }
     juce::String beatName (const DrumPattern&) const override;
