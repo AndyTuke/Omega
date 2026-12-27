@@ -3139,6 +3139,48 @@ void printCpuLoad()
     }
 }
 
+// Not a test: the highest peak of each factory preset in four seconds of a playing song. Over 1 it clips on its way out.
+//   omega-rack-tests levels <type>
+void printLevels (const char* wanted)
+{
+    struct Song : juce::AudioPlayHead
+    {
+        double ppq = 0.0;
+        juce::Optional<PositionInfo> getPosition() const override
+        {
+            PositionInfo p;
+            p.setPpqPosition (ppq);
+            p.setBpm (120.0);
+            p.setIsPlaying (true);
+            return p;
+        }
+    };
+    for (const auto& type : omega::rack::instrumentTypes())
+    {
+        if (std::strcmp (type.info->typeId, wanted) != 0)
+            continue;
+        const auto names = type.create()->getPresets().factoryNames();
+        for (int i = 0; i < names.size(); ++i)
+        {
+            Song song;
+            auto p = type.create();
+            p->getPresets().loadFactory (i);
+            p->setCanSyncToHost (true);
+            p->setPlayHead (&song);
+            prepare (*p, 48000.0, 480);
+            Channels out;
+            float highest = 0.0f;
+            for (int b = 0; b < 400; ++b)
+            {
+                process (*p, 480, 1, out, [b] (int, juce::MidiBuffer& midi) { if (b % 50 == 0) midi.addEvent (juce::MidiMessage::noteOn (1, 36 + b / 50 * 2, 1.0f), 0); });
+                highest = std::max (highest, peak (out[0]));
+                song.ppq += 0.02;
+            }
+            std::printf ("%-14s %-28s %.2f%s\n", wanted, names[i].toRawUTF8(), (double) highest, highest > 1.0f ? "  OVER" : "");
+        }
+    }
+}
+
 int main (int argc, char** argv)
 {
     std::setvbuf (stdout, nullptr, _IONBF, 0);   // each line out at once, so a hang shows where it stopped
@@ -3147,6 +3189,11 @@ int main (int argc, char** argv)
     if (argc > 1 && std::strcmp (argv[1], "cpu") == 0)
     {
         printCpuLoad();
+        return 0;
+    }
+    if (argc > 2 && std::strcmp (argv[1], "levels") == 0)
+    {
+        printLevels (argv[2]);
         return 0;
     }
 

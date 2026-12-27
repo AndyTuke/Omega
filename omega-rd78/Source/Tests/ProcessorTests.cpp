@@ -1,5 +1,6 @@
 // Unit tests for the RD-78 driven as a host drives it, and with the mouse on its panel. Run by CTest.
 
+#include "Plugin/Rd78FactoryPresets.h"
 #include "Plugin/Rd78Processor.h"
 #include "UI/Rd78Print.h"
 
@@ -213,6 +214,46 @@ void keysChooseRhythms()
     CHECK (loudestOfABar() > 0.1f * loud);
 }
 
+// Two bars of every rhythm and every preset: heard, and within the converter's range.
+void nothingIsSilentOrTooLoud()
+{
+    const auto peakOf = [] (Rd78Processor& p)
+    {
+        set (p, "sync", 0.0f);
+        set (p, "run", 1.0f);
+        juce::AudioBuffer<float> b (p.getTotalNumOutputChannels(), block);
+        juce::MidiBuffer midi;
+        const int blocks = (int) (8.0 * 60.0 / get (p, "tempo") * rate) / block;
+        float peak = 0.0f;
+        for (int i = 0; i < blocks; ++i)
+        {
+            p.processBlock (b, midi);
+            peak = std::max (peak, b.getMagnitude (0, block));
+        }
+        return peak;
+    };
+    float least = 9.0f, most = 0.0f;
+    for (int r = 0; r < numRhythms; ++r)
+    {
+        auto p = make();
+        set (*p, "rhythm", (float) r);
+        const float peak = peakOf (*p);
+        least = std::min (least, peak);
+        most = std::max (most, peak);
+    }
+    std::printf ("  rhythms: peaks %.2f to %.2f\n", (double) least, (double) most);
+    CHECK (least > 0.2f && most < 1.0f);
+    for (int i = 0; i < (int) factoryPresets().size(); ++i)
+    {
+        auto p = make();
+        for (const auto& [id, value] : factoryPresets()[(size_t) i].values)
+            set (*p, id, value);
+        const float peak = peakOf (*p);
+        std::printf ("  %-18s peak %.2f\n", factoryPresets()[(size_t) i].name, (double) peak);
+        CHECK (peak > 0.2f && peak < 1.0f);
+    }
+}
+
 void manualVariesTheNextBar()
 {
     auto p = make();
@@ -291,6 +332,7 @@ int main()
     theInstrumentSwitchesChoose();
     nothingOverlaps();
     keysChooseRhythms();
+    nothingIsSilentOrTooLoud();
     manualVariesTheNextBar();
     keysWritePatterns();
     std::printf (failures == 0 ? "All RD-78 processor tests passed\n" : "%d check(s) failed\n", failures);
