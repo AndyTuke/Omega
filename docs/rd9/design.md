@@ -1,31 +1,50 @@
 # Omega RD-9: design document
 
-A close clone of the Behringer RD-9, itself after the Roland TR-909 (1983). **State: queued by the owner 2026-12-25, framework only.** It loads in Omega Rack from its first stage ([../rack/design.md](../rack/design.md)).
+A close clone of the Behringer RD-9, itself after the Roland TR-909 (1983). **State: first version built 2026-12-27, waiting for the owner's ears and eyes.** It loads in Omega Rack ([../rack/design.md](../rack/design.md)).
 
-## First understanding, not yet researched
+## Sources
 
-From general knowledge, to be checked against the circuit and Behringer's guide before anything is built.
+Read privately, never committed (the repository is public): Roland's TR-909 service notes (circuit) and Behringer's RD-9 manual (what every key does). The panel follows the owner's picture, `docs/reference/queue/rd-9.png` (local). What is below is what we worked out from them.
 
-- **Voices:** bass drum, snare, low, mid and high tom, rimshot and claps are analogue; closed and open hi-hat, crash and ride are recordings on the original.
-- **Sound:** Mostly analogue circuits, with recorded cymbals.
-- **Panel:** 16 step keys, a control strip per voice. 1500 x 640 like every instrument, following the owner's picture, with no maker's logo.
-- **Sequencer:** the shared drum sequencer (`omega-core/Sequencer/DrumSequencer.h`).
+## Sound
 
-## Research still to do
+Half circuits, half recordings, as the original. The drums are their circuits' arithmetic in volts (`Rd9Voices.h`); the cymbals are **our own** recordings, made in code when the plugin first opens (`Rd9Recordings.cpp`) and played as the original plays its memory chips: 6-bit, stepped, at a clock TUNE changes (`Rd9Metal.h`). The original's recordings are never used.
 
-1. The circuit: which diagrams are published, and which values they give.
-2. Every control and jack, from Behringer's quick start guide.
-3. How hits, accents and a second hit on a sounding voice behave (`D:\Dev\lessons\audio.md`).
+| Voice | How it is made |
+|---|---|
+| Bass drum | one triangle oscillator rounded by diodes; it starts over at each hit, high, and falls to its note. TUNE is how long the fall takes, P. DEPTH how far, PITCH the note. ATTACK is a click with a breath of noise |
+| Snare | two oscillators that never stop, bent up by the hit, and noise in two bands: TONE is how long the lower one stays, SNAPPY how loud both are |
+| Toms | three oscillators each, not in tune with each other, and a puff of noise |
+| Rim shot | three ringing filters (219, 495, 1053 Hz) squashed by diodes |
+| Clap | noise round 1 kHz, three quick teeth and a longer one, over a fading echo |
+| Closed and open hat | one recording each; a hit of one ends the other |
+| Crash, ride | one recording each; TUNE changes the speed, so a lower one also lasts longer |
 
-## Decisions for the owner
+- **Two hits never click:** envelopes fill from where they are, oscillators that start over are drained for 2 ms first, and a recording cut short leaves a fading tail (`D:\Dev\lessons\audio.md`, A1 and A14).
+- **Two kinds of accent.** ACCENT is a row of the pattern that makes the whole step harder, as much as its knob says. A step pressed a second time gets an accent of its own, always the same strength whatever the knob (`stepAccent` in the engine's spec). In a pattern that is the hit's `soft` bit, which this machine reads as accented. A drum played hard while recording gets one too.
+- **Swing** goes from 25 to 75 %. Below 50 % every second step comes early; the beats stay where the DAW has them (`DrumPlayer`).
+- **The ON key by ATTACK** puts a drum through the wave designer and a 12 dB filter (`omega-core/Audio/SendSection.h`).
 
-1. The four recorded cymbals: ours, or built from noise and filters?
+## Panel
+
+1500 x 640 like every instrument, on the shared `omega-core/UI/DesignerPanel.h`; the engine behind it is the shared `omega-core/Audio/DesignerEngine.h` ([the RD-8](../rd8/design.md) uses both). No sockets: the original's are at the back.
+
+- The step keys are white with a lamp in each: dark red for a plain hit, bright red for an accented one.
+- ACCENT has no key on the original, where TAP/HOLD is held while a step is pressed. A mouse cannot hold one key and press another, so here a click on the ACCENT heading puts its row on the step keys.
+- P. DEPTH, PITCH and the hats' TUNE always work; the original has to be put in its enhanced mode first.
+- Printed but not here: songs (SONG), the settings about cables (MIDI, USB, CLOCK, MAP, PREFS) and DUMP. Their hints say so.
+- 32 patterns of up to 64 steps. Twelve beats and four fills of our own are in the first bank.
 
 ## Stages
 
-| Stage | Work |
-|---|---|
-| 1 | Research, then this document in full |
-| 2 | Voices, played by MIDI and jacks, with tests |
-| 3 | Sequencer, factory patterns, host sync |
-| 4 | Panel, rack slot, presets, manual |
+| Stage | Work | State |
+|---|---|---|
+| 1 | Research, this document | done 2026-12-27 |
+| 2 | Voices, sequencer, with tests | done 2026-12-27 |
+| 3 | Panel, saving, presets | done 2026-12-27 |
+| 4 | Rack slot, checks | done 2026-12-27 |
+
+## Decisions for the owner
+
+1. A name for the shared copies (docs/design-naming.md).
+2. The four recorded cymbals: built as our own recordings, played through the original's 6-bit way. The other choice was noise and filters; say so if they do not sound right.

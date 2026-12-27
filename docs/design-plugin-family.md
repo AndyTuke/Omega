@@ -17,6 +17,7 @@ A family of Windows VST3 + CLAP synth and sequencer plugins, each modelled on a 
 | Preset rhythm box | Behringer RD-78 (after the Roland CR-78) | Sixteen voices worked out from the original's circuit, its 34 rhythms with fills and variations, and 32 patterns of the player's own. |
 | Drum machine | Behringer RD-6 (after the Roland TR-606) | Seven voices modelled part by part from the original's circuit and a clap, 32 patterns with accents, and a pedal distortion. |
 | Drum machine | Behringer RD-8 (after the Roland TR-808) | Sixteen drums modelled part by part from the original's circuit, 32 patterns with accents, flams, repeats and chance, a wave designer and a filter. |
+| Drum machine | Behringer RD-9 (after the Roland TR-909) | Seven drums modelled from the original's circuit and four cymbals of our own making played as its memory chips are, 32 patterns with two kinds of accent, flams, repeats and chance, a wave designer and a filter. |
 | Omega Rack (owner name, 2026-12-23) | none (an Omega container) | Eight slots, each holding any Omega instrument or nothing, patched together with cables, with a basic mixer. Plugin and Standalone. See "Hosting instruments: Omega Rack" below and [rack/design.md](rack/design.md). |
 
 Product names, plugin codes and folder names are set by the owner and recorded in [design-naming.md](design-naming.md) before a product folder is created.

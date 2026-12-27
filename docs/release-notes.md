@@ -240,6 +240,19 @@ First version.
 - **New:** mute, solo, step and note repeats, drum fills, a wave designer and a filter.
 - **New:** the front panel of the modern remake.
 
+## Omega RD-9
+
+### Next release · In testing
+
+First version.
+
+- **New:** a drum machine after the Behringer RD-9 and the 1983 Roland TR-909: bass drum, snare, three toms, rim shot and clap made from the original's circuit, and hi-hats, crash and ride of our own making, played in 6 bits as the original plays its own.
+- **New:** 32 patterns of up to 64 steps that follow the DAW, with flams, repeated steps, steps left to chance, a length for every drum and live recording. Twelve beats and four fills are already in.
+- **New:** accents for a whole step, or for one drum: click a step twice.
+- **New:** swing that goes both ways, later or earlier.
+- **New:** mute, solo, step and note repeats, drum fills, a wave designer and a filter.
+- **New:** the front panel of the modern remake.
+
 ## Omega Rack
 
 ### Next release · In testing
@@ -250,6 +263,7 @@ First version.
 - **New:** the RD-78 rhythm box can be loaded into any slot.
 - **New:** the RD-6 drum machine can be loaded into any slot.
 - **New:** the RD-8 drum machine can be loaded into any slot.
+- **New:** the RD-9 drum machine can be loaded into any slot.
 - **Improved:** every instrument plays when the DAW plays. A rack, or an instrument put into one, that is loaded into a running song comes in at once, in time and at the right place in its pattern. The standalone app opens stopped.
 
 ### v1.0.0.50 · released 26 December 2026

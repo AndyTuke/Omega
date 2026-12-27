@@ -28,7 +28,7 @@ No recordings: every voice is its circuit's arithmetic, in volts, up to the outp
 - **ACCENT** is a row of the pattern. A plain hit's trigger is 4 V, an accented one up to 14 V by the ACCENT strip's LEVEL. By MIDI, velocities up to 100 go from soft to plain, and over it from plain to accented.
 - **A strip's switch** (tom or conga, and so on) fades the voice out and brings it back as the other instrument.
 - **Knobs the original has not got** (bass TUNING, clap OFFSET, the hats' TONE) sound like the original at the orange dot, which is where they start.
-- **SEND** puts a drum through the wave designer and filter (`omega-core/Audio/SendSection.h`).
+- **SEND** puts a drum through the wave designer and a 12 dB filter, as Behringer's manual has it (`omega-core/Audio/SendSection.h`).
 
 ## Panel
 
