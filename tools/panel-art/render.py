@@ -441,8 +441,8 @@ def framed_key(kind, w, h, tab):  # a glossy black key in a thick moulded frame 
 def ringed_knob():  # radius 40: a toothed foot, a bright thin edge and a flat black top. The white line is the plugin's
     lathe('foot', [(40.0, 0.0), (40.0, 6.0), (39.0, 8.0), (36.6, 9.0)], black_plastic(0.42), 480,
           lambda a, r, z: r - 2.0 * (0.5 - 0.5 * math.cos(48 * a)) if r > 38 else r, 30)
-    lathe('edge', [(36.4, 8.0), (36.4, 21.0), (35.8, 22.6), (34.9, 23.0), (34.0, 22.4)], chrome(0.24), 256, None, 50)
-    lathe('top', [(34.2, 22.0), (33.4, 22.5), (31.0, 22.4), (0.01, 22.2)], material('top', (0.013, 0.013, 0.014), 0.0, 0.5, 0.16, bump=('noise', 3.0, 0.10, 0.06)), 192, None, 60)
+    lathe('edge', [(36.6, 8.0), (36.6, 20.0), (35.6, 22.2), (34.0, 23.0), (32.8, 22.4)], chrome(0.30), 256, None, 50)
+    lathe('top', [(33.0, 21.8), (32.2, 22.6), (26.0, 23.6), (14.0, 24.6), (0.01, 25.0)], material('top', (0.030, 0.030, 0.032), 0.0, 0.42, 0.22, bump=('noise', 3.0, 0.10, 0.06)), 192, None, 60)
 
 def flat_key(kind, w, h):  # a hard plastic key with a flat top and a wide bevel, in a dark gap
     x, y = w / 2 - 1.5, h / 2 - 1.5

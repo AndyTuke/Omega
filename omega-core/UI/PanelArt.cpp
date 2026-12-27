@@ -235,7 +235,7 @@ void facetKnob (juce::Graphics& g, juce::Point<float> c, float r, float angle) {
 void barKnob (juce::Graphics& g, juce::Point<float> c, float r, float angle) { knob (g, "knob-bar-", 1, 24, c, r / bigKnobRadius, angle); }
 void ringedKnob (juce::Graphics& g, juce::Point<float> c, float r) { part (g, "knob-ringed", c, r / bigKnobRadius); }
 void ringedKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-ringed", c, r / bigKnobRadius); }
-void cappedKnob (juce::Graphics& g, juce::Point<float> c, float r, juce::Colour cap) { place (g, Store::getInstance()->tinted ("knob-capped", cap, 1.35f), partScale, c, r / bigKnobRadius); }
+void cappedKnob (juce::Graphics& g, juce::Point<float> c, float r, juce::Colour cap) { place (g, Store::getInstance()->tinted ("knob-capped", cap, 1.0f), partScale, c, r / bigKnobRadius); }
 void cappedKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-capped", c, r / bigKnobRadius); }
 void drumKnob (juce::Graphics& g, juce::Point<float> c, float r, bool black) { part (g, black ? "knob-drum-black" : "knob-drum-grey", c, r / bigKnobRadius); }
 juce::Point<float> drumKnobCap (juce::Point<float> c, float r) { return c + drumCap * (r / bigKnobRadius); }
@@ -299,7 +299,19 @@ void key (juce::Graphics& g, juce::Point<float> c, float height, Key k, juce::Co
 {
     const auto p = keyPicture (k);
     if (k == Key::step || k == Key::lamped) // they have a lamp, and never light themselves
-        return place (g, Store::getInstance()->tinted (p.name, colour, k == Key::lamped ? 1.0f : 1.2f), partScale, c, height / p.height);
+    {
+        place (g, Store::getInstance()->tinted (p.name, colour, k == Key::lamped ? 1.0f : 1.2f), partScale, c, height / p.height);
+        if (k == Key::step) // glossy: the room's light in its lower half, and shade under the ridge
+        {
+            const auto face = juce::Rectangle<float> (keyWidth (k, height) - 6.0f * height / p.height, height * 0.66f).withCentre ({ c.x, c.y + height * 0.125f });
+            juce::ColourGradient sheen (juce::Colours::black.withAlpha (0.26f), 0.0f, face.getY(), juce::Colours::white.withAlpha (0.34f), 0.0f, face.getBottom(), false);
+            sheen.addColour (0.45, juce::Colours::transparentBlack);
+            sheen.addColour (0.55, juce::Colours::transparentWhite);
+            g.setGradientFill (sheen);
+            g.fillRoundedRectangle (face, 1.5f);
+        }
+        return;
+    }
     if (! isFramed (k))
         return button (g, p.name, c, height / p.height, colour, lit, height * 0.5f);
     const auto frame = juce::Rectangle<float> (keyWidth (k, height), height).withCentre (c);

@@ -25,7 +25,7 @@ auto stepColours()
         all[i] = groups[i / 4];
     return all;
 }
-const juce::Colour levelCap { 0xfff4f4f0 }, soundCap { 0xffe9781a }, darkLine { 0xff17181a };
+const juce::Colour levelCap { 0xfffafaf8 }, soundCap { 0xffff8e2c }, darkLine { 0xff17181a };
 } // namespace
 
 Rd8Editor::Rd8Editor (Rd8Processor& p)
