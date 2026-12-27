@@ -62,6 +62,13 @@
     "panelLine2": "Analog Drum Machine",
     "formerName": ""
   },
+  "rd6": {
+    "name": "Omega RD-6",
+    "panelTitle": "RD-6",
+    "panelLine1": "Computer Controlled",
+    "panelLine2": "Analog Drum Machine",
+    "formerName": ""
+  },
   "rack": {
     "name": "Omega Rack",
     "panelTitle": "OMEGA RACK",

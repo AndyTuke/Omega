@@ -246,6 +246,6 @@ float DfamEngine::tick() noexcept
     const float voice = vcaInput.process (filtered) * gain;
     bay.write (outVca, voice * 5.0f);
 
-    return softClip (voice * k[volume] * 2.0f);
+    return softClip (voice * k[volume] * 2.8f);
 }
 } // namespace omega::dfam

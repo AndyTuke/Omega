@@ -407,7 +407,7 @@ float LabyrinthEngine::tick() noexcept
     const float vcwOut = vca (vcwVcaInput.process (vcwPath), bay.read (inVcwVcaCv));
     const float vcfOut = vca (vcfVcaInput.process (vcfPath), bay.read (inVcfVcaCv));
     const float blendAmount = std::clamp (knob (blend) + bay.read (inBlend) / (2.0f * voltsPerUnit), 0.0f, 1.0f);
-    const float out = softClip ((vcwOut * (1.0f - blendAmount) + vcfOut * blendAmount) * knob (volume)) * orderLevel;
+    const float out = softClip ((vcwOut * (1.0f - blendAmount) + vcfOut * blendAmount) * knob (volume) * 2.0f) * orderLevel;
     bay.write (outVca, out * voltsPerUnit);
 
     // --- Utility mixer: not connected to anything inside, only to the jacks.

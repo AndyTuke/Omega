@@ -1,11 +1,11 @@
 #pragma once
 
 #include "Audio/MiniPopsParams.h"
-#include "Audio/PedalDistortion.h"
 #include "Sequencer/PatternEditing.h"
 
 #include <Audio/DcBlocker.h>
 #include <Audio/Noise.h>
+#include <Audio/PedalDistortion.h>
 #include <Audio/SmoothedKnobs.h>
 #include <Audio/StateVariableFilter.h>
 #include <Audio/StruckRing.h>

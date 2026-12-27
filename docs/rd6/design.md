@@ -1,27 +1,50 @@
 # Omega RD-6: design document
 
-A close clone of the Behringer RD-6, itself after the Roland TR-606 (1981). **State: queued by the owner 2026-12-25, framework only.** It loads in Omega Rack from its first stage ([../rack/design.md](../rack/design.md)).
+A close clone of the Behringer RD-6, itself after the Roland TR-606 (1981). **State: first version built 2026-12-27, waiting for the owner's ears and eyes.** It loads in Omega Rack ([../rack/design.md](../rack/design.md)).
 
-## First understanding, not yet researched
+## Sources
 
-From general knowledge, to be checked against the circuit and Behringer's guide before anything is built.
+Read privately, never committed (the repository is public): Roland's TR-606 service notes of 1981 (circuit and adjustments) and owner's manual, and Behringer's RD-6 quick start guide. The panel follows the owner's picture, `docs/reference/queue/rd-6.png` (local). What is below is what we worked out from them.
 
-- **Voices:** bass drum, snare, low and high tom, closed and open hi-hat, cymbal, and the claps Behringer added.
-- **Sound:** Analogue circuits: rings, noise and envelopes, modelled from the original's schematic as the SDS-3 was.
-- **Panel:** 16 step keys. 1500 x 640 like every instrument, following the owner's picture, with no maker's logo.
-- **Sequencer:** the shared drum sequencer (`omega-core/Sequencer/DrumSequencer.h`).
+## Sound
 
-## Research still to do
+No recordings: every voice is its circuit's arithmetic, in volts, up to the output (`Rd6Circuit.h`, `Rd6Voices.h`).
 
-1. The circuit: which diagrams are published, and which values they give.
-2. Every control and jack, from Behringer's quick start guide.
-3. How hits, accents and a second hit on a sounding voice behave (`D:\Dev\lessons\audio.md`).
+| Voice | How it is made | Values |
+|---|---|---|
+| Bass drum | two ringing filters knocked together | 60 Hz dying in 38 ms, 129 Hz in 8.4 ms (time constants) |
+| Snare | a ringing filter whose note falls, plus gated noise | about 300 Hz to 205; noise above 2.7 kHz |
+| Low tom | the same, less of a fall, over a low rumble of noise | 174 Hz to 132 |
+| High tom | the same circuit; its bend never quite opens | 206 Hz |
+| Cymbal, hi-hats | six square waves that never stop, through two filters, gated | 245, 306, 365, 415, 437, 619 Hz; filters at 3454 and 7117 Hz |
+| Clap | Behringer's addition, no circuit known | shared with the RD-78 (`omega-core/Audio/Clap.h`), by ear |
+
+- **The gate is the character.** The original has no amplifier that opens and closes for the metal and the noise: a transistor holds the envelope to ground and lets go only on the sound's dips. So a sound is cut out of the envelope, not turned up and down by it, and it turns grainy as it dies (`Chopper`).
+- **Open hi-hat:** rings for half a beat, or until a closed hit. On the original the clock fills a capacitor that shuts it, so it is longer at slow tempos. Half a beat is our estimate.
+- **A hit** charges and knocks what is already ringing, as in the circuit, so nothing clicks or is cut off (`D:\Dev\lessons\audio.md`, A1 and A14).
+- **ACCENT** is one level for the whole step: it raises the trigger from 3.8 V to between 4.1 and 14.2 V. By MIDI, velocities up to 100 go from soft to plain, and over it from plain to accented.
+- **Level knobs** load each other as the original's mixer does.
+- **DISTORTION** is Behringer's addition, a pedal after the mix; the same one as the Mini Pops 7's (`omega-core/Audio/PedalDistortion.h`).
+
+## Panel
+
+1500 x 640 like every instrument. The case is the Mini Pops 7's in other colours: `omega-core/UI/StepBoxPanel.h` has what both share, `Rd6Print` only what differs. The "omega" mark is where the maker's logo is.
+
+- Sockets: SYNC IN, SYNC OUT, LT and HT TRIGGER OUT, PHONES.
+- SELECT chooses whether place 6 of the INSTRUMENT knob is the cymbal or the clap. Both play, whatever it is at.
+- Mode: PATTERN PLAY, PATTERN WRITE. TRACK (songs) is printed but not here yet, as on the Mini Pops 7.
+- TAP records a hit when writing, and is STEP RESET when playing.
+- 32 patterns, I-1 to II-16. The original comes empty; the first eight of ours are beats to start from.
 
 ## Stages
 
-| Stage | Work |
-|---|---|
-| 1 | Research, then this document in full |
-| 2 | Voices, played by MIDI and jacks, with tests |
-| 3 | Sequencer, factory patterns, host sync |
-| 4 | Panel, rack slot, presets, manual |
+| Stage | Work | State |
+|---|---|---|
+| 1 | Research, this document | done 2026-12-27 |
+| 2 | Voices, sequencer, pedal, with tests | done 2026-12-27 |
+| 3 | Panel, saving, presets | done 2026-12-27 |
+| 4 | Rack slot, checks | done 2026-12-27 |
+
+## Decisions for the owner
+
+1. A name for the shared copies (docs/design-naming.md).

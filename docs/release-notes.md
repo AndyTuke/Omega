@@ -218,6 +218,17 @@ First version.
 - **New:** a tambourine, a guiro and a metallic beat to add to any rhythm, mutes for every voice, accents, and a fade in and out.
 - **New:** the front panel of the modern remake.
 
+## Omega RD-6
+
+### Next release · In testing
+
+First version.
+
+- **New:** a drum machine after the Behringer RD-6 and the 1981 Roland TR-606: bass drum, snare, two toms, cymbal and both hi-hats made from the original's circuit, no recordings, and a clap.
+- **New:** 32 patterns of up to 64 steps that follow the DAW, with accents. Eight beats are already in.
+- **New:** a distortion pedal on the output, and trigger sockets on both toms to play other instruments.
+- **New:** the front panel of the modern remake.
+
 ## Omega Rack
 
 ### Next release · In testing
@@ -226,6 +237,7 @@ First version.
 - **New:** the LmDrum drum machine can be loaded into any slot, and plays there in stereo.
 - **New:** the BMX drum machine can be loaded into any slot, and plays there in stereo.
 - **New:** the RD-78 rhythm box can be loaded into any slot.
+- **New:** the RD-6 drum machine can be loaded into any slot.
 - **Improved:** every instrument plays when the DAW plays. A rack, or an instrument put into one, that is loaded into a running song comes in at once, in time and at the right place in its pattern. The standalone app opens stopped.
 
 ### v1.0.0.50 · released 26 December 2026

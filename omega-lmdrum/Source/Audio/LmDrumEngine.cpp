@@ -15,8 +15,8 @@ constexpr Jack voiceJacks[numVoices] = {
     { "bass", "BASS" }, { "snare", "SNARE" }, { "sidestick", "SIDESTICK" }, { "closedHat", "CLOSED HAT" }, { "openHat", "OPEN HAT" },
     { "hiTom", "HI TOM" }, { "midTom", "MID TOM" }, { "loTom", "LO TOM" }, { "ride", "RIDE" }, { "crash", "CRASH" }, { "cabasa", "CABASA" },
     { "tambourine", "TAMB" }, { "hiConga", "HI CONGA" }, { "loConga", "LO CONGA" }, { "cowbell", "COWBELL" }, { "claps", "CLAPS" } };
-// The mixer's amplifiers run out at about 13 V, 2.6 times a drum's own 5 V; mixLevel then puts a busy bar's peaks near full scale.
-constexpr float amplifierLimit = 2.6f, mixLevel = 1.8f;
+// The mixer's amplifiers run out at about 13 V, 2.6 times a drum's own 5 V; mixLevel is for the family's loudness.
+constexpr float amplifierLimit = 2.6f, mixLevel = 2.1f;
 
 double onePole (double hz, double sampleRate) noexcept { return 1.0 - std::exp (-6.283185307179586 * hz / sampleRate); }
 } // namespace

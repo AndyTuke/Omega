@@ -15,6 +15,7 @@ A family of Windows VST3 + CLAP synth and sequencer plugins, each modelled on a 
 | Drum synth | Behringer SDS-3 (after the Simmons SDS-3) | Four-channel analogue drum synth: tone, noise, pitch bend and impact click per channel, a shared LFO and run generator, and trigger inputs. No sequencer yet. |
 | Rhythm box | Behringer Mini Pops 7 (after the Korg Mini Pops 7) | Thirteen analogue percussion voices, a programmable 32-pattern sequencer that starts with the original's 20 rhythms, and a pedal distortion, with the five sockets of the original's front. |
 | Preset rhythm box | Behringer RD-78 (after the Roland CR-78) | Sixteen voices worked out from the original's circuit, its 34 rhythms with fills and variations, and 32 patterns of the player's own. |
+| Drum machine | Behringer RD-6 (after the Roland TR-606) | Seven voices modelled part by part from the original's circuit and a clap, 32 patterns with accents, and a pedal distortion. |
 | Omega Rack (owner name, 2026-12-23) | none (an Omega container) | Eight slots, each holding any Omega instrument or nothing, patched together with cables, with a basic mixer. Plugin and Standalone. See "Hosting instruments: Omega Rack" below and [rack/design.md](rack/design.md). |
 
 Product names, plugin codes and folder names are set by the owner and recorded in [design-naming.md](design-naming.md) before a product folder is created.
@@ -87,6 +88,14 @@ Owner direction 2026-12-21: oscillators, filters, envelopes and the rest are wri
 - A new block is written for the second instrument that needs it, or straight away when it is clearly generic (an owner call, as with the wavefolder).
 
 Current blocks: `Oscillator` (sine, triangle, band-limited saw and pulse, phase modulation, hard sync), `ToneNoise`/`WhiteNoise`, `DecayEnvelope`, `StateVariableFilter`, `RingingLadder` (a ladder played as an oscillator, in tune where `LadderFilter` is not), `Wavefolder`, `softClip`, `vca`, `Smoother`, `SmoothedKnobs`, `SwitchFade` (a short crossfade for a panel switch), `DcBlocker` (centres the sound before an amplifier), `CornerRounder` (rounds envelopes and stepped voltages so notes run together without a click; inside both envelopes; every instrument's tests run `Tests/RetriggerClick.h`), pitch helpers. Added for the DFAM, Subharmonicon and Mother-32 (2026-12-22): `LadderFilter` (Huovilainen ladder, low-pass and high-pass taps), `AdEnvelope` (attack-decay, optionally held), `SubDivider` (exact undertones), `ControlMaps` (exponential and octave knob maps). Still to write when needed: ADSR envelope.
+
+### Loudness
+
+**Owner ruling 2026-12-27:** "we want a consistent loudness". Changing presets, or instruments, does not change how loud it is.
+
+- **-20 LUFS, within 2, for every factory preset of every instrument**, playing on its own. LUFS is the broadcasters' measure of how loud a sound is to the ear (ITU-R BS.1770); peaks do not tell. A preset that is all short hits and silence may be quieter, once its peaks are near full scale.
+- **Nothing goes over full scale.** Engines end in `softClip`; `SynthProcessor` holds what coming down to the host's rate adds to a peak.
+- An engine's own output gain is set so that VOLUME at its default is about right; a preset sets VOLUME for the rest. A new instrument, or preset, is done when `omega-levels-<type>` passes. `scripts/levels.sh tune <type>` works out the VOLUME each preset needs.
 
 ## Shared synth shell (omega-core)
 

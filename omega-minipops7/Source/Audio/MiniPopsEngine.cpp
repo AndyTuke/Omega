@@ -249,9 +249,9 @@ float MiniPopsEngine::tick() noexcept
     float sound = std::tanh (1.1f * mixed);
     const float wet = pedalOn.next (settings.distortionOn);
     if (wet > 0.0f)
-        sound += wet * (0.9f * k[distortionLevel] * pedal.process (sound, k[distortion], k[tone]) - sound);
+        sound += wet * (0.45f * k[distortionLevel] * pedal.process (sound, k[distortion], k[tone]) - sound);
 
-    const float mix = softClip (centre.process (sound) * k[volume] * 1.6f);
+    const float mix = softClip (centre.process (sound) * k[volume] * 1.1f);
     bay.write (outMix, 5.0f * mix);
     return mix;
 }

@@ -1,25 +1,20 @@
 #pragma once
 
-#include <UI/StepKeyPanel.h>
+#include <UI/StepBoxPanel.h>
 
 namespace omega::minipops7
 {
 class MiniPopsProcessor;
 
 // The front panel, laid out from the owner's picture of Behringer's version, with its controls and sockets and no others.
-class MiniPopsEditor : public omega::ui::StepKeyPanel
+class MiniPopsEditor : public omega::ui::StepBoxPanel
 {
 public:
     explicit MiniPopsEditor (MiniPopsProcessor&);
 
 private:
-    static Layout keysLayout();
-    bool isWriting() const override;
     juce::String groupHint() const override;
-    void addSound();
-    void addInstrumentAndMode();
-    void addSockets();
-
-    MiniPopsProcessor& processor;
+    void addSwitches();
+    void addInstruments();
 };
 } // namespace omega::minipops7

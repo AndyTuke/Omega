@@ -9,7 +9,7 @@ namespace omega::bmx
 {
 namespace
 {
-constexpr float mixLevel = 1.5f; // puts a busy bar's peaks near full scale
+constexpr float mixLevel = 1.8f; // for the family's loudness (docs/design-plugin-family.md)
 } // namespace
 
 // ---- Setting up

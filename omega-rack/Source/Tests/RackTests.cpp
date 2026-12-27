@@ -54,6 +54,8 @@
 #include "UI/PanelControls.h"
 #include "UI/PatchPanel.h"
 
+#include <Tests/LoudnessMeter.h>
+
 #include "Plugin/DfamProcessor.h"
 #include "Plugin/Mother32Processor.h"
 #include "Plugin/LabyrinthProcessor.h"
@@ -3139,9 +3141,10 @@ void printCpuLoad()
     }
 }
 
-// Not a test: the highest peak of each factory preset in four seconds of a playing song. Over 1 it clips on its way out.
-//   omega-rack-tests levels <type>
-void printLevels (const char* wanted)
+// How loud a preset is, played for six seconds; volume under 0 leaves its own.
+struct Loudness { double lufs; float peak, volume; };
+
+Loudness measure (const omega::rack::InstrumentType& type, int preset, float volume = -1.0f)
 {
     struct Song : juce::AudioPlayHead
     {
@@ -3155,28 +3158,60 @@ void printLevels (const char* wanted)
             return p;
         }
     };
+    Song song;
+    auto p = type.create();
+    p->getPresets().loadFactory (preset);
+    auto* knob = p->getState().getParameter ("volume");
+    if (knob == nullptr)
+        knob = p->getState().getParameter ("output");
+    if (volume >= 0.0f)
+        knob->setValueNotifyingHost (volume);
+    p->setCanSyncToHost (true);
+    p->setPlayHead (&song);
+    prepare (*p, 48000.0, 480);
+    // Instruments that wait for notes get them; a drum machine's own pattern is its sound.
+    const bool notes = dynamic_cast<omega::DrumMachineProcessor*> (p.get()) == nullptr && dynamic_cast<omega::RhythmBoxProcessor*> (p.get()) == nullptr;
+    omega::test::LoudnessMeter meter;
+    float highest = 0.0f;
+    for (int b = 0; b < 600; ++b)
+    {
+        Channels out;
+        process (*p, 480, 1, out, [b, notes] (int, juce::MidiBuffer& midi) { if (notes && b % 50 == 0) midi.addEvent (juce::MidiMessage::noteOn (1, 36 + b / 50 % 8 * 2, 1.0f), 0); });
+        const auto& left = out[0];
+        const auto& right = out.size() > 1 ? out[1] : out[0];
+        for (size_t n = 0; n < left.size(); ++n)
+            meter.add (left[n], right[n]);
+        highest = std::max ({ highest, peak (left), peak (right) });
+        song.ppq += 0.02;
+    }
+    return { meter.lufs(), highest, knob->getValue() };
+}
+
+// omega-rack-tests levels <type> [tune]: every factory preset of one instrument is as loud as the family's, -20 LUFS within
+// 2, or if it is all short hits and silence, as loud as its peaks allow; and none goes over full scale. With "tune", what
+// VOLUME would do that.
+void checkLevels (const char* wanted, bool tune)
+{
+    constexpr double target = -20.0;
     for (const auto& type : omega::rack::instrumentTypes())
     {
         if (std::strcmp (type.info->typeId, wanted) != 0)
             continue;
         const auto names = type.create()->getPresets().factoryNames();
+        CHECK (names.size() > 0);
         for (int i = 0; i < names.size(); ++i)
         {
-            Song song;
-            auto p = type.create();
-            p->getPresets().loadFactory (i);
-            p->setCanSyncToHost (true);
-            p->setPlayHead (&song);
-            prepare (*p, 48000.0, 480);
-            Channels out;
-            float highest = 0.0f;
-            for (int b = 0; b < 400; ++b)
+            auto l = measure (type, i);
+            for (int go = 0; tune && go < 2; ++go)
             {
-                process (*p, 480, 1, out, [b] (int, juce::MidiBuffer& midi) { if (b % 50 == 0) midi.addEvent (juce::MidiMessage::noteOn (1, 36 + b / 50 * 2, 1.0f), 0); });
-                highest = std::max (highest, peak (out[0]));
-                song.ppq += 0.02;
+                double by = std::pow (10.0, (target - l.lufs) / 20.0);
+                if (by > 1.0)
+                    by = std::min (by, std::max (1.0, 0.85 / (double) l.peak));
+                l = measure (type, i, std::min (1.0f, l.volume * (float) by));
             }
-            std::printf ("%-14s %-28s %.2f%s\n", wanted, names[i].toRawUTF8(), (double) highest, highest > 1.0f ? "  OVER" : "");
+            const bool right = std::fabs (l.lufs - target) < 2.0 || (l.lufs < target && l.peak > 0.7f);
+            std::printf ("%-14s %-30s %6.1f LUFS  peak %.2f  VOLUME %.2f%s\n", wanted, names[i].toRawUTF8(), l.lufs, (double) l.peak, (double) l.volume, right ? "" : "  WRONG");
+            CHECK (right && l.peak <= 1.0f);
         }
     }
 }
@@ -3193,8 +3228,8 @@ int main (int argc, char** argv)
     }
     if (argc > 2 && std::strcmp (argv[1], "levels") == 0)
     {
-        printLevels (argv[2]);
-        return 0;
+        checkLevels (argv[2], argc > 3);
+        return failures == 0 ? 0 : 1;
     }
 
     const std::pair<const char*, void (*)()> tests[] = {

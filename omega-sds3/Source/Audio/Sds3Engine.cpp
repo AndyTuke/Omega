@@ -138,7 +138,7 @@ float Sds3Engine::tick() noexcept
         sum += drum;
     }
 
-    const float mix = softClip (sum * k[output]);
+    const float mix = softClip (sum * k[output] * 0.6f);
     bay.write (outMix, mix * 5.0f);
     return mix;
 }

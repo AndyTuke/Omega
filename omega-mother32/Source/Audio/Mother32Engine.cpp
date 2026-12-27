@@ -411,7 +411,7 @@ float Mother32Engine::tick() noexcept
     bay.write (outMult2, bay.read (inMult));
     bay.write (outAssign, assignOutput (clockHigh));
 
-    return softClip (voice * k[Knob::volume] * 2.0f);
+    return softClip (voice * k[Knob::volume] * 1.6f);
 }
 
 std::uint32_t Mother32Engine::viewWord0() const noexcept

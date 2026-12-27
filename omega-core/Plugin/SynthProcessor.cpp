@@ -1,6 +1,8 @@
 #include "Plugin/SynthProcessor.h"
 #include "Plugin/ToggleParameter.h"
 
+#include "Audio/Saturation.h"
+
 #include <algorithm>
 #include <utility>
 
@@ -337,6 +339,10 @@ void SynthProcessor::processChunk (juce::AudioBuffer<float>& buffer, int start, 
         buffer.addFrom (0, start, decimated, 1, 0, numSamples);
         buffer.applyGain (0, start, numSamples, 0.5f);
     }
+    // The engines stay within full scale; coming down to the host's rate can still carry a sharp peak over it.
+    for (int channel = 0; channel < buffer.getNumChannels(); ++channel)
+        for (auto *sample = buffer.getWritePointer (channel, start), *end = sample + numSamples; sample != end; ++sample)
+            *sample = softClip (*sample, 0.9f);
 }
 
 juce::StringArray SynthProcessor::getFactoryPresetNames() const

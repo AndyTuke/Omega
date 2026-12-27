@@ -424,6 +424,6 @@ float SubharmoniconEngine::tick() noexcept
     const float gain = std::clamp ((vcaLevel * egFullScale + bay.read (inVca)) / egFullScale, 0.0f, 1.0f);
     const float voice = vcaInput.process (filtered) * gain;
     bay.write (outVca, voice * 5.0f);
-    return softClip (voice * k[volume] * 2.0f);
+    return softClip (voice * k[volume] * 0.8f);
 }
 } // namespace omega::subharmonicon

@@ -6,9 +6,8 @@ namespace omega
 {
 // A soft clipper: perfectly linear up to a knee, then bending smoothly towards a ceiling of 1.
 // "Clean until the knob passes halfway, then crunchy" mixer channels use this.
-inline float softClip (float x) noexcept
+inline float softClip (float x, float knee = 0.75f) noexcept
 {
-    constexpr float knee = 0.75f;
     const float magnitude = std::fabs (x);
     if (magnitude <= knee)
         return x;

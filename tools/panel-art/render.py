@@ -730,20 +730,22 @@ def sds3_face():
 
 # The Mini Pops 7's front (MiniPopsEditor.cpp), measured on the owner's picture of the original: a moulded case in pale
 # gold, green blocks, the collars its knobs stand in and the slots of its switches. Its lines and lettering are the plugin's.
+# The RD-6 (Rd6Editor.cpp) has the same case in silver with black blocks and slide switches.
 MP_X, MP_Y = (lambda x: 22 + x * 1456 / 2507), (lambda y: (y - 45) * 640 / 1320)
-def minipops7_face():
-    ink = Ink((0.800, 0.775, 0.625))
+def step_box(paint, blocks, switches):
+    ink = Ink(paint)
     def box(l, t, r, b, corner=5): return ink.box(MP_X(l), MP_Y(t), MP_X(r), MP_Y(b), corner)
     green = [box(41, 989, 278, 1268), box(2229, 989, 2467, 1268)]
     for top, edges in ((781, (1081, 1756)), (831, (743, 1081, 1419, 1756, 2094)), (881, (1306,)), (931, (856, 1306, 1756))):
         starts = [418] + [e + 8 for e in edges]
         green += [box(l, top, r, top + 41, 4) for l, r in zip(starts, list(edges) + [2219])]
-    ink.print(green, (0.215, 0.375, 0.285))
+    ink.print(green, blocks)
     small = [(MP_X(x), MP_Y(334)) for x in (156, 355, 555, 754, 954, 1153, 1951, 2152, 2350)]
     big = [(MP_X(x), MP_Y(618)) for x in (155, 755, 1154, 2350)]
     fixtures = [(collar(28.6, 33.8), x, y) for x, y in small] + [(collar(44.0, 51.0), x, y) for x, y in big]
-    slots = [(MP_X(429), MP_Y(618), 24, 58), (MP_X(2078), MP_Y(618), 24, 58), (MP_X(350), MP_Y(878), 22, 62, True)]
-    front(ink, slots, screws=(), metallic=0.30, rough=0.42, gold=MP_Y(1284), fixtures=fixtures, rails=False)
+    front(ink, switches + [(MP_X(350), MP_Y(878), 22, 62, True)], screws=(), metallic=0.30, rough=0.42, gold=MP_Y(1284), fixtures=fixtures, rails=False)
+def minipops7_face(): step_box((0.800, 0.775, 0.625), (0.215, 0.375, 0.285), [(MP_X(x), MP_Y(618), 24, 58) for x in (429, 2078)])
+def rd6_face(): step_box((0.720, 0.725, 0.695), (0.022, 0.022, 0.022), [(MP_X(x), MP_Y(618), 54, 22, True) for x in (428, 2078)])
 
 # The LmDrum's front (LmDrumEditor.cpp), measured on the owner's picture of the original: charcoal paint and a slot for each
 # slider. Its lines and lettering are the plugin's (LmDrumPrint.h has the same LM_X and LM_Y).
@@ -863,7 +865,8 @@ parts += [('plug-collar', plug_collar, 11, 11),
           ('face-lmdrum', lmdrum_face, FACE_W / 2, FACE_H / 2),
           ('face-bmx', bmx_face, FACE_W / 2, FACE_H / 2),
           ('face-rd78', rd78_face, FACE_W / 2, FACE_H / 2),
-          ('face-minipops7', minipops7_face, FACE_W / 2, FACE_H / 2)]
+          ('face-minipops7', minipops7_face, FACE_W / 2, FACE_H / 2),
+          ('face-rd6', rd6_face, FACE_W / 2, FACE_H / 2)]
 shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small', small_knob, 40, 40),
            ('shadow-knob-skirted', skirted_knob, 58, 58),
            ('shadow-toggle-up', lambda: toggle(1), 36, 40), ('shadow-toggle-middle', lambda: toggle(0), 36, 40),

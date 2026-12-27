@@ -310,7 +310,7 @@ float Rd78Engine::tick() noexcept
     // ---- One amplifier: accents open it for a moment, up to 8 dB; the fades close it
     mixed *= 0.6f * (1.0f + 1.5f * k[accent] * accentLift.next());
     const float sound = std::tanh (1.1f * mixed) * nextFade();
-    const float mix = softClip (centre.process (sound) * k[volume] * 0.95f);
+    const float mix = softClip (centre.process (sound) * k[volume] * 1.2f);
     bay.write (outMix, 5.0f * mix);
     return mix;
 }

@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace omega::minipops7
+namespace omega
 {
 // A distortion pedal of the late seventies: a very high gain amplifier that is too slow for loud high notes,
 // so the harder it is driven the duller it gets; two diodes that hold the result flat; then a tone filter.
@@ -51,4 +51,4 @@ private:
     double sampleRate = 96000.0;
     float lowCut = 0.0f, low = 0.0f, slow = 0.0f, lastIn = 0.0f, dull = 0.0f;
 };
-} // namespace omega::minipops7
+} // namespace omega
