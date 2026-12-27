@@ -33,10 +33,12 @@ The owner's queue (2026-12-25), each a close clone and each a rack instrument fr
 | 2 | [LmDrum](lmdrum/design.md) | LinnDrum | pads with a sample-playing voice each |
 | 4 | [RD-78](rd78/design.md) | Roland CR-78 | 16 step keys, preset rhythms |
 | 5 | [RD-6](rd6/design.md) | Roland TR-606 | 16 step keys |
-| next | [RD-8](rd8/design.md) | Roland TR-808 | 16 step keys, a control strip per voice |
-| then | [RD-9](rd9/design.md) | Roland TR-909 | 16 step keys, a control strip per voice |
+| 6 | [RD-8](rd8/design.md) | Roland TR-808 | 16 step keys, a control strip per voice |
+| next | [RD-9](rd9/design.md) | Roland TR-909 | 16 step keys, a control strip per voice |
+| then | Pro-1 (added 2026-12-27) | Sequential Pro-One | knobs and slide switches, 15 sockets |
+| then | 1601 Sequencer (added 2026-12-27) | ARP 1601 | 16 sliders, three gate buses, two quantizers, sockets |
 
-All of them, and the SDS-3 sequencer still to come, need a drum sequencer with 16 step keys, patterns and songs. That sequencer is one shared part in omega-core with a panel layout per product, never one written per product. Its core is `omega-core/Sequencer/DrumSequencer.h`: 32 patterns (16 keys, A and B) of up to 64 steps and 24 voices, accents, a pattern change that waits for the bar line, and a place on the host's timeline. `omega-core/Sequencer/DrumPlayer.h` plays it: the host, MIDI clock, a sync jack or its own tempo, with swing and recording by hand. Still to come: songs.
+All the drum machines, and the SDS-3 sequencer still to come, need a drum sequencer with 16 step keys, patterns and songs. That sequencer is one shared part in omega-core with a panel layout per product, never one written per product. Its core is `omega-core/Sequencer/DrumSequencer.h`: 32 patterns (16 keys, A and B) of up to 64 steps and 24 voices, accents, a pattern change that waits for the bar line, and a place on the host's timeline. `omega-core/Sequencer/DrumPlayer.h` plays it: the host, MIDI clock, a sync jack or its own tempo, with swing and recording by hand. Still to come: songs.
 
 Each has its folder and a first design document. None is a plugin yet, so none can reach a release.
 
