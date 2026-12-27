@@ -46,7 +46,7 @@ public:
         if (! player.isSounding())
             return smooth.low (tail.next());
         since += 1.0 / sampleRate;
-        return next (clock, std::exp (-5.0f * (1.0f - std::exp (-(float) since / seconds))));
+        return next (clock, std::exp (-6.0f * (1.0f - std::exp (-(float) since / seconds))));
     }
     // The cymbals': worked out from how far the counter has got, so a slower one also lasts longer.
     float nextCymbal (double clock) noexcept
@@ -54,7 +54,7 @@ public:
         if (! player.isSounding())
             return smooth.low (tail.next());
         since += clock / sampleRate / 32768.0;
-        return next (clock, std::exp (-4.5f * (float) since));
+        return next (clock, std::exp (-3.3f * (float) since));
     }
 
 private:

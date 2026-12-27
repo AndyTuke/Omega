@@ -20,6 +20,7 @@ Half circuits, half recordings, as the original. The drums are their circuits' a
 | Closed and open hat | one recording each; a hit of one ends the other |
 | Crash, ride | one recording each; TUNE changes the speed, so a lower one also lasts longer |
 
+- **Checked against recordings of the original (2026-12-27).** Compared for pitch over time, length and the share of sound in each band; the recordings themselves are not used or kept. The circuit's figures alone had given a bass drum whose fall in pitch was four times too short and too low (it starts near 300 Hz and takes 100 ms to reach its note), a snare drum of mostly bright hiss (it is mostly drum), a dull rim shot and a ride with one loud bell. The tests now hold the bass drum's fall and the snare drum's balance.
 - **Two hits never click:** envelopes fill from where they are, oscillators that start over are drained for 2 ms first, and a recording cut short leaves a fading tail (`D:\Dev\lessons\audio.md`, A1 and A14).
 - **Two kinds of accent.** ACCENT is a row of the pattern that makes the whole step harder, as much as its knob says. A step pressed a second time gets an accent of its own, always the same strength whatever the knob (`stepAccent` in the engine's spec). In a pattern that is the hit's `soft` bit, which this machine reads as accented. A drum played hard while recording gets one too.
 - **Swing** goes from 25 to 75 %. Below 50 % every second step comes early; the beats stay where the DAW has them (`DrumPlayer`).

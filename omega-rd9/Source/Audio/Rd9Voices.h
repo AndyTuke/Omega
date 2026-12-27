@@ -168,7 +168,7 @@ public:
     void strike (float volts) noexcept
     {
         hit.strike (volts, sampleRate);
-        hold = (int) (0.045 * sampleRate);
+        hold = (int) (0.060 * sampleRate);
     }
 
     // All but noise are knobs, 0 to 1.
@@ -185,12 +185,12 @@ public:
         if (hold > 0)
             --hold;
         else
-            loud.fall (0.33e-6f / (1.0f / (47.0e3f + 1.0e6f * audioTaper (decay)) + 1.0f / 600.0e3f));
+            loud.fall (0.33e-6f / (1.0f / (70.0e3f + 1.0e6f * audioTaper (decay)) + 1.0f / 600.0e3f));
         if (! down)
         {
-            bend.fall (0.33e-6f / (1.0f / (22.0e3f + 100.0e3f * audioTaper (tune)) + 1.0f / 330.0e3f));
+            bend.fall (0.33e-6f / (1.0f / (40.0e3f + 500.0e3f * audioTaper (tune)) + 1.0f / 330.0e3f)); // 28 ms in the middle, as recorded
             click.fall (0.006f);
-            const float volts = 1.34f * std::exp2 (1.4f * (pitch - 0.5f)) + 0.4545f * depth * bend.volts;
+            const float volts = 1.34f * std::exp2 (1.4f * (pitch - 0.5f)) + depth * bend.volts;
             osc.next (volts, volts);
         }
         const float tone = through (gateOf (loud.volts, 470.0e3f), rounded (osc.now()));
@@ -231,7 +231,7 @@ public:
         lowWires.prepare (sampleRate, 0.3e-3);
         highWires.prepare (sampleRate, 0.3e-3);
         hush.prepare (sampleRate);
-        top.tune (sampleRate, 8490.0, 1.94);
+        top.tune (sampleRate, 6000.0, 0.9);
         lowEdge.prepare (sampleRate, 1540.0);
         highEdge.tune (sampleRate, 4050.0, 1.31);
         hit.left = 0;
@@ -250,20 +250,20 @@ public:
         else
         {
             bend.fall (0.0057f);
-            firstLoud.fall (0.024f);
+            firstLoud.fall (0.036f);
             secondLoud.fall (0.0207f);
             lowWires.fall (0.47e-6f * (100.0e3f + 500.0e3f * tone), -hit.volts / 3.0f); // emptied towards below ground, so it ends all at once
             lowWires.volts = std::max (0.0f, lowWires.volts);
             highWires.fall (0.010f);
         }
-        const float volts = 0.825f * 15.0f * (10.0f + 10.0f * tune) / 120.0f + 0.175f * bend.volts;
+        const float volts = 1.48f * (1.0f + tune) + 0.175f * bend.volts;
         const float heard = hush.next (down);
         const float drum = heard * (through (gateOf (firstLoud.volts, 470.0e3f), rounded (first.next (volts, volts)))
                                   + 0.69f * through (gateOf (secondLoud.volts, 470.0e3f), rounded (second.next (volts, volts))));
 
         const float hiss = top.process (noise).low;
         const float wires = gateOf (lowWires.volts, 220.0e3f) * lowEdge.high (hiss) + 1.5f * gateOf (highWires.volts, 220.0e3f) * highEdge.process (hiss).high;
-        return drum + 0.85f * snappy * wires;
+        return 1.6f * (drum + 0.45f * snappy * wires);
     }
 
 private:
@@ -361,9 +361,9 @@ public:
     void prepare (double newSampleRate) noexcept
     {
         sampleRate = newSampleRate;
-        rings[0].prepare (sampleRate, 0.01e-6, 470.0e3, 13.5f, 13.5f);   // 495 Hz
-        rings[1].prepare (sampleRate, 0.027e-6, 330.0e3, 13.5f, 13.5f);  // 219 Hz
-        rings[2].prepare (sampleRate, 0.0047e-6, 470.0e3, 13.5f, 13.5f); // 1053 Hz
+        rings[0].prepare (sampleRate, 0.0135e-6, 470.0e3, 13.5f, 13.5f);  // 496 Hz
+        rings[1].prepare (sampleRate, 0.0357e-6, 330.0e3, 13.5f, 13.5f);  // 224 Hz
+        rings[2].prepare (sampleRate, 0.0067e-6, 470.0e3, 13.5f, 13.5f);  // 1000 Hz
         trigger.prepare (sampleRate);
         edge.prepare (sampleRate, 0.05e-3, 0.03f);
         loud.prepare (sampleRate, 0.15e-3);
@@ -380,10 +380,10 @@ public:
         if (hit.next())
             loud.raise (hit.volts - 0.3f);
         else
-            loud.fall (0.012f);
-        const float knock = edge.next (trigger.next());
-        const float all = rings[0].next (knock, 2.2e3f) / 12.0f + rings[1].next (knock, 2.2e3f) / 12.0f + rings[2].next (knock, 2.2e3f) / 3.3f;
-        return thin.process (through (gateOf (loud.volts, 470.0e3f), rounded (8.0f * all))).high;
+            loud.fall (0.030f);
+        const float knock = std::max (0.0f, edge.next (trigger.next())); // its front only: its end would silence the highest ring
+        const float all = rings[0].next (knock, 1.2e3f) / 3.6f + rings[1].next (knock, 1.2e3f) / 1.7f + rings[2].next (knock, 1.2e3f) / 2.4f;
+        return 1.25f * thin.process (through (gateOf (loud.volts, 470.0e3f), rounded (1.6f * all))).high;
     }
 
 private:
@@ -405,7 +405,7 @@ public:
     {
         sampleRate = newSampleRate;
         dt = (float) (1.0 / sampleRate);
-        band.tune (sampleRate, 962.0, 2.13);
+        band.tune (sampleRate, 1080.0, 1.4);
         edge.prepare (sampleRate, 700.0);
         dark.prepare (sampleRate, 1200.0);
         rise = (float) (1.0 - std::exp (-1.0 / (0.00015 * sampleRate)));
@@ -429,10 +429,10 @@ public:
         }
         tooth -= tooth * std::min (1.0f, dt / fall);
         opening += rise * (tooth - opening);
-        room -= room * dt / 0.047f;
+        room -= room * dt / 0.062f;
         echo += (room - echo) * dt / 0.004f;
         const float round = band.process (noise).band;
-        return edge.high (round) * opening + 0.35f * dark.low (round) * echo;
+        return 0.73f * (edge.high (round) * opening + 0.35f * dark.low (round) * echo);
     }
 
 private:

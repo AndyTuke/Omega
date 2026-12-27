@@ -167,6 +167,31 @@ void everyVoiceIsAsTheCircuitSays()
     }
 }
 
+// What recordings of the original show, and its circuit's figures alone did not: the bass drum falls from far above its note
+// over a tenth of a second, and the snare drum is mostly drum.
+void theDrumsFallAndRingAsRecorded()
+{
+    const auto bass = struck (bassDrum, plain, 1.0);
+    struct Moment { double from, to, hertz; };
+    for (const auto& m : { Moment { 0.015, 0.045, 145.0 }, Moment { 0.040, 0.075, 95.0 }, Moment { 0.075, 0.130, 65.0 } })
+    {
+        const double note = noteOf (bass, m.from, m.to, rate);
+        std::printf ("  Bass Drum %3.0f to %3.0f ms: %.0f Hz (%.0f)\n", 1000.0 * m.from, 1000.0 * m.to, note, m.hertz);
+        CHECK (std::fabs (note / m.hertz - 1.0) < 0.15);
+    }
+    const auto drum = struck (snare, plain, 1.0);
+    double low = 0.0, all = 0.0, held = 0.0;
+    const double step = 1.0 - std::exp (-2.0 * 3.14159265 * 1000.0 / rate);
+    for (const float x : drum)
+    {
+        held += step * (x - held);
+        low += held * held;
+        all += (double) x * x;
+    }
+    std::printf ("  Snare Drum: %.0f%% of it below 1 kHz\n", 100.0 * low / all);
+    CHECK (low > 0.6 * all && low < 0.95 * all);
+}
+
 void theKnobsReachAsFar()
 {
     const auto with = [] (int sound, int knob, float value)
@@ -286,14 +311,14 @@ void nothingClicksWhenMoved()
             e->hit (tom ? lowTom : bassDrum, plain);
             for (int i = 0; i < 20000; ++i)
             {
-                if (i == 5500 + 131 * go)
+                if (i == 15000 + 131 * go)
                 {
                     move (s, go % 2 == 0);
                     e->setSettings (s);
                 }
                 const double x = e->tick(), high = std::fabs (filter.process (x));
                 loud = std::max (loud, std::fabs (x));
-                if (i > 5000) // after the drums' own snap and rumble
+                if (i > 14500) // after the drums' own snap, and the bass drum's fall to its note
                     click = std::max (click, high);
             }
         }
@@ -648,7 +673,7 @@ void write (const std::string& folder, const std::string& name, const std::vecto
 int main (int argc, char** argv)
 {
     std::vector<std::thread> tests;
-    for (auto* test : { everyVoiceIsAsTheCircuitSays, theKnobsReachAsFar, everyVoiceSoundsAndStops, loudnessDoesNotDependOnTheRate, hitsOverASoundingDrumDoNotClick,
+    for (auto* test : { everyVoiceIsAsTheCircuitSays, theDrumsFallAndRingAsRecorded, theKnobsReachAsFar, everyVoiceSoundsAndStops, loudnessDoesNotDependOnTheRate, hitsOverASoundingDrumDoNotClick,
                         nothingClicksWhenMoved, safeAtEverySetting, everyKnobIsHeard, aClosedHatShutsTheOpenOne, playsItsOwnClock, followsTheHost,
                         accentsAreForTheWholeStep, someHitsHaveTheirOwnAccent, swingGoesBothWays, theFilterIsAGentleOne, stepsRepeatAndFlam, theFillComesAndGoes, playedByHandAndRecorded, startingPatternsAreUsable })
         tests.emplace_back (test);

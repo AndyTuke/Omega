@@ -111,8 +111,8 @@ float Rd9Engine::tick() noexcept
     out[rimShot] = rim.next();
     out[handClap] = hands.next (hiss);
     const double hats = across (k[hatTune], hatClock / 1.6, hatClock * 1.6);
-    out[closedHat] = metal[0].nextHat (hats, (float) across (k[closedDecay], 0.014, 0.150));
-    out[openHat] = metal[1].nextHat (hats, (float) across (k[openDecay], 0.100, 1.100));
+    out[closedHat] = metal[0].nextHat (hats, (float) across (k[closedDecay], 0.032, 0.340));
+    out[openHat] = metal[1].nextHat (hats, (float) across (k[openDecay], 0.140, 1.200));
     out[crash] = metal[2].nextCymbal (across (k[crashTune], cymbalClock / 1.576, cymbalClock * 1.576));
     out[ride] = metal[3].nextCymbal (across (k[rideTune], cymbalClock / 1.576, cymbalClock * 1.576));
     for (int v = bassDrum; v < numVoices; ++v)
