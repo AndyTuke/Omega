@@ -316,11 +316,32 @@ First version.
 - **New:** all fifteen sockets of the front panel, which also work across Omega Rack.
 - **New:** twelve sounds to start from.
 
+## Omega 1601
+
+### Next release · In testing
+
+First version.
+
+- **New:** a sixteen-step sequencer after the Behringer 1601 and the 1976 ARP 1601, as one row of sixteen or two of eight. It makes no sound: it plays other instruments, by notes from the plugin or by cable in Omega Rack.
+- **New:** three gate busses, two quantizers, random order, and a clock of its own, the song's, MIDI's or pulses from a socket.
+- **New:** eight sequences to start from.
+
+## Omega BQ-10
+
+### Next release · In testing
+
+First version.
+
+- **New:** a sequencer of three rows of eight after the Behringer BQ-10 and the 1978 Korg SQ-10, with its eight ways of stepping, portamento, adding and logarithmic amplifiers and trigger circuits. It makes no sound: it plays other instruments, by notes from the plugin or by cable in Omega Rack.
+- **New:** it follows the song, also when a cable makes the pattern shorter.
+- **New:** eight sequences to start from.
+
 ## Omega Rack
 
 ### Next release · In testing
 
 - **New:** the Pro-1 synth can be loaded into any slot.
+- **New:** the 1601 and BQ-10 sequencers can be loaded into any slot, and play the instruments beside them by notes or by cable.
 
 ### v1.0.0.127 · released 27 December 2026
 
