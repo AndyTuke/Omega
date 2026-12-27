@@ -1,16 +1,40 @@
-name: CI build
+name: Checks
 
-# Windows build of every Omega plugin (VST3 + CLAP) plus the static checks.
-# MANUAL ONLY: a push or pull request must never trigger CI (it costs money). Run it from the
-# Actions tab or `gh workflow run ci.yml`. Do NOT add push/pull_request triggers.
+# Every test and plugin check, on GitHub's machines instead of the owner's PC: the shared parts, each device and the rack all
+# at once, each on a Windows machine of its own. Debug, as the tests are written for.
+#   gh workflow run ci.yml                        everything
+#   gh workflow run ci.yml -f groups="rd9 rack"   only these ("core", a device from versions.json)
+# MANUAL ONLY: a push or pull request must never trigger CI. Do NOT add push/pull_request triggers.
 on:
   workflow_dispatch:
+    inputs:
+      groups:
+        description: "core, or names from versions.json, with spaces between. Empty: everything"
+        default: ""
 
 jobs:
-  build:
+  choose:
+    runs-on: ubuntu-latest
+    outputs:
+      groups: ${{ steps.list.outputs.groups }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        env:
+          WANTED: ${{ inputs.groups }}
+        run: |
+          echo "groups=$(jq -c --arg w "$WANTED" '["core"] + keys_unsorted | . as $all | ($w | gsub(","; " ") | split(" ") | map(select(. != ""))) as $g | if $g == [] then $all else $g end' versions.json)" >> "$GITHUB_OUTPUT"
+
+  check:
+    needs: choose
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ${{ fromJSON(needs.choose.outputs.groups) }}
     runs-on: windows-latest
     env:
       JUCE_PATH: ${{ github.workspace }}/JUCE
+      GROUP: ${{ matrix.group }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -30,16 +54,55 @@ jobs:
           path: JUCE
 
       - name: Static checks
+        if: matrix.group == 'core'
         shell: pwsh
         run: |
-          pwsh tests/scripts/check-comment-refs.ps1 -Quiet
-          pwsh tests/scripts/check-core-boundary.ps1
-          pwsh tests/scripts/check-instrument-boundary.ps1
-          pwsh tests/scripts/check-backlog.ps1
+          foreach ($c in 'comment-refs', 'core-boundary', 'instrument-boundary', 'backlog') {
+            pwsh "tests/scripts/check-$c.ps1"
+            if ($LASTEXITCODE) { $failed = 1 }
+          }
+          exit [int] $failed
 
-      # A Release build never moves the shared build number.
       - name: Configure
         run: cmake -B build
 
       - name: Build
-        run: cmake --build build --config Release
+        shell: pwsh
+        env:
+          OMEGA_BUILD_ID: ${{ github.run_id }}
+        run: |
+          $tests = (ctest --test-dir build -C Debug -N | Select-String 'Test +#\d+: (\S+)').ForEach{ $_.Matches[0].Groups[1].Value }
+          $devices = (Get-Content versions.json -Raw | ConvertFrom-Json).PSObject.Properties.Name
+          $own = switch ($env:GROUP) {
+            'rack' { $tests -match '^omega-(rack-tests|levels|instruments)' }
+            'core' { $tests | Where-Object { $_ -notmatch "^omega-($($devices -join '|')|levels|instruments)-" } }
+            default { $tests -match "^omega-$($env:GROUP)-" }
+          }
+          if (-not $own) { "No tests for $env:GROUP"; exit 1 }
+          $targets = @($own -replace '^omega-levels-.*|^omega-rack-tests-.*', 'omega-rack-tests' | Select-Object -Unique)
+          if ($env:GROUP -ne 'core') { $targets += "omega-$($env:GROUP)_VST3", "omega-$($env:GROUP)_CLAP" }
+          "TESTS=^($($own -join '|'))$" >> $env:GITHUB_ENV
+          cmake --build build --config Debug --parallel 4 --target @targets
+          exit $LASTEXITCODE
+
+      - name: Tests
+        run: ctest --test-dir build -C Debug -j 4 --output-on-failure -R "$env:TESTS"
+        shell: pwsh
+
+      - name: Plugin checkers
+        if: ${{ !cancelled() && matrix.group != 'core' }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download -R Tracktion/pluginval -p '*Windows*.zip' -D tools-dl
+          gh release download -R free-audio/clap-validator -p '*windows*' -D tools-dl
+          Get-ChildItem tools-dl -Filter *.zip | ForEach-Object { Expand-Archive $_ tools-dl/$($_.BaseName) }
+          $pv = (Get-ChildItem tools-dl -Recurse -Filter pluginval.exe)[0].FullName
+          $cv = (Get-ChildItem tools-dl -Recurse -Filter clap-validator.exe)[0].FullName
+          $built = "build/omega-$env:GROUP/omega-$($env:GROUP)_artefacts/Debug"
+          & $pv --strictness-level 10 --validate-in-process --validate (Get-Item "$built/VST3/*.vst3").FullName *> pv.log
+          if ($LASTEXITCODE) { $failed = 1; Get-Content pv.log -Tail 40 }
+          & $cv validate --only-failed (Get-Item "$built/CLAP/*.clap").FullName *> cv.log
+          if ($LASTEXITCODE) { $failed = 1; Get-Content cv.log -Tail 40 }
+          exit [int] $failed

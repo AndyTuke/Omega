@@ -1,6 +1,6 @@
 # Omega
 
-Five Windows plugins modelled on hardware instruments, four of them Moog's semi-modulars, and **Omega Rack** to play them together. Each instrument has a full patch bay you can drag cables around, factory presets based on the example patches in the instrument's manual, and a sequencer that follows your DAW's transport (the SDS-3 has no sequencer: play it from MIDI, or from another instrument's triggers in the rack).
+Twelve Windows plugins modelled on hardware instruments, and **Omega Rack** to play them together: Moog's four semi-modulars, a drum synth and seven drum machines. All but the SDS-3 have a sequencer that follows your DAW's transport (play that one from MIDI, or from another instrument's triggers in the rack). The semi-modulars have a full patch bay you can drag cables around.
 
 | Plugin | Modelled on | What it is |
 |---|---|---|
@@ -9,11 +9,18 @@ Five Windows plugins modelled on hardware instruments, four of them Moog's semi-
 | **Omega Subharmonicon** | Subharmonicon | Polyrhythmic synth: two VCOs, each with two subharmonics, driven by two 4-step sequencers and four rhythm generators |
 | **Omega Labyrinth** | Labyrinth | Generative sequencer synth: two parallel voices driven by two sequencers that mutate as they play |
 | **Omega SDS-3** | Behringer SDS-3, after the Simmons SDS-3 | Four-channel analogue drum synth: tone, noise, pitch bend and impact click per channel, with a shared LFO and drum runs that step down in pitch |
+| **Omega Tea Dance** | Korg Mini Pops 7 (1966), with Behringer's sequencer and distortion | Early rhythm box: coils that ring and a noise source, with its preset rhythms and your own patterns |
+| **Omega RD-78** | Behringer RD-78, after the Roland CR-78 | Analogue rhythm box with programmable patterns |
+| **Omega RD-6** | Behringer RD-6, after the Roland TR-606 | Small, bright analogue drum machine with distortion |
+| **Omega RD-8** | Behringer RD-8, after the Roland TR-808 | Analogue drum machine: 32 patterns of up to 64 steps, a wave designer and a filter |
+| **Omega RD-9** | Behringer RD-9, after the Roland TR-909 | Analogue drums with sampled cymbals, 32 patterns, swing, flams and accents for each drum |
+| **Omega BMX** | Behringer BMX, after the Oberheim DMX | Sampled drum machine with the DMX's stepped 8-bit sound; the recordings are our own |
+| **Omega LmDrum** | Behringer LM DRUM, after the Linn LM-2 LinnDrum | Sampled drum machine with the LinnDrum's bright 8-bit sound; the recordings are our own |
 | **Omega Rack** | (all of them) | Up to eight of the instruments above in one window, patched together with cables, with a mixer; in a DAW each channel can go to its own output |
 
 Each one comes as a **VST3**, a **CLAP** and a **Standalone** app (no DAW needed).
 
-> Omega is an unofficial fan project. It is not made by, endorsed by or connected with Moog Music Inc., Simmons or Behringer. DFAM, Mother-32, Subharmonicon, Labyrinth and Moog are trademarks of Moog Music Inc.; Simmons, SDS-3 and Behringer belong to their owners. All are used here only to say which instrument each plugin is modelled on.
+> Omega is an unofficial fan project. It is not made by, endorsed by or connected with Moog Music Inc., Behringer, Simmons, Korg, Roland, Linn or Oberheim. DFAM, Mother-32, Subharmonicon, Labyrinth and Moog are trademarks of Moog Music Inc.; the other names belong to their owners. All are used here only to say which instrument each plugin is modelled on.
 
 ## Download and install
 
@@ -33,7 +40,7 @@ Windows 64-bit only. The plugins are not code-signed, so Windows SmartScreen may
 - **Patch cables**: drag from one jack to another to patch. Drag a plug to move it; right-click it to change the cable's colour or unplug it.
 - **Presets**: the bar at the top loads the factory presets and saves your own.
 - **Omega Rack**: click a name on the ADD DEVICE row to load an instrument, then patch between instruments as within one. In a DAW, turn on the plugin's extra outputs and click **OWN OUT** on a mixer channel to give that instrument its own track.
-- The version is shown top-right on every panel (`v<major>.<minor>.0.<build>`, for example v1.0.0.12). Quote it when reporting a problem.
+- The version is shown top-right on every panel (for example v1.0.0.12); each plugin has its own. Quote it when reporting a problem.
 
 ## Manuals
 

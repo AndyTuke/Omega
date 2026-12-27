@@ -1,16 +1,44 @@
 name: Release
 
-# Manual release, the same shape as the mu-family's: builds every Omega plugin in Release on Windows,
-# packages one zip per product (VST3 + CLAP + Standalone + licence files) with
-# scripts/package-release.ps1, then creates or updates the GitHub Release named by the day.
-# Each device has its own version, from the committed versions.json.
-# Push that before dispatching: `gh workflow run release.yml --ref main`.
+# Manual release, all of it on GitHub's own machines: each device is built in Release on a Windows machine of its own, all at
+# once, and packaged as one zip (VST3 + CLAP + Standalone + licence files) by scripts/package-release.ps1; then the GitHub
+# Release named by the day is created or added to. Each device has its own version, from the committed versions.json.
+# Push that before dispatching:
+#   gh workflow run release.yml --ref main                       every device
+#   gh workflow run release.yml --ref main -f devices="rd8 rd9"  only these; the day's release keeps its other zips
+# The README's download link goes to the newest release, so the first run of a day should build them all.
 # MANUAL ONLY: never add push or pull_request triggers.
 on:
   workflow_dispatch:
+    inputs:
+      devices:
+        description: "Names from versions.json, with spaces between. Empty: every device"
+        default: ""
 
 jobs:
+  choose:
+    runs-on: ubuntu-latest
+    outputs:
+      devices: ${{ steps.list.outputs.devices }}
+      tag: ${{ steps.list.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        env:
+          WANTED: ${{ inputs.devices }}
+        run: |
+          all=$(jq -c 'keys_unsorted' versions.json)
+          chosen=$(jq -cn --arg w "$WANTED" --argjson all "$all" '($w | gsub(","; " ") | split(" ") | map(select(. != ""))) as $d | if $d == [] then $all else $d end')
+          unknown=$(jq -cn --argjson c "$chosen" --argjson all "$all" '$c - $all')
+          if [ "$unknown" != "[]" ]; then echo "Not in versions.json: $unknown"; exit 1; fi
+          echo "devices=$chosen" >> "$GITHUB_OUTPUT"
+          echo "tag=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: choose
+    strategy:
+      matrix:
+        device: ${{ fromJSON(needs.choose.outputs.devices) }}
     runs-on: windows-latest
     env:
       JUCE_PATH: ${{ github.workspace }}/JUCE
@@ -32,42 +60,29 @@ jobs:
           ref: ${{ steps.juce.outputs.version }}
           path: JUCE
 
-      # A Release build never moves the shared build number.
       - name: Configure
         env:
           CXXFLAGS: /MP   # added to CMake's default MSVC flags (setting CMAKE_CXX_FLAGS would replace them)
         run: cmake -B build
 
-      - name: Build Release plugins
-        run: >
-          cmake --build build --config Release --target
-          omega-dfam_VST3 omega-dfam_CLAP omega-dfam_Standalone
-          omega-mother32_VST3 omega-mother32_CLAP omega-mother32_Standalone
-          omega-subharmonicon_VST3 omega-subharmonicon_CLAP omega-subharmonicon_Standalone
-          omega-labyrinth_VST3 omega-labyrinth_CLAP omega-labyrinth_Standalone
-          omega-sds3_VST3 omega-sds3_CLAP omega-sds3_Standalone
-          omega-minipops7_VST3 omega-minipops7_CLAP omega-minipops7_Standalone
-          omega-lmdrum_VST3 omega-lmdrum_CLAP omega-lmdrum_Standalone
-          omega-bmx_VST3 omega-bmx_CLAP omega-bmx_Standalone
-          omega-rd78_VST3 omega-rd78_CLAP omega-rd78_Standalone
-          omega-rd6_VST3 omega-rd6_CLAP omega-rd6_Standalone
-          omega-rd8_VST3 omega-rd8_CLAP omega-rd8_Standalone
-          omega-rd9_VST3 omega-rd9_CLAP omega-rd9_Standalone
-          omega-rack_VST3 omega-rack_CLAP omega-rack_Standalone
+      - name: Build ${{ matrix.device }}
+        env:
+          OMEGA_BUILD_ID: ${{ github.run_id }} # one stamp for its three targets, so nothing compiles twice
+        run: cmake --build build --config Release --target omega-${{ matrix.device }}_VST3 omega-${{ matrix.device }}_CLAP omega-${{ matrix.device }}_Standalone
 
-      - name: Package zips
+      - name: Package the zip
         shell: pwsh
-        run: ./scripts/package-release.ps1 -BuildDir build -OutDir dist
+        run: ./scripts/package-release.ps1 -BuildDir build -OutDir dist -Only ${{ matrix.device }}
 
-      - name: Upload zips
+      - name: Upload the zip
         uses: actions/upload-artifact@v4
         with:
-          name: release-zips
+          name: zip-${{ matrix.device }}
           path: dist/*.zip
           if-no-files-found: error
 
   publish:
-    needs: build
+    needs: [choose, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -78,24 +93,26 @@ jobs:
       - name: Download zips
         uses: actions/download-artifact@v4
         with:
-          name: release-zips
+          pattern: zip-*
+          merge-multiple: true
           path: dist
 
       - name: Create / update the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.choose.outputs.tag }}
+          DEVICES: ${{ needs.choose.outputs.devices }}
         run: |
-          # Each device has a version of its own, so a release of them all is named by its day.
-          tag="$(date -u +%Y-%m-%d)"
-          versions=$(jq -r 'to_entries | map("- omega-" + .key + " v" + .value) | join("\n")' versions.json)
-          echo "Publishing $tag with:"; ls -1 dist
-          if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" dist/*.zip --clobber
+          echo "Publishing $TAG with:"; ls -1 dist
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.zip --clobber
           else
-            gh release create "$tag" --target "$GITHUB_SHA" \
-              --title "Omega $tag" \
-              --notes "Windows 64-bit. One zip per plugin, each with the VST3, CLAP and Standalone app; installation is in the README and in each zip's Read me.txt. What changed: docs/release-notes.md. Unofficial fan project, not made by or connected with Moog Music.
-
-          $versions" \
-              dist/*.zip
+            {
+              echo "Windows 64-bit. One zip per plugin, each with the VST3, CLAP and Standalone app; installation is in the README and in each zip's Read me.txt. What changed: docs/release-notes.md."
+              echo
+              jq -r --argjson d "$DEVICES" --slurpfile v versions.json '. as $n | $d[] | "- \($n[.].name) v\($v[0][.])"' product-names.json
+              echo
+              echo "Unofficial fan project, not made by or connected with Moog Music, Behringer, Simmons, Korg, Roland, Linn or Oberheim."
+            } > notes.md
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "Omega $TAG" --notes-file notes.md dist/*.zip
           fi

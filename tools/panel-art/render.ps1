@@ -4,6 +4,7 @@ param([int] $Samples = 300, [string] $Only = '', [string] $Out = "$PSScriptRoot/
       [string] $Blender = 'C:/Program Files/Blender Foundation/Blender 2.83/blender.exe')
 
 New-Item -ItemType Directory -Force $Out | Out-Null
+(Get-Process -Id $PID).PriorityClass = 'Idle' # Blender inherits it; the PC stays usable
 $work = Join-Path ([IO.Path]::GetTempPath()) "panel-art-$PID"
 New-Item -ItemType Directory $work | Out-Null
 try

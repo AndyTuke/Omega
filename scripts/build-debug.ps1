@@ -28,8 +28,11 @@ try
         elseif ($w -ne 'all') { (Get-ChildItem "build/omega-$w/omega-$w*.vcxproj").BaseName -match "^omega-$w(_VST3|_CLAP|_Standalone|-.*tests|-preview)$" }
     }
     $options = if ($all) { @() } else { @('--target') + @($targets) }
-    # Eight at once: with all sixteen the compilers ran out of memory (C1060) once the family had eleven instruments.
-    cmake --build build --config Debug --parallel 8 @options *>> $Log
+    # Four at once and at the lowest priority: the owner is using this PC (2026-12-27). The programs it starts inherit that.
+    # Whole-family tests run on GitHub instead (.github/workflows/ci.yml).
+    (Get-Process -Id $PID).PriorityClass = 'Idle'
+    $env:MSBUILDDISABLENODEREUSE = '1'
+    cmake --build build --config Debug --parallel 4 @options *>> $Log
     $result = $LASTEXITCODE
 
     Select-String -Path $Log -Pattern ' error |warning C' | Select-Object -First 20 | ForEach-Object Line

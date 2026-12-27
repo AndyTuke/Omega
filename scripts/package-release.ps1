@@ -7,7 +7,8 @@
 # Used by .github/workflows/release.yml and runnable locally after `cmake --build build --config Release`.
 param(
     [string] $BuildDir = "build",
-    [string] $OutDir   = "dist"
+    [string] $OutDir   = "dist",
+    [string[]] $Only   = @()   # devices as in versions.json; none: all of them
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
@@ -21,6 +22,7 @@ if ((Test-Path "$root/product-names.local.json") -and
 }
 $names = Get-Content "$root/product-names.json" -Raw | ConvertFrom-Json
 $products = foreach ($entry in $names.PSObject.Properties) {
+    if ($Only.Count -gt 0 -and $entry.Name -notin $Only) { continue }
     @{ folder = "omega-$($entry.Name)"; name = $entry.Value.name; zip = $entry.Value.name -replace ' ', '-'; docs = $entry.Name }
 }
 
@@ -55,7 +57,8 @@ Then rescan plug-ins in your DAW.
 Standalone app: open Options > Audio/MIDI Settings, pick your audio output and tick
 your MIDI keyboard. The sequencers run from their own clock when no host is playing.
 
-Unofficial fan project, not made by or connected with Moog Music, Simmons or Behringer.
+Unofficial fan project, not made by or connected with Moog Music, Behringer,
+Simmons, Korg, Roland, Linn or Oberheim.
 Source and the manual links: https://github.com/AndyTuke/Omega
 "@ | Set-Content -Encoding utf8 (Join-Path $dir "Read me.txt")
 
