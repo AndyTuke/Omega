@@ -27,13 +27,14 @@ Twenty-four pads on eight cards. **Pads on the same card cut each other off**, a
 |---|---|---|---|---|---|
 | Bass | bass 1, 2, 3 | level: -10, -6, 0 dB | 4096 | 32.0 | 10 kHz |
 | Snare | snare 1, 2, 3 | level: -10, -4, 0 dB | 4096 | 29.8 | 16 kHz |
-| Hi-hat | closed, accent, open | how soon it is cut; -2, -2, 0 dB | 4096 | 25.7 | 16 kHz |
-| Toms 1 | tom 1, 2, 3 | pitch: up 5.3 and 2.5 semitones, 0 | 4096 | 25.7 | 10 kHz |
-| Toms 2 | tom 4, 5, 6 | the same, another recording | 4096 | 25.7 | 10 kHz |
-| Cymbal | ride 1, ride 2, crash | level: -10, -6, 0 dB; two recordings | 16384 each | 25.7 | 16 kHz |
-| Perc 1 | tambourine 1, 2, rimshot | level: -10, -4, 0 dB; two recordings | 2048 each | 25.7 | 16 kHz |
-| Perc 2 | shaker 1, 2, claps | the same | 2048 each | 24.0 | 10 kHz |
+| Hi-hat | closed, accent, open | how soon it is cut; -2, -2, 0 dB | 4096 | 19.9 | 16 kHz |
+| Toms 1 | tom 1, 2, 3 | pitch: up 5.3 and 2.5 semitones, 0 | 4096, ours 16384 | 25.7 | 10 kHz |
+| Toms 2 | tom 4, 5, 6 | the same, another recording | 4096, ours 16384 | 25.7 | 10 kHz |
+| Cymbal | ride 1, ride 2, crash | level: -10, -6, 0 dB; two recordings | 16384 each | 19.9 | 16 kHz |
+| Perc 1 | tambourine 1, 2, rimshot | level: -10, -4, 0 dB; two recordings | 2048 each | 19.9 | 16 kHz |
+| Perc 2 | shaker 1, 2, claps | the same | 2048 each | 18.0 | 10 kHz |
 
+- **Checked against recordings of the original (2026-12-27)**, for pitch over time, length and the share of sound in each band; the recordings themselves are not used or kept. Three things the diagrams alone had given wrongly: the hi-hat, cymbal and percussion cards ran near the slow end of their trimmers (their sounds last as long as their chips do at 18 to 20 kHz); the decay capacitor empties about six times more slowly than through the resistors above (7k on the hi-hat, 16.5k elsewhere); and the toms ring for 0.45 seconds, longer than one chip holds, so ours have four chips and hold for 5120 steps.
 - **Clock** (worked out): a 555 timer with 1k and 10k, a 10k trimmer and one capacitor (2.2 nF on the snare, 4.7 on perc 2, 3.3 on the rest). The trimmer half way gives 25.7 kHz with 3.3 nF, and its ends 19.9 and 36.4, so machines differ. Ours are set to where the published sounds are said to run, 16 to 32 kHz and mostly 24: bass 32.0, perc 2 24.0, the snare 29.8, which is as slow as its trimmer goes. TUNE covers the rest.
 - **Converter:** AM6070, 8-bit with the mu = 255 companding law, the same as the LmDrum's: quiet sounds are stored finely and loud ones coarsely, so the hiss follows the sound.
 - **Levels** (worked out): 3.7 V through 2.7k (3.6k on the hi-hat) into 5.6k. A pad pulls the point between them down through its resistor, a diode (0.5 V) and the logic chip's own 400 ohms or so. Resistors: bass 750 and 47, snare 1.5k and 15, percussion 1.5k and 30, cymbal 680 and 100, hi-hat 6.8k. The diagrams and the table of real cards disagree about which of each pair the top pad has alone; the table is used, since only it gives three clearly different levels.

@@ -966,6 +966,36 @@ void steppedSamplePlaysAtItsClock()
         last = now;
     }
     CHECK (last == 0.0f);
+
+    // A loud low note, cut anywhere: shown the note, the tail leaves less of a corner than one that stops dead.
+    const auto corner = [] (bool shown)
+    {
+        double most = 0.0;
+        for (int at = 3000; at < 3700; at += 50)
+        {
+            omega::CutTail t;
+            t.prepare (96000.0);
+            float now = 0.0f, before = 0.0f;
+            for (int i = 0; i < at; ++i)
+            {
+                before = now;
+                now = (float) std::sin (6.283185307 * 150.0 * i / 96000.0);
+                if (shown)
+                    t.watch (now);
+            }
+            t.cut (now);
+            for (int i = 0; i < 300; ++i)
+            {
+                const float next = t.next();
+                most = std::max (most, (double) std::fabs (next - 2.0f * now + before));
+                before = now;
+                now = next;
+            }
+            CHECK (now == 0.0f);
+        }
+        return most;
+    };
+    CHECK (corner (true) < 0.4 * corner (false));
 }
 } // namespace
 

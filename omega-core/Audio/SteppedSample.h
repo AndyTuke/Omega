@@ -84,28 +84,40 @@ private:
 
 using SteppedSample = SteppedSampleOf<>; // in the companded code of most of them
 
-// Takes the click out of a sound cut off in the middle: its last value, let down to nothing over a millisecond or two.
+// Takes the click out of a sound cut off in the middle: its last value, let down to nothing over a millisecond or two. Shown
+// the sound as it goes (watch), it also carries on the way that was moving, or a loud low drum would leave a corner.
 class CutTail
 {
 public:
     void prepare (double sampleRate, double seconds = 0.002) noexcept
     {
         turn = (float) (3.141592653589793 / (seconds * sampleRate));
+        follow = (float) (1.0 - std::exp (-1.0 / (0.0004 * sampleRate)));
+        slowing = (float) std::exp (-1.0 / (0.0006 * sampleRate));
         reset();
     }
-    void reset() noexcept { from = 0.0f; angle = done; }
-    void cut (float lastValue) noexcept { from = lastValue; angle = 0.0f; }
+    void reset() noexcept { from = behind = slope = 0.0f; angle = done; }
+    void watch (float value) noexcept { slope = follow * (value - behind); behind += slope; }
+    void cut (float lastValue) noexcept
+    {
+        from = lastValue;
+        angle = 0.0f;
+        moving = slope;
+        behind = slope = 0.0f;
+    }
 
     float next() noexcept
     {
         if (angle >= done)
             return 0.0f;
         angle += turn;
+        from += moving;
+        moving *= slowing;
         return angle >= done ? 0.0f : from * 0.5f * (1.0f + std::cos (angle));
     }
 
 private:
     static constexpr float done = 3.1415927f;
-    float from = 0.0f, angle = done, turn = 0.01f;
+    float from = 0.0f, angle = done, turn = 0.01f, follow = 0.03f, slowing = 0.98f, behind = 0.0f, slope = 0.0f, moving = 0.0f;
 };
 } // namespace omega

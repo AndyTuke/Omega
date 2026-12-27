@@ -325,6 +325,7 @@ StereoSample LmDrumEngine::tick() noexcept
     {
         const float v = now[(size_t) c] + tails[(size_t) c].next();
         channelNow[(size_t) c] = v;
+        tails[(size_t) c].watch (v);
         const float left = v * k[(size_t) c], right = v * k[(size_t) (firstPan + c)], away = sends[(size_t) c].next();
         mixed[0] += (1.0f - away) * left;
         mixed[1] += (1.0f - away) * right;

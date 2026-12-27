@@ -14,7 +14,7 @@ Three separate sound circuits. Each hit restarts its counter from the first byte
 
 | Circuit | Drums | Memory | Clock |
 |---|---|---|---|
-| Eight counters sharing one converter in turn | bass, cabasa, tambourine, cowbell, claps | 4096 bytes each | one trimmer inside the machine for all eight, 35 kHz as published |
+| Eight counters sharing one converter in turn | bass, cabasa, tambourine, cowbell, claps | 4096 bytes each | one trimmer inside the machine for all eight, 35 kHz as published; ours starts at 26.5, where the lengths of recordings of the original put it |
 | | hi-hat (closed and open are one recording) | 16384 | |
 | | ride, crash | 32768 each | |
 | One counter | snare, sidestick | 4096 each | SNARE tuning knob and a CV jack |
@@ -23,6 +23,7 @@ Three separate sound circuits. Each hit restarts its counter from the first byte
 So ten drums can sound at once, and **these cut each other off, as on the original**: snare and sidestick, all toms and congas, the two hi-hats.
 
 - **Converter:** AM6070, 8-bit with the mu = 255 companding law: a sign, eight chords, sixteen steps. Quiet sounds are stored finely, so the hiss follows the sound. About 5 V at full scale.
+- **Checked against recordings of the original (2026-12-27)**, for pitch over time, length and the share of sound in each band; the recordings themselves are not used or kept. The toms fall by half their pitch over a tenth of a second, the congas are an octave apart, the cowbell is one note near 510 Hz and the cymbals last over a second.
 - **Tuned clocks:** about 8 to 80 kHz for 0 to 5 V, close to a straight line (from the oscillator chip's data sheet; the graph is approximate). The knob is amplified by 1.64, the CV jack adds to it volt for volt, and diodes hold the sum inside 0 to 5 V.
 - **Sample and hold:** each of the eight shared drums has a holding capacitor connected for about 0.9 microseconds a round. Worked out from the parts, not measured: with 2700 pF (tambourine, cabasa, claps, cowbell) it gets 40 % of the way to each new value, with 1000 pF (bass, ride, crash) 75 %, with 330 pF (hi-hat) all of it. The first group is therefore duller than its recording.
 - **Closing filter:** a CEM3320, four stages, no resonance, on the bass and on the toms and congas. It rests nearly shut (about 1.4 kHz for the bass, 660 Hz for the toms), each hit throws it wide open for 5.6 ms and it closes again with a 100 ms time constant, taking the converter's hiss with it. The tom sheet prints 100k for the part that opens it, but the service notes' own timing needs 10k, as on the bass sheet; 10k is used.

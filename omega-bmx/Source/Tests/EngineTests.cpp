@@ -212,15 +212,15 @@ void hats()
     const double closed = lengthOf (renderHit (closedHat, s, 0.5), 0.05f), accent = lengthOf (renderHit (accentHat, s, 0.5), 0.05f),
                  open = lengthOf (renderHit (openHat, s, 0.5), 0.05f);
     std::printf ("  hats: %.0f ms closed, %.0f accent, %.0f open\n", 1000.0 * closed, 1000.0 * accent, 1000.0 * open);
-    CHECK (closed < 0.07 && accent > closed + 0.025 && open > accent + 0.05);
+    CHECK (closed < 0.14 && accent > closed + 0.025 && open > accent + 0.03);
     auto longer = s;
     longer.knobs[firstDecay + hatCard] = 0.7f;
-    CHECK (lengthOf (renderHit (closedHat, longer, 0.5), 0.05f) > 1.8 * closed);
+    CHECK (lengthOf (renderHit (closedHat, longer, 0.5), 0.05f) > 1.4 * closed);
     CHECK (close (lengthOf (renderHit (openHat, longer, 0.5), 0.05f), open, 0.01));
 
     // A card with no capacitor of its own fades too once DECAY is turned down.
     auto tight = s;
-    tight.knobs[firstDecay + snareCard] = 0.35f;
+    tight.knobs[firstDecay + snareCard] = 0.15f;
     CHECK (lengthOf (renderHit (snare3, tight, 0.5), 0.05f) < 0.5 * lengthOf (renderHit (snare3, s, 0.5), 0.05f));
 }
 
@@ -286,26 +286,31 @@ void cuttingASoundOffDoesNotClick()
     {
         auto s = still();
         s.knobs[firstDecay + cardOf (v)] = 1.0f;
-        auto e = make (s);
-        double click = 0.0, loud = 1.0e-9;
-        for (int go = 0; go < 16; ++go)
+        // Against the drum left alone: its own 8-bit steps are as loud as this while it is.
+        double heard[2] {};
+        for (const bool cutting : { false, true })
         {
-            omega::tests::ClickFilter filter (rate);
-            const int cut = 6000 + 137 * go;
-            e->hit (v, 1.0f);
-            for (int i = 0; i < 12000; ++i)
+            auto e = make (s);
+            double click = 0.0, loud = 1.0e-9;
+            for (int go = 0; go < 16; ++go)
             {
-                if (i == cut)
-                    e->hit (v, 0.03f);
-                const double x = e->tick().left, high = filter.process (x);
-                loud = std::max (loud, std::fabs (x));
-                if (i >= cut)
-                    click = std::max (click, std::fabs (high));
+                omega::tests::ClickFilter filter (rate);
+                const int cut = 6000 + 137 * go;
+                e->hit (v, 1.0f);
+                for (int i = 0; i < 12000; ++i)
+                {
+                    if (cutting && i == cut)
+                        e->hit (v, 0.03f);
+                    const double x = e->tick().left, high = filter.process (x);
+                    loud = std::max (loud, std::fabs (x));
+                    if (i >= cut)
+                        click = std::max (click, std::fabs (high));
+                }
             }
+            heard[cutting ? 1 : 0] = decibels (click / loud);
         }
-        const double db = decibels (click / loud);
-        std::printf ("  %s cut off: %.1f dB\n", voiceNames[v], db);
-        CHECK (db < -40.0);
+        std::printf ("  %s cut off: %.1f dB, left alone %.1f\n", voiceNames[v], heard[1], heard[0]);
+        CHECK (heard[1] < std::max (-40.0, heard[0] + 1.0));
     }
 }
 

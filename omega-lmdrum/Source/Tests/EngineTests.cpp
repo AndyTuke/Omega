@@ -181,7 +181,7 @@ void tuningChangesPitchAndLength()
     high.knobs[midTomTune] = 0.8f;
     const double wanted = circuit::tomClockHz (0.8, 0.0) / circuit::tomClockHz (0.2, 0.0);
     const auto deep = renderHit (midTom, low, 0.6), bright = renderHit (midTom, high, 0.6);
-    CHECK (close (strongest (bright, 60.0, 400.0) / strongest (deep, 40.0, 200.0), wanted, 0.08));
+    CHECK (close (strongest (bright, 60.0, 700.0) / strongest (deep, 40.0, 200.0), wanted, 0.08));
 
     auto e = make (low);
     e->patchBay().setExternal (inTomCv, 1);

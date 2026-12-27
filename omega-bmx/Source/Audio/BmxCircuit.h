@@ -18,8 +18,8 @@ struct Parts
     bool bright;              // its filter
 };
 inline constexpr Parts parts[numCards] = {
-    { 32000.0, 2.7, 0.75, 0.047, false }, { 29800.0, 2.7, 1.5, 0.015, true }, { 25700.0, 3.6, 6.8, 0.0, true }, { 25700.0, 2.7, 0.0, 0.0, false },
-    { 25700.0, 2.7, 0.0, 0.0, false },    { 25700.0, 2.7, 0.68, 0.1, true },  { 25700.0, 2.7, 1.5, 0.03, true }, { 24000.0, 2.7, 1.5, 0.03, false } };
+    { 32000.0, 2.7, 0.75, 0.047, false }, { 29800.0, 2.7, 1.5, 0.015, true }, { 19900.0, 3.6, 6.8, 0.0, true }, { 25700.0, 2.7, 0.0, 0.0, false },
+    { 25700.0, 2.7, 0.0, 0.0, false },    { 19900.0, 2.7, 0.68, 0.1, true },  { 19900.0, 2.7, 1.5, 0.03, true }, { 18000.0, 2.7, 1.5, 0.03, false } };
 
 constexpr double diodeVolts = 0.5, logicKilohms = 0.4; // in the way of every switched resistor
 constexpr double fullVolts = 5.0 - 2.0 * 0.65;         // the envelope, after a diode and a transistor
@@ -49,7 +49,11 @@ constexpr double loudestVolts = fullVolts * (1.0 / 2.7) / (1.0 / 2.7 + 1.0 / con
 
 // ---- The envelope: a capacitor that empties through `hold` once the counter says so.
 constexpr int never = 1 << 30;
-constexpr int stepsHeld (int voice) noexcept { return voice == accentHat ? 1024 : voice == openHat ? never : 64; }
+constexpr int stepsHeld (int voice) noexcept
+{
+    return voice == accentHat ? 1024 : voice == openHat ? never : cardOf (voice) == toms1Card || cardOf (voice) == toms2Card ? 5120 : 64;
+}
+constexpr double emptyingKilohms (int card) noexcept { return card == hatCard ? 7.0 : 16.5; } // what the capacitor empties through: from how long recordings of the original last
 inline double decayMicrofarads (double knob) noexcept { return 0.2 * std::pow (250.0, knob); } // the original's: 2.2 to 6.8
 constexpr bool playsToItsEnd (double knob) noexcept { return knob > 0.999; }
 

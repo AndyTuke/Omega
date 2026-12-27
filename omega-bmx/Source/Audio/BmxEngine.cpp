@@ -68,7 +68,7 @@ void BmxEngine::setSettings (const Settings& s)
         targets[(size_t) (firstPan + c)] = (float) right;
         const double decay = settings.knobs[(size_t) (firstDecay + c)];
         fallPerSample[(size_t) c] = circuit::playsToItsEnd (decay)
-                                        ? 0.0 : 1.0e3 / (circuit::parts[c].hold * circuit::decayMicrofarads (decay) * sampleRate);
+                                        ? 0.0 : 1.0e3 / (circuit::emptyingKilohms (c) * circuit::decayMicrofarads (decay) * sampleRate);
         sends[(size_t) c].setTarget ((settings.sent >> c & 1u) != 0 ? 1.0f : 0.0f);
     }
     targets[clickLevel] = (float) circuit::mixerGains (settings.knobs[clickLevel], 0.0).left;
@@ -179,6 +179,7 @@ float BmxEngine::cardSample (int card) noexcept
             now = std::round (now * steps) / steps;
         }
         c.converted = now * c.velocity * (float) (volts / circuit::loudestVolts);
+        c.tail.watch (c.converted);
         v += c.converted;
     }
     double filtered = v;
