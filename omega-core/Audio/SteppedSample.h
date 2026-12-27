@@ -13,7 +13,8 @@ namespace omega
 // its own clock, and the converter holds each value until the next. Nothing smooths the steps, so a slower clock is
 // lower in pitch and rougher at once. Only the engine's own sample grid is hidden: each step's edge is placed between
 // samples (a two-point polyBLEP), which costs one sample of delay.
-class SteppedSample
+template <float (*decode) (std::uint8_t) noexcept = mulaw::decode>
+class SteppedSampleOf
 {
 public:
     void prepare (double newSampleRate) noexcept
@@ -56,7 +57,7 @@ public:
         while (phase >= 1.0 && sounding)
         {
             phase -= 1.0;
-            const float value = position < data.size() ? mulaw::decode (data[position]) : 0.0f;
+            const float value = position < data.size() ? decode (data[position]) : 0.0f;
             const float step = settling * (value - held);
             const float since = (float) std::min (1.0, phase / perSample); // how long ago the edge was, in samples
             before += 0.5f * since * since * step;
@@ -80,6 +81,8 @@ private:
     float held = 0.0f, waiting = 0.0f, settling = 1.0f;
     bool sounding = false;
 };
+
+using SteppedSample = SteppedSampleOf<>; // in the companded code of most of them
 
 // Takes the click out of a sound cut off in the middle: its last value, let down to nothing over a millisecond or two.
 class CutTail

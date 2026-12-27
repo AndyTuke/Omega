@@ -28,9 +28,10 @@ std::vector<std::uint8_t> makeHat (int bytes, double seconds, double edge)
 std::vector<std::uint8_t> makeCrash()
 {
     StruckSound t (cymbalBytes, cymbalClock, 0xc4a5);
-    t.metal (220, 420.0, 14000.0, 0.9, 1.0);
+    t.metal (220, 420.0, 14000.0, 0.9, 0.6);
+    t.metal (120, 4000.0, 15000.0, 1.2, 0.9);
     t.metal (14, 230.0, 600.0, 0.7, 0.14);
-    t.noise (3500.0, 14000.0, 0.004, 0.45, 1.3);
+    t.noise (5000.0, 15000.0, 0.004, 0.60, 2.4);
     t.noise (1200.0, 5000.0, 0.001, 0.30, 0.5);
     t.noise (3000.0, 9000.0, 0.0001, 0.006, 0.8);
     t.flatten (0.030);
@@ -46,9 +47,9 @@ std::vector<std::uint8_t> makeRide()
     double angle = 0.0;
     for (const auto& m : bell)
         t.ring (m, 0.0, 0.02, 0.0, angle += 1.9);
-    t.metal (130, 1500.0, 13500.0, 0.9, 0.45);
+    t.metal (130, 2500.0, 14000.0, 1.1, 0.75);
     t.metal (12, 340.0, 1200.0, 0.8, 0.10);
-    t.noise (5000.0, 13000.0, 0.003, 0.30, 0.25);
+    t.noise (6000.0, 14000.0, 0.003, 0.50, 0.7);
     t.noise (4000.0, 12000.0, 0.0001, 0.004, 1.2);
     t.flatten (0.030);
     t.press (1.3);

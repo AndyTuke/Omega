@@ -87,9 +87,17 @@ void OmegaLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
         return art::barKnob (g, centre, outer * skirtedFill, angle);
     if (body == Body::ringed || body == Body::endless)
         return drawRingedKnob (g, centre, outer * skirtedFill, body == Body::ringed ? std::optional (angle) : std::nullopt, slider.findColour (pointerColourId, true));
-    if (body == Body::capped)
+    if (body == Body::capped || body == Body::plain)
     {
         const auto colourOf = [&slider] (const juce::Identifier& id) { return juce::Colour ((juce::uint32) (juce::int64) slider.getProperties()[id]); };
+        if (body == Body::plain) // a short mark at its edge
+        {
+            const float r = outer * skirtedFill;
+            art::plainKnob (g, centre, r, colourOf (capProperty));
+            g.setColour (colourOf (capLineProperty));
+            g.drawLine ({ onCircle (centre, angle, r * 0.54f), onCircle (centre, angle, r * 0.93f) }, r * 0.15f);
+            return;
+        }
         return drawCappedKnob (g, centre, outer * skirtedFill, angle, colourOf (capProperty), colourOf (capLineProperty));
     }
     if (body == Body::skirted)
@@ -164,6 +172,8 @@ void OmegaLookAndFeel::drawKnobShadow (juce::Graphics& g, juce::Point<float> cen
         art::ringedKnobShadow (g, centre, outer * skirtedFill);
     else if (body == Body::capped)
         art::cappedKnobShadow (g, centre, outer * skirtedFill);
+    else if (body == Body::plain)
+        art::plainKnobShadow (g, centre, outer * skirtedFill);
     else if (body == Body::skirted)
         art::skirtedKnobShadow (g, centre, outer * skirtedFill);
     else if (knob.big)

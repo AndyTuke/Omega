@@ -29,6 +29,8 @@ protected:
         Place stepRepeat, noteRepeat, trigger, mute, solo, settings, fill, record, stop, play;
         std::array<Place, 16> steps;
         std::array<juce::Colour, 16> stepColours;
+        LedButton::Look stepLook = LedButton::Look::keyStep;
+        int stepHeight = 58;
         juce::Colour cap, capLine;   // of the knobs of the output and the filter
     };
 

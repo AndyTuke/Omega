@@ -1,7 +1,5 @@
 #include "Audio/Rd8Engine.h"
 
-#include <Audio/Saturation.h>
-
 #include <algorithm>
 #include <cmath>
 
@@ -9,8 +7,6 @@ namespace omega::rd8
 {
 namespace
 {
-constexpr float fullScale = 0.28f; // the mixer's volts to the family's loudness (docs/design-plugin-family.md)
-constexpr float graceStrength = 0.55f; // the light hit before a flam
 constexpr float plainVolts = 4.0f, softestVolts = 1.2f;
 
 // The trigger's height. The accent's knob is a variable resistor from the 15 V supply, 4 to 14 V.
@@ -26,9 +22,16 @@ constexpr Balance balance[numVoices] = {
     { 1.0f, 0.0f }, { 1.0f, 0.45f }, { 0.8f, 0.83f }, { 0.7f, 1.28f }, { 0.7f, 1.04f }, { 0.7f, 1.06f }, { 0.75f, 0.83f }, { 0.9f, 2.4f },
     { 1.0f, 0.59f }, { 1.0f, 0.5f }, { 1.0f, 0.56f }, { 1.0f, 0.7f } };
 constexpr Balance switchedBalance[numSwitches] = { { 0.7f, 1.24f }, { 0.7f, 1.38f }, { 0.7f, 0.9f }, { 1.0f, 0.245f }, { 0.35f, 1.5f } };
+
+constexpr DesignerSpec<numVoices> parts {
+    .accent = accent,
+    .level = { firstLevel, firstLevel + 1, firstLevel + 2, firstLevel + 3, firstLevel + 4, firstLevel + 5, firstLevel + 6, firstLevel + 7, firstLevel + 8, firstLevel + 9, firstLevel + 10, firstLevel + 11 },
+    .squaredLevels = true,
+    .volume = volume, .tempo = tempo, .swing = swing, .chance = chance, .flam = flam, .attack = attack, .sustain = sustain, .cutoff = cutoff, .resonance = resonance,
+    .fullScale = 0.28f };
 } // namespace
 
-Rd8Engine::Rd8Engine()
+Rd8Engine::Rd8Engine() : DesignerEngine (parts)
 {
     for (size_t i = 0; i < settings.knobs.size(); ++i)
         settings.knobs[i] = knobSpecs[i].defaultValue;
@@ -38,12 +41,7 @@ Rd8Engine::Rd8Engine()
 
 void Rd8Engine::prepare (double engineSampleRate)
 {
-    sampleRate = engineSampleRate;
-    player.prepare (sampleRate);
-    knobs.prepare (sampleRate, settings.knobs);
-    setSettings (settings);
-    knobs.prepare (sampleRate, knobs.next()); // begins at the levels' gains, and takes the next settings at once
-
+    prepareShared (engineSampleRate);
     bass.prepare (sampleRate);
     snareDrum.prepare (sampleRate);
     toms[0].prepare (sampleRate, lowTomParts);
@@ -56,9 +54,9 @@ void Rd8Engine::prepare (double engineSampleRate)
     hats.prepare (sampleRate);
     metal.prepare (sampleRate, { 205.3, 304.4, 369.6, 522.7, 540.0, 800.0 }, 5.0f / 126.0f); // 5 V through 120k each into 1k
     for (int i = 0; i < 3; ++i)
-        toms[(size_t) i].setConga (settings.switches[(size_t) i]);
-    rim.setClaves (settings.switches[claves]);
-    hands.setMaracas (settings.switches[maracas]);
+        toms[(size_t) i].setConga (panel.switches[(size_t) i]);
+    rim.setClaves (panel.switches[claves]);
+    hands.setMaracas (panel.switches[maracas]);
     for (auto& q : quiet)
     {
         q.prepare (sampleRate);
@@ -71,20 +69,6 @@ void Rd8Engine::prepare (double engineSampleRate)
     noiseVolts = 0.130f / (0.577f * std::sqrt (noiseTop.step));
     darkNoise.tune (sampleRate, 273.0, 0.74);
 
-    for (int v = 0; v < numVoices; ++v)
-    {
-        sends[(size_t) v].prepare (sampleRate);
-        sends[(size_t) v].snapTo ((settings.sent >> v & 1u) != 0 ? 1.0f : 0.0f);
-    }
-    sendSection.prepare (sampleRate, settings.filterOn, settings.highPass);
-    centre.prepare (sampleRate);
-    pending.fill (0.0f);
-    voiceNow.fill (0.0f);
-    autofill.stop();
-    repeats.reset();
-    extras.reset();
-    accented = false;
-
     // The metal and the noise hang the transistors at their thresholds before anything is heard.
     for (int i = (int) (0.25 * sampleRate); i > 0; --i)
     {
@@ -95,22 +79,6 @@ void Rd8Engine::prepare (double engineSampleRate)
         crash.next (metal, 0.5f, 0.5f);
         hats.next (metal, 0.5f, 1.0f, 1.0f);
     }
-}
-
-void Rd8Engine::setSettings (const Settings& s)
-{
-    settings = s;
-    auto targets = settings.knobs;
-    for (int v = 0; v < numVoices; ++v)
-    {
-        auto& level = targets[(size_t) (firstLevel + v)];
-        if (v != accent)
-            level *= level; // the level controls are logarithmic ones, nearly
-        sends[(size_t) v].setTarget ((settings.sent >> v & 1u) != 0 ? 1.0f : 0.0f);
-    }
-    knobs.setTargets (targets);
-    sendSection.set (settings.filterOn, settings.highPass);
-    player.setSettings ({ settings.run, settings.hostSync, 2.0f * settings.knobs[swing] - 1.0f, settings.trigger ? settings.stepRepeat : 0 });
 }
 
 int Rd8Engine::voiceOfNote (int midiNote) noexcept
@@ -132,35 +100,6 @@ int Rd8Engine::voiceOfNote (int midiNote) noexcept
     }
 }
 
-// Up to 100 a hit goes from soft to plain, over it from plain to accented.
-float Rd8Engine::strengthOf (float velocity01) noexcept
-{
-    const float v = 127.0f * std::clamp (velocity01, 0.0f, 1.0f);
-    return v <= 100.0f ? v / 100.0f : 1.0f + (v - 100.0f) / 27.0f;
-}
-
-// ---- Playing
-
-void Rd8Engine::hit (int voice, float strength) noexcept { pending[(size_t) voice] = std::clamp (strength, 0.0f, 2.0f); }
-
-void Rd8Engine::play (int voice, float strength) noexcept
-{
-    if (voice == accent)
-        return;
-    hit (voice, strength);
-    if (! settings.recording)
-        return;
-    if (const int step = player.stepForHit (voice); step >= 0)
-    {
-        auto& s = sequencer();
-        const int now = s.playingPattern();
-        const auto round = std::max<std::int64_t> (0, s.timesRound()) + (step < s.playingStep() ? 1 : 0); // an early hit for the next time round
-        s.setHit (now, voice, s.placeOf (now, voice, step, round), true);
-        if (strength > 1.3f) // velocity 110, as on the original
-            s.setHit (now, accent, s.placeOf (now, accent, step, round), true);
-    }
-}
-
 void Rd8Engine::noteOn (int midiNote, float velocity01) noexcept
 {
     if (const int voice = voiceOfNote (midiNote); voice >= 0)
@@ -169,13 +108,11 @@ void Rd8Engine::noteOn (int midiNote, float velocity01) noexcept
 
 void Rd8Engine::strike (int voice, float strength) noexcept
 {
-    if (isSilenced (voice))
-        return;
     auto b = balance[voice];
     for (int i = 0; i < numSwitches; ++i)
-        if (switchedVoice[i] == voice && settings.switches[(size_t) i])
+        if (switchedVoice[i] == voice && panel.switches[(size_t) i])
             b = switchedBalance[i];
-    float volts = triggerVolts (strength, isSilenced (accent) ? 0.0f : knobs[accent]);
+    float volts = triggerVolts (strength, accentKnob());
     if (volts > plainVolts)
         volts = plainVolts * std::pow (volts / plainVolts, b.accent);
     // The metal voices' triggers are raised by a circuit of their own: 7 to 14 V, the cowbell's a little less.
@@ -196,55 +133,15 @@ void Rd8Engine::strike (int voice, float strength) noexcept
     }
 }
 
-// One step of the pattern, or of a fill in its place.
-void Rd8Engine::playStep() noexcept
-{
-    auto& s = sequencer();
-    const int now = player.playingStep();
-    const auto hits = autofill.process (player.hits(), now, s, 0u, [&] (const auto&, int, int)
-    {
-        const int from = s.playingPattern() / 16 * 16 + firstFill + settings.fill, bar = 4 * s.stepsPerQuarter();
-        return s.hitsOf (from, now % bar % s.lengthOf (from), 0);
-    });
-    accented = false;
-    extras.play (hits, settings.knobs[chance], (int) (settings.knobs[flam] * 0.002f * (float) sampleRate), player.currentStepSamples(), dice, [this] (int v, bool grace)
-    {
-        if (v == accent) // the first of the rows, so the others know
-            accented = true;
-        else
-            hit (v, grace ? graceStrength : accented ? 2.0f : 1.0f);
-    });
-}
-
 float Rd8Engine::tick() noexcept
 {
-    const auto& k = knobs.next();
-
-    // ---- The sequencer
-    extras.tick ([this] (int v) { if (v != accent) hit (v, accented ? 2.0f : 1.0f); });
-    if (player.next ((double) k[tempo], false, 0.0f))
-        playStep();
-    if (! player.isRunning())
-    {
-        autofill.stop();
-        extras.reset();
-    }
-    repeats.tick (settings.trigger, settings.noteRepeat, settings.stepRepeat, player,
-                  settings.trigger ? sampleRate * 60.0 / ((double) k[tempo] * sequencer().stepsPerQuarter()) : 0.0,
-                  [this] { play (settings.chosen, 1.0f); }, [this] { if (settings.chosen != accent) hit (settings.chosen, 1.0f); });
-
-    // ---- What is struck
-    for (int v = accent + 1; v < numVoices; ++v)
-        if (pending[(size_t) v] > 0.0f)
-        {
-            strike (v, pending[(size_t) v]);
-            pending[(size_t) v] = 0.0f;
-        }
+    const auto& k = beginTick();
+    const auto& switches = panel.switches;
 
     // ---- A strip whose switch was moved goes quiet for a moment and comes back as the other instrument.
     for (int i = 0; i < numSwitches; ++i)
     {
-        const bool wanted = settings.switches[(size_t) i];
+        const bool wanted = switches[(size_t) i];
         const bool now = i < 3 ? toms[(size_t) i].isConga() : i == claves ? rim.isClaves() : hands.isMaracas();
         quiet[(size_t) i].setTarget (wanted == now ? 1.0f : 0.0f);
         if (const float level = quiet[(size_t) i].next(); wanted != now && level < 0.001f)
@@ -272,19 +169,15 @@ float Rd8Engine::tick() noexcept
     out[openHat] = plates.open;
     out[closedHat] = plates.closed;
 
-    // ---- The mixer, and what is sent through the wave designer and the filter
-    float mixed = 0.0f, sent = 0.0f;
+    // To the makers' levels
     for (int v = accent + 1; v < numVoices; ++v)
     {
         float level = balance[v].level;
         for (int i = 0; i < numSwitches; ++i)
             if (switchedVoice[i] == v && (i < 3 ? toms[(size_t) i].isConga() : i == claves ? rim.isClaves() : hands.isMaracas()))
                 level = switchedBalance[i].level;
-        const float sound = (out[(size_t) v] *= level) * k[(size_t) (firstLevel + v)] * fullScale, away = sends[(size_t) v].next();
-        mixed += (1.0f - away) * sound;
-        sent += away * sound;
+        out[(size_t) v] *= level;
     }
-    mixed += sendSection.process ({ sent, sent }, k[attack], k[sustain], (double) k[cutoff], k[resonance]).left;
-    return softClip (centre.process (mixed) * k[volume]);
+    return endTick();
 }
 } // namespace omega::rd8

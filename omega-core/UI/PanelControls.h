@@ -87,7 +87,7 @@ public:
 
     static juce::Rectangle<int> boundsFor (juce::Point<int> knobCentre, int diameter);
     void setBody (OmegaLookAndFeel::Body);
-    void setCap (juce::Colour cap, juce::Colour line); // a flat cap of this colour, with a line on it
+    void setCap (juce::Colour cap, juce::Colour line, bool plain = false); // a flat cap of this colour, with a line on it; plain: all of the knob, with a mark at its edge
     void setScale (OmegaLookAndFeel::Scale); // what is printed round it
     // How far round it turns, in radians clockwise from the top; a full knob goes from 1.2 to 2.8 pi.
     void setTravel (float from, float to) { slider.setRotaryParameters (from, to, true); }
@@ -149,6 +149,8 @@ public:
         keyBroad,   // ... wider than high
         keyBlock,   // ... square
         keyStep,    // ... with a lamp in its top end, which lights instead of the key
+        keyLamped,  // ... square, in a sloping surround
+        lettering,  // no key at all: its name on the panel, which can be clicked (the RD-9's ACCENT)
         framedPad,    // a black key in a frame that lights up, its name printed on it: big, with a tab for a number
         framedSquare, // ... big and square
         framedSmall,  // ... small and wide
@@ -213,7 +215,7 @@ private:
     juce::Point<float> buttonCentre() const;
     art::Key keyShape() const;
     bool isFramed() const { return art::isFramed (keyShape()); }
-    bool printedOnKey() const { return look == Look::keyNamed || look == Look::keyWide || look == Look::keyStep || isFramed(); }
+    bool printedOnKey() const { return look == Look::keyNamed || look == Look::keyWide || look == Look::keyStep || look == Look::keyLamped || look == Look::lettering || isFramed(); }
     void paintFramedName (juce::Graphics&, juce::Point<float> centre, bool bright) const;
 
     juce::String label, readout, hint;

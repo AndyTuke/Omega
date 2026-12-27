@@ -295,7 +295,7 @@ void DesignerPanel::addStepKeys()
     settingsKey->onDown = [this] (bool) { arm (armed == Armed::settings || isMarking() ? Armed::nothing : Armed::settings); };
     for (int i = 0; i < keysPerPage; ++i)
     {
-        auto& k = key (layout.steps[(size_t) i], Look::keyStep, {}, [this, i] { return stepKeyHint (i); });
+        auto& k = key (layout.steps[(size_t) i], layout.stepLook, {}, [this, i] { return stepKeyHint (i); }).setLook (layout.stepLook, layout.stepHeight);
         k.setRestColour (layout.stepColours[(size_t) i]);
         k.onDown = [this, i] (bool secondary) { stepKeyPressed (i, secondary); };
         stepKeys[(size_t) i] = &k;

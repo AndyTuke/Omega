@@ -526,8 +526,8 @@ void theFillComesAndGoes()
     s.fill = 1;
     auto e = make (s);
     e->sequencer().setPattern (0, on (rimShot, "x...x...x...x..."));
-    e->sequencer().setPattern (firstFill, on (rimShot, "................"));
-    e->sequencer().setPattern (firstFill + 1, on (rimShot, "xxxxxxxxxxxxxxxx"));
+    e->sequencer().setPattern (omega::firstDesignerFill, on (rimShot, "................"));
+    e->sequencer().setPattern (omega::firstDesignerFill + 1, on (rimShot, "xxxxxxxxxxxxxxxx"));
     render (*e, 5 * 12000 + 6000); // half way through step 6
     e->fill();
     CHECK (listen (*e, rimShot, 10 * 12000).size() == 10);

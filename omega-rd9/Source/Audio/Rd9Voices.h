@@ -252,7 +252,7 @@ public:
             bend.fall (0.0057f);
             firstLoud.fall (0.024f);
             secondLoud.fall (0.0207f);
-            lowWires.fall (0.47e-6f * (100.0e3f + 500.0e3f * tone), -hit.volts); // emptied towards below ground, so it ends all at once
+            lowWires.fall (0.47e-6f * (100.0e3f + 500.0e3f * tone), -hit.volts / 3.0f); // emptied towards below ground, so it ends all at once
             lowWires.volts = std::max (0.0f, lowWires.volts);
             highWires.fall (0.010f);
         }
@@ -263,7 +263,7 @@ public:
 
         const float hiss = top.process (noise).low;
         const float wires = gateOf (lowWires.volts, 220.0e3f) * lowEdge.high (hiss) + 1.5f * gateOf (highWires.volts, 220.0e3f) * highEdge.process (hiss).high;
-        return drum + 2.0f * snappy * wires;
+        return drum + 0.85f * snappy * wires;
     }
 
 private:

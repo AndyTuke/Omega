@@ -68,15 +68,29 @@ public:
             s = std::tanh (drive * s / top);
     }
 
+    // Brings every part up to the same loudness, for a chip whose machine lets the sound die away by itself.
+    void flatten (double seconds)
+    {
+        const double step = 1.0 - std::exp (-1.0 / (seconds * sampleRate)), floor = 1.0e-3 * loudest();
+        std::vector<double> size (sound.size());
+        double now = std::fabs (sound.front());
+        for (size_t i = 0; i < sound.size(); ++i)
+            size[i] = now += step * (std::fabs (sound[i]) - now);
+        for (size_t i = sound.size(); i-- > 0;) // and back, so that it does not lag
+            size[i] = now += step * (size[i] - now);
+        for (size_t i = 0; i < sound.size(); ++i)
+            sound[i] /= size[i] + floor;
+    }
+
     // Fades the end so the chip can stop, brings the loudest peak just under full and stores it.
-    std::vector<std::uint8_t> store (double fadeShare) const
+    std::vector<std::uint8_t> store (double fadeShare, std::uint8_t (*encode) (float) = mulaw::encode) const
     {
         const double top = loudest(), fade = fadeShare * (double) sound.size();
         std::vector<std::uint8_t> bytes (sound.size());
         for (size_t i = 0; i < sound.size(); ++i)
         {
             const double left = std::min (1.0, (double) (sound.size() - 1 - i) / fade);
-            bytes[i] = mulaw::encode ((float) (0.97 * sound[i] / top * 0.5 * (1.0 - std::cos (0.5 * twoPi * left))));
+            bytes[i] = encode ((float) (0.97 * sound[i] / top * 0.5 * (1.0 - std::cos (0.5 * twoPi * left))));
         }
         bytes[0] = 0; // the converter rests on the first byte
         return bytes;

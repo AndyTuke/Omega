@@ -186,6 +186,8 @@ KeyPicture keyPicture (Key k)
         case Key::framedWide: return { "frame-wide", 73.0f, 27.0f };
         case Key::framedBroad: return { "frame-broad", 73.0f, 58.0f };
         case Key::step: return { "key-step", 42.0f, 58.0f };
+        case Key::lamped: return { "key-lamped", 52.0f, 52.0f };
+        case Key::lettering: return { nullptr, 94.0f, 27.0f };
         case Key::left: return { "key-left", 20.0f, 20.0f };
         case Key::right: return { "key-right", 20.0f, 20.0f };
         case Key::square: break;
@@ -234,6 +236,8 @@ void ringedKnob (juce::Graphics& g, juce::Point<float> c, float r) { part (g, "k
 void ringedKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-ringed", c, r / bigKnobRadius); }
 void cappedKnob (juce::Graphics& g, juce::Point<float> c, float r, juce::Colour cap) { place (g, Store::getInstance()->tinted ("knob-capped", cap, 1.35f), partScale, c, r / bigKnobRadius); }
 void cappedKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-capped", c, r / bigKnobRadius); }
+void plainKnob (juce::Graphics& g, juce::Point<float> c, float r, juce::Colour colour) { place (g, Store::getInstance()->tinted ("knob-plain", colour, 1.35f), partScale, c, r / bigKnobRadius); }
+void plainKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-plain", c, r / bigKnobRadius); }
 void facetKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-facet", c, r / bigKnobRadius); }
 void bigKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-big", c, r / bigKnobRadius); }
 void smallKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-small", c, r / smallKnobRadius); }
@@ -292,7 +296,7 @@ float keyWidth (Key k, float height)
 void key (juce::Graphics& g, juce::Point<float> c, float height, Key k, juce::Colour colour, bool lit)
 {
     const auto p = keyPicture (k);
-    if (k == Key::step) // it has a lamp, and never lights itself
+    if (k == Key::step || k == Key::lamped) // they have a lamp, and never light themselves
         return place (g, Store::getInstance()->tinted (p.name, colour, 1.2f), partScale, c, height / p.height);
     if (! isFramed (k))
         return button (g, p.name, c, height / p.height, colour, lit, height * 0.5f);
@@ -306,7 +310,8 @@ void key (juce::Graphics& g, juce::Point<float> c, float height, Key k, juce::Co
 void keyShadow (juce::Graphics& g, juce::Point<float> c, float height, Key k)
 {
     const auto p = keyPicture (k);
-    shadow (g, p.name, c, height / p.height);
+    if (p.name != nullptr) // lettering casts none
+        shadow (g, p.name, c, height / p.height);
 }
 
 void glow (juce::Graphics& g, juce::Point<float> c, float radius, juce::Colour colour)

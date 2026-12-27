@@ -302,7 +302,7 @@ void nothingClicksWhenMoved()
     for (int k = 0; k < numKnobs; ++k)
     {
         const bool isTom = k == lowTune || k == lowLevel || k == lowDecay;
-        const double most = isTom ? -25.0 : -36.0; // its oscillators' own corners come to -31, and more an octave up
+        const double most = isTom ? -25.0 : k == cutoff ? -30.0 : -36.0; // the drums' own corners come to -31, more an octave up or with the filter opened
         const double db = clickWith ([k] (Settings& s, bool up) { s.knobs[(size_t) k] = up ? knobSpecs[k].max : knobSpecs[k].min; }, k >= attack, isTom);
         if (db >= most)
             std::printf ("  knob %s: %.1f dB\n", knobSpecs[k].id, db);

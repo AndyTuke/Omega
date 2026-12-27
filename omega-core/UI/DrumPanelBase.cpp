@@ -7,7 +7,7 @@ namespace
 constexpr int bigHeight = 58, smallHeight = 27, knobSize = 31; // a knob's foot fills 0.93 x 0.61 of its size either side
 constexpr bool isSmall (LedButton::Look look)
 {
-    return look == LedButton::Look::framedSmall || look == LedButton::Look::framedMini || look == LedButton::Look::framedWide;
+    return look == LedButton::Look::framedSmall || look == LedButton::Look::framedMini || look == LedButton::Look::framedWide || look == LedButton::Look::lettering;
 }
 } // namespace
 

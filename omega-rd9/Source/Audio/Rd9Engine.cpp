@@ -16,7 +16,7 @@ float lineVolts (float strength, float accentKnob) noexcept
 }
 
 // What brings each voice to the volts the original's circuit gives.
-constexpr float output[numVoices] = { 0.0f, 2.95f, 0.66f, 1.03f, 1.07f, 1.13f, 6.0f, 0.48f, 0.577f, 0.65f, 0.457f, 0.416f };
+constexpr float output[numVoices] = { 0.0f, 2.95f, 1.46f, 1.03f, 1.07f, 1.13f, 6.0f, 0.48f, 0.577f, 0.65f, 0.540f, 0.416f };
 
 constexpr DesignerSpec<numVoices> parts {
     .accent = accent,
@@ -110,7 +110,7 @@ float Rd9Engine::tick() noexcept
     out[rimShot] = rim.next();
     out[handClap] = hands.next (hiss);
     const double hats = across (k[hatTune], hatClock / 1.6, hatClock * 1.6);
-    out[closedHat] = metal[0].nextHat (hats, (float) across (k[closedDecay], 0.010, 0.110));
+    out[closedHat] = metal[0].nextHat (hats, (float) across (k[closedDecay], 0.014, 0.150));
     out[openHat] = metal[1].nextHat (hats, (float) across (k[openDecay], 0.100, 1.100));
     out[crash] = metal[2].nextCymbal (across (k[crashTune], cymbalClock / 1.576, cymbalClock * 1.576));
     out[ride] = metal[3].nextCymbal (across (k[rideTune], cymbalClock / 1.576, cymbalClock * 1.576));

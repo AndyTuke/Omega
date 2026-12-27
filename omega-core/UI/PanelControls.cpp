@@ -161,11 +161,11 @@ void PanelKnob::setBody (OmegaLookAndFeel::Body body)
     slider.repaint();
 }
 
-void PanelKnob::setCap (juce::Colour cap, juce::Colour line)
+void PanelKnob::setCap (juce::Colour cap, juce::Colour line, bool plain)
 {
     slider.getProperties().set (OmegaLookAndFeel::capProperty, (juce::int64) cap.getARGB());
     slider.getProperties().set (OmegaLookAndFeel::capLineProperty, (juce::int64) line.getARGB());
-    setBody (OmegaLookAndFeel::Body::capped);
+    setBody (plain ? OmegaLookAndFeel::Body::plain : OmegaLookAndFeel::Body::capped);
 }
 
 void PanelKnob::setScale (OmegaLookAndFeel::Scale scale)
@@ -227,6 +227,8 @@ art::Key LedButton::keyShape() const
         case Look::framedWide:   return art::Key::framedWide;
         case Look::framedBroad:  return art::Key::framedBroad;
         case Look::keyStep:      return art::Key::step;
+        case Look::keyLamped:    return art::Key::lamped;
+        case Look::lettering:    return art::Key::lettering;
         default:                 return art::Key::square;
     }
 }
@@ -317,6 +319,26 @@ void LedButton::paint (juce::Graphics& g)
             {
                 art::key (g, c, (float) diameter, art::Key::step, down ? restColour.darker (0.25f) : restColour, false);
                 art::lens (g, c.translated (0.0f, (float) diameter * -0.38f), 3.6f, lit ? colour : juce::Colour (0xff34302f), lit, 9.0f);
+                break;
+            }
+            if (look == Look::keyLamped)
+            {
+                art::key (g, c, (float) diameter, art::Key::lamped, down ? restColour.darker (0.12f) : restColour, false);
+                const auto window = juce::Rectangle<float> (13.0f, 3.8f).withCentre ({ 0.0f, -13.4f }) * ((float) diameter / 52.0f) + c;
+                if (lit)
+                {
+                    g.setColour (colour.withAlpha (strength::glow));
+                    g.fillRoundedRectangle (window.expanded (2.0f), 2.5f);
+                }
+                g.setColour (lit ? colour : juce::Colour (0xff8d8d8a));
+                g.fillRoundedRectangle (window, 0.8f);
+                break;
+            }
+            if (look == Look::lettering)
+            {
+                g.setColour (bright ? colour : restColour);
+                g.setFont (panelFont (size::labelFont + 1.0f));
+                g.drawText (label, juce::Rectangle<float> (94.0f, 16.0f).withCentre (c), juce::Justification::centred, false);
                 break;
             }
             art::key (g, c, (float) diameter, keyShape(), bright ? colour : restColour, bright);
