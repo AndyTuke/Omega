@@ -74,6 +74,8 @@ void DfamEngine::prepare (double engineSampleRate)
 
 void DfamEngine::setSettings (const Settings& s)
 {
+    if (s.run && ! settings.run)
+        clock.relock(); // following the host, it joins on the song's step
     settings = s;
     smoothedKnobs.setTargets (settings.knobs);
     clock.setHostSync (s.hostSync, (double) s.hostPulsesPerQuarter);

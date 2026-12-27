@@ -53,12 +53,20 @@ SynthProcessor::SynthProcessor (const ProductInfo& product, const juce::Identifi
 
 void SynthProcessor::toggleRun()
 {
-    if (! runIsOn())
-        return startSequencer();
-    auto* p = apvts.getParameter (runParameterId);
-    p->beginChangeGesture();
-    p->setValueNotifyingHost (0.0f);
-    p->endChangeGesture();
+    if (runIsOn())
+        stopSequencer();
+    else
+        startSequencer();
+}
+
+void SynthProcessor::stopSequencer()
+{
+    if (auto* p = apvts.getParameter (runParameterId); p != nullptr && runIsOn())
+    {
+        p->beginChangeGesture();
+        p->setValueNotifyingHost (0.0f);
+        p->endChangeGesture();
+    }
 }
 
 void SynthProcessor::startSequencer()
@@ -72,29 +80,32 @@ void SynthProcessor::startSequencer()
     }
 }
 
-bool SynthProcessor::mayRun (bool runOn, bool followsClock) noexcept
+bool SynthProcessor::mayRun (bool runOn, bool midiClock) noexcept
 {
     const bool loaded = std::exchange (loadsSeenByRun, loadsTaken) != loadsTaken;
-    bool held = heldSinceLoad.load() || (loaded && ! wasRunning);
-    if (startPressed.exchange (false) || ! runOn || followsClock || hostIsPlaying)
-        held = false;
-    heldSinceLoad = held;
-    return wasRunning = runOn && ! held;
+    const bool pressed = startPressed.exchange (false);
+    if (loaded && ! wasRunning)
+        heldSinceLoad = true;
+    if (hasHost || midiClock || pressed || ! runOn)
+        heldSinceLoad = false;
+    wasRunning = runOn && ! heldSinceLoad && transportPlays (midiClock);
+    playsNow = wasRunning;
+    return wasRunning;
 }
 
-bool SynthProcessor::runningAfterLoad (bool runningNow, bool followsClock) noexcept
+bool SynthProcessor::runningAfterLoad (bool runningNow, bool midiClock) noexcept
 {
     const int request = runRequest.exchange (none);
     if (startPressed.exchange (false))
         return true;
     if (request == none)
         return runningNow;
-    return request == asSaved && (runningNow || followsClock || hostIsPlaying);
+    return request == asSaved && (runningNow || hasHost || midiClock);
 }
 
 void SynthProcessor::readRunning (const juce::ValueTree& state)
 {
-    const bool running = (int) state.getProperty (runningProperty, 0) != 0;
+    const bool running = (int) state.getProperty (runningProperty, 1) != 0;
     runningView = running;
     runRequest = running ? asSaved : stopped;
 }
@@ -221,11 +232,16 @@ void SynthProcessor::beginBlock (int)
     double ppq = 0.0, bpm = 120.0;
     bool playing = false;
     const bool hasTransport = getHostTransport (ppq, bpm, playing);
-    hostIsPlaying = playing;
+    hasHost = hasTransport && canSyncToHost();
+    hostIsPlaying = hasHost && playing;
 
     waitingForSilence = ! panelMayChange();
     if (! waitingForSilence)
+    {
         readPanel();
+        if (std::exchange (loadsPlaced, loadsTaken) != loadsTaken)
+            rejoinHost();
+    }
     if (hasTransport)
         setHostTransport (ppq, bpm, playing);
 }

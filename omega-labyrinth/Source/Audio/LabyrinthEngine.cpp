@@ -117,6 +117,8 @@ void LabyrinthEngine::prepare (double engineSampleRate)
 
 void LabyrinthEngine::setSettings (const Settings& newSettings)
 {
+    if (newSettings.run && ! settings.run)
+        timeline.relock(); // following the host, it joins on the song's step
     settings = newSettings;
     smoothed.setTargets (settings.knobs);
     eg1.setRounded (settings.smooth);
@@ -261,7 +263,7 @@ float LabyrinthEngine::tick() noexcept
             const bool fromHost = ! bay.isCabled (inClock1) && (k == 0 || ! bay.isCabled (inClock2));
             if (! fromHost)
                 continue;
-            sequencers.setPlayHead (k, TimelineLock::wrap (lastPulse + 1, sequencers.ringSize (k)));
+            sequencers.placeOnPulse (k, lastPulse);
             clockEdge[(size_t) k].reset(); // a pulse already high at the new position still counts as this pulse
         }
 

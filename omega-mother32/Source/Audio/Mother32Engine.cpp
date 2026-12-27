@@ -89,6 +89,18 @@ void Mother32Engine::setSequencerState (const SequencerState& incoming) noexcept
     ++edits;
 }
 
+void Mother32Engine::setRunning (bool on, bool transport) noexcept
+{
+    const bool was = isRunning(), started = transport && ! transportPlays;
+    running = on;
+    transportPlays = transport;
+    if (! isRunning() || was)
+        return;
+    clock.relock(); // following the host, it joins on the song's step
+    if (started && ! settings.hostSync)
+        resetSequence();
+}
+
 void Mother32Engine::resetSequence() noexcept
 {
     const int length = std::max<int> (1, sequencerPanel.pattern().length);
@@ -104,7 +116,7 @@ void Mother32Engine::press (PanelButton button, bool shift)
     const int selectedBefore = state.selected;
     const auto action = sequencerPanel.press (button, shift);
     if (action.toggleRun)
-        running = ! running;
+        setRunning (! isRunning(), transportPlays);
     if (action.reset)
         resetSequence();
     if (state.selected != selectedBefore)
@@ -117,7 +129,7 @@ void Mother32Engine::noteOn (int midiNote, int velocity) noexcept
     midiNote = std::clamp (midiNote, 0, 127);
     midiValues[midiVelocity] = (float) velocity / 127.0f;
 
-    if (sequencerPanel.writeNote (midiNote, running, stepIndex))
+    if (sequencerPanel.writeNote (midiNote, isRunning(), stepIndex))
     {
         ++edits;
         return;
@@ -128,7 +140,7 @@ void Mother32Engine::noteOn (int midiNote, int velocity) noexcept
     keysHeld[(size_t) midiNote] = true;
     lastKey = midiNote;
 
-    if (running)
+    if (isRunning())
         transposeSemitones = std::clamp (midiNote - 60, -24, 24);   // played over a sequence, a key transposes it
     else
     {
@@ -258,7 +270,7 @@ float Mother32Engine::tick() noexcept
 
     // --- Transport jacks ---
     if (runEdge.process (bay.read (inRunStop)))
-        running = ! running;
+        setRunning (! isRunning(), transportPlays);
     if (resetEdge.process (bay.read (inReset)))
         resetSequence();
 
@@ -272,7 +284,7 @@ float Mother32Engine::tick() noexcept
         const double bpm = (double) k[Knob::tempo] * (bay.isCabled (inTempo) ? std::exp2 ((double) bay.read (inTempo)) : 1.0);
         clock.setInternalRateHz (bpm / 15.0);   // sixteenth-note steps
         const float generated = clock.next();
-        base = running ? generated : 0.0f;
+        base = isRunning() ? generated : 0.0f;
     }
     const bool clockHigh = base > 2.5f;
     ++samplesSinceClock;
@@ -288,7 +300,7 @@ float Mother32Engine::tick() noexcept
         dividerCount = TimelineLock::wrap (lastPulse + 1, 4); // keeps the /2 and /4 clock outputs on the beat
         clockEdge.reset();
     }
-    if (clockEdge.process (base) && running)
+    if (clockEdge.process (base) && isRunning())
         onClockPulse();
 
     if (pendingDelay >= 0 && --pendingDelay < 0)
@@ -297,7 +309,7 @@ float Mother32Engine::tick() noexcept
 
     // --- Gate and accent: the sequencer, a key held on the keyboard, or the GATE jack ---
     const bool gateJack = bay.isCabled (inGate) && bay.read (inGate) > 2.5f;
-    const bool seqGate = running && sequencerGate();
+    const bool seqGate = isRunning() && sequencerGate();
     const bool gate = seqGate || liveGate || gateJack;
     const bool accented = (seqGate && current.accent != 0) || (liveGate && midiValues[midiVelocity] > 0.8f);
     accentLevel += ((accented ? 1.0f : 0.0f) - accentLevel) * (accented ? 0.01f : 0.0007f);
@@ -412,12 +424,12 @@ std::uint32_t Mother32Engine::viewWord0() const noexcept
         const int step = first + i;
         if (step < p.length && ! p.steps[(size_t) step].rest)
             word |= 1u << i;
-        if (running && step == stepIndex)
+        if (isRunning() && step == stepIndex)
             word |= 1u << (8 + i);
         if (step == sequencerPanel.editStep)
             word |= 1u << (16 + i);
     }
-    word |= (running ? 1u : 0u) << 24;
+    word |= (isRunning() ? 1u : 0u) << 24;
     word |= (sequencerPanel.recording ? 1u : 0u) << 25;
     word |= (sequencerPanel.stepMode ? 1u : 0u) << 26;
     word |= (std::uint32_t) sequencerPanel.patternSelect << 27;

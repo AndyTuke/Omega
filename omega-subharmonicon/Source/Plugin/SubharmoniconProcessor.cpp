@@ -81,7 +81,7 @@ SubharmoniconProcessor::SubharmoniconProcessor() : SynthProcessor (product, stat
     cacheButton ("play");
     cacheButton ("next");
     cacheCableParameters (engine.patchBay());
-    engine.setPlaying (false);
+    engine.setPlaying (false, true);
     captureDefaultState();
 }
 
@@ -129,7 +129,7 @@ void SubharmoniconProcessor::readPanel()
 {
     const auto settings = readSettings();
     engine.setSettings (settings);
-    engine.setPlaying (runningAfterLoad (engine.isPlaying(), settings.hostSync || engine.isMidiClockActive()));
+    engine.setPlaying (runningAfterLoad (engine.isSwitchedOn(), engine.isMidiClockActive()), transportPlays (engine.isMidiClockActive()));
     applyCables (engine.patchBay());
     pollPresses ([this] (int button) { engine.press (button == 0 ? Button::play : Button::next); });
 }
@@ -153,7 +153,7 @@ void SubharmoniconProcessor::endBlock()
 {
     stepView.store ((1u << engine.currentStep (0)) | (1u << (4 + engine.currentStep (1))), std::memory_order_relaxed);
     playingView.store (engine.isPlaying(), std::memory_order_relaxed);
-    publishRunning (engine.isPlaying());
+    publishRunning (engine.isSwitchedOn());
     midiClockView.store (engine.isMidiClockActive(), std::memory_order_relaxed);
 }
 } // namespace omega::subharmonicon

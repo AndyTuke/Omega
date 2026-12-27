@@ -86,7 +86,7 @@ void SubharmoniconEngine::setSettings (const Settings& s)
 void SubharmoniconEngine::press (Button button)
 {
     if (button == Button::play)
-        playing = ! playing;
+        setPlaying (! isPlaying(), transportPlays);
     else
         pendingNext = true;
 }
@@ -112,6 +112,18 @@ void SubharmoniconEngine::allNotesOff() noexcept
 {
     notesHeld.fill (false);
     heldCount = 0;
+}
+
+void SubharmoniconEngine::setPlaying (bool on, bool transport) noexcept
+{
+    const bool was = isPlaying(), started = transport && ! transportPlays;
+    playing = on;
+    transportPlays = transport;
+    if (! isPlaying() || was)
+        return;
+    clock.relock(); // following the host, it joins on the song's step
+    if (started && ! settings.hostSync)
+        resetSequencers();
 }
 
 void SubharmoniconEngine::resetSequencers() noexcept
@@ -233,7 +245,7 @@ float SubharmoniconEngine::tick() noexcept
         const bool wasHigh = playEdge.isHigh();
         const bool rose = playEdge.process (bay.read (inPlay));
         if (rose)
-            playing = true;
+            setPlaying (true, transportPlays);
         else if (wasHigh && ! playEdge.isHigh())
             playing = false;
     }
@@ -256,7 +268,7 @@ float SubharmoniconEngine::tick() noexcept
     {
         clock.setInternalRateHz ((double) k[tempo]);
         const float generated = clock.next();
-        base = playing ? generated : 0.0f;
+        base = isPlaying() ? generated : 0.0f;
     }
     bay.write (outClock, base);
     const bool baseHigh = base > 2.5f;

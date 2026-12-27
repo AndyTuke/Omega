@@ -194,7 +194,7 @@ void MiniPopsEditor::addTransport()
     };
 
     auto& start = key (156, keyRow, LedButton::Look::keyBlock, 52);
-    start.setHint ("START / STOP: when following a DAW, press it once and the rhythm plays whenever the DAW does; press again to mute it", &status);
+    start.setHint ("START / STOP: in a DAW the rhythm plays while the DAW does, and this stops it or brings it back in time", &status);
     start.onDown = [this] (bool)
     {
         if (armed == Armed::clear)
@@ -202,11 +202,11 @@ void MiniPopsEditor::addTransport()
         processor.toggleRun();
     };
     const auto running = print::spot (156, lampRow);
-    // Lit once started, waiting for the DAW; blinking on the beat while it plays.
+    // Blinking on the beat while it plays.
     lamp (running.x, running.y, startLight, [this]
     {
         const int step = processor.playingStep();
-        return step >= 0 ? step % processor.pattern (processor.playingPattern()).stepsPerQuarter == 0 : processor.runIsOn();
+        return step >= 0 ? step % processor.pattern (processor.playingPattern()).stepsPerQuarter == 0 : processor.runIsOn(); // on, with no step yet: waiting for a pulse
     }, 13);
 
     addCustom (std::make_unique<Word> (status, [] { return juce::String ("RAND: make up a new rhythm in this pattern, over what is in it"); }, [this] { randomise(); }),

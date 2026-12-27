@@ -269,10 +269,10 @@ void LmDrumEditor::addProgramming()
     rec.onDown = [this] (bool) { setChoice ("record", 1 - choiceOf ("record")); };
     watch ("record", [&rec] (float v) { rec.setLit (v > 0.5f); });
 
-    auto& stop = key (print::padX (1), transport, Look::framedSquare, {}, fixed ("STOP: with USB lit, the pattern rests though the DAW goes on"));
+    auto& stop = key (print::padX (1), transport, Look::framedSquare, {}, fixed ("STOP: in a DAW the pattern rests though the DAW goes on"));
     stop.drawSign = [] (juce::Graphics& g, juce::Point<float> c) { g.fillRect (juce::Rectangle<float> (14.0f, 14.0f).withCentre (c)); };
-    stop.onDown = [this] (bool) { setChoice ("run", 0); setChoice ("record", 0); };
-    auto& play = key (print::padX (2), transport, Look::framedSquare, {}, fixed ("PAUSE / PLAY: with USB lit, press it once and the pattern plays whenever the DAW does"));
+    stop.onDown = [this] (bool) { processor.stopSequencer(); setChoice ("record", 0); };
+    auto& play = key (print::padX (2), transport, Look::framedSquare, {}, fixed ("PAUSE / PLAY: in a DAW the pattern plays while the DAW does, and this stops it or brings it back in time. Without one, it starts and stops it"));
     play.drawSign = [] (juce::Graphics& g, juce::Point<float> c)
     {
         for (const float dx : { -18.0f, -10.5f })

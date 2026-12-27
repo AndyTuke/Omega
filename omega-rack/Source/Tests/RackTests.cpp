@@ -56,6 +56,10 @@
 
 #include "Plugin/DfamProcessor.h"
 #include "Plugin/Mother32Processor.h"
+#include "Plugin/LabyrinthProcessor.h"
+#include "Plugin/LmDrumProcessor.h"
+#include "Plugin/MiniPopsProcessor.h"
+#include "Plugin/SubharmoniconProcessor.h"
 
 #include <algorithm>
 #include <atomic>
@@ -1019,9 +1023,22 @@ void checkSaveLoadRendersIdentically()
     CHECK (loaded->getCables().empty());
 }
 
-// Nothing plays by itself when it is loaded (docs/design-plugin-family.md): a new instrument is stopped, a preset leaves
-// it as it was, and a project saved while playing waits for the host's transport or a press of RUN.
-void checkNothingLoadsPlaying()
+// Where an instrument's sequencer is, as its panel shows it.
+std::vector<std::uint32_t> placeOf (omega::SynthProcessor& p)
+{
+    if (auto* d = dynamic_cast<omega::dfam::DfamProcessor*> (&p)) return { (std::uint32_t) d->currentStep() };
+    if (auto* d = dynamic_cast<omega::mother32::Mother32Processor*> (&p)) return { d->viewWord0() };
+    if (auto* d = dynamic_cast<omega::subharmonicon::SubharmoniconProcessor*> (&p)) return { d->stepLights() };
+    if (auto* d = dynamic_cast<omega::labyrinth::LabyrinthProcessor*> (&p)) return { d->bankView (0), d->bankView (1) };
+    if (auto* d = dynamic_cast<omega::minipops7::MiniPopsProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
+    if (auto* d = dynamic_cast<omega::lmdrum::LmDrumProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
+    CHECK (false); // a new sequenced instrument belongs in this list
+    return {};
+}
+
+// The play state is the DAW's (docs/design-plugin-family.md, "Playing"): a plugin plays while the DAW plays, and one put into
+// a song already playing joins in on the song's step. With no DAW nothing plays until RUN is pressed.
+void checkPlayStateIsTheDaws()
 {
     struct Host : juce::AudioPlayHead
     {
@@ -1043,71 +1060,127 @@ void checkNothingLoadsPlaying()
         if (id == "sds3")
             continue; // no sequencer
         std::printf ("  %s\n", id.toRawUTF8());
-        for (const bool synced : { false, true })
+        Host host;
+        const auto make = [&] (bool inDaw)
         {
-            Host host;
-            const auto make = [&]
+            auto p = type.create();
+            p->setCanSyncToHost (inDaw);
+            p->setPlayHead (&host);
+            prepare (*p, defaultRate, defaultBlock);
+            return p;
+        };
+        // All of them for a while, in step with the host; the peak of the first.
+        const auto listen = [&] (std::initializer_list<omega::SynthProcessor*> all, int blocks = 94)
+        {
+            Channels out, others;
+            for (int b = 0; b < blocks; ++b)
             {
-                auto p = type.create();
-                p->setCanSyncToHost (synced);
-                p->setPlayHead (&host);
-                prepare (*p, defaultRate, defaultBlock);
-                return p;
-            };
-            // The peak of one second. Nothing is listened to for silence once it has sounded.
-            const auto listen = [&] (omega::SynthProcessor& p)
+                for (auto* p : all)
+                    process (*p, defaultBlock, 1, p == *all.begin() ? out : others);
+                if (host.playing)
+                    host.ppq += defaultBlock / defaultRate * 2.0;
+            }
+            return peak (out[0]);
+        };
+        const auto stopHost = [&] { host.playing = false; host.ppq = 0.0; };
+        const auto together = [&] (omega::SynthProcessor& a, omega::SynthProcessor& b)
+        {
+            bool same = true;
+            for (int i = 0; i < 94; ++i)
             {
-                Channels out;
-                for (int b = 0; b < 94; ++b)
-                {
-                    process (p, defaultBlock, 1, out);
-                    if (host.playing)
-                        host.ppq += defaultBlock / defaultRate * 2.0;
-                }
-                return peak (out[0]);
-            };
-            const auto stopHost = [&] { host.playing = false; host.ppq = 0.0; };
+                listen ({ &a, &b }, 1);
+                same = same && placeOf (a) == placeOf (b);
+            }
+            return same;
+        };
 
-            auto p = make();
-            CHECK (listen (*p) < silenceThreshold);
+        // ---- In a DAW
+        {
+            auto first = make (true);
+            CHECK (listen ({ first.get() }) < silenceThreshold);
+            first->startSequencer(); // pressed while the DAW is stopped: it goes on waiting
+            CHECK (listen ({ first.get() }) < silenceThreshold);
             host.playing = true;
-            CHECK (listen (*p) < silenceThreshold); // nor with the DAW, until RUN is pressed
-            stopHost();
-            p->getPresets().loadFactory (0);
-            CHECK (listen (*p) < silenceThreshold);
+            CHECK (listen ({ first.get() }, 150) > silenceThreshold);
+            const auto from = placeOf (*first);
+            bool moved = false;
+            for (int b = 0; b < 40; ++b)
+            {
+                listen ({ first.get() }, 1);
+                moved = moved || placeOf (*first) != from;
+            }
+            CHECK (moved); // or the next checks compare nothing
 
-            p->startSequencer();
-            host.playing = synced;
-            CHECK (listen (*p) > silenceThreshold);
+            auto late = make (true); // put into the running song
+            CHECK (together (*late, *first));
+            CHECK (listen ({ late.get(), first.get() }) > silenceThreshold);
+
+            juce::MemoryBlock project;
+            first->getStateInformation (project);
+            auto loaded = make (true);
+            loaded->setStateInformation (project.getData(), (int) project.getSize());
+            CHECK (together (*loaded, *first));
+
+            // RUN off for a while and on again: back in place.
+            if (loaded->getState().getParameter ("run") != nullptr)
+            {
+                loaded->toggleRun();
+                listen ({ loaded.get(), first.get() }, 30);
+                CHECK (! loaded->runIsOn());
+                loaded->toggleRun();
+                CHECK (together (*loaded, *first));
+            }
+
+            // A preset is on the song's step too, from the step after, whatever was playing before it. It does not stop
+            // it, nor does a new sample rate; the DAW does.
+            first->getPresets().loadFactory (0);
+            for (const int later : { 37, 61, 88 })
+            {
+                loaded->getPresets().loadInit();
+                listen ({ loaded.get(), first.get() }, later);
+                loaded->getPresets().loadFactory (0);
+                listen ({ loaded.get(), first.get() }, 40);
+                CHECK (together (*loaded, *first));
+            }
+            CHECK (listen ({ loaded.get() }) > silenceThreshold);
+            loaded->getPresets().loadInit();
+            prepare (*loaded, 44100.0, defaultBlock);
+            CHECK (listen ({ loaded.get() }) > silenceThreshold);
+            stopHost();
+            listen ({ loaded.get() }, 300); // what sounded dies away
+            CHECK (listen ({ loaded.get() }) < silenceThreshold);
+
+            // At its own tempo it still starts and stops with the DAW.
+            auto free = make (true);
+            setParameter (*free, id == "minipops7" ? "sync" : "hostSync", 0.0f);
+            CHECK (listen ({ free.get() }) < silenceThreshold);
+            host.playing = true;
+            CHECK (listen ({ free.get() }) > silenceThreshold);
+            stopHost();
+        }
+
+        // ---- The standalone app
+        {
+            auto p = make (false);
+            CHECK (listen ({ p.get() }) < silenceThreshold);
             p->getPresets().loadFactory (0);
-            CHECK (listen (*p) > silenceThreshold);
+            CHECK (listen ({ p.get() }) < silenceThreshold);
+            p->startSequencer();
+            CHECK (listen ({ p.get() }) > silenceThreshold);
             p->getPresets().loadInit();
-            CHECK (listen (*p) > silenceThreshold);
-            prepare (*p, 44100.0, defaultBlock); // a new audio device does not stop it
-            CHECK (listen (*p) > silenceThreshold);
+            CHECK (listen ({ p.get() }) > silenceThreshold);
 
             juce::MemoryBlock project;
             p->getStateInformation (project);
-            stopHost();
-            auto loaded = make();
-            loaded->setStateInformation (project.getData(), (int) project.getSize());
-            CHECK (listen (*loaded) < silenceThreshold);
-            if (synced)
-                host.playing = true; // the song starts, and it with the song
-            else
-                loaded->startSequencer();
-            CHECK (listen (*loaded) > silenceThreshold);
-            loaded->setStateInformation (project.getData(), (int) project.getSize()); // an undo while it plays
-            CHECK (listen (*loaded) > silenceThreshold);
-
-            // Loaded before the sound is running, as a host does.
-            stopHost();
-            auto early = type.create();
-            early->setCanSyncToHost (synced);
-            early->setPlayHead (&host);
-            early->setStateInformation (project.getData(), (int) project.getSize());
-            prepare (*early, defaultRate, defaultBlock);
-            CHECK (listen (*early) < silenceThreshold);
+            p->setStateInformation (project.getData(), (int) project.getSize()); // loaded while it plays
+            CHECK (listen ({ p.get() }) > silenceThreshold);
+            auto next = type.create(); // the app opened again: loaded before the sound runs
+            next->setCanSyncToHost (false);
+            next->setStateInformation (project.getData(), (int) project.getSize());
+            prepare (*next, defaultRate, defaultBlock);
+            CHECK (listen ({ next.get() }) < silenceThreshold);
+            next->startSequencer();
+            CHECK (listen ({ next.get() }) > silenceThreshold);
         }
     }
 }
@@ -3091,7 +3164,7 @@ int main (int argc, char** argv)
         { "MIDI by channel", checkMidiByChannel },
         { "MIDI clock reaches every slot", checkMidiClockReachesEverySlot },
         { "save and load render identically", checkSaveLoadRendersIdentically },
-        { "nothing loads playing", checkNothingLoadsPlaying },
+        { "the play state is the DAW's", checkPlayStateIsTheDaws },
         { "instrument state round trip", checkInstrumentStateRoundTrip },
         { "slot changes while playing", checkSlotChangesWhilePlaying },
         { "swaps and preset loads while playing do not click", checkSwapsAndLoadsWhilePlayingDoNotClick },

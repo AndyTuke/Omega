@@ -109,7 +109,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout LabyrinthProcessor::createLa
         scales.add (scale.name);
     addChoice (layout, "scale", "Quantizer Scale", scales, (int) Scale::major);
 
-    addToggle (layout, "run", "Run / Stop", false);
+    addToggle (layout, "run", "Run / Stop", true);
     addToggle (layout, "chain", "Chain Seq", false);
     addToggle (layout, "trigger", "Trigger (hold)", false);
     addToggle (layout, "bitFlip1", "SEQ1 Bit Flip (hold)", false);
@@ -302,7 +302,7 @@ void LabyrinthProcessor::readPanel()
     exchangeSequencerState (true);
 
     auto settings = readSettings();
-    settings.run = mayRun (settings.run, settings.hostSync || engine.isMidiClockActive());
+    settings.run = mayRun (settings.run, engine.isMidiClockActive());
     engine.setSettings (settings);
     applyCables (engine.patchBay());
     pollPresses ([this] (int i) { engine.press (buttonSpecs[i].button); });

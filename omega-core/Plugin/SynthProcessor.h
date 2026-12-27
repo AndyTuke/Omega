@@ -72,10 +72,12 @@ public:
     // goes, the new one fades in.
     void fadeOutToLeave() noexcept { leaving = true; }
     void fadeIn() noexcept { outputFade.startFromOff(); }
-    // --- Playing. No instrument starts by itself when it is loaded: a new one is stopped, a preset leaves it as it
-    // was, and a project saved while playing waits for the clock it follows, or for the owner's press.
-    bool runIsOn() const noexcept { return runSwitch != nullptr && runSwitch->load() > 0.5f && ! heldSinceLoad.load(); }
+    // --- Playing. A plugin's play state is the DAW's: it plays while the DAW plays, from the step the song is on, also
+    // when it is loaded into a song already playing. RUN silences it, and brings it back in place. With no DAW (the
+    // standalone app) it is stopped until RUN is pressed, whatever was loaded. MIDI clock plays it in both.
+    bool runIsOn() const noexcept { return playsNow.load(); } // for the "run" parameter: it plays now
     void toggleRun();      // the panel's RUN, for an instrument with the "run" parameter
+    void stopSequencer();  // the same, never starting it. With the DAW stopped there is nothing to stop
     void startSequencer(); // the same, never stopping it; works on every instrument
 
     bool isSilenced() const noexcept { return outputFade.isOff(); }
@@ -92,6 +94,8 @@ protected:
 
     // Read the parameters, cables, button presses and any loaded pattern into the engine.
     virtual void readPanel() = 0;
+    // A preset or a project has just been read: a sequencer that counts its own way through the song goes back to the song's step.
+    virtual void rejoinHost() noexcept {}
     virtual void setHostTransport (double ppq, double bpm, bool playing) noexcept = 0;
 
     virtual const std::vector<FactoryPreset>& presetTable() const = 0;
@@ -114,10 +118,11 @@ protected:
     }
     void syncButtons() noexcept; // a button already on when playback starts is not a new press
 
-    // Audio thread, in readPanel. `followsClock`: the steps come from the host, MIDI clock or a sync pulse, so a running
-    // sequencer waits for those. The first is for the "run" parameter, the second for an engine that keeps its own state.
-    bool mayRun (bool runOn, bool followsClock) noexcept;
-    bool runningAfterLoad (bool runningNow, bool followsClock) noexcept;
+    // Audio thread, in readPanel. The first is for the "run" parameter. The other two are for an engine that keeps the
+    // state of RUN itself: that state after a load, and whether the transport lets it play now.
+    bool mayRun (bool runOn, bool midiClock) noexcept;
+    bool runningAfterLoad (bool runningNow, bool midiClock) noexcept;
+    bool transportPlays (bool midiClock) const noexcept { return ! hasHost || hostIsPlaying || midiClock; }
     void publishRunning (bool running) noexcept { runningView.store (running, std::memory_order_relaxed); }
     void writeRunning (juce::ValueTree& state) const { state.setProperty (runningProperty, runningView.load() ? 1 : 0, nullptr); }
     void readRunning (const juce::ValueTree& state);
@@ -129,11 +134,11 @@ private:
     juce::AudioBuffer<float> silence, decimated;
 
     std::atomic<float>* runSwitch = nullptr;
-    std::atomic<bool> heldSinceLoad { false }, startPressed { false }, runningView { false };
+    std::atomic<bool> startPressed { false }, playsNow { false }, runningView { true };
     enum RunRequest { none = -1, stopped, asSaved };
-    std::atomic<int> runRequest { none };
-    bool hostIsPlaying = false, wasRunning = false; // audio thread
-    std::uint32_t loadsSeenByRun = 0;
+    std::atomic<int> runRequest { asSaved };
+    bool hasHost = false, hostIsPlaying = false, wasRunning = false, heldSinceLoad = true; // audio thread
+    std::uint32_t loadsSeenByRun = 0, loadsPlaced = 0;
 
     bool panelMayChange() noexcept;
     SwitchFade outputFade;

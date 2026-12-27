@@ -84,6 +84,7 @@ public:
     // The sequencers' contents, saved with the project.
     const SequencerState& sequencerState() noexcept { return sequencers.state(); }
     void setSequencerState (const SequencerState& state) noexcept { sequencers.setState (state); }
+    void rejoinHost() noexcept { timeline.rejoin(); }
     const GenerativeSequencers& getSequencers() const noexcept { return sequencers; }
 
     // One sample of the main output, about -1 to +1.

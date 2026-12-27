@@ -35,6 +35,10 @@ public:
         timeline.reset();
     }
 
+    // The sequencer is switched on while the host plays: place it at the next setHostTransport.
+    void relock() noexcept { timeline.relock(); }
+    void rejoin() noexcept { timeline.rejoin(); } // its contents were replaced: see TimelineLock
+
     // The free-running clock's next pulse comes on the next sample: a START button.
     void restartInternal() noexcept { internal.reset(); }
     void setInternalRateHz (double hz) noexcept { internal.setRateHz (hz); }

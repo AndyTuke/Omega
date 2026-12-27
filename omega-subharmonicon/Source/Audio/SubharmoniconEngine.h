@@ -79,9 +79,12 @@ public:
 
     // For the panel's lights and the tests.
     int currentStep (int sequencer) const noexcept { return step[(size_t) sequencer]; }
-    bool isPlaying() const noexcept { return playing; }
-    void setPlaying (bool on) noexcept { playing = on; }
+    bool isPlaying() const noexcept { return playing && transportPlays; }
+    bool isSwitchedOn() const noexcept { return playing; }
+    // PLAY's own state, and whether the transport lets it play now.
+    void setPlaying (bool on, bool transport) noexcept;
     bool isMidiClockActive() const noexcept { return clock.isMidiClockActive(); }
+    void rejoinHost() noexcept { clock.rejoin(); }
     int subDivision (int oscillator, int sub) const noexcept { return subs[(size_t) oscillator][(size_t) sub].getDivision(); }
     float sequencerVolts (int sequencer) const noexcept { return seqVolts[(size_t) sequencer]; }
 
@@ -117,7 +120,7 @@ private:
     std::array<bool, numSequencers> armed {};
     std::array<float, numSequencers> seqVolts {};
 
-    bool playing = true;
+    bool playing = true, transportPlays = true;
     bool pendingNext = false, triggerWasHeld = false, holding = false, busWasHigh = false, egWasHeld = false;
     int seqTriggerSamples = 0, buttonTriggerSamples = 0, controlCounter = 0;
     float transpose = 0.0f;

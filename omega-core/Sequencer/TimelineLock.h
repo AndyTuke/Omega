@@ -30,14 +30,15 @@ public:
         const double counted = std::abs (expectedPpq - lastPpq);
         const double tempoSlack = lastBpm > 0.0 ? std::abs (bpm - lastBpm) / lastBpm * counted : 0.0;
         const bool jumped = std::abs (ppq - expectedPpq) > jumpToleranceQuarters + tempoSlack;
-        if (active && (! wasActive || jumped || pulsesPerQuarter != lastRate))
+        const double place = ppq * pulsesPerQuarter;
+        const bool betweenPulses = place - std::floor (place) >= 0.5;
+        if (active && (! wasActive || jumped || pulsesPerQuarter != lastRate || (rejoining && betweenPulses)))
         {
+            rejoining = false;
             // The clock is high for the first half of each pulse. Landing in that half means the
             // pulse is still to be played (the engine re-arms its edge detector, so it fires now);
             // landing in the low half means this pulse has played and the next one is coming.
-            const double x = ppq * pulsesPerQuarter;
-            const double whole = std::floor (x);
-            last = (std::int64_t) whole - ((x - whole) < 0.5 ? 1 : 0);
+            last = (std::int64_t) std::floor (place) - (betweenPulses ? 0 : 1);
             pending = true;
         }
         wasActive = active;
@@ -57,7 +58,14 @@ public:
         return true;
     }
 
-    void reset() noexcept { pending = false; wasActive = false; }
+    // A sequencer switched on in the middle of the song: the next observe() places it, as at a transport start.
+    void relock() noexcept { wasActive = false; }
+
+    // Its contents were replaced while it plays (a preset): placed again once the pulse now sounding is over, so that
+    // no step is played twice.
+    void rejoin() noexcept { rejoining = true; }
+
+    void reset() noexcept { pending = rejoining = wasActive = false; }
 
     // The pattern position of a pulse number, for any sign.
     static int wrap (std::int64_t pulse, int length) noexcept
@@ -75,6 +83,6 @@ private:
 
     std::int64_t last = -1;
     double lastRate = 0.0, lastPpq = 0.0, lastBpm = 0.0;
-    bool pending = false, wasActive = false;
+    bool pending = false, wasActive = false, rejoining = false;
 };
 } // namespace omega

@@ -23,7 +23,11 @@ target_include_directories(omega-rack-tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/Source"
     "${CMAKE_SOURCE_DIR}/omega-core"
     "${CMAKE_SOURCE_DIR}/omega-dfam/Source"
-    "${CMAKE_SOURCE_DIR}/omega-mother32/Source")
+    "${CMAKE_SOURCE_DIR}/omega-mother32/Source"
+    "${CMAKE_SOURCE_DIR}/omega-subharmonicon/Source"
+    "${CMAKE_SOURCE_DIR}/omega-labyrinth/Source"
+    "${CMAKE_SOURCE_DIR}/omega-minipops7/Source"
+    "${CMAKE_SOURCE_DIR}/omega-lmdrum/Source")
 target_link_libraries(omega-rack-tests PRIVATE omega-rack juce::juce_audio_utils juce::juce_dsp
     juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 foreach(part 1 2 3) # side by side: the slowest tests in Omega

@@ -95,7 +95,7 @@ Mother32Processor::Mother32Processor() : SynthProcessor (product, stateType, cre
     for (const auto& b : buttonNames)
         cacheButton (b.id);
     cacheCableParameters (engine.patchBay());
-    engine.setRunning (false);
+    engine.setRunning (false, true);
     captureDefaultState();
 }
 
@@ -143,7 +143,7 @@ void Mother32Processor::readPanel()
     exchangeSequencerState();
     const auto settings = readSettings();
     engine.setSettings (settings);
-    engine.setRunning (runningAfterLoad (engine.isRunning(), settings.hostSync || engine.isMidiClockActive()));
+    engine.setRunning (runningAfterLoad (engine.isSwitchedOn(), engine.isMidiClockActive()), transportPlays (engine.isMidiClockActive()));
     applyCables (engine.patchBay());
     const bool shifted = shift->load() > 0.5f;
     pollPresses ([this, shifted] (int button) { engine.press ((PanelButton) button, shifted); });
@@ -183,7 +183,7 @@ void Mother32Processor::endBlock()
     view0.store (engine.viewWord0(), std::memory_order_relaxed);
     view1.store (engine.viewWord1(), std::memory_order_relaxed);
     lfoView.store (engine.lfoIsPositive(), std::memory_order_relaxed);
-    publishRunning (engine.isRunning());
+    publishRunning (engine.isSwitchedOn());
     midiClockView.store (engine.isMidiClockActive(), std::memory_order_relaxed);
 }
 

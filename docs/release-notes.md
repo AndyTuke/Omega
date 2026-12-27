@@ -6,7 +6,7 @@ User-facing changes per plugin. `/notes` adds lines to each product's **Next rel
 
 ### Next release · In testing
 
-- **Improved:** it never starts playing by itself. It loads stopped, changing presets neither starts nor stops it, and a project saved while it played waits for the DAW's play button or yours. Press RUN / STOP once and it plays along with the DAW from then on.
+- **Improved:** it plays when the DAW plays. Loaded into a song that is already running it comes in at once, in time and at the right place in its pattern, and it stops with the DAW. Changing presets neither starts nor stops it. The standalone app opens stopped.
 
 ### v1.0.0.50 · released 26 December 2026
 
@@ -44,7 +44,7 @@ First release.
 
 ### Next release · In testing
 
-- **Improved:** it never starts playing by itself. It loads stopped, changing presets neither starts nor stops it, and a project saved while it played waits for the DAW's play button or yours. Press RUN / STOP once and it plays along with the DAW from then on.
+- **Improved:** it plays when the DAW plays. Loaded into a song that is already running it comes in at once, in time and at the right place in its pattern, and it stops with the DAW. Changing presets neither starts nor stops it. The standalone app opens stopped.
 
 ### v1.0.0.50 · released 26 December 2026
 
@@ -83,7 +83,7 @@ First release.
 
 ### Next release · In testing
 
-- **Improved:** it never starts playing by itself. It loads stopped, changing presets neither starts nor stops it, and a project saved while it played waits for the DAW's play button or yours. Press PLAY once and it plays along with the DAW from then on.
+- **Improved:** it plays when the DAW plays. Loaded into a song that is already running it comes in at once, in time and at the right place in its pattern, and it stops with the DAW. Changing presets neither starts nor stops it. The standalone app opens stopped.
 
 ### v1.0.0.50 · released 26 December 2026
 
@@ -123,7 +123,7 @@ First release.
 
 ### Next release · In testing
 
-- **Improved:** it never starts playing by itself. It loads stopped, changing presets neither starts nor stops it, and a project saved while it played waits for the DAW's play button or yours. Press RUN / STOP once and it plays along with the DAW from then on.
+- **Improved:** it plays when the DAW plays. Loaded into a song that is already running it comes in at once, in time and at the right place in its pattern, and it stops with the DAW. Changing presets neither starts nor stops it. The standalone app opens stopped.
 
 ### v1.0.0.50 · released 26 December 2026
 
@@ -200,7 +200,7 @@ First version.
 
 - **New:** the Tea Dance rhythm box can be loaded into any slot.
 - **New:** the LmDrum drum machine can be loaded into any slot, and plays there in stereo.
-- **Improved:** instruments load stopped, and a saved rack never starts playing by itself: it waits for the DAW's play button or for RUN on each instrument.
+- **Improved:** every instrument plays when the DAW plays. A rack, or an instrument put into one, that is loaded into a running song comes in at once, in time and at the right place in its pattern. The standalone app opens stopped.
 
 ### v1.0.0.50 · released 26 December 2026
 

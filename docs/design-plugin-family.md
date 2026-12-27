@@ -100,13 +100,16 @@ The patchable synths (DFAM, Subharmonicon, Mother-32) share `Plugin/SynthProcess
 - **Mono and stereo** (owner, 2026-12-26): `nextSample()` gives a `StereoSample`, one value for each ear. An instrument whose sides can differ says so with `isStereo()`, a fixed answer; the others return a plain float, sound exactly as before and are decimated once, not twice. A mono host output gets half of both sides added, so a sound in the middle keeps its level. Jacks stay mono: a stereo instrument has a left and a right mix jack.
 - Host transport: the driver forwards its play head with `setPlayHead()` each block (as `juce::AudioProcessorGraph` does), so `getHostTransport` works unchanged. `canSyncToHost()` reads a flag the driver can set (`setCanSyncToHost`), not the instance's own `wrapperType`, which is meaningless for an instance the rack creates.
 
-**Nothing loads playing** (owner, 2026-12-27: "make sure these devices don't load in a playing state"). The shell keeps the rule, so a new instrument gets it by calling one function.
+**The play state is the DAW's** (owner, 2026-12-27: "All plugin versions take their play state from the DAW. Loading a plugin into a running DAW project will load playing, in time and position too"). The shell keeps the rule, so a new instrument gets it by calling one function.
 
-- A new instance is stopped, host sync or not. Once started it follows the host's transport.
+- In a DAW an instrument plays exactly while the transport does. A new instance, a loaded project or an instrument put into the rack while the song runs comes in at the step it would be on had it played from the start of the song.
+- With HOST SYNC off the instrument keeps its own tempo, and still starts and stops with the DAW.
+- RUN or STOP on the panel takes one instrument out while the song plays; pressed again it comes back in place. It stays out until then, also when the DAW stops and starts.
 - A preset, Init included, never starts or stops the sequencer: `restorePreset` keeps the running state there was.
-- A project saved while playing keeps RUN on. If the instrument follows the host, MIDI clock or a sync pulse, it waits for that. If it runs on its own clock it is held until RUN is pressed or the host starts. A load while it plays (an undo) does not stop it.
-- An instrument with a "run" parameter passes it through `mayRun()` in `readPanel()`, and its panel uses `runIsOn()` and `toggleRun()`. One that keeps its running state in the engine (Mother-32, Subharmonicon) uses `runningAfterLoad()`, `publishRunning()`, `writeRunning()` and `readRunning()`.
-- Checked for every instrument by omega-rack-tests, "nothing loads playing".
+- A preset loaded while the song plays is on the song's step too. An engine that counts its own way through the song overrides `rejoinHost()` with its clock's `rejoin()`, which waits until the pulse now sounding is over, so that no step is played twice.
+- The standalone apps have no DAW: they open stopped, whatever was saved, and wait for RUN or a MIDI clock.
+- An instrument with a "run" parameter (on by default) passes it through `mayRun()` in `readPanel()`, and its panel uses `runIsOn()`, `toggleRun()`, `startSequencer()` and `stopSequencer()`. One that keeps its running state in the engine (Mother-32, Subharmonicon) uses `runningAfterLoad()`, `transportPlays()`, `publishRunning()`, `writeRunning()` and `readRunning()`.
+- Checked for every instrument by omega-rack-tests, "the play state is the DAW's".
 
 ## Hosting instruments: Omega Rack
 

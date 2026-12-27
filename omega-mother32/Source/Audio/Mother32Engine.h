@@ -87,9 +87,12 @@ public:
     unsigned editCounter() const noexcept { return edits; }
 
     // For the panel's lights and the tests.
-    bool isRunning() const noexcept { return running; }
-    void setRunning (bool on) noexcept { running = on; }
+    bool isRunning() const noexcept { return running && transportPlays; }
+    bool isSwitchedOn() const noexcept { return running; }
+    // RUN's own state, and whether the transport lets it play now.
+    void setRunning (bool on, bool transport) noexcept;
     bool isMidiClockActive() const noexcept { return clock.isMidiClockActive(); }
+    void rejoinHost() noexcept { clock.rejoin(); }
     bool lfoIsPositive() const noexcept { return lfoPositive; }
     int playStep() const noexcept { return stepIndex; }
     std::uint32_t viewWord0() const noexcept;   // step lights for the shown page, play head, edit step, modes
@@ -124,7 +127,7 @@ private:
     Random random { 0xBEEF1234u };
 
     // Running sequencer: the step playing, how far into it, and the period between clock pulses.
-    bool running = true;
+    bool running = true, transportPlays = true;
     int stepIndex = 0, pendingIndex = 0, pendingDelay = -1;
     bool armed = true;                    // after a reset the next pulse plays step 1
     double samplesIntoStep = 0.0, period = 12000.0;
