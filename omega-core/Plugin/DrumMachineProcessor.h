@@ -6,7 +6,7 @@
 
 namespace omega
 {
-// The plugin shell sampled drum machines share: 32 patterns kept in the project, pads clicked on the panel, a mixer with
+// The plugin shell most drum machines share: 32 patterns kept in the project, pads clicked on the panel, a mixer with
 // MUTE, SOLO and SEND for each channel, and the parameters of all that. A product adds its engine and its knobs.
 // The window reads patterns through sequencer() at any time: it has no locks.
 class DrumMachineProcessor : public SynthProcessor
@@ -94,7 +94,7 @@ private:
         s.hostSync = isOn (hostSync) && canSyncToHost();
         s.run = mayRun (isOn (run), midiClock);
         s.recording = isOn (record);
-        s.click = isOn (click);
+        s.click = click != nullptr && isOn (click);
         s.filterOn = isOn (filterOn);
         s.highPass = isOn (highPass);
         s.trigger = isOn (trigger);

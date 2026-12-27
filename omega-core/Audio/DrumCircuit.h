@@ -47,13 +47,14 @@ class Coupling
 public:
     void prepare (double sampleRate, double timeConstant, float share) noexcept
     {
-        keep = (float) std::exp (-1.0 / (timeConstant * sampleRate));
-        gain = share;
+        const double c = 2.0 * timeConstant * sampleRate; // trapezoidal, for the shortest of them to be right at every rate
+        keep = (float) ((c - 1.0) / (c + 1.0));
+        gain = (float) (share * c / (c + 1.0));
         last = out = 0.0f;
     }
     float next (float in) noexcept
     {
-        out = keep * (out + gain * (in - last));
+        out = keep * out + gain * (in - last);
         last = in;
         return out;
     }

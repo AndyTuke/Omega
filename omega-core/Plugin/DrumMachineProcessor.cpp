@@ -19,9 +19,10 @@ void DrumMachineProcessor::addDrumParameters (juce::AudioProcessorValueTreeState
     addToggle (layout, "run", "Play / Stop", true);
     addToggle (layout, "hostSync", "Sync To Host", true);
     addToggle (layout, "record", "Record", false);
-    addToggle (layout, "click", "Click", false);
+    if (info.playsPads)
+        addToggle (layout, "click", "Click", false);
     addChoice (layout, "voice", "Voice", juce::StringArray (info.voiceNames, info.numVoices), info.firstVoice);
-    addChoice (layout, "mode", "Pads Do", { "Pattern", "Step", "Pads" }, 1);
+    addChoice (layout, "mode", info.playsPads ? "Pads Do" : "Keys Do", info.playsPads ? juce::StringArray { "Pattern", "Step", "Pads" } : juce::StringArray { "Pattern", "Step" }, 1);
     addChoice (layout, "stepRepeat", "Step Repeat", { "Off", "1", "2", "4", "8" }, 0);
     addChoice (layout, "noteRepeat", "Note Repeat", { "Off", "1", "2", "4", "8" }, 0);
     addToggle (layout, "trigger", "Trigger (hold)", false);
@@ -43,7 +44,8 @@ DrumMachineProcessor::DrumMachineProcessor (const ProductInfo& product, const ju
     run = parameterPointer ("run");
     hostSync = parameterPointer ("hostSync");
     record = parameterPointer ("record");
-    click = parameterPointer ("click");
+    if (info.playsPads)
+        click = parameterPointer ("click");
     chosenVoice = parameterPointer ("voice");
     stepRepeat = parameterPointer ("stepRepeat");
     noteRepeat = parameterPointer ("noteRepeat");
