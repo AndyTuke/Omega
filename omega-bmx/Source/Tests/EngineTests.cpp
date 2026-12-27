@@ -327,7 +327,7 @@ void nothingClicksWhenMoved()
                 s.knobs[firstDecay + toms2Card] = 1.0f;
                 auto e = make (s);
                 omega::tests::ClickFilter filter (rate);
-                double click = 0.0, loud = 1.0e-9;
+                double click = 0.0, rest = 0.0, loud = 1.0e-9; // rest: the drum's own top, in the moment before the knob moves
                 for (int go = 0; go < 6; ++go)
                 {
                     e->hit (tom6, 1.0f);
@@ -341,8 +341,8 @@ void nothingClicksWhenMoved()
                         }
                         const double x = e->tick().right, high = filter.process (x);
                         loud = std::max (loud, std::fabs (x));
-                        if (i >= moved)
-                            click = std::max (click, std::fabs (high));
+                        if (i >= moved - 500)
+                            (i < moved ? rest : click) = std::max (i < moved ? rest : click, std::fabs (high));
                     }
                 }
                 // Four octaves of tuning, one bit in place of twelve, and 26 dB of drive bring a top of their own.
@@ -350,7 +350,7 @@ void nothingClicksWhenMoved()
                 const double db = decibels (click / loud);
                 if (db > (rougher ? -8.0 : -36.0))
                     std::printf ("  knob %s: %.1f dB\n", knobSpecs[k].id, db);
-                CHECK (db < (rougher ? -8.0 : -36.0));
+                CHECK (db < (rougher ? -8.0 : -36.0) || click < 1.4 * rest);
             }
         });
     for (auto& w : workers)

@@ -307,7 +307,7 @@ public:
         {
             tooth = strength;
             wait = (int) (0.010 * sampleRate);
-            fall = --teeth > 0 ? 0.0040f : 0.0085f * offset;
+            fall = --teeth > 0 ? 0.0040f : 0.0230f * offset;
         }
         tooth -= tooth * std::min (1.0f, dt / fall);
         opening += rise * (tooth - opening);

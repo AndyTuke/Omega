@@ -211,6 +211,7 @@ First version.
 ### Next release · In testing
 
 - **Improved:** the drums were compared with recordings of the original and put right: pitch, length and brightness, toms and congas above all.
+- **Improved:** the bass drum, side stick and toms have more of the rattle and air that follow the blow, as recordings of the original do.
 
 ### v1.0.0.126 · released 27 December 2026
 
@@ -228,6 +229,7 @@ First version.
 
 - **Improved:** the drums were compared with recordings of the original and put right: length, pitch and brightness.
 - **Fixed:** a tom cut short by the next hit no longer ends in a click.
+- **Improved:** the bass drum, snare, toms and rim shot have more of the rattle that follows the blow, as recordings of the original do.
 
 ### v1.0.0.126 · released 27 December 2026
 
@@ -274,7 +276,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the hand clap's last clap rings on as long as the original's.
 
 ### v1.0.0.3 · released 27 December 2026
 
@@ -290,6 +292,7 @@ First version.
 ### Next release · In testing
 
 - **Improved:** the bass drum, snare, rim shot, clap, hats and cymbals were compared with recordings of the original and put right: they now fall, ring and die away as it does.
+- **Improved:** every voice again, this time held to recordings moment by moment. The bass drum, snare and toms were far too bright and stopped dead; they now fade as the original's do. The hi-hats, crash and ride are new recordings, still our own; the claps come at the original's spacing and the rim shot has its crack back.
 
 ### v1.0.0.3 · released 27 December 2026
 

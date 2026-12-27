@@ -24,7 +24,8 @@ std::vector<std::uint8_t> makeBass()
     t.ring ({ 187.0, 0.014, 0.18 });
     t.ring ({ 410.0, 0.007, 0.12 });
     t.noise (900.0, 4200.0, 0.0002, 0.0035, 1.6);
-    t.noise (150.0, 900.0, 0.0008, 0.016, 0.35);
+    t.noise (150.0, 900.0, 0.0008, 0.018, 0.40);
+    t.noise (900.0, 4500.0, 0.0010, 0.014, 0.25);
     t.press (1.3);
     return t.store (0.25);
 }
@@ -58,6 +59,7 @@ std::vector<std::uint8_t> makeSidestick()
     t.ring ({ 210.0, 0.024, 0.20 });
     t.noise (1500.0, 9000.0, 0.0001, 0.0018, 1.2);
     t.noise (300.0, 3000.0, 0.001, 0.030, 0.20);
+    t.noise (6000.0, 13000.0, 0.0005, 0.024, 0.60);
     return t.store (0.3);
 }
 
@@ -86,7 +88,8 @@ std::vector<std::uint8_t> makeTom()
     t.ring ({ hz * 2.44, 0.030, 0.08 });
     t.ring ({ hz * 4.70, 0.011, 0.07 });
     t.noise (1000.0, 6000.0, 0.0001, 0.0045, 1.4);
-    t.noise (200.0, 1400.0, 0.001, 0.034, 0.10);
+    t.noise (200.0, 1400.0, 0.001, 0.055, 0.24);
+    t.noise (900.0, 8000.0, 0.001, 0.045, 0.34); // the room and the skin's rattle, a good deal longer than the stick
     t.press (1.3);
     return t.store (0.2);
 }
