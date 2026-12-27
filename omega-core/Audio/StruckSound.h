@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <span>
 #include <vector>
 
 // Our own drum recordings, made in code: each drum is worked out from how the real one vibrates (its modes, its rattle, the
@@ -14,6 +15,9 @@ namespace omega
 {
 // One way a drum or a piece of metal vibrates.
 struct Mode { double hz, seconds, level; };
+
+// An octave of a cymbal's wash: its middle, how loud, and how soon it dies away.
+struct Wash { double hz, decibels, seconds; };
 
 // A sound being made: an empty chip at the speed it will be played, and things to add to it.
 class StruckSound
@@ -58,6 +62,13 @@ public:
             const double life = seconds * (0.75 + 0.35 * hiss.next()) * std::pow (lowHz / hz, 0.35);
             ring ({ hz, life, level * (0.6 + 0.4 * hiss.next()) / std::sqrt ((double) count) }, 0.0, 0.02, from, twoPi * hiss.next());
         }
+    }
+
+    // A cymbal's wash: so many modes that they are noise, each octave with a loudness and a life of its own.
+    void wash (std::span<const Wash> octaves, double rise)
+    {
+        for (const auto& o : octaves)
+            noise (o.hz / 1.414, o.hz * 1.414, rise, o.seconds, std::pow (10.0, o.decibels / 20.0));
     }
 
     // Rounds loud peaks, as a pushed preamp and tape do.

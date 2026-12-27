@@ -14,6 +14,7 @@
 namespace
 {
 using namespace omega::sds3;
+using omega::MicTrigger;
 int failures = 0;
 constexpr double sr = 96000.0;
 

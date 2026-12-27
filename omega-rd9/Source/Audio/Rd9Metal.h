@@ -40,13 +40,14 @@ public:
         last = 0.0f;
     }
 
-    // The hats' decay: a capacitor that fills through the DECAY knob turns the amplifier down.
+    // The hats' decay, as measured on the original: slow at first, then ever faster.
     float nextHat (double clock, float seconds) noexcept
     {
         if (! player.isSounding())
             return smooth.low (tail.next());
         since += 1.0 / sampleRate;
-        return next (clock, std::exp (-6.0f * (1.0f - std::exp (-(float) since / seconds))));
+        const float u = (float) since / (0.48f * seconds);
+        return next (clock, std::exp (-1.5f * u * std::sqrt (std::sqrt (u))));
     }
     // The cymbals': worked out from how far the counter has got, so a slower one also lasts longer.
     float nextCymbal (double clock) noexcept

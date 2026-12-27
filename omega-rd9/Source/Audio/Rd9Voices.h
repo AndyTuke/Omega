@@ -49,17 +49,16 @@ private:
     float dt = 1.0e-5f, fill = 0.1f;
 };
 
-// The voices' amplifier: a transistor that shunts less of the sound to ground the more current its envelope sends through the
-// base resistor. 0 to 1; opening from a diode's drop, and never quite straight.
+// The voices' amplifier. 0 to 1: nearly straight while the envelope is high, and fading ever more smoothly as it empties, as
+// recordings of the original do. (Its diagram suggests a sudden end a diode's drop above nothing; nothing of the kind is heard.)
 inline float gateOf (float envelope, float baseOhms) noexcept
 {
-    const float over = envelope - diode;
-    if (over < -0.4f)
+    if (envelope < 0.01f)
         return 0.0f;
-    const float open = 0.0273f * (470.0e3f / baseOhms) * (over > 0.6f ? over : 0.04f * std::log1p (std::exp (over / 0.04f)));
+    const float open = 0.0273f * (470.0e3f / baseOhms) * envelope * envelope / (envelope + 1.2f);
     return open / (1.0f + open);
 }
-inline float through (float gate, float sound) noexcept { return gate * (sound - 0.13f * sound * sound); }
+inline float through (float gate, float sound) noexcept { return gate * (sound - 0.05f * sound * sound); }
 
 // An oscillator: a capacitor filled and emptied between two limits, as fast as the volts say.
 class Triangle
@@ -77,54 +76,25 @@ public:
         volts += perVolt * (rising ? up : -down);
         if (volts > limit)       { volts = limit - (volts - limit) * down / up; rising = false; }
         else if (volts < -limit) { volts = -limit + (-limit - volts) * up / down; rising = true; }
-        return volts;
+        return now();
     }
     void hold (float share) noexcept { volts -= share * volts; rising = true; } // towards nothing, to start over
-    float now() const noexcept { return volts; }
+    float now() const noexcept { return volts / limit; } // -1 to 1
 
 private:
     float perVolt = 0.01f, limit = 5.0f, volts = 0.0f;
     bool rising = true;
 };
 
-// 10k into two diodes back to back, which rounds a triangle into nearly a sine: volts in, up to 0.6 V or so out.
-class Rounder
+// What the diodes after each oscillator make of its triangle: one with its corners rounded, 0.55 V high, as
+// recordings of the original show: its third harmonic is about 20 dB under the note.
+inline float rounded (float triangle) noexcept
 {
-public:
-    float operator() (float volts) const noexcept
-    {
-        const float at = std::clamp ((volts + reach) * perStep, 0.0f, (float) (steps - 1) - 0.001f);
-        const auto i = (std::size_t) at;
-        const float part = at - (float) i;
-        return table[i] + part * (table[i + 1] - table[i]);
-    }
-
-private:
-    static constexpr int steps = 513;
-    static constexpr float reach = 8.0f, perStep = (float) (steps - 1) / (2.0f * reach);
-    static std::array<float, steps> make() noexcept
-    {
-        std::array<float, steps> t {};
-        for (int i = 0; i < steps; ++i)
-        {
-            const double in = (double) i / perStep - reach;
-            double low = -1.0, high = 1.0;
-            for (int go = 0; go < 40; ++go)
-            {
-                const double v = 0.5 * (low + high);
-                (v + 10.0e3 * (5.0e-9 * std::sinh (v / 0.047) + v / 47.0e3) < in ? low : high) = v;
-            }
-            t[(std::size_t) i] = (float) (0.5 * (low + high));
-        }
-        return t;
-    }
-    static const std::array<float, steps>& shared() noexcept
-    {
-        static const auto made = make();
-        return made;
-    }
-    const std::array<float, steps>& table = shared();
-};
+    constexpr float plain = 0.65f;
+    const float t = std::clamp (triangle, -1.0f, 1.0f), q = t * t;
+    const float sine = t * (1.5707963f - q * (0.6459641f - q * (0.0796926f - q * 0.0046818f)));
+    return 0.55f * ((1.0f - plain) * sine + plain * t);
+}
 
 // How far an oscillator's sound is let through while a hit is down, when the original shuts it off; softened, so that a drum
 // that still sounds is not cut dead.
@@ -198,14 +168,13 @@ public:
         // The trigger's own pulse, which this envelope mostly lets through as it ends, when the note begins.
         pulse = down ? 1.0f : pulse - pulseFall * pulse;
         const float snap = -body.process (edge.next (pulse)).low;
-        const float struck = gateOf (click.volts, 470.0e3f) * (0.28f + 0.62f * attack) * (snap + 1.6f * breath.low (noise));
+        const float struck = gateOf (click.volts, 470.0e3f) * (0.12f + 0.5f * attack) * (snap + 1.6f * breath.low (noise));
         return tone + struck;
     }
 
 private:
     Hit hit;
     Triangle osc;
-    Rounder rounded;
     Held loud, click, bend;
     Coupling edge;
     Filter body;
@@ -231,7 +200,7 @@ public:
         lowWires.prepare (sampleRate, 0.3e-3);
         highWires.prepare (sampleRate, 0.3e-3);
         hush.prepare (sampleRate);
-        top.tune (sampleRate, 6000.0, 0.9);
+        top.tune (sampleRate, 9000.0, 0.8);
         lowEdge.prepare (sampleRate, 1540.0);
         highEdge.tune (sampleRate, 4050.0, 1.31);
         hit.left = 0;
@@ -252,8 +221,7 @@ public:
             bend.fall (0.0057f);
             firstLoud.fall (0.036f);
             secondLoud.fall (0.0207f);
-            lowWires.fall (0.47e-6f * (100.0e3f + 500.0e3f * tone), -hit.volts / 3.0f); // emptied towards below ground, so it ends all at once
-            lowWires.volts = std::max (0.0f, lowWires.volts);
+            lowWires.fall (0.030f + 0.110f * tone);
             highWires.fall (0.010f);
         }
         const float volts = 1.48f * (1.0f + tune) + 0.175f * bend.volts;
@@ -262,14 +230,13 @@ public:
                                   + 0.69f * through (gateOf (secondLoud.volts, 470.0e3f), rounded (second.next (volts, volts))));
 
         const float hiss = top.process (noise).low;
-        const float wires = gateOf (lowWires.volts, 220.0e3f) * lowEdge.high (hiss) + 1.5f * gateOf (highWires.volts, 220.0e3f) * highEdge.process (hiss).high;
+        const float wires = gateOf (lowWires.volts, 220.0e3f) * lowEdge.high (hiss) + 0.9f * gateOf (highWires.volts, 220.0e3f) * highEdge.process (hiss).high;
         return 1.6f * (drum + 0.45f * snappy * wires);
     }
 
 private:
     Hit hit;
     Triangle first, second;
-    Rounder rounded;
     Held bend, firstLoud, secondLoud, lowWires, highWires;
     Hush hush;
     Filter top, highEdge;
@@ -327,7 +294,7 @@ public:
             puff.fall (0.001f);
             const float flow = (body.volts - after) / 100.0e3f, perFarad = dt / (float) parts.body;
             body.volts -= perFarad * flow;
-            after = std::max (0.0f, after + perFarad * (flow - after * (1.0f / (56.0e3f + 500.0e3f * decay) + 1.0f / 220.0e3f)));
+            after = std::max (0.0f, after + perFarad * (flow - after * (1.0f / (36.0e3f + 200.0e3f * decay * decay) + 1.0f / 220.0e3f)));
         }
         if (down)
             after += std::min (1.0f, dt / 0.0008f) * std::max (0.0f, body.volts - after);
@@ -338,14 +305,13 @@ public:
         const float hiss = thin.process (dull.low (noise)).high;
         const float firstGate = gateOf (loud.volts, 470.0e3f) + gateOf (after, 220.0e3f), thirdGate = gateOf (under.volts, 470.0e3f);
         return heard * (through (firstGate, main * (1.0f + 0.7f * hard.volts)) + 0.5f * through (gateOf (after, 220.0e3f), high) + through (thirdGate, low))
-             + thirdGate * hiss * (0.35f + 6.0f * puff.volts);
+             + thirdGate * hiss * (0.35f + 2.4f * puff.volts);
     }
 
 private:
     TomParts parts = lowTomParts;
     Hit hit;
     std::array<Triangle, 3> osc;
-    Rounder rounded;
     Held longBend, shortBend, loud, body, under, hard, puff;
     Hush hush;
     OnePole dull;
@@ -368,6 +334,10 @@ public:
         edge.prepare (sampleRate, 0.05e-3, 0.03f);
         loud.prepare (sampleRate, 0.15e-3);
         thin.tune (sampleRate, 229.0, 1.58);
+        dull.prepare (sampleRate, 1800.0);
+        duller.prepare (sampleRate, 1800.0);
+        crack = 0.0f;
+        crackFall = (float) (1.0 - std::exp (-1.0 / (0.0011 * sampleRate)));
         hit.left = 0;
     }
     void strike (float volts) noexcept
@@ -375,15 +345,18 @@ public:
         hit.strike (volts, sampleRate);
         trigger.fire (volts);
     }
-    float next() noexcept
+    float next (float noise) noexcept
     {
-        if (hit.next())
+        const bool down = hit.next();
+        if (down)
             loud.raise (hit.volts - 0.3f);
         else
             loud.fall (0.030f);
+        crack += down ? 0.2f * (hit.volts - crack) : -crackFall * crack;
         const float knock = std::max (0.0f, edge.next (trigger.next())); // its front only: its end would silence the highest ring
         const float all = rings[0].next (knock, 1.2e3f) / 3.6f + rings[1].next (knock, 1.2e3f) / 1.7f + rings[2].next (knock, 1.2e3f) / 2.4f;
-        return 1.25f * thin.process (through (gateOf (loud.volts, 470.0e3f), rounded (1.6f * all))).high;
+        return 1.25f * thin.process (through (gateOf (loud.volts, 470.0e3f), 0.6f * std::tanh (1.7f * all))).high
+             + 0.035f * duller.low (dull.low (crack * noise));
     }
 
 private:
@@ -391,10 +364,11 @@ private:
     Trigger trigger;
     Coupling edge;
     std::array<RingingT, 3> rings;
-    Rounder rounded;
     Held loud;
     Filter thin;
     double sampleRate = 96000.0;
+    OnePole dull, duller;
+    float crack = 0.0f, crackFall = 0.01f; // the stick, gone in a few thousandths of a second
 };
 
 // Noise round 1 kHz, let through by three quick teeth and a longer one, over a darker one that fades like a room's echo.
@@ -406,7 +380,8 @@ public:
         sampleRate = newSampleRate;
         dt = (float) (1.0 / sampleRate);
         band.tune (sampleRate, 1080.0, 1.4);
-        edge.prepare (sampleRate, 700.0);
+        edge.prepare (sampleRate, 900.0);
+        edgeOfRoom.prepare (sampleRate, 500.0);
         dark.prepare (sampleRate, 1200.0);
         rise = (float) (1.0 - std::exp (-1.0 / (0.00015 * sampleRate)));
         tooth = opening = room = echo = 0.0f;
@@ -423,7 +398,7 @@ public:
         if (teeth > 0 && --wait <= 0)
         {
             tooth = strength;
-            wait = (int) (0.0078 * sampleRate);
+            wait = (int) (0.0108 * sampleRate);
             fall = --teeth > 0 ? 0.0030f : 0.010f;
             room = std::max (room, strength);
         }
@@ -432,12 +407,12 @@ public:
         room -= room * dt / 0.062f;
         echo += (room - echo) * dt / 0.004f;
         const float round = band.process (noise).band;
-        return 0.73f * (edge.high (round) * opening + 0.35f * dark.low (round) * echo);
+        return 0.73f * (edge.high (round) * opening + 0.35f * edgeOfRoom.high (dark.low (round)) * echo);
     }
 
 private:
     Filter band;
-    OnePole edge, dark;
+    OnePole edge, dark, edgeOfRoom;
     double sampleRate = 96000.0;
     float dt = 1.0e-5f, rise = 0.1f, tooth = 0.0f, opening = 0.0f, fall = 0.003f, room = 0.0f, echo = 0.0f, strength = 0.0f;
     int teeth = 0, wait = 0;
