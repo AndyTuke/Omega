@@ -156,7 +156,7 @@ public:
         soften = emitter / thermal;
         baseStep = (float) (1.0 / (sampleRate * baseCapacitor));
         perSecond = (float) sampleRate;
-        base = 0.55f;
+        base = thermal * std::log (supply / (0.205f * saturation)); // where it rests: its points empty, it carries the base current alone
         w = 1.0f;
     }
     // The sound at the base; before the points it pulls.

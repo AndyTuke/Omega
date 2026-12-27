@@ -213,7 +213,7 @@ public:
         highEdge.prepare (sampleRate, 0.001e-6 * 14.7e3, 0.233f);
         lowRing.prepare (sampleRate, 0.0047e-6, 1.0e6, supply, supply); // 452 Hz
         envelope.prepare (sampleRate, 0.47e-6, 0.47e-3);
-        chopper.prepare (sampleRate, 47.0e-6, 2.2e6f); // 10 uF on the diagram, fed through resistors: from a stiff source as here, one hit would change the next
+        chopper.prepare (sampleRate, 1.0, 2.2e6f); // 10 uF, fed through resistors, hardly moves in a hit; from a stiff source as here it would, and change the next one
         snap.tune (sampleRate, 590.0, 2.87);
         thin.prepare (sampleRate, 1000.0);
         point = 0.0f;
