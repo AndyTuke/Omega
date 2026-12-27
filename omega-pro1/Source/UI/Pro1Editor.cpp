@@ -17,8 +17,8 @@ constexpr PictureMap picture { 40.0f, -4.0f, 0.757f, 1.007f };
 constexpr float degree = juce::MathConstants<float>::pi / 180.0f;
 constexpr int knobSize = 44;
 constexpr float tickFrom = 24.5f, tickTo = 32.0f, numbersAt = 39.0f; // from a knob's middle
-constexpr float rowA = 187, rowB = 349, rowC = 511, legend = 7.4f, small = 6.3f, twoStops = 19.0f, threeStops = 10.0f;
-const juce::Colour ink (0xfff1f0ea), black (0xff262626);
+constexpr float rowA = 187, rowB = 349, rowC = 511, legend = 7.4f, small = 6.7f, numbers = 6.3f, twoStops = 19.0f, threeStops = 10.0f;
+const juce::Colour ink (0xfff1f0ea), black (0xff0b0b0c);
 
 enum class Scale { tenths, bipolar, octaves };
 struct KnobPlace { const char* id; float x, y; Scale scale; const char *name, *second; };
@@ -88,7 +88,7 @@ float angleOf (Scale scale, int mark) { return scale == Scale::octaves ? 315.0f 
 void printScale (const PanelPrinter& p, const KnobPlace& k)
 {
     const auto c = picture.at (k.x, k.y);
-    p.g.setFont (p.fontOf (Face::square, small));
+    p.g.setFont (p.fontOf (Face::square, numbers));
     for (int i = 0; i < (k.scale == Scale::octaves ? 4 : 11); ++i)
     {
         const float a = angleOf (k.scale, i) * degree;
@@ -106,13 +106,21 @@ void printScale (const PanelPrinter& p, const KnobPlace& k)
 void printWave (const PanelPrinter& p, Wave wave, float px, float py)
 {
     const auto c = picture.at (px, py);
-    const auto at = [c] (float x, float y) { return c + juce::Point<float> (x, y); };
+    juce::Path line;
+    const auto draw = [&line, c] (std::initializer_list<juce::Point<float>> points)
+    {
+        line.startNewSubPath (c + *points.begin());
+        for (const auto& q : points)
+            line.lineTo (c + q);
+    };
     if (wave == Wave::saw)
-        p.line ({ at (-9, 6), at (5, -6), at (5, 6), at (9, 6) }, ink, 1.8f);
+        draw ({ { -9, 6 }, { 5, -6 }, { 5, 6 }, { 9, 6 } });
     else if (wave == Wave::triangle)
-        p.line ({ at (-8, 6), at (0, -6), at (8, 6) }, ink, 1.8f);
+        draw ({ { -8, 6 }, { 0, -6 }, { 8, 6 } });
     else if (wave == Wave::pulse)
-        p.line ({ at (-9, 6), at (-4, 6), at (-4, -6), at (4, -6), at (4, 6), at (9, 6) }, ink, 1.8f);
+        draw ({ { -9, 6 }, { -4, 6 }, { -4, -6 }, { 4, -6 }, { 4, 6 }, { 9, 6 } });
+    p.g.setColour (ink);
+    p.g.strokePath (line, juce::PathStrokeType (1.8f));
 }
 
 // The slot a switch's cap runs in, cut into the panel.
@@ -144,7 +152,7 @@ void printFrame (const PanelPrinter& p, float l, float t, float r, float b, cons
 void printPanel (juce::Graphics& g, const juce::String& title)
 {
     const PanelPrinter p (g, picture, ink);
-    const auto say = [&p] (const char* text, float x, float y, float capitals = small, int align = 0) { p.say (text, x, y, capitals, Face::square, ink, align); };
+    const auto say = [&p] (const char* text, float x, float y, float capitals = small, int align = 0) { p.say (text, x, y, capitals, capitals == legend ? Face::square : Face::narrowBold, ink, align); };
 
     printFrame (p, 75, 45, 366, 583, "MODULATION");
     printFrame (p, 381, 117, 911, 260, "OSCILLATOR A");
@@ -159,7 +167,7 @@ void printPanel (juce::Graphics& g, const juce::String& title)
     printFrame (p, 1316, 441, 1811, 583, "AMPLIFIER");
 
     p.solid (381, 38, 553, 101, 6.0f, ink);
-    p.say (title, 467, 70, 30.0f, Face::serifBold, juce::Colour (0xff101010));
+    p.say (title, 467, 70, 25.0f, Face::serifBold, juce::Colour (0xff101010));
     p.mark (1881, 84);
 
     for (const auto& k : knobPlaces)
@@ -168,7 +176,7 @@ void printPanel (juce::Graphics& g, const juce::String& title)
     // MODULATION's headings, and the line between where it comes from and where it goes.
     p.heading ("FROM", 180, 64, 84, 262, legend, Face::square, 1.8f);
     p.heading ("TO", 322, 64, 286, 358, legend, Face::square, 1.8f);
-    p.line ({ picture.at (274, 72), picture.at (274, 573) }, ink, 2.0f);
+    p.line ({ { 274, 72 }, { 274, 573 } }, ink, 2.0f);
     for (const auto& [name, y] : { std::pair { "FIL ENV", 139.0f }, { "OSC B", 313.0f }, { "LFO", 487.0f } })
     {
         say ("ROUTE", 238, y + 60, legend);
@@ -180,7 +188,7 @@ void printPanel (juce::Graphics& g, const juce::String& title)
         say ("WH", 307, y - 23, small, -1);
         say ("OFF", 307, y, small, -1);
         say ("DIR", 307, y + 23, small, -1);
-        say (destinationNames[d], 320, y + 41, 6.9f);
+        say (destinationNames[d], 320, y + 41, 7.0f);
         printSlot (g, picture.at (destinationX, y), 2.0f * threeStops);
     }
 
@@ -201,10 +209,11 @@ void printPanel (juce::Graphics& g, const juce::String& title)
     p.heading ("SHAPE", 592, rowC + 41, 530, 654, legend, Face::square, 1.8f);
     say ("POWER", 1881, 445);
     say ("MIDI IN", 1881, 247, legend);
+    art::midiSocket (g, picture.at (1881, rowA));
 
     // The sockets' names, with a mark for in (down) or out (up), and the lines between those joined inside.
     for (const auto& [from, to] : { std::pair { 684.0f, 768.0f }, { 1020.0f, 1104.0f } })
-        p.line ({ picture.at (from + 20, jackRow), picture.at (to - 20, jackRow) }, ink, 2.2f);
+        p.line ({ { from + 20, jackRow }, { to - 20, jackRow } }, ink, 2.2f);
     for (const auto& j : jacks)
     {
         say (j.name, j.x, 45);
@@ -217,12 +226,12 @@ void printPanel (juce::Graphics& g, const juce::String& title)
     }
 
     // Ours: the song's steps.
-    say ("SONG SYNC", syncX - 78, extraRow);
-    say ("OFF", syncX - 22, extraRow, small, -1);
-    say ("ON", syncX + 22, extraRow, small, 1);
-    say ("STEPS PER BEAT", stepsX - 112, extraRow);
-    say ("1", stepsX - 46, extraRow, small, -1);
-    say ("8", stepsX + 46, extraRow, small, 1);
+    say ("SONG SYNC", syncX - 66, extraRow, small, -1);
+    say ("OFF", syncX - 34, extraRow, small, -1);
+    say ("ON", syncX + 34, extraRow, small, 1);
+    say ("STEPS PER BEAT", stepsX - 72, extraRow, small, -1);
+    say ("1", stepsX - 50, extraRow, small, -1);
+    say ("8", stepsX + 50, extraRow, small, 1);
     printSlot (g, picture.at (syncX, extraRow), twoStops, true);
     printSlot (g, picture.at (stepsX, extraRow), 3.0f * stepsPitch, true);
 
@@ -238,10 +247,9 @@ Pro1Editor::Pro1Editor (Pro1Processor& p) : PanelEditor (p)
     paintExtras ([title = juce::String (p.getProductInfo().panelTitle)] (juce::Graphics& g) { printPanel (g, title); });
     addKnobs();
     addSwitches();
-    const auto gate = picture.spot (1278, rowC), power = picture.spot (1881, 429), midi = picture.spot (1881, rowA);
+    const auto gate = picture.spot (1278, rowC), power = picture.spot (1881, 429);
     lamp (gate.x, gate.y, colour::bitOn, [&p] { return p.gateIsOn(); }, 13);
     lamp (power.x, power.y, juce::Colour (0xffffa21a), [] { return true; }, 12);
-    printHostJack ("", midi.x, midi.y);
     addJacks();
     finish();
 }

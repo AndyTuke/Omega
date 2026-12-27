@@ -8,6 +8,7 @@ Twelve Windows plugins modelled on hardware instruments, and **Omega Rack** to p
 | **Omega Mother-32** | Mother-32 | Semi-modular mono synth with a 32-step sequencer, playable from a MIDI keyboard |
 | **Omega Subharmonicon** | Subharmonicon | Polyrhythmic synth: two VCOs, each with two subharmonics, driven by two 4-step sequencers and four rhythm generators |
 | **Omega Labyrinth** | Labyrinth | Generative sequencer synth: two parallel voices driven by two sequencers that mutate as they play |
+| **Omega Pro-1** | Behringer Pro-1, after the Sequential Circuits Pro-One | One-voice synth: two oscillators with sync, deep modulation, an arpeggiator and a two-bank note sequencer |
 | **Omega SDS-3** | Behringer SDS-3, after the Simmons SDS-3 | Four-channel analogue drum synth: tone, noise, pitch bend and impact click per channel, with a shared LFO and drum runs that step down in pitch |
 | **Omega Tea Dance** | Korg Mini Pops 7 (1966), with Behringer's sequencer and distortion | Early rhythm box: coils that ring and a noise source, with its preset rhythms and your own patterns |
 | **Omega RD-78** | Behringer RD-78, after the Roland CR-78 | Analogue rhythm box with programmable patterns |
@@ -20,7 +21,7 @@ Twelve Windows plugins modelled on hardware instruments, and **Omega Rack** to p
 
 Each one comes as a **VST3**, a **CLAP** and a **Standalone** app (no DAW needed).
 
-> Omega is an unofficial fan project. It is not made by, endorsed by or connected with Moog Music Inc., Behringer, Simmons, Korg, Roland, Linn or Oberheim. DFAM, Mother-32, Subharmonicon, Labyrinth and Moog are trademarks of Moog Music Inc.; the other names belong to their owners. All are used here only to say which instrument each plugin is modelled on.
+> Omega is an unofficial fan project. It is not made by, endorsed by or connected with Moog Music Inc., Behringer, Sequential, Simmons, Korg, Roland, Linn or Oberheim. DFAM, Mother-32, Subharmonicon, Labyrinth and Moog are trademarks of Moog Music Inc.; the other names belong to their owners. All are used here only to say which instrument each plugin is modelled on.
 
 ## Download and install
 

@@ -29,6 +29,7 @@ void jackShadow (juce::Graphics&, juce::Point<float> centre, int which);
 
 void roundJack (juce::Graphics&, juce::Point<float> centre);  // a plain black ring instead of a nut, at its natural size
 void roundJackShadow (juce::Graphics&, juce::Point<float> centre);
+void midiSocket (juce::Graphics&, juce::Point<float> centre); // five holes in a bright ring, radius 28
 
 enum class Bat { up, middle, down };
 void toggle (juce::Graphics&, juce::Point<float> centre, Bat);

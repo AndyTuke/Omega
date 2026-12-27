@@ -1,0 +1,304 @@
+-- Selecting Windows SDK version 10.0.26100.0 to target Windows 10.0.26300.
+-- Configuring juceaide
+-- Building juceaide
+-- Exporting juceaide
+-- Testing juceaide
+-- Finished setting up juceaide
+-- Building CLAP with CLAP_CXX_STANDARD=20
+-- CLAP version: 1.2.7
+-- JUCE 9.0.7 (matches juce-version.txt)
+-- Product names: this PC's own, from product-names.local.json
+CMake Warning at D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:1797 (message):
+  Target omega-labyrinth has JUCE_BUNDLE_ID 'com.Transwarp Development
+  Project.omega-labyrinth', which contains spaces.  Use the BUNDLE_ID option
+  to specify a valid ID.
+Call Stack (most recent call first):
+  D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:2195 (_juce_set_fallback_properties)
+  D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:2279 (_juce_initialise_target)
+  cmake/OmegaPlugin.cmake:32 (juce_add_plugin)
+  omega-labyrinth/CMakeLists.txt:2 (omega_add_plugin)
+
+
+-- Creating CLAP omega-labyrinth_CLAP from omega-labyrinth
+-- Setting Misbehaviour handler level to 'Ignore'
+-- Setting Checking handler level to 'Minimal'
+-- Setting event resolution to 0 samples (no sample-accurate automation)
+-- Setting "Always split block" to OFF
+-- Setting "Use JUCE parameter ranges" to OFF
+CMake Warning at D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:1797 (message):
+  Target omega-dfam has JUCE_BUNDLE_ID 'com.Transwarp Development
+  Project.omega-dfam', which contains spaces.  Use the BUNDLE_ID option to
+  specify a valid ID.
+Call Stack (most recent call first):
+  D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:2195 (_juce_set_fallback_properties)
+  D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:2279 (_juce_initialise_target)
+  cmake/OmegaPlugin.cmake:32 (juce_add_plugin)
+  omega-dfam/CMakeLists.txt:2 (omega_add_plugin)
+
+
+-- Creating CLAP omega-dfam_CLAP from omega-dfam
+-- Setting Misbehaviour handler level to 'Ignore'
+-- Setting Checking handler level to 'Minimal'
+-- Setting event resolution to 0 samples (no sample-accurate automation)
+-- Setting "Always split block" to OFF
+-- Setting "Use JUCE parameter ranges" to OFF
+CMake Warning at D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:1797 (message):
+  Target omega-subharmonicon has JUCE_BUNDLE_ID 'com.Transwarp Development
+  Project.omega-subharmonicon', which contains spaces.  Use the BUNDLE_ID
+  option to specify a valid ID.
+Call Stack (most recent call first):
+  D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:2195 (_juce_set_fallback_properties)
+  D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:2279 (_juce_initialise_target)
+  cmake/OmegaPlugin.cmake:32 (juce_add_plugin)
+  omega-subharmonicon/CMakeLists.txt:2 (omega_add_plugin)
+
+
+-- Creating CLAP omega-subharmonicon_CLAP from omega-subharmonicon
+-- Setting Misbehaviour handler level to 'Ignore'
+-- Setting Checking handler level to 'Minimal'
+-- Setting event resolution to 0 samples (no sample-accurate automation)
+-- Setting "Always split block" to OFF
+-- Setting "Use JUCE parameter ranges" to OFF
+CMake Warning at D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:1797 (message):
+  Target omega-mother32 has JUCE_BUNDLE_ID 'com.Transwarp Development
+  Project.omega-mother32', which contains spaces.  Use the BUNDLE_ID option
+  to specify a valid ID.
+Call Stack (most recent call first):
+  D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:2195 (_juce_set_fallback_properties)
+  D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:2279 (_juce_initialise_target)
+  cmake/OmegaPlugin.cmake:32 (juce_add_plugin)
+  omega-mother32/CMakeLists.txt:2 (omega_add_plugin)
+
+
+-- Creating CLAP omega-mother32_CLAP from omega-mother32
+-- Setting Misbehaviour handler level to 'Ignore'
+-- Setting Checking handler level to 'Minimal'
+-- Setting event resolution to 0 samples (no sample-accurate automation)
+-- Setting "Always split block" to OFF
+-- Setting "Use JUCE parameter ranges" to OFF
+CMake Warning at D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:1797 (message):
+  Target omega-sds3 has JUCE_BUNDLE_ID 'com.Transwarp Development
+  Project.omega-sds3', which contains spaces.  Use the BUNDLE_ID option to
+  specify a valid ID.
+Call Stack (most recent call first):
+  D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:2195 (_juce_set_fallback_properties)
+  D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:2279 (_juce_initialise_target)
+  cmake/OmegaPlugin.cmake:32 (juce_add_plugin)
+  omega-sds3/CMakeLists.txt:2 (omega_add_plugin)
+
+
+-- Creating CLAP omega-sds3_CLAP from omega-sds3
+-- Setting Misbehaviour handler level to 'Ignore'
+-- Setting Checking handler level to 'Minimal'
+-- Setting event resolution to 0 samples (no sample-accurate automation)
+-- Setting "Always split block" to OFF
+-- Setting "Use JUCE parameter ranges" to OFF
+CMake Warning at D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:1797 (message):
+  Target omega-minipops7 has JUCE_BUNDLE_ID 'com.Transwarp Development
+  Project.omega-minipops7', which contains spaces.  Use the BUNDLE_ID option
+  to specify a valid ID.
+Call Stack (most recent call first):
+  D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:2195 (_juce_set_fallback_properties)
+  D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:2279 (_juce_initialise_target)
+  cmake/OmegaPlugin.cmake:32 (juce_add_plugin)
+  omega-minipops7/CMakeLists.txt:2 (omega_add_plugin)
+
+
+-- Creating CLAP omega-minipops7_CLAP from omega-minipops7
+-- Setting Misbehaviour handler level to 'Ignore'
+-- Setting Checking handler level to 'Minimal'
+-- Setting event resolution to 0 samples (no sample-accurate automation)
+-- Setting "Always split block" to OFF
+-- Setting "Use JUCE parameter ranges" to OFF
+CMake Warning at D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:1797 (message):
+  Target omega-lmdrum has JUCE_BUNDLE_ID 'com.Transwarp Development
+  Project.omega-lmdrum', which contains spaces.  Use the BUNDLE_ID option to
+  specify a valid ID.
+Call Stack (most recent call first):
+  D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:2195 (_juce_set_fallback_properties)
+  D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:2279 (_juce_initialise_target)
+  cmake/OmegaPlugin.cmake:32 (juce_add_plugin)
+  omega-lmdrum/CMakeLists.txt:2 (omega_add_plugin)
+
+
+-- Creating CLAP omega-lmdrum_CLAP from omega-lmdrum
+-- Setting Misbehaviour handler level to 'Ignore'
+-- Setting Checking handler level to 'Minimal'
+-- Setting event resolution to 0 samples (no sample-accurate automation)
+-- Setting "Always split block" to OFF
+-- Setting "Use JUCE parameter ranges" to OFF
+CMake Warning at D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:1797 (message):
+  Target omega-bmx has JUCE_BUNDLE_ID 'com.Transwarp Development
+  Project.omega-bmx', which contains spaces.  Use the BUNDLE_ID option to
+  specify a valid ID.
+Call Stack (most recent call first):
+  D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:2195 (_juce_set_fallback_properties)
+  D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:2279 (_juce_initialise_target)
+  cmake/OmegaPlugin.cmake:32 (juce_add_plugin)
+  omega-bmx/CMakeLists.txt:2 (omega_add_plugin)
+
+
+-- Creating CLAP omega-bmx_CLAP from omega-bmx
+-- Setting Misbehaviour handler level to 'Ignore'
+-- Setting Checking handler level to 'Minimal'
+-- Setting event resolution to 0 samples (no sample-accurate automation)
+-- Setting "Always split block" to OFF
+-- Setting "Use JUCE parameter ranges" to OFF
+CMake Warning at D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:1797 (message):
+  Target omega-rd78 has JUCE_BUNDLE_ID 'com.Transwarp Development
+  Project.omega-rd78', which contains spaces.  Use the BUNDLE_ID option to
+  specify a valid ID.
+Call Stack (most recent call first):
+  D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:2195 (_juce_set_fallback_properties)
+  D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:2279 (_juce_initialise_target)
+  cmake/OmegaPlugin.cmake:32 (juce_add_plugin)
+  omega-rd78/CMakeLists.txt:2 (omega_add_plugin)
+
+
+-- Creating CLAP omega-rd78_CLAP from omega-rd78
+-- Setting Misbehaviour handler level to 'Ignore'
+-- Setting Checking handler level to 'Minimal'
+-- Setting event resolution to 0 samples (no sample-accurate automation)
+-- Setting "Always split block" to OFF
+-- Setting "Use JUCE parameter ranges" to OFF
+CMake Warning at D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:1797 (message):
+  Target omega-rd6 has JUCE_BUNDLE_ID 'com.Transwarp Development
+  Project.omega-rd6', which contains spaces.  Use the BUNDLE_ID option to
+  specify a valid ID.
+Call Stack (most recent call first):
+  D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:2195 (_juce_set_fallback_properties)
+  D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:2279 (_juce_initialise_target)
+  cmake/OmegaPlugin.cmake:32 (juce_add_plugin)
+  omega-rd6/CMakeLists.txt:2 (omega_add_plugin)
+
+
+-- Creating CLAP omega-rd6_CLAP from omega-rd6
+-- Setting Misbehaviour handler level to 'Ignore'
+-- Setting Checking handler level to 'Minimal'
+-- Setting event resolution to 0 samples (no sample-accurate automation)
+-- Setting "Always split block" to OFF
+-- Setting "Use JUCE parameter ranges" to OFF
+CMake Warning at D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:1797 (message):
+  Target omega-rd8 has JUCE_BUNDLE_ID 'com.Transwarp Development
+  Project.omega-rd8', which contains spaces.  Use the BUNDLE_ID option to
+  specify a valid ID.
+Call Stack (most recent call first):
+  D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:2195 (_juce_set_fallback_properties)
+  D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:2279 (_juce_initialise_target)
+  cmake/OmegaPlugin.cmake:32 (juce_add_plugin)
+  omega-rd8/CMakeLists.txt:2 (omega_add_plugin)
+
+
+-- Creating CLAP omega-rd8_CLAP from omega-rd8
+-- Setting Misbehaviour handler level to 'Ignore'
+-- Setting Checking handler level to 'Minimal'
+-- Setting event resolution to 0 samples (no sample-accurate automation)
+-- Setting "Always split block" to OFF
+-- Setting "Use JUCE parameter ranges" to OFF
+CMake Warning at D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:1797 (message):
+  Target omega-rd9 has JUCE_BUNDLE_ID 'com.Transwarp Development
+  Project.omega-rd9', which contains spaces.  Use the BUNDLE_ID option to
+  specify a valid ID.
+Call Stack (most recent call first):
+  D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:2195 (_juce_set_fallback_properties)
+  D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:2279 (_juce_initialise_target)
+  cmake/OmegaPlugin.cmake:32 (juce_add_plugin)
+  omega-rd9/CMakeLists.txt:2 (omega_add_plugin)
+
+
+-- Creating CLAP omega-rd9_CLAP from omega-rd9
+-- Setting Misbehaviour handler level to 'Ignore'
+-- Setting Checking handler level to 'Minimal'
+-- Setting event resolution to 0 samples (no sample-accurate automation)
+-- Setting "Always split block" to OFF
+-- Setting "Use JUCE parameter ranges" to OFF
+CMake Warning at D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:1797 (message):
+  Target omega-pro1 has JUCE_BUNDLE_ID 'com.Transwarp Development
+  Project.omega-pro1', which contains spaces.  Use the BUNDLE_ID option to
+  specify a valid ID.
+Call Stack (most recent call first):
+  D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:2195 (_juce_set_fallback_properties)
+  D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:2279 (_juce_initialise_target)
+  cmake/OmegaPlugin.cmake:32 (juce_add_plugin)
+  omega-pro1/CMakeLists.txt:2 (omega_add_plugin)
+
+
+-- Creating CLAP omega-pro1_CLAP from omega-pro1
+-- Setting Misbehaviour handler level to 'Ignore'
+-- Setting Checking handler level to 'Minimal'
+-- Setting event resolution to 0 samples (no sample-accurate automation)
+-- Setting "Always split block" to OFF
+-- Setting "Use JUCE parameter ranges" to OFF
+CMake Warning at D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:1797 (message):
+  Target omega-rack has JUCE_BUNDLE_ID 'com.Transwarp Development
+  Project.omega-rack', which contains spaces.  Use the BUNDLE_ID option to
+  specify a valid ID.
+Call Stack (most recent call first):
+  D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:2195 (_juce_set_fallback_properties)
+  D:/JUCE/extras/Build/CMake/JUCEUtils.cmake:2279 (_juce_initialise_target)
+  cmake/OmegaPlugin.cmake:32 (juce_add_plugin)
+  omega-rack/CMakeLists.txt:3 (omega_add_plugin)
+
+
+-- Creating CLAP omega-rack_CLAP from omega-rack
+-- Setting Misbehaviour handler level to 'Ignore'
+-- Setting Checking handler level to 'Minimal'
+-- Setting event resolution to 0 samples (no sample-accurate automation)
+-- Setting "Always split block" to OFF
+-- Setting "Use JUCE parameter ranges" to OFF
+-- Configuring done (2.7s)
+-- Generating done (4.7s)
+-- Build files have been written to: D:/Dev/Omega/build
+MSBuild version 18.13.2-1.26607.2+b9476667e for .NET Framework
+
+  Checking File Globs
+  clap_juce_extensions.vcxproj -> D:\Dev\Omega\build\ThirdParty\clap-juce-extensions\Debug\clap_juce_extensions.lib
+  Stamping the build
+  omega-panel-art.vcxproj -> D:\Dev\Omega\build\omega-core\Debug\omega-panel-art.lib
+  PluginEntry.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Pro1Engine.cpp
+  Pro1Processor.cpp
+  Pro1Editor.cpp
+D:\JUCE\modules\juce_gui_basics\juce_gui_basics.cpp(61): warning : This version of JUCE does not use the splash screen, the flag JUCE_DISPLAY_SPLASH_SCREEN is ignored [D:\Dev\Omega\build\omega-pro1\omega-pro1.vcxproj]
+  ProcessorBase.cpp
+  SynthProcessor.cpp
+  DrumMachineProcessor.cpp
+  RhythmBoxProcessor.cpp
+  EditorBase.cpp
+  PanelEditor.cpp
+  OmegaLookAndFeel.cpp
+  PanelArt.cpp
+  PanelControls.cpp
+  PanelPrinter.cpp
+  DrumPanel.cpp
+  DrumPanelBase.cpp
+  DesignerPanel.cpp
+  DrumScreen.cpp
+  StepKeyPanel.cpp
+  StepBoxPanel.cpp
+  PatchPanel.cpp
+  ParameterCableModel.cpp
+  PresetBar.cpp
+  PresetManager.cpp
+  DrumPatternState.cpp
+  juce_audio_utils.cpp
+  juce_audio_formats.cpp
+  juce_audio_devices.cpp
+  juce_dsp.cpp

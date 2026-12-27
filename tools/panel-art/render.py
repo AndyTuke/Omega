@@ -939,7 +939,7 @@ parts += [('key-wide-' + kind, lambda kind=kind: key(kind, WIDE), 20, 13) for ki
 FRAMED = {'pad': (58, 58, True), 'square': (58, 58, False), 'small': (42, 27, False), 'mini': (27, 27, False),
           'wide': (73, 27, False), 'broad': (73, 58, False)}
 parts += [('frame-%s-%s' % (name, kind), lambda kind=kind, q=q: framed_key(kind, *q), q[0] / 2 + 2, q[1] / 2 + 2) for name, q in FRAMED.items() for kind in ('body', 'shine')]
-parts += [('fader-slim', slim_fader, 6, 12), ('fader-chrome', chrome_fader, 21, 8), ('knob-ringed', ringed_knob, 42, 42)]
+parts += [('fader-slim', slim_fader, 6, 12), ('fader-chrome', chrome_fader, 21, 8), ('knob-ringed', ringed_knob, 42, 42), ('socket-midi', midi_socket, 30, 30)]
 FLAT = {'tall': (30, 52), 'broad': (52, 30), 'block': (52, 52)}
 parts += [('key-%s-%s' % (name, kind), lambda kind=kind, w=w, h=h: flat_key(kind, w, h), w / 2 + 2, h / 2 + 2) for name, (w, h) in FLAT.items() for kind in ('body', 'shine')]
 for kind in ('body', 'shine'):

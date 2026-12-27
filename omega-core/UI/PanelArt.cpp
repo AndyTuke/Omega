@@ -250,6 +250,13 @@ void jackShadow (juce::Graphics& g, juce::Point<float> c, int which) { shadow (g
 void roundJack (juce::Graphics& g, juce::Point<float> c) { part (g, "jack-round", c, 1.0f); }
 void roundJackShadow (juce::Graphics& g, juce::Point<float> c) { shadow (g, "jack-round", c, 1.0f); }
 
+void midiSocket (juce::Graphics& g, juce::Point<float> c)
+{
+    g.setColour (juce::Colour (0xff050505)); // its face lies behind the panel, where the picture lets it through
+    g.fillEllipse (juce::Rectangle<float> (51.0f, 51.0f).withCentre (c));
+    part (g, "socket-midi", c, 1.0f);
+}
+
 void lever (juce::Graphics& g, juce::Point<float> c, bool up) { part (g, up ? "lever-up" : "lever-down", c, 1.0f); }
 void leverShadow (juce::Graphics& g, juce::Point<float> c, bool up) { shadow (g, up ? "lever-up" : "lever-down", c, 1.0f); }
 void slideCap (juce::Graphics& g, juce::Point<float> c)

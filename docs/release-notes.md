@@ -210,7 +210,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the drums were compared with recordings of the original and put right: pitch, length and brightness, toms and congas above all.
 
 ### v1.0.0.126 · released 27 December 2026
 
@@ -226,7 +226,8 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the drums were compared with recordings of the original and put right: length, pitch and brightness.
+- **Fixed:** a tom cut short by the next hit no longer ends in a click.
 
 ### v1.0.0.126 · released 27 December 2026
 
@@ -288,7 +289,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the bass drum, snare, rim shot, clap, hats and cymbals were compared with recordings of the original and put right: they now fall, ring and die away as it does.
 
 ### v1.0.0.3 · released 27 December 2026
 
@@ -301,11 +302,22 @@ First version.
 - **New:** mute, solo, step and note repeats, drum fills, a wave designer and a filter.
 - **New:** the front panel of the modern remake.
 
+## Omega Pro-1
+
+### Next release · In testing
+
+First version.
+
+- **New:** a one-voice synth after the Behringer Pro-1 and the 1981 Sequential Circuits Pro-One: two oscillators with hard sync, noise, a filter that whistles, two envelopes, and modulation from three sources to five places.
+- **New:** the arpeggiator and the two-bank note sequencer, which can follow the DAW or run on their own clock.
+- **New:** all fifteen sockets of the front panel, which also work across Omega Rack.
+- **New:** twelve sounds to start from.
+
 ## Omega Rack
 
 ### Next release · In testing
 
-Nothing yet.
+- **New:** the Pro-1 synth can be loaded into any slot.
 
 ### v1.0.0.127 · released 27 December 2026
 
