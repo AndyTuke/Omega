@@ -862,6 +862,16 @@ def rd9_face():
     for o in bpy.data.objects:  # a pale case: no ink is light enough by itself
         if o.type == 'LIGHT': o.data.energy *= 1.5
 
+R10_X, R10_Y = (lambda x: 22 + x * 1456 / 2000), (lambda y: (y + 45) * 640 / 1030)
+def rs9_face():
+    ink = Ink((0.800, 0.800, 0.806))
+    def box(l, t, r, b, corner=7): return ink.box(R10_X(l), R10_Y(t), R10_X(r), R10_Y(b), corner)
+    ink.print([box(45, 326, 184, 618), box(200, 326, 1014, 618), box(45, 634, 516, 784), box(534, 634, 1225, 784), box(45, 800, 516, 900), box(534, 800, 1225, 900)], (0.125, 0.140, 0.158))
+    ink.print([box(864, 329, 1012, 615, 6), box(536, 803, 880, 897, 6)], (0.800, 0.800, 0.806))
+    front(ink, screws=(), rough=0.36)
+    for o in bpy.data.objects:  # a pale panel, as the RD-9's
+        if o.type == 'LIGHT': o.data.energy *= 1.35
+
 # The walnut ends: a real board, 22 wide, with its outer edge rounded over, lit like everything else.
 def wood(left):
     m = material('walnut', (0.2, 0.1, 0.05), 0.0, 0.36, 0.45)
@@ -970,7 +980,8 @@ parts += [('plug-collar', plug_collar, 11, 11),
           ('face-minipops7', minipops7_face, FACE_W / 2, FACE_H / 2),
           ('face-rd6', rd6_face, FACE_W / 2, FACE_H / 2),
           ('face-rd8', rd8_face, FACE_W / 2, FACE_H / 2),
-          ('face-rd9', rd9_face, FACE_W / 2, FACE_H / 2)]
+          ('face-rd9', rd9_face, FACE_W / 2, FACE_H / 2),
+          ('face-rs9', rs9_face, FACE_W / 2, FACE_H / 2)]
 shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small', small_knob, 40, 40),
            ('shadow-knob-skirted', skirted_knob, 58, 58),
            ('shadow-toggle-up', lambda: toggle(1), 36, 40), ('shadow-toggle-middle', lambda: toggle(0), 36, 40),

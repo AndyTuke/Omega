@@ -14,6 +14,7 @@
 #include "Plugin/Seq1601Processor.h"
 #include "Plugin/Bq10Processor.h"
 #include "Plugin/Sy1Processor.h"
+#include "Plugin/Rs9Processor.h"
 #include "Plugin/Sds3Processor.h"
 #include "Plugin/SubharmoniconProcessor.h"
 
@@ -38,6 +39,7 @@ const std::vector<InstrumentType>& instrumentTypes()
         { &seq1601::Seq1601Processor::product,             [] { return std::make_unique<seq1601::Seq1601Processor>(); } },
         { &bq10::Bq10Processor::product,                   [] { return std::make_unique<bq10::Bq10Processor>(); } },
         { &sy1::Sy1Processor::product,                     [] { return std::make_unique<sy1::Sy1Processor>(); } },
+        { &rs9::Rs9Processor::product,                     [] { return std::make_unique<rs9::Rs9Processor>(); } },
     };
     return types;
 }

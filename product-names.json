@@ -111,6 +111,13 @@
     "panelLine2": "",
     "formerName": ""
   },
+  "rs9": {
+    "name": "Omega RS-9",
+    "panelTitle": "RS-9",
+    "panelLine1": "Rhythm Sequencer",
+    "panelLine2": "",
+    "formerName": ""
+  },
   "rack": {
     "name": "Omega Rack",
     "panelTitle": "OMEGA RACK",

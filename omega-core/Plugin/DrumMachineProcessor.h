@@ -42,6 +42,7 @@ public:
     int playingPattern() const noexcept { return patternView.load (std::memory_order_relaxed); }
     bool isOnMidiClock() const noexcept { return midiClockView.load (std::memory_order_relaxed); }
     bool isSending() const noexcept { return sendView.load (std::memory_order_relaxed); }
+    virtual bool isOnTrigger() const noexcept { return false; } // its steps come from a socket
     bool isFilling() const noexcept { return fillView.load (std::memory_order_relaxed); }
 
 protected:
@@ -97,8 +98,8 @@ private:
         s.run = mayRun (isOn (run), midiClock);
         s.recording = isOn (record);
         s.click = click != nullptr && isOn (click);
-        s.filterOn = isOn (filterOn);
-        s.highPass = isOn (highPass);
+        s.filterOn = filterOn != nullptr && isOn (filterOn);
+        s.highPass = highPass != nullptr && isOn (highPass);
         s.trigger = isOn (trigger);
         s.chosen = choiceIn (chosenVoice, info.numVoices);
         const auto repeats = [] (const std::atomic<float>* p) { const int choice = choiceIn (p, 5); return choice == 0 ? 0 : 1 << (choice - 1); };
@@ -108,7 +109,7 @@ private:
         {
             s.muted |= (isOn (channelSwitches[c].mute) ? 1u : 0u) << c;
             s.soloed |= (isOn (channelSwitches[c].solo) ? 1u : 0u) << c;
-            s.sent |= (isOn (channelSwitches[c].send) ? 1u : 0u) << c;
+            s.sent |= (channelSwitches[c].send != nullptr && isOn (channelSwitches[c].send) ? 1u : 0u) << c;
         }
     }
 

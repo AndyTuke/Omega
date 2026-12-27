@@ -25,6 +25,10 @@ struct DrumPattern
     std::array<int, maxVoices> lengths {}; // of a voice that goes round by itself; 0: with the pattern
     int stepsPerQuarter = 4; // 2 = eighths, 3 = eighth triplets, 4 = sixteenths, 6 = sixteenth triplets, 8 = thirty-seconds
 
+    // For a machine with a voltage in its patterns: where that goes on a step. 0: it stays; else 1 to 255, see levelOf.
+    std::array<std::uint8_t, maxSteps> levels {};
+    static constexpr std::uint8_t levelOf (float zeroToOne) noexcept { return (std::uint8_t) (1.5f + 254.0f * std::clamp (zeroToOne, 0.0f, 1.0f)); }
+
     bool operator== (const DrumPattern&) const = default;
 };
 
@@ -77,6 +81,8 @@ public:
             s.often[(size_t) v].store (p.often[(size_t) v], std::memory_order_relaxed);
             s.lengths[(size_t) v].store (std::clamp (p.lengths[(size_t) v], 0, maxSteps), std::memory_order_relaxed);
         }
+        for (std::size_t i = 0; i < maxSteps; ++i)
+            s.levels[i].store (p.levels[i], std::memory_order_relaxed);
         s.accents.store (p.accents, std::memory_order_relaxed);
         s.length.store (std::clamp (p.length, 1, maxSteps), std::memory_order_relaxed);
         s.stepsPerQuarter.store (std::clamp (p.stepsPerQuarter, 1, maxStepsPerQuarter), std::memory_order_relaxed);
@@ -96,6 +102,8 @@ public:
             p.often[(size_t) v] = s.often[(size_t) v].load (std::memory_order_relaxed);
             p.lengths[(size_t) v] = s.lengths[(size_t) v].load (std::memory_order_relaxed);
         }
+        for (std::size_t i = 0; i < maxSteps; ++i)
+            p.levels[i] = s.levels[i].load (std::memory_order_relaxed);
         p.accents = s.accents.load (std::memory_order_relaxed);
         p.length = s.length.load (std::memory_order_relaxed);
         p.stepsPerQuarter = s.stepsPerQuarter.load (std::memory_order_relaxed);
@@ -121,6 +129,16 @@ public:
     }
     void setVoiceLength (int index, int voice, int steps) noexcept { at (index).lengths[(size_t) voice].store (std::clamp (steps, 0, maxSteps), std::memory_order_relaxed); }
     void setAccent (int index, int stepIndex, bool on) noexcept { setBit (at (index).accents, stepIndex, on); }
+    void setLevel (int index, int stepIndex, float zeroToOne) noexcept // below 0: none there
+    {
+        if (stepIndex >= 0 && stepIndex < maxSteps)
+            at (index).levels[(size_t) stepIndex].store (zeroToOne < 0.0f ? std::uint8_t { 0 } : DrumPattern::levelOf (zeroToOne), std::memory_order_relaxed);
+    }
+    float levelOn (int index, int stepIndex) const noexcept // 0 to 1, or -1 for none there
+    {
+        const int l = stepIndex < 0 || stepIndex >= maxSteps ? 0 : at (index).levels[(size_t) stepIndex].load (std::memory_order_relaxed);
+        return l == 0 ? -1.0f : (float) (l - 1) / 254.0f;
+    }
     void setLength (int index, int steps) noexcept { at (index).length.store (std::clamp (steps, 1, maxSteps), std::memory_order_relaxed); }
 
     int lengthOf (int index) const noexcept { return at (index).length.load (std::memory_order_relaxed); }
@@ -204,6 +222,7 @@ private:
     {
         std::array<std::atomic<std::uint64_t>, maxVoices> hits {}, soft {}, maybe {}, flam {}, twice {}, often {};
         std::array<std::atomic<int>, maxVoices> lengths {};
+        std::array<std::atomic<std::uint8_t>, maxSteps> levels {};
         std::atomic<std::uint64_t> accents { 0 };
         std::atomic<int> length { 16 }, stepsPerQuarter { 4 };
     };

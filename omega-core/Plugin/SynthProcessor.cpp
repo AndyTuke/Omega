@@ -351,12 +351,12 @@ void SynthProcessor::processChunk (juce::AudioBuffer<float>& buffer, int start, 
             *sample = softClip (*sample, 0.9f);
 }
 
-void SynthProcessor::sendNote (int channel, int note, bool on) noexcept
+void SynthProcessor::sendNote (int channel, int note, bool on, int velocity) noexcept
 {
     if (! juce::isPositiveAndBelow (note, 128) || channel < 1 || channel > 16)
         return;
     sentNotes[(size_t) channel - 1][(size_t) note] = on;
-    outgoing.addEvent (on ? juce::MidiMessage::noteOn (channel, note, (juce::uint8) 100) : juce::MidiMessage::noteOff (channel, note), sampleNow);
+    outgoing.addEvent (on ? juce::MidiMessage::noteOn (channel, note, (juce::uint8) velocity) : juce::MidiMessage::noteOff (channel, note), sampleNow);
 }
 
 void SynthProcessor::endSentNotes (juce::MidiBuffer& midi) noexcept

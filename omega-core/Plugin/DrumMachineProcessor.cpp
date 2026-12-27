@@ -27,10 +27,13 @@ void DrumMachineProcessor::addDrumParameters (juce::AudioProcessorValueTreeState
     addChoice (layout, "noteRepeat", "Note Repeat", { "Off", "1", "2", "4", "8" }, 0);
     addToggle (layout, "trigger", "Trigger (hold)", false);
     addToggle (layout, "btnFill", "Autofill (press)", false);
-    addToggle (layout, "filterOn", "Filter", false);
-    addChoice (layout, "filterType", "Filter Type", { "Low Pass", "High Pass" }, 0);
+    if (info.sounds)
+    {
+        addToggle (layout, "filterOn", "Filter", false);
+        addChoice (layout, "filterType", "Filter Type", { "Low Pass", "High Pass" }, 0);
+    }
     for (const char* what : { "Mute", "Solo", "Send" })
-        for (int c = 0; c < info.numChannels; ++c)
+        for (int c = 0; c < info.numChannels && (info.sounds || what[1] != 'e'); ++c) // no Send
             addToggle (layout, switchId (info.channels[c], what).toRawUTF8(), (juce::String (info.channels[c].name) + " " + what).toRawUTF8(), false);
 }
 
@@ -50,12 +53,15 @@ DrumMachineProcessor::DrumMachineProcessor (const ProductInfo& product, const ju
     stepRepeat = parameterPointer ("stepRepeat");
     noteRepeat = parameterPointer ("noteRepeat");
     trigger = parameterPointer ("trigger");
-    filterOn = parameterPointer ("filterOn");
-    highPass = parameterPointer ("filterType");
+    if (info.sounds)
+    {
+        filterOn = parameterPointer ("filterOn");
+        highPass = parameterPointer ("filterType");
+    }
     for (int c = 0; c < info.numChannels; ++c)
     {
         const auto pointer = [&] (const char* what) { return parameterPointer (switchId (info.channels[c], what).toRawUTF8()); };
-        channelSwitches.push_back ({ pointer ("Mute"), pointer ("Solo"), pointer ("Send") });
+        channelSwitches.push_back ({ pointer ("Mute"), pointer ("Solo"), info.sounds ? pointer ("Send") : nullptr });
     }
     cacheButton ("btnFill");
 }

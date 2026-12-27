@@ -24,7 +24,9 @@ public:
     }
     void paint (juce::Graphics& g) override
     {
-        const auto r = getLocalBounds().toFloat();
+        const float scale = (float) getWidth() / (float) width;
+        g.addTransform (juce::AffineTransform::scale (scale));
+        const auto r = getLocalBounds().toFloat() / scale;
         // A black moulded bezel, its edges turned to the light and away from it, round a dark red window set into it.
         g.setGradientFill ({ juce::Colour (0xff2b2b2e), r.getX(), r.getY(), juce::Colour (0xff0c0c0d), r.getX(), r.getBottom(), false });
         g.fillRoundedRectangle (r, 2.5f);
@@ -137,15 +139,19 @@ DesignerPanel::DesignerPanel (DrumMachineProcessor& p, const Layout& places) : D
 
 void DesignerPanel::build()
 {
-    round ("volume", layout.master);
-    deadKnob (layout.phones, 1.57f, "PHONES: the level of the original's headphone socket, which is not here");
-    addFilter (layout.cutoff, layout.resonance, layout.highPass, layout.filterOn, layout.attack, layout.sustain, layout.signalLamp);
+    const bool sounds = processor.machine().sounds;
+    if (sounds)
+    {
+        round ("volume", layout.master);
+        deadKnob (layout.phones, 1.57f, "PHONES: the level of the original's headphone socket, which is not here");
+        addFilter (layout.cutoff, layout.resonance, layout.highPass, layout.filterOn, layout.attack, layout.sustain, layout.signalLamp);
+    }
     addEditAndMode();
     addDisplay();
     addScrolling();
     addRepeats();
-    addMixKeys (layout.mute, layout.solo, Look::framedWide, layout.send, layout.sendName);
-    addTransport (layout.record, layout.stop, layout.play, Look::framedBroad);
+    addMixKeys (layout.mute, layout.solo, Look::framedWide, sounds ? std::optional (layout.send) : std::nullopt, layout.sendName);
+    addTransport (layout.record, layout.stop, layout.play, layout.namesOverKeys ? Look::framedWide : Look::framedBroad);
     playKey->setLitColour (green);
     addStepKeys();
 }
@@ -172,12 +178,15 @@ void DesignerPanel::addEditAndMode()
         watch ("mode", [&k, m] (float v) { k.setLit (juce::roundToInt (v) == m); });
     }
 
-    auto& sync = smallKey (layout.sync, {}, [this]
+    auto& sync = key (layout.sync, layout.namesOverKeys ? Look::framedMini : Look::framedSmall, {}, [this]
     {
+        if (processor.isOnTrigger())
+            return juce::String ("SYNC:  TRIG  |  a cable in SYNC IN sets the pace while it is there");
         return juce::String ("SYNC:  ") + (choiceOf ("hostSync") != 0 ? "USB" : "INT") + "  |  USB plays with the DAW, at its tempo; INT at the machine's own. A MIDI clock is followed whenever one arrives";
     });
     sync.setRestColour (juce::Colour (0xffd4d6de));
-    sync.drawSign = [] (juce::Graphics& g, juce::Point<float> c) // two arrows going round
+    if (! layout.namesOverKeys)
+        sync.drawSign = [] (juce::Graphics& g, juce::Point<float> c) // two arrows going round
     {
         for (const float way : { -1.0f, 1.0f })
         {
@@ -197,25 +206,28 @@ void DesignerPanel::addEditAndMode()
         const auto at = spot (layout.syncLamps[(size_t) which]);
         lamp (at.x, at.y, red, std::move (isLit), 8).setOblong();
     };
-    syncLamp (0, [this] { return choiceOf ("hostSync") == 0 && ! processor.isOnMidiClock(); });
-    syncLamp (1, [this] { return processor.isOnMidiClock(); });
-    syncLamp (2, [this] { return choiceOf ("hostSync") != 0 && ! processor.isOnMidiClock(); });
-    syncLamp (3, [] { return false; });
+    syncLamp (0, [this] { return choiceOf ("hostSync") == 0 && ! processor.isOnTrigger() && ! processor.isOnMidiClock(); });
+    syncLamp (1, [this] { return processor.isOnMidiClock() && ! processor.isOnTrigger(); });
+    syncLamp (2, [this] { return choiceOf ("hostSync") != 0 && ! processor.isOnTrigger() && ! processor.isOnMidiClock(); });
+    syncLamp (3, [this] { return processor.isOnTrigger(); });
 }
 
 void DesignerPanel::addDisplay()
 {
-    key (layout.tap, Look::framedBroad, "TAP/\nHOLD", fixed ("TAP: click three times or more in time to set the tempo")).onDown = [this] (bool) { data = tempoData; tapTempo(); refresh(); };
-    const auto hint = [this] { return juce::String (dataNames[data]) + ":  " + parameter (dataIds[data])->getCurrentValueAsText() + "  |  turn DATA, or scroll here"; };
+    key (layout.tap, layout.namesOverKeys ? Look::framedWide : Look::framedBroad, layout.namesOverKeys ? "TAP" : "TAP/\nHOLD", fixed ("TAP: click three times or more in time to set the tempo")).onDown = [this] (bool) { data = tempoData; tapTempo(); refresh(); };
+    const auto hint = [this] { return hasJob() ? job->hint() : juce::String (dataNames[data]) + ":  " + parameter (dataIds[data])->getCurrentValueAsText() + "  |  turn DATA, or scroll here"; };
     auto window = std::make_unique<Digits> (status, hint, [this] (int by) { changeData (by); });
     digits = window.get();
-    addCustom (std::move (window), juce::Rectangle<int> (Digits::width, Digits::height).withCentre (spot (layout.display)));
+    addCustom (std::move (window), juce::Rectangle<int> (juce::roundToInt (Digits::width * layout.displayScale), juce::roundToInt (Digits::height * layout.displayScale)).withCentre (spot (layout.display)));
     auto wheel = std::make_unique<EndlessKnob> (status, hint, [this] (int by) { changeData (by); });
     if (layout.drums)
         wheel->setDrum (layout.capLine);
-    addCustom (std::move (wheel), juce::Rectangle<int> (layout.drums ? 36 : 42, layout.drums ? 36 : 42).withCentre (spot (layout.data)));
+    else if (layout.dataSize > 0)
+        wheel->setCap (layout.cap, layout.cap);
+    const int size = layout.dataSize > 0 ? layout.dataSize : layout.drums ? 36 : 42;
+    addCustom (std::move (wheel), juce::Rectangle<int> (size, size).withCentre (spot (layout.data)));
 
-    auto& mode = key (layout.dataMode, Look::framedWide, "DATA MODE", [this]
+    auto& mode = key (layout.dataMode, layout.namesOverKeys ? Look::framedMini : Look::framedWide, layout.namesOverKeys ? "" : "DATA MODE", [this]
     {
         static constexpr const char* what[] = { "the machine's own tempo", "holds back every second step; 50 % is straight", "how often the steps marked with PROB play", "how far apart the two hits of a flam are" };
         const bool canBeEarly = data == swingData && parameter ("swing")->getNormalisableRange().start < 0.5f;
@@ -232,18 +244,19 @@ void DesignerPanel::addDisplay()
 
 void DesignerPanel::addScrolling()
 {
-    scrollKey = &key (layout.scroll, Look::framedBroad, "AUTO\nSCROLL", [this]
+    scrollKey = &key (layout.scroll, layout.namesOverKeys ? Look::framedMini : Look::framedBroad, layout.namesOverKeys ? "" : "AUTO\nSCROLL", [this]
     {
         return juce::String ("AUTO SCROLL:  ") + (following ? "On" : "Off") + "  |  the step keys turn their page with the playing step";
     });
     scrollKey->onDown = [this] (bool) { following = ! following; refresh(); };
     const auto pageKey = [this] (Place at, int by)
     {
-        auto& k = smallKey (at, {}, [this, by]
+        auto& k = key (at, layout.namesOverKeys ? Look::framedMini : Look::framedSmall, {}, [this, by]
         {
             return juce::String (by < 0 ? "<<" : ">>") + (isChoosingPatterns() ? ": the other sixteen patterns" : ": the sixteen steps " + juce::String (by < 0 ? "before" : "after") + " these");
         });
-        k.drawSign = twoTriangles ((float) by);
+        if (! layout.namesOverKeys)
+            k.drawSign = twoTriangles ((float) by);
         k.onDown = [this, by] (bool)
         {
             const auto was = armed; // COPY can put a pattern in the other bank
@@ -258,7 +271,7 @@ void DesignerPanel::addScrolling()
     };
     pageKey (layout.back, -1);
     pageKey (layout.forward, 1);
-    lengthKey = &key (layout.length, Look::framedWide, "LENGTH", [this]
+    lengthKey = &key (layout.length, layout.namesOverKeys ? Look::framedMini : Look::framedWide, layout.namesOverKeys ? "" : "LENGTH", [this]
     {
         return "LENGTH:  " + juce::String (processor.sequencer().lengthOf (processor.selectedPattern())) + " steps  |  press it, then the step key to end the pattern on. << and >> reach longer ones, up to 64 steps";
     });
@@ -275,7 +288,7 @@ void DesignerPanel::addRepeats()
     for (int i = 0; i < 4; ++i)
     {
         const auto name = juce::String (1 << i);
-        auto& k = smallKey (layout.counts[(size_t) i], {}, [this, name]
+        auto& k = key (layout.counts[(size_t) i], layout.namesOverKeys ? Look::framedMini : Look::framedSmall, {}, [this, name]
         {
             if (armed == Armed::repeats) return name + ": RPT marks steps to play this many times";
             return name + ": while TRIGGER is held, " + (countsAreNotes ? "the chosen drum plays this many times a step" : "this many steps go round and round") + ". Press again for none";
@@ -287,7 +300,7 @@ void DesignerPanel::addRepeats()
     }
     const auto repeat = [this] (Place at, bool notes, const char* id, const char* name, const char* what)
     {
-        auto& k = smallKey (at, juce::String::charToString (0x2014), [this, id, name, what] { return repeatHint (id, name, what); });
+        auto& k = key (at, layout.namesOverKeys ? Look::framedMini : Look::framedSmall, juce::String::charToString (0x2014), [this, id, name, what] { return repeatHint (id, name, what); });
         k.onDown = [this, notes, id] (bool off)
         {
             countsAreNotes = notes;
@@ -299,7 +312,7 @@ void DesignerPanel::addRepeats()
     };
     stepRepeatKey = repeat (layout.stepRepeat, false, "stepRepeat", "STEP REPEAT", "the keys 1 2 4 8 set how many steps go round while TRIGGER is held. Right-click: none");
     noteRepeatKey = repeat (layout.noteRepeat, true, "noteRepeat", "NOTE REPEAT", "the keys 1 2 4 8 set how often the chosen drum plays in a step while TRIGGER is held. Right-click: none");
-    addFillAndTrigger (layout.fill, layout.trigger, Look::framedWide, Look::framedBroad, "AUTO FILL", "TRIGGER");
+    addFillAndTrigger (layout.fill, layout.trigger, Look::framedWide, layout.namesOverKeys ? Look::framedWide : Look::framedBroad, layout.namesOverKeys ? "AUTOFILL" : "AUTO FILL", "TRIGGER");
 }
 
 void DesignerPanel::addStepKeys()
@@ -310,6 +323,11 @@ void DesignerPanel::addStepKeys()
                                          : "SETTINGS: press it, then a step key for what is printed over that: RAND, PROB, FLAM, RPT, POLY, or how long the steps are");
     });
     settingsKey->onDown = [this] (bool) { arm (armed == Armed::settings || isMarking() ? Armed::nothing : Armed::settings); };
+    if (layout.accent)
+    {
+        accentKey = &key (*layout.accent, Look::framedMini, {}, [this] { return juce::String ("ACCENT:  ") + (accentNew ? "On" : "Off") + "  |  new steps have an accent. A step pressed again has one too, and a third press takes it off"; });
+        accentKey->onDown = [this] (bool) { accentNew = ! accentNew; refresh(); };
+    }
     for (int i = 0; i < keysPerPage; ++i)
     {
         auto& k = key (layout.steps[(size_t) i], layout.stepLook, {}, [this, i] { return stepKeyHint (i); }).setLook (layout.stepLook, layout.stepHeight);
@@ -377,7 +395,8 @@ void DesignerPanel::stepKeyPressed (int i, bool secondary)
     else if (step < lengthOfVoice())
     {
         const auto was = stepOf (patterns.pattern (now), voice(), step);
-        processor.setStep (now, voice(), step, was == Loudness::off ? Loudness::loud : was == Loudness::loud && canAccentSteps() ? Loudness::soft : Loudness::off);
+        const auto first = accentNew ? Loudness::soft : Loudness::loud, second = accentNew ? Loudness::loud : Loudness::soft; // soft: with an accent
+        processor.setStep (now, voice(), step, was == Loudness::off ? first : was == first && canAccentSteps() ? second : Loudness::off);
         processor.patternChanged();
     }
     arm (Armed::nothing);
@@ -385,6 +404,8 @@ void DesignerPanel::stepKeyPressed (int i, bool secondary)
 
 void DesignerPanel::useFunction (int which, bool secondary)
 {
+    if (useOwnFunction (which))
+        return;
     if (which >= firstScale)
     {
         setScale (which - firstScale);
@@ -407,6 +428,12 @@ void DesignerPanel::useFunction (int which, bool secondary)
 // PROB, FLAM and RPT mark a step for the chosen drum, putting a hit there if there is none; POLY gives the drum a length of its own.
 void DesignerPanel::markStep (int step)
 {
+    if (hasJob())
+    {
+        if (job->useStep)
+            job->useStep (step);
+        return refresh();
+    }
     const int now = processor.selectedPattern(), v = voice();
     auto& patterns = processor.sequencer();
     const auto p = patterns.pattern (now);
@@ -436,6 +463,10 @@ juce::String DesignerPanel::stepKeyHint (int i) const
 {
     const int now = processor.selectedPattern(), step = page * keysPerPage + i;
     const auto number = juce::String (step + 1), drum = processor.voiceName (voice()).toLowerCase();
+    if (armed == Armed::settings && ownFunctionHint (i).isNotEmpty())
+        return ownFunctionHint (i);
+    if (hasJob())
+        return job->stepHint ? job->stepHint (step) : job->hint();
     if (armed == Armed::settings)
     {
         static constexpr const char* functions[] = {
@@ -465,7 +496,7 @@ void DesignerPanel::showStepKey (int i)
     const int now = processor.selectedPattern(), step = page * keysPerPage + i;
     const auto light = [&k] (bool on, juce::Colour c = red) { k.setLitColour (c); k.setLit (on); };
     if (armed == Armed::settings)
-        return light (i == firstScale + scaleIndex() || (i == filter && choiceOf ("filterOn") != 0));
+        return light (i == firstScale + scaleIndex() || (i == filter && processor.machine().sounds && choiceOf ("filterOn") != 0));
     if (armed == Armed::length)
         return light (step == processor.sequencer().lengthOf (now) - 1);
     if (isChoosingPatterns())
@@ -474,13 +505,15 @@ void DesignerPanel::showStepKey (int i)
         const bool chosen = now % patternsPerBank == i;
         return light (chosen || isPlaying, chosen ? red : green);
     }
+    if (hasJob() && job->isStepLit)
+        return light (job->isStepLit (step));
     if (armed == Armed::poly)
         return light (step == lengthOfVoice() - 1);
     const auto p = processor.sequencer().pattern (now);
     const auto v = (size_t) voice();
     const auto isOn = [step] (std::uint64_t row) { return (row >> step & 1) != 0; };
     const bool hit = step < lengthOfVoice() && isOn (p.hits[v]);
-    if (isMarking())
+    if (isMarking() && ! hasJob())
     {
         const bool marked = isOn (armed == Armed::chance ? p.maybe[v] : armed == Armed::flam ? p.flam[v] : p.twice[v] | p.often[v]);
         return light (hit, marked ? red : dimRed);
@@ -518,6 +551,12 @@ int DesignerPanel::countShown() const { return armed == Armed::repeats ? markTim
 
 void DesignerPanel::changeData (int steps)
 {
+    if (hasJob())
+    {
+        messageTicks = 0;
+        job->turn (steps);
+        return refresh();
+    }
     static constexpr float sizes[] = { 1.0f, 0.01f, 0.01f, 1.0f }; // a beat a minute, a percent, or a place
     const auto& range = parameter (dataIds[data])->getNormalisableRange();
     messageTicks = 0;
@@ -527,6 +566,8 @@ void DesignerPanel::changeData (int steps)
 
 juce::String DesignerPanel::dataText() const
 {
+    if (hasJob())
+        return job->text();
     const float value = parameter (dataIds[data])->convertFrom0to1 (parameter (dataIds[data])->getValue());
     return data == tempoData ? juce::String (value, 1) : data == swingData ? juce::String (value * 100.0f, 1) : juce::String (juce::roundToInt (data == chanceData ? value * 100.0f : value));
 }
@@ -560,6 +601,8 @@ void DesignerPanel::refresh()
     lengthKey->setLit (armed == Armed::length);
     settingsKey->setLit (armed == Armed::settings || isMarking());
     scrollKey->setLit (following);
+    if (accentKey != nullptr)
+        accentKey->setLit (accentNew);
     stepRepeatKey->setLit (! countsAreNotes && armed != Armed::repeats);
     noteRepeatKey->setLit (countsAreNotes && armed != Armed::repeats);
     for (int i = 0; i < 4; ++i)

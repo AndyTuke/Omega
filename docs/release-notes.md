@@ -328,7 +328,15 @@ First version.
 
 ## Omega BQ-10
 
-### Omega SY-1
+### Next release · In testing
+
+First version.
+
+- **New:** a sequencer of three rows of eight after the Behringer BQ-10 and the 1978 Korg SQ-10, with its eight ways of stepping, portamento, adding and logarithmic amplifiers and trigger circuits. It makes no sound: it plays other instruments, by notes from the plugin or by cable in Omega Rack.
+- **New:** it follows the song, also when a cable makes the pattern shorter.
+- **New:** eight sequences to start from.
+
+## Omega SY-1
 
 ### Next release · In testing
 
@@ -336,13 +344,13 @@ First version.
 - **New:** play it as drums (C1 strikes channel 1, D1 channel 2) or, with MIDI NOTES at PITCH, as a tuned instrument with a MIDI channel for each half.
 - **New:** all eight sockets of the front panel, which also work across Omega Rack: a gate at TRIG strikes a channel, and SENSE sets how small a signal will.
 
-## Next release · In testing
+## Omega RS-9
 
-First version.
+### Next release · In testing
 
-- **New:** a sequencer of three rows of eight after the Behringer BQ-10 and the 1978 Korg SQ-10, with its eight ways of stepping, portamento, adding and logarithmic amplifiers and trigger circuits. It makes no sound: it plays other instruments, by notes from the plugin or by cable in Omega Rack.
-- **New:** it follows the song, also when a cable makes the pattern shorter.
-- **New:** eight sequences to start from.
+- **New:** the RD-9's sequencer on its own, after the Behringer RS-9: ten tracks with up to 64 steps, accents, probability, flams, repeats, tracks of their own length, fills and 32 patterns. It makes no sound: it plays other instruments, by notes from the plugin or by cable in Omega Rack.
+- **New:** 24 sockets: a trigger and an accent for each track, sync in and out, reset, and a control voltage that is recorded into the pattern as you turn LEVEL.
+- **New:** MAP chooses each track's note. They start as the usual drum notes, so most drum machines answer at once.
 
 ## Omega Rack
 
@@ -351,6 +359,7 @@ First version.
 - **New:** the Pro-1 synth can be loaded into any slot.
 - **New:** the 1601 and BQ-10 sequencers can be loaded into any slot, and play the instruments beside them by notes or by cable.
 - **New:** the SY-1 percussion synthesizer can be loaded into any slot.
+- **New:** the RS-9 rhythm sequencer can be loaded into any slot. Cable its triggers to the SDS-3 or the SY-1 to play them.
 
 ### v1.0.0.127 · released 27 December 2026
 

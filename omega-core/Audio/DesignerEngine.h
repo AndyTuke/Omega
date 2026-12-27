@@ -20,7 +20,7 @@ namespace omega
 template <std::size_t numVoices>
 struct DesignerSpec
 {
-    int accent;                       // the row of the pattern that makes the others harder; it has no sound of its own
+    int accent;                       // -1 for none, or the row of the pattern that makes the others harder; it has no sound of its own
     std::array<int, numVoices> level; // each voice's LEVEL knob; two may share one
     bool squaredLevels;               // the LEVELs are logarithmic controls, nearly
     int volume, tempo, swing, chance, flam, attack, sustain, cutoff, resonance;
@@ -53,11 +53,11 @@ public:
     using Settings = DesignerSettings<numKnobs>;
     using Spec = DesignerSpec<numVoices>;
 
-    explicit DesignerEngine (const Spec& s) : spec (s) {}
+    explicit DesignerEngine (const Spec& s, PatchBay sockets = { {}, {} }) : spec (s), bay (std::move (sockets)) {}
     virtual ~DesignerEngine() = default;
 
     void setHostTransport (double ppq, double bpm, bool playing) noexcept { player.setHostTransport (ppq, bpm, playing); }
-    PatchBay& patchBay() noexcept { return bay; } // empty: the panels have no sockets
+    PatchBay& patchBay() noexcept { return bay; } // most of the panels have no sockets
     DrumSequencer& sequencer() noexcept { return player.patterns(); }
     const DrumSequencer& sequencer() const noexcept { return player.patterns(); }
     TransportClock& transport() noexcept { return player.transport(); }
@@ -150,7 +150,7 @@ protected:
     {
         return (settings.muted >> voice & 1u) != 0 || (settings.soloed != 0 && (settings.soloed >> voice & 1u) == 0);
     }
-    float accentKnob() const noexcept { return isSilenced (spec.accent) ? 0.0f : knobs[(std::size_t) spec.level[(std::size_t) spec.accent]]; }
+    float accentKnob() const noexcept { return spec.accent < 0 ? 1.0f : isSilenced (spec.accent) ? 0.0f : knobs[(std::size_t) spec.level[(std::size_t) spec.accent]]; }
 
     // The knobs, the sequencer and what is struck.
     const std::array<float, numKnobs>& beginTick() noexcept
@@ -158,7 +158,7 @@ protected:
         const auto& k = knobs.next();
         const double bpm = k[(std::size_t) spec.tempo];
         extras.tick ([this] (int v) { if (v != spec.accent) hit (v, accented ? 2.0f : 1.0f, isMarked (v)); });
-        if (player.next (bpm, false, 0.0f))
+        if (player.next (bpm, external, syncVolts))
             playStep();
         if (! player.isRunning())
         {
@@ -200,6 +200,9 @@ protected:
     Settings settings;
     double sampleRate = 96000.0;
     std::array<float, numVoices> voiceNow {};
+    DrumPlayer player;
+    bool external = false;  // the steps come from syncVolts, a clean clock from a socket
+    float syncVolts = 0.0f;
 
 private:
     bool isMarked (int voice) const noexcept { return (marks >> voice & 1u) != 0; }
@@ -226,7 +229,7 @@ private:
         });
     }
 
-    PatchBay bay { {}, {} };
+    PatchBay bay;
     SmoothedKnobs<numKnobs> knobs; // what tick() plays from; the LEVELs here are gains
     std::array<float, numVoices> pending {};
     std::uint32_t pendingMarks = 0, marks = 0; // a bit for each voice whose hit has an accent of its own; marks: on the step now playing
@@ -239,6 +242,5 @@ private:
     StepExtras extras;
     bool accented = false; // the step now playing
     std::uint32_t dice = 0x80880808u;
-    DrumPlayer player;
 };
 } // namespace omega

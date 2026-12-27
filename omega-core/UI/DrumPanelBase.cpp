@@ -154,7 +154,7 @@ void DrumPanelBase::addFillAndTrigger (Place fill, Place triggerPlace, Look fill
     trigger.setHint ("TRIGGER: hold for the step and note repeats; with both off it plays the chosen drum", &status);
 }
 
-void DrumPanelBase::addMixKeys (Place mute, Place solo, Look look, Place send, const juce::String& sendName)
+void DrumPanelBase::addMixKeys (Place mute, Place solo, Look look, std::optional<Place> send, const juce::String& sendName)
 {
     const auto borrow = [this] (Place at, Look l, const juce::String& name, const char* what, ChannelKeys use)
     {
@@ -166,7 +166,8 @@ void DrumPanelBase::addMixKeys (Place mute, Place solo, Look look, Place send, c
     muteKey->setLitColour (colour::muteLit);
     soloKey = borrow (solo, look, "SOLO", "SOLO: the * let only the drums you pick be heard", ChannelKeys::solo);
     soloKey->setLitColour (colour::soloLit);
-    sendKey = borrow (send, Look::framedSmall, sendName, "SEND: the * send drums through the wave designer and the filter", ChannelKeys::send);
+    if (send)
+        sendKey = borrow (*send, Look::framedSmall, sendName, "SEND: the * send drums through the wave designer and the filter", ChannelKeys::send);
 }
 
 void DrumPanelBase::addFilter (Place cutoff, Place resonance, Place highPass, Place filterOn, Place attack, Place sustain, Place signalLamp)
@@ -265,7 +266,8 @@ void DrumPanelBase::showSharedKeys()
     fillKey->setLit (processor.isFilling());
     muteKey->setLit (channelKeysDo == ChannelKeys::mute);
     soloKey->setLit (channelKeysDo == ChannelKeys::solo);
-    sendKey->setLit (channelKeysDo == ChannelKeys::send);
+    if (sendKey != nullptr)
+        sendKey->setLit (channelKeysDo == ChannelKeys::send);
 }
 
 // COPY works between any two of these open in one program.

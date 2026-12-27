@@ -17,7 +17,7 @@ protected:
     using Place = juce::Point<float>; // on the picture the panel is measured from
     using Look = LedButton::Look;
     enum class ChannelKeys { ownUse, mute, solo, send }; // what the channels' keys do
-    enum class Armed { nothing, length, copy, erase, sound, settings, poly, chance, flam, repeats }; // what the next pad or step key is for
+    enum class Armed { nothing, length, copy, erase, sound, settings, poly, chance, flam, repeats, own }; // what the next pad or step key is for; own: something only this product has
     static constexpr int patternsPerBank = 16;
 
     DrumPanelBase (DrumMachineProcessor&, const PictureMap&, const char* channelKeysName); // the name: what the hints call them
@@ -44,7 +44,7 @@ protected:
     void addTransport (Place record, Place stop, Place play, Look);
     void addCopyAndErase (Place copy, Place erase, std::function<juce::String()> copyHint, std::function<juce::String()> eraseHint);
     void addFillAndTrigger (Place fill, Place trigger, Look fillLook, Look triggerLook, const juce::String& fillName, const juce::String& triggerName);
-    void addMixKeys (Place mute, Place solo, Look, Place send, const juce::String& sendName);
+    void addMixKeys (Place mute, Place solo, Look, std::optional<Place> send, const juce::String& sendName);
     void addFilter (Place cutoff, Place resonance, Place highPass, Place filterOn, Place attack, Place sustain, Place signalLamp);
     LedButton& addChannelKey (Place, Look, const juce::String& name); // for the next channel
     static std::function<void (juce::Graphics&, juce::Point<float>)> twoTriangles (float way); // << and >>, a key's sign

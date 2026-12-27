@@ -1094,7 +1094,7 @@ void checkPlayStateIsTheDaws()
         const auto plays = [&] (std::initializer_list<omega::SynthProcessor*> all, int blocks = 94)
         {
             omega::SynthProcessor& p = **all.begin();
-            if (dynamic_cast<omega::SequencerProcessor*> (&p) == nullptr)
+            if (! p.getProductInfo().producesMidi)
                 return listen (all, blocks) > silenceThreshold;
             int steps = 0;
             for (int b = 0; b < blocks; ++b)

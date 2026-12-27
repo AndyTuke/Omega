@@ -60,6 +60,8 @@ public:
 
     void midiStart() noexcept { clock.midiStart(); drums.rewind(); isAhead = false; forget(); } // the next clock plays step 1
 
+    void backToFirst() noexcept { drums.rewind(); isAhead = false; forget(); } // the next pulse plays step 1
+
     // One sample. True when a step sounds now: hits() says what plays on it, perhaps nothing. `bpm` is the instrument's
     // own tempo; while `external`, the steps come from syncVolts instead of any other clock.
     bool next (double bpm, bool external, float syncVolts) noexcept

@@ -3,6 +3,8 @@
 #include "UI/DrumPanelBase.h"
 
 #include <array>
+#include <functional>
+#include <optional>
 
 namespace omega::ui
 {
@@ -33,11 +35,31 @@ protected:
         int stepHeight = 58;
         bool stepAccents = false;    // a step pressed again gets an accent of its own (Loudness::soft), and comes off at the third press
         juce::Colour cap, capLine;   // of the knobs of the output and the filter
+        // A machine whose names are printed over plain keys, as the RS-9's are: these have no names on them.
+        bool namesOverKeys = false;
+        float displayScale = 1.0f;
+        int dataSize = 0;            // the DATA wheel's, if not the usual
+        std::optional<Place> accent; // a key that gives new steps an accent of their own
         bool drums = false;          // they, and the DATA wheel, are tall black drums; capLine is their mark
     };
 
     DesignerPanel (DrumMachineProcessor&, const Layout&);
-    void build();
+    void build(); // without the places of the output and the filter if the machine makes no sound
+
+    // What a key after SETTINGS does that only this product has, until SETTINGS again: the display shows it and the wheel
+    // turns it, and the step keys, if it wants them, are its own.
+    struct Job
+    {
+        std::function<void (int)> turn;
+        std::function<juce::String()> text, hint; // for the display
+        std::function<void (int)> useStep = {};
+        std::function<bool (int)> isStepLit = {};
+        std::function<juce::String (int)> stepHint = {};
+    };
+    void startJob (Job j) { job = std::move (j); arm (Armed::own); }
+    void say (const juce::String& fourDigits); // on the display, for a moment
+    virtual bool useOwnFunction (int) { return false; } // a step key, 0 to 15, after SETTINGS; true: done
+    virtual juce::String ownFunctionHint (int) const { return {}; }
     void refresh() override;
 
     void useChannelKey (int channel, bool secondary) override;
@@ -72,16 +94,18 @@ private:
     int countShown() const; // 0 to 3, or -1
     void changeData (int steps);
     juce::String dataText() const;
-    void say (const juce::String& fourDigits); // on the display, for a moment
+    bool hasJob() const { return armed == Armed::own; }
 
     const Layout layout;
     std::array<LedButton*, keysPerPage> stepKeys {};
-    LedButton *lengthKey = nullptr, *settingsKey = nullptr, *scrollKey = nullptr, *stepRepeatKey = nullptr, *noteRepeatKey = nullptr;
+    LedButton *lengthKey = nullptr, *settingsKey = nullptr, *scrollKey = nullptr, *stepRepeatKey = nullptr, *noteRepeatKey = nullptr, *accentKey = nullptr;
     std::array<LedButton*, 4> countKeys {};
     Digits* digits = nullptr;
     int page = 0;                // which sixteen steps the keys show
     bool following = true;       // ... goes along with the playing step
     int data = tempoData;        // what the display shows and the wheel turns
+    bool accentNew = false;      // ACCENT is on
+    std::optional<Job> job;
     bool countsAreNotes = false; // the 1 2 4 8 keys set NOTE REPEAT, not STEP REPEAT
     int markTimes = 1;           // while marking repeats: 0 to 3 for 1, 2, 4, 8
     juce::String message;
