@@ -34,12 +34,13 @@ public:
     {
         sampleRate = newSampleRate;
         noise.setSeed (seed);
+        hissGain = (float) std::sqrt (sampleRate / 96000.0); // as loud at every rate, however far the rate spreads it
         first.prepare (sampleRate);
         second.prepare (sampleRate);
         lfo.prepare (sampleRate);
         filter.prepare (sampleRate);
         filter.setResonance (0.25f);
-        amplifier.prepare (sampleRate, 0.0008);
+        amplifier.prepare (sampleRate, 0.0020);
         for (auto* fade : { &lfoOnFade, &lfoTriangleFade, &holdFade })
             fade->prepare (sampleRate);
         glide = (float) (1.0 - std::exp (-1.0 / (0.0004 * sampleRate)));
@@ -124,10 +125,10 @@ public:
             case modeFm:
             case modeFmNoise:
                 second.setFrequency (std::max (0.0, hertz2 * (1.0 + (double) (fmDepth * one))));
-                sound = mode == modeFm ? second.next (Waveform::triangle) : 0.42f * second.next (Waveform::saw) + noiseWithTone * noise.next();
+                sound = mode == modeFm ? second.next (Waveform::triangle) : 0.42f * second.next (Waveform::saw) + noiseWithTone * hissGain * noise.next();
                 break;
             default:
-                sound = 0.8f * noise.next();
+                sound = 0.8f * hissGain * noise.next();
                 break;
         }
 
@@ -168,7 +169,7 @@ private:
     StruckCapacitor amplifier;
     SwitchFade lfoOnFade, lfoTriangleFade, holdFade;
     float sweep = 0.0f, sweepKeep = 0.999f, strength = 1.0f, level = 0.0f, wobble = 0.0f, held = 0.0f, heldNow = 0.0f, glide = 0.1f;
-    float cutoff = 0.0f, modeGain = 1.0f, modeStep = 0.01f;
+    float hissGain = 1.0f, cutoff = 0.0f, modeGain = 1.0f, modeStep = 0.01f;
     int mode = -1;
     bool choked = false, sounding = false;
 };
