@@ -14,6 +14,7 @@ Owner: the `architecture-steward` (Ted). Read before naming a class, file, folde
 | Behringer / Korg Mini Pops 7 | Omega Tea Dance (provisional) | `omega-minipops7` | `omega::minipops7` | `minipops7` | `Omp7` | `com.transwarp.omega-minipops7` | `docs/minipops7/` |
 | Behringer LM DRUM / Linn LM-2 LinnDrum | Omega LmDrum (provisional) | `omega-lmdrum` | `omega::lmdrum` | `lmdrum` | `Olmd` | `com.transwarp.omega-lmdrum` | `docs/lmdrum/` |
 | Behringer BMX / Oberheim DMX | Omega BMX (provisional) | `omega-bmx` | `omega::bmx` | `bmx` | `Obmx` | `com.transwarp.omega-bmx` | `docs/bmx/` |
+| Behringer RD-78 / Roland CR-78 | Omega RD-78 (provisional) | `omega-rd78` | `omega::rd78` | `rd78` | `Or78` | `com.transwarp.omega-rd78` | `docs/rd78/` |
 | none (container) | Omega Rack | `omega-rack` | `omega::rack` | (not an instrument) | `Orck` | `com.transwarp.omega-rack` | `docs/rack/` |
 
 Instrument names are "Omega" plus the reference instrument's name, kept as an unofficial fan project with the disclaimer in README.md and THIRD_PARTY_NOTICES.txt (owner ruling 2026-12-22, [design-plugin-family.md](design-plugin-family.md), "Clones of hardware Andy likes"). Omega Rack named by the owner 2026-12-23.

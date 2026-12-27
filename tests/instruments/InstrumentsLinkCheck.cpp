@@ -15,6 +15,7 @@
 // Exit code 0 = all passed, 1 = a check failed.
 
 #include "Plugin/BmxProcessor.h"
+#include "Plugin/Rd78Processor.h"
 #include "Plugin/DfamProcessor.h"
 #include "Plugin/LabyrinthProcessor.h"
 #include "Plugin/LmDrumProcessor.h"
@@ -227,6 +228,7 @@ int main()
         { [] { return std::make_unique<omega::minipops7::MiniPopsProcessor>(); }, omega::products::minipops7.name, "minipops7", "sync" }, // held high, it stops the steps
         { [] { return std::make_unique<omega::lmdrum::LmDrumProcessor>(); }, omega::products::lmdrum.name, "lmdrum", "sync" },
         { [] { return std::make_unique<omega::bmx::BmxProcessor>(); }, omega::products::bmx.name, "bmx", "" },
+        { [] { return std::make_unique<omega::rd78::Rd78Processor>(); }, omega::products::rd78.name, "rd78", "sync" },
     };
 
     // A saved rack names its instruments by type id, so no two may share one.

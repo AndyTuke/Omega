@@ -59,6 +59,7 @@
 #include "Plugin/LabyrinthProcessor.h"
 #include "Plugin/LmDrumProcessor.h"
 #include "Plugin/BmxProcessor.h"
+#include "Plugin/Rd78Processor.h"
 #include "Plugin/MiniPopsProcessor.h"
 #include "Plugin/SubharmoniconProcessor.h"
 
@@ -1031,7 +1032,7 @@ std::vector<std::uint32_t> placeOf (omega::SynthProcessor& p)
     if (auto* d = dynamic_cast<omega::mother32::Mother32Processor*> (&p)) return { d->viewWord0() };
     if (auto* d = dynamic_cast<omega::subharmonicon::SubharmoniconProcessor*> (&p)) return { d->stepLights() };
     if (auto* d = dynamic_cast<omega::labyrinth::LabyrinthProcessor*> (&p)) return { d->bankView (0), d->bankView (1) };
-    if (auto* d = dynamic_cast<omega::minipops7::MiniPopsProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
+    if (auto* d = dynamic_cast<omega::RhythmBoxProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
     if (auto* d = dynamic_cast<omega::DrumMachineProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
     CHECK (false); // a new sequenced instrument belongs in this list
     return {};
@@ -1425,11 +1426,11 @@ void checkBypassFadesAndLetsGo()
 void checkSavingTwiceIsIdentical()
 {
     // Save, load, save again: byte for byte the same, whatever values a host gave the parameters.
-    auto rack = makeRack ({ "dfam", "mother32", "subharmonicon", "labyrinth", "sds3", "minipops7", "lmdrum", "bmx" });
     juce::Random random (3);
-    for (int slot = 0; slot < 8; ++slot)
+    for (const auto& type : omega::rack::instrumentTypes())
     {
-        auto& p = *rack->instrument (slot);
+        auto rack = makeRack ({ type.info->typeId });
+        auto& p = *rack->instrument (0);
         juce::MemoryBlock untouched, first, second, third;
         p.getStateInformation (untouched);
         int drifting = 0;
@@ -3119,8 +3120,9 @@ void checkRealWindowCatchesUp()
 //   omega-rack-tests cpu        (a Release build; Debug is many times slower)
 void printCpuLoad()
 {
-    for (const char* type : { "dfam", "mother32", "subharmonicon", "labyrinth", "sds3", "minipops7", "lmdrum", "bmx" })
+    for (const auto& instrument : omega::rack::instrumentTypes())
     {
+        const char* type = instrument.info->typeId;
         auto rack = makeRack ({ type, type, type, type, type, type, type, type });
         prepare (*rack, 48000.0, 256);
         const auto notes = [] (int block, juce::MidiBuffer& midi)

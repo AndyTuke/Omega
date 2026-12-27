@@ -1,6 +1,6 @@
 # Omega RD-78: design document
 
-A close clone of the Behringer RD-78, itself after the Roland CR-78 (1978). **State: being built since 2026-12-27.** It loads in Omega Rack from its first stage ([../rack/design.md](../rack/design.md)).
+A close clone of the Behringer RD-78, itself after the Roland CR-78 (1978). **State: first version built 2026-12-27, waiting for the owner's ears and eyes.** It loads in Omega Rack ([../rack/design.md](../rack/design.md)).
 
 ## Sources
 
@@ -42,10 +42,12 @@ Fills have steps of their own size (triplets over sixteenths). They are timed fr
 
 ## Panel
 
-1500 x 640 like every instrument. Three sockets only: SYNC IN, SYNC OUT, PHONES. The "omega" mark is where the maker's logo is. The lower half (step keys, SCALE, note bars, BAR row, CLEAR, START / STOP, PATTERN, TAP) works as the Mini Pops 7's.
+1500 x 640 like every instrument. Three sockets only: SYNC IN, SYNC OUT, PHONES. The "omega" mark is where the maker's logo is. The lower half (step keys, SCALE, note bars, BAR row, CLEAR, START / STOP, PATTERN, TAP) works as the Mini Pops 7's: one shared part, `omega-core/UI/StepKeyPanel.h`, on the shared `Plugin/RhythmBoxProcessor.h`.
 
 - Mode: RHYTHM, PATTERN PLAY, PATTERN WRITE. TRACK (songs) is printed but not here yet, as on the Mini Pops 7.
-- The grey FUNCTION key is the Waltz in RHYTHM mode, so muting is a right-click on a step key there; the guide's list says which voice each key mutes.
+- The grey FUNCTION key is the Waltz in RHYTHM mode, so muting is a right-click on a step key, in RHYTHM and PATTERN PLAY; what is printed in red under each key is what it mutes, and its light blinks while it does.
+- The PATTERN key swaps the A and B rhythms in RHYTHM mode. The red CLEAR key is MANUAL (a variation in the next bar) unless a pattern is being written.
+- Muting silences what the rhythm or pattern plays, not notes played by hand or MIDI.
 - 32 patterns of the user's own, I-1 to II-16.
 
 ## Stages
@@ -53,9 +55,9 @@ Fills have steps of their own size (triplets over sixteenths). They are timed fr
 | Stage | Work | State |
 |---|---|---|
 | 1 | Research, this document | done 2026-12-27 |
-| 2 | Voices, rhythms, variations and fades, with tests | |
-| 3 | Panel, saving, presets | |
-| 4 | Rack slot, checks, manual | |
+| 2 | Voices, rhythms, variations and fades, with tests | done 2026-12-27 |
+| 3 | Panel, saving, presets | done 2026-12-27 |
+| 4 | Rack slot, checks | done 2026-12-27 |
 
 ## Decisions for the owner
 

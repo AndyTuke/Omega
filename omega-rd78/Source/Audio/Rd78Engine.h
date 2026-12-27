@@ -2,7 +2,7 @@
 
 #include "Audio/Rd78Params.h"
 #include "Audio/Rd78Voices.h"
-#include "Sequencer/PatternEditing.h"
+#include "Sequencer/Rd78Patterns.h"
 #include "Sequencer/VariationBar.h"
 
 #include <Audio/DcBlocker.h>

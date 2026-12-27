@@ -206,6 +206,18 @@ First version.
 - **New:** mute, solo, step and note repeats, drum fills, a wave designer and a filter.
 - **New:** the front panel of the modern remake, with its 24 light-up pads and small screen.
 
+## Omega RD-78
+
+### Next release · In testing
+
+First version.
+
+- **New:** a rhythm box after the Behringer RD-78 and the 1978 Roland CR-78, with sixteen voices made from the original's circuit, no recordings.
+- **New:** the original's 34 preset rhythms, and 32 patterns of your own of up to 64 steps. Both follow the DAW.
+- **New:** variations: every so many bars, or at a press, the last bar becomes a fill, a roll, a break or the rhythm's other version.
+- **New:** a tambourine, a guiro and a metallic beat to add to any rhythm, mutes for every voice, accents, and a fade in and out.
+- **New:** the front panel of the modern remake.
+
 ## Omega Rack
 
 ### Next release · In testing
@@ -213,6 +225,7 @@ First version.
 - **New:** the Tea Dance rhythm box can be loaded into any slot.
 - **New:** the LmDrum drum machine can be loaded into any slot, and plays there in stereo.
 - **New:** the BMX drum machine can be loaded into any slot, and plays there in stereo.
+- **New:** the RD-78 rhythm box can be loaded into any slot.
 - **Improved:** every instrument plays when the DAW plays. A rack, or an instrument put into one, that is loaded into a running song comes in at once, in time and at the right place in its pattern. The standalone app opens stopped.
 
 ### v1.0.0.50 · released 26 December 2026

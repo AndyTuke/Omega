@@ -14,6 +14,7 @@ A family of Windows VST3 + CLAP synth and sequencer plugins, each modelled on a 
 | Polyrhythmic subharmonic synth | Moog Subharmonicon | Two VCOs each with two subharmonic dividers, a ladder filter, two 4-step sequencers driven by four rhythm dividers, with a patch bay. |
 | Drum synth | Behringer SDS-3 (after the Simmons SDS-3) | Four-channel analogue drum synth: tone, noise, pitch bend and impact click per channel, a shared LFO and run generator, and trigger inputs. No sequencer yet. |
 | Rhythm box | Behringer Mini Pops 7 (after the Korg Mini Pops 7) | Thirteen analogue percussion voices, a programmable 32-pattern sequencer that starts with the original's 20 rhythms, and a pedal distortion, with the five sockets of the original's front. |
+| Preset rhythm box | Behringer RD-78 (after the Roland CR-78) | Sixteen voices worked out from the original's circuit, its 34 rhythms with fills and variations, and 32 patterns of the player's own. |
 | Omega Rack (owner name, 2026-12-23) | none (an Omega container) | Eight slots, each holding any Omega instrument or nothing, patched together with cables, with a basic mixer. Plugin and Standalone. See "Hosting instruments: Omega Rack" below and [rack/design.md](rack/design.md). |
 
 Product names, plugin codes and folder names are set by the owner and recorded in [design-naming.md](design-naming.md) before a product folder is created.

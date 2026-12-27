@@ -6,6 +6,7 @@
 #include "Plugin/LmDrumProcessor.h"
 #include "Plugin/MiniPopsProcessor.h"
 #include "Plugin/Mother32Processor.h"
+#include "Plugin/Rd78Processor.h"
 #include "Plugin/Sds3Processor.h"
 #include "Plugin/SubharmoniconProcessor.h"
 
@@ -22,6 +23,7 @@ const std::vector<InstrumentType>& instrumentTypes()
         { &minipops7::MiniPopsProcessor::product,           [] { return std::make_unique<minipops7::MiniPopsProcessor>(); } },
         { &lmdrum::LmDrumProcessor::product,               [] { return std::make_unique<lmdrum::LmDrumProcessor>(); } },
         { &bmx::BmxProcessor::product,                     [] { return std::make_unique<bmx::BmxProcessor>(); } },
+        { &rd78::Rd78Processor::product,                   [] { return std::make_unique<rd78::Rd78Processor>(); } },
     };
     return types;
 }
