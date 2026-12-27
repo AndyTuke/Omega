@@ -334,10 +334,10 @@ public:
         edge.prepare (sampleRate, 0.05e-3, 0.03f);
         loud.prepare (sampleRate, 0.15e-3);
         thin.tune (sampleRate, 229.0, 1.58);
-        dull.prepare (sampleRate, 1800.0);
-        duller.prepare (sampleRate, 1800.0);
+        dull.prepare (sampleRate, 3000.0);
+        duller.prepare (sampleRate, 7000.0);
         crack = 0.0f;
-        crackFall = (float) (1.0 - std::exp (-1.0 / (0.0011 * sampleRate)));
+        crackFall = (float) (1.0 - std::exp (-1.0 / (0.0004 * sampleRate)));
         hit.left = 0;
     }
     void strike (float volts) noexcept
@@ -345,18 +345,18 @@ public:
         hit.strike (volts, sampleRate);
         trigger.fire (volts);
     }
-    float next (float noise) noexcept
+    float next() noexcept
     {
         const bool down = hit.next();
         if (down)
-            loud.raise (hit.volts - 0.3f);
+            loud.raise (2.5f + 0.55f * hit.volts);
         else
             loud.fall (0.030f);
         crack += down ? 0.2f * (hit.volts - crack) : -crackFall * crack;
         const float knock = std::max (0.0f, edge.next (trigger.next())); // its front only: its end would silence the highest ring
         const float all = rings[0].next (knock, 1.2e3f) / 3.6f + rings[1].next (knock, 1.2e3f) / 1.7f + rings[2].next (knock, 1.2e3f) / 2.4f;
         return 1.25f * thin.process (through (gateOf (loud.volts, 470.0e3f), 0.6f * std::tanh (1.7f * all))).high
-             + 0.035f * duller.low (dull.low (crack * noise));
+             + 0.055f * duller.low (dull.high (crack));
     }
 
 private:

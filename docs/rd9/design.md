@@ -12,15 +12,16 @@ Half circuits, half recordings, as the original. The drums are their circuits' a
 
 | Voice | How it is made |
 |---|---|
-| Bass drum | one triangle oscillator rounded by diodes; it starts over at each hit, high, and falls to its note. TUNE is how long the fall takes, P. DEPTH how far, PITCH the note. ATTACK is a click with a breath of noise |
+| Bass drum | one triangle oscillator, its corners rounded by diodes; it starts over at each hit, high, and falls to its note. TUNE is how long the fall takes, P. DEPTH how far, PITCH the note. ATTACK is a click with a breath of noise |
 | Snare | two oscillators that never stop, bent up by the hit, and noise in two bands: TONE is how long the lower one stays, SNAPPY how loud both are |
 | Toms | three oscillators each, not in tune with each other, and a puff of noise |
-| Rim shot | three ringing filters (219, 495, 1053 Hz) squashed by diodes |
-| Clap | noise round 1 kHz, three quick teeth and a longer one, over a fading echo |
+| Rim shot | three ringing filters (219, 495, 1053 Hz) squashed by diodes, and a short crack |
+| Clap | noise round 1 kHz, three quick teeth 11 ms apart and a longer one, over a fading echo |
 | Closed and open hat | one recording each; a hit of one ends the other |
 | Crash, ride | one recording each; TUNE changes the speed, so a lower one also lasts longer |
 
 - **Checked against recordings of the original (2026-12-27).** Compared for pitch over time, length and the share of sound in each band; the recordings themselves are not used or kept. The circuit's figures alone had given a bass drum whose fall in pitch was four times too short and too low (it starts near 300 Hz and takes 100 ms to reach its note), a snare drum of mostly bright hiss (it is mostly drum), a dull rim shot and a ride with one loud bell. The tests now hold the bass drum's fall and the snare drum's balance.
+- **Compared again, octave by octave over time (2026-12-27),** after the owner said it still did not sound right. The first comparison only had lengths and a dozen bands of the whole sound. This one showed drums that kept nearly all their brightness and then stopped dead: the oscillators' diodes had been worked out as making nearly a square wave, when recordings show a triangle with rounded corners, and the amplifiers shut a diode's drop early instead of fading out. The clap's teeth were 8 ms apart instead of 11, the rim shot had no crack, and the cymbals were rings with gaps between them instead of a wide wash with a few rings in it. `theTopFadesAsRecorded` in the engine's tests now holds this.
 - **Two hits never click:** envelopes fill from where they are, oscillators that start over are drained for 2 ms first, and a recording cut short leaves a fading tail (`D:\Dev\lessons\audio.md`, A1 and A14).
 - **Two kinds of accent.** ACCENT is a row of the pattern that makes the whole step harder, as much as its knob says. A step pressed a second time gets an accent of its own, always the same strength whatever the knob (`stepAccent` in the engine's spec). In a pattern that is the hit's `soft` bit, which this machine reads as accented. A drum played hard while recording gets one too.
 - **Swing** goes from 25 to 75 %. Below 50 % every second step comes early; the beats stay where the DAW has them (`DrumPlayer`).
