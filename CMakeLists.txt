@@ -83,6 +83,7 @@ add_subdirectory(omega-lmdrum)
 add_subdirectory(omega-bmx)
 add_subdirectory(omega-rd78)
 add_subdirectory(omega-rd6)
+add_subdirectory(omega-rd8)
 
 # Omega Rack holds the instruments above, so it comes after them.
 add_subdirectory(omega-rack)

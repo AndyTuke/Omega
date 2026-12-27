@@ -40,6 +40,7 @@ public:
     // What the panel shows, published by the audio thread each block.
     int playingStep() const noexcept { return stepView.load (std::memory_order_relaxed); } // -1: not playing
     int playingPattern() const noexcept { return patternView.load (std::memory_order_relaxed); }
+    bool isOnMidiClock() const noexcept { return midiClockView.load (std::memory_order_relaxed); }
     bool isSending() const noexcept { return sendView.load (std::memory_order_relaxed); }
     bool isFilling() const noexcept { return fillView.load (std::memory_order_relaxed); }
 
@@ -74,12 +75,13 @@ protected:
         else if (m.isMidiStop())     engine.transport().midiStop();
     }
     template <typename Engine>
-    void publish (const Engine& engine) noexcept
+    void publish (Engine& engine) noexcept
     {
         stepView.store (engine.playingStep(), std::memory_order_relaxed);
         patternView.store (engine.sequencer().playingPattern(), std::memory_order_relaxed);
         sendView.store (engine.sentLevel() > 0.01f, std::memory_order_relaxed);
         fillView.store (engine.isFilling(), std::memory_order_relaxed);
+        midiClockView.store (engine.transport().isMidiClockActive(), std::memory_order_relaxed);
     }
 
 private:
@@ -118,6 +120,6 @@ private:
         *filterOn = nullptr, *highPass = nullptr, *trigger = nullptr, *stepRepeat = nullptr, *noteRepeat = nullptr;
     std::array<std::atomic<std::uint32_t>, numStrengths> pads {}; // clicked since the last block, a bit for each voice
     std::atomic<int> stepView { -1 }, patternView { 0 };
-    std::atomic<bool> sendView { false }, fillView { false };
+    std::atomic<bool> sendView { false }, fillView { false }, midiClockView { false };
 };
 } // namespace omega

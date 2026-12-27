@@ -451,6 +451,18 @@ def flat_key(kind, w, h):  # a hard plastic key with a flat top and a wide bevel
         m = tinted(kind, 0.45)
     moulded(corners, 1.5, [(0.0, 0.0), (0.0, 3.4), (0.5, 4.0), (1.45, 5.2)], m, angle=20)
 
+def step_key(kind):  # 42 x 58: a coloured key whose top end, where its lamp is, lies lower than the rest
+    for t, b, h in ((29.0, 15.4, 2.6), (15.0, -29.0, 6.0)):
+        corners = [(-19.4, b + 1.6), (19.4, b + 1.6), (19.4, t - 1.6), (-19.4, t - 1.6)]
+        if kind == 'body': moulded(corners, 1.6, [(-1.3, 0.05), (-1.3, 0.1)], dark_hole())
+        moulded(corners, 1.6, [(0.0, 0.0), (0.0, h - 1.8), (0.5, h - 1.1), (1.5, h)], tinted(kind, 0.36), angle=20)
+
+def capped_knob(kind):  # radius 40: a black toothed foot and a flat cap in any colour. The line on it is the plugin's
+    foot = emission('unlit', (0, 0, 0), 1.0) if kind == 'body' else black_plastic(0.42)
+    lathe('foot', [(40.0, 0.0), (40.0, 5.0), (39.0, 7.5), (36.0, 9.5), (33.6, 12.0), (32.8, 24.0), (32.0, 25.0)], foot, 480,
+          lambda a, r, z: r - 1.6 * (0.5 - 0.5 * math.cos(40 * a)) if r > 32.5 else r, 30)
+    lathe('cap', [(31.8, 18.0), (31.8, 25.2), (31.2, 26.6), (29.8, 27.2), (26.0, 27.3), (0.01, 27.1)], tinted(kind, 0.42), 256, None, 60)
+
 # Behringer's drum machine knobs, radius 40. Seen from above they show where they point by their shape alone, so there is a
 # picture for every few degrees and the light stays where it is.
 def grey_plastic(): return material('grey', (0.050, 0.050, 0.052), 0.0, 0.46, 0.5, bump=('noise', 2.6, 0.22, 0.12))
@@ -766,6 +778,18 @@ def rd78_face():
     slots += [(RD_X(x), RD_Y(469), 22, 52, True) for x in (1398, 1494)] + [(RD_X(280), RD_Y(677), 22, 62, True)]
     front(Ink((0.036, 0.038, 0.041)), slots, screws=(), rough=0.5, gold=RD_Y(1020), rails=False)
 
+# The RD-8's front (Rd8Editor.cpp), measured the same way (Rd8Print.h): a black case between two black ends, grey blocks under
+# the keys, and the slots of five slide switches.
+R8_X, R8_Y = (lambda x: 22 + (x - 40) * 1456 / 1920), (lambda y: (y - 50) * 640 / 990)
+def rd8_face():
+    ink = Ink((0.022, 0.023, 0.025))
+    def box(l, t, r, b, corner=4): return ink.box(R8_X(l), R8_Y(t), R8_X(r), R8_Y(b), corner)
+    ink.print([box(0, 0, 66, 1100, 0), box(1933, 0, 2000, 1100, 0)], (0.010, 0.010, 0.011))
+    ink.print([box(113, 718, 782, 832), box(113, 790, 452, 1000), box(430, 962, 1431, 1000), box(794, 718, 1173, 832), box(1184, 718, 1753, 832),
+               box(1442, 962, 1886, 1000), box(1764, 836, 1886, 1000)], (0.430, 0.450, 0.540))
+    ink.print([box(452, 834, 1764, 960)], (0.012, 0.012, 0.013))
+    front(ink, [(R8_X(529 + 118 * i), R8_Y(581), 22, 40, True) for i in range(3, 8)], screws=(), rough=0.5, gold=R8_Y(1022), rails=False)
+
 # The walnut ends: a real board, 22 wide, with its outer edge rounded over, lit like everything else.
 def wood(left):
     m = material('walnut', (0.2, 0.1, 0.05), 0.0, 0.36, 0.45)
@@ -851,11 +875,14 @@ for name, model, half in (('cap', round_button, 13), ('pad', pad, 25), ('lens', 
                           ('key-left', lambda k: key(k, ARROW), 13), ('key-right', lambda k: key(k, [(-x, -y) for x, y in ARROW]), 13)):
     parts += [(name + '-' + kind, lambda model=model, kind=kind: model(kind), half, half) for kind in ('body', 'shine')]
 parts += [('key-wide-' + kind, lambda kind=kind: key(kind, WIDE), 20, 13) for kind in ('body', 'shine')]
-FRAMED = {'pad': (58, 58, True), 'square': (58, 58, False), 'small': (42, 27, False), 'mini': (27, 27, False)}
+FRAMED = {'pad': (58, 58, True), 'square': (58, 58, False), 'small': (42, 27, False), 'mini': (27, 27, False),
+          'wide': (73, 27, False), 'broad': (73, 58, False)}
 parts += [('frame-%s-%s' % (name, kind), lambda kind=kind, q=q: framed_key(kind, *q), q[0] / 2 + 2, q[1] / 2 + 2) for name, q in FRAMED.items() for kind in ('body', 'shine')]
 parts += [('fader-slim', slim_fader, 6, 12), ('fader-chrome', chrome_fader, 21, 8), ('knob-ringed', ringed_knob, 42, 42)]
 FLAT = {'tall': (30, 52), 'broad': (52, 30), 'block': (52, 52)}
 parts += [('key-%s-%s' % (name, kind), lambda kind=kind, w=w, h=h: flat_key(kind, w, h), w / 2 + 2, h / 2 + 2) for name, (w, h) in FLAT.items() for kind in ('body', 'shine')]
+for kind in ('body', 'shine'):
+    parts += [('key-step-' + kind, lambda kind=kind: step_key(kind), 23, 31), ('knob-capped-' + kind, lambda kind=kind: capped_knob(kind), 42, 42)]
 parts += [('knob-facet-%d' % i, lambda i=i: facet_knob(math.radians(10 * i)), 42, 42) for i in range(36)]
 parts += [('knob-bar-%d' % i, lambda i=i: bar_knob(math.radians(15 * i)), 42, 42) for i in range(24)]
 parts += [('lever-up', lambda: lever(1), 12, 46), ('lever-down', lambda: lever(-1), 12, 46), ('slide-cap', slide_cap, 12, 14), ('jack-round', round_jack, 18, 18)]
@@ -866,7 +893,8 @@ parts += [('plug-collar', plug_collar, 11, 11),
           ('face-bmx', bmx_face, FACE_W / 2, FACE_H / 2),
           ('face-rd78', rd78_face, FACE_W / 2, FACE_H / 2),
           ('face-minipops7', minipops7_face, FACE_W / 2, FACE_H / 2),
-          ('face-rd6', rd6_face, FACE_W / 2, FACE_H / 2)]
+          ('face-rd6', rd6_face, FACE_W / 2, FACE_H / 2),
+          ('face-rd8', rd8_face, FACE_W / 2, FACE_H / 2)]
 shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small', small_knob, 40, 40),
            ('shadow-knob-skirted', skirted_knob, 58, 58),
            ('shadow-toggle-up', lambda: toggle(1), 36, 40), ('shadow-toggle-middle', lambda: toggle(0), 36, 40),
@@ -877,7 +905,8 @@ shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small
            ('shadow-key-right', lambda: key('body', [(-x, -y) for x, y in ARROW]), 24, 24), ('shadow-key-wide', lambda: key('body', WIDE), 34, 24),
            ('shadow-knob-ringed', ringed_knob, 70, 70), ('shadow-fader-slim', slim_fader, 22, 28), ('shadow-fader-chrome', chrome_fader, 37, 25),
            ('shadow-knob-facet', lambda: facet_knob(0), 70, 70), ('shadow-lever-up', lambda: lever(1), 40, 62), ('shadow-lever-down', lambda: lever(-1), 40, 62),
-           ('shadow-slide-cap', slide_cap, 26, 28), ('shadow-jack-round', round_jack, 28, 28), ('shadow-plug', plug_collar, 34, 34)]
+           ('shadow-slide-cap', slide_cap, 26, 28), ('shadow-jack-round', round_jack, 28, 28), ('shadow-plug', plug_collar, 34, 34),
+           ('shadow-key-step', lambda: step_key('body'), 35, 43), ('shadow-knob-capped', lambda: capped_knob('body'), 70, 70)]
 shadows += [('shadow-key-' + name, lambda w=w, h=h: flat_key('body', w, h), w / 2 + 14, h / 2 + 14) for name, (w, h) in FLAT.items()]
 shadows += [('shadow-frame-' + name, lambda q=q: framed_key('body', *q), q[0] / 2 + 14, q[1] / 2 + 14) for name, q in FRAMED.items()]
 shadows += [('shadow-jack-%d' % i, lambda t=t: jack(t), 28, 28) for i, t in enumerate(NUT_TURNS)]

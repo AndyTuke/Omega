@@ -183,6 +183,9 @@ KeyPicture keyPicture (Key k)
         case Key::framedSquare: return { "frame-square", 58.0f, 58.0f };
         case Key::framedSmall: return { "frame-small", 42.0f, 27.0f };
         case Key::framedMini: return { "frame-mini", 27.0f, 27.0f };
+        case Key::framedWide: return { "frame-wide", 73.0f, 27.0f };
+        case Key::framedBroad: return { "frame-broad", 73.0f, 58.0f };
+        case Key::step: return { "key-step", 42.0f, 58.0f };
         case Key::left: return { "key-left", 20.0f, 20.0f };
         case Key::right: return { "key-right", 20.0f, 20.0f };
         case Key::square: break;
@@ -229,6 +232,8 @@ void facetKnob (juce::Graphics& g, juce::Point<float> c, float r, float angle) {
 void barKnob (juce::Graphics& g, juce::Point<float> c, float r, float angle) { knob (g, "knob-bar-", 1, 24, c, r / bigKnobRadius, angle); }
 void ringedKnob (juce::Graphics& g, juce::Point<float> c, float r) { part (g, "knob-ringed", c, r / bigKnobRadius); }
 void ringedKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-ringed", c, r / bigKnobRadius); }
+void cappedKnob (juce::Graphics& g, juce::Point<float> c, float r, juce::Colour cap) { place (g, Store::getInstance()->tinted ("knob-capped", cap, 1.35f), partScale, c, r / bigKnobRadius); }
+void cappedKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-capped", c, r / bigKnobRadius); }
 void facetKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-facet", c, r / bigKnobRadius); }
 void bigKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-big", c, r / bigKnobRadius); }
 void smallKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-small", c, r / smallKnobRadius); }
@@ -287,6 +292,8 @@ float keyWidth (Key k, float height)
 void key (juce::Graphics& g, juce::Point<float> c, float height, Key k, juce::Colour colour, bool lit)
 {
     const auto p = keyPicture (k);
+    if (k == Key::step) // it has a lamp, and never lights itself
+        return place (g, Store::getInstance()->tinted (p.name, colour, 1.2f), partScale, c, height / p.height);
     if (! isFramed (k))
         return button (g, p.name, c, height / p.height, colour, lit, height * 0.5f);
     const auto frame = juce::Rectangle<float> (keyWidth (k, height), height).withCentre (c);

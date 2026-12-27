@@ -16,6 +16,8 @@ target_sources(omega-core INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/PanelControls.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/PanelPrinter.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/DrumPanel.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/UI/DrumPanelBase.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/UI/DesignerPanel.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/DrumScreen.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/StepKeyPanel.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/StepBoxPanel.cpp"

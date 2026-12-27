@@ -8,6 +8,7 @@
 #include "Plugin/Mother32Processor.h"
 #include "Plugin/Rd78Processor.h"
 #include "Plugin/Rd6Processor.h"
+#include "Plugin/Rd8Processor.h"
 #include "Plugin/Sds3Processor.h"
 #include "Plugin/SubharmoniconProcessor.h"
 
@@ -26,6 +27,7 @@ const std::vector<InstrumentType>& instrumentTypes()
         { &bmx::BmxProcessor::product,                     [] { return std::make_unique<bmx::BmxProcessor>(); } },
         { &rd78::Rd78Processor::product,                   [] { return std::make_unique<rd78::Rd78Processor>(); } },
         { &rd6::Rd6Processor::product,                     [] { return std::make_unique<rd6::Rd6Processor>(); } },
+        { &rd8::Rd8Processor::product,                     [] { return std::make_unique<rd8::Rd8Processor>(); } },
     };
     return types;
 }

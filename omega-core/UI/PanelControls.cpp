@@ -161,6 +161,13 @@ void PanelKnob::setBody (OmegaLookAndFeel::Body body)
     slider.repaint();
 }
 
+void PanelKnob::setCap (juce::Colour cap, juce::Colour line)
+{
+    slider.getProperties().set (OmegaLookAndFeel::capProperty, (juce::int64) cap.getARGB());
+    slider.getProperties().set (OmegaLookAndFeel::capLineProperty, (juce::int64) line.getARGB());
+    setBody (OmegaLookAndFeel::Body::capped);
+}
+
 void PanelKnob::setScale (OmegaLookAndFeel::Scale scale)
 {
     slider.getProperties().set (OmegaLookAndFeel::scaleProperty, (int) scale);
@@ -217,6 +224,9 @@ art::Key LedButton::keyShape() const
         case Look::framedSquare: return art::Key::framedSquare;
         case Look::framedSmall:  return art::Key::framedSmall;
         case Look::framedMini:   return art::Key::framedMini;
+        case Look::framedWide:   return art::Key::framedWide;
+        case Look::framedBroad:  return art::Key::framedBroad;
+        case Look::keyStep:      return art::Key::step;
         default:                 return art::Key::square;
     }
 }
@@ -303,6 +313,12 @@ void LedButton::paint (juce::Graphics& g)
             art::pad (g, c, r, colour, bright);
             break;
         default:
+            if (look == Look::keyStep)
+            {
+                art::key (g, c, (float) diameter, art::Key::step, down ? restColour.darker (0.25f) : restColour, false);
+                art::lens (g, c.translated (0.0f, (float) diameter * -0.38f), 3.6f, lit ? colour : juce::Colour (0xff34302f), lit, 9.0f);
+                break;
+            }
             art::key (g, c, (float) diameter, keyShape(), bright ? colour : restColour, bright);
             if (isFramed())
                 paintFramedName (g, c, bright);
@@ -335,7 +351,7 @@ void LedButton::paintFramedName (juce::Graphics& g, juce::Point<float> c, bool b
     const auto room = tab ? juce::Rectangle<float> (d * 0.48f, d * 0.19f).withCentre (c.translated (0.0f, -d * 0.379f))
                           : juce::Rectangle<float> (art::keyWidth (keyShape(), d) - 8.0f, d - 6.0f).withCentre (c);
     g.setFont (juce::Font (juce::FontOptions ("Bahnschrift", size::frameFont, juce::Font::bold)).withHorizontalScale (0.86f));
-    g.drawFittedText (label, room.toNearestInt(), juce::Justification::centred, 1, 0.7f);
+    g.drawFittedText (label, room.toNearestInt(), juce::Justification::centred, label.containsChar ('\n') ? 2 : 1, 0.7f);
 }
 
 void LedButton::mouseDown (const juce::MouseEvent& e)
@@ -417,6 +433,8 @@ void IndicatorLight::paint (juce::Graphics& g)
 void EndlessKnob::paint (juce::Graphics& g)
 {
     const auto r = getLocalBounds().toFloat();
+    if (capColour)
+        return OmegaLookAndFeel::drawCappedKnob (g, r.getCentre(), r.getWidth() * 0.5f, line.value_or (0.0f), *capColour, line ? lineColour : juce::Colours::transparentBlack);
     OmegaLookAndFeel::drawRingedKnob (g, r.getCentre(), r.getWidth() * 0.5f, line, colour::pointer);
 }
 

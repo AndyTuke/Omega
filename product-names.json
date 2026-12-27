@@ -69,6 +69,13 @@
     "panelLine2": "Analog Drum Machine",
     "formerName": ""
   },
+  "rd8": {
+    "name": "Omega RD-8",
+    "panelTitle": "RD-8",
+    "panelLine1": "Rhythm Designer",
+    "panelLine2": "Computer Controlled",
+    "formerName": ""
+  },
   "rack": {
     "name": "Omega Rack",
     "panelTitle": "OMEGA RACK",

@@ -318,7 +318,7 @@ LedButton& PanelEditor::led (const juce::String& label, int x, int y, LedButton:
     b->setBounds (LedButton::boundsFor ({ x, y }, diameter, width, readout));
     b->setHint (label, &status);
     content->addAndMakeVisible (*b);
-    if (look == LedButton::Look::keyNamed || look == LedButton::Look::keyWide || look >= LedButton::Look::framedPad)
+    if (look == LedButton::Look::keyNamed || look == LedButton::Look::keyWide || look >= LedButton::Look::keyStep)
         b->setLook (look, diameter); // no room needed above it
     leds.push_back (std::move (b));
     return *leds.back();

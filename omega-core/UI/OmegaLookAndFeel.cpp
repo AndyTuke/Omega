@@ -87,6 +87,11 @@ void OmegaLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
         return art::barKnob (g, centre, outer * skirtedFill, angle);
     if (body == Body::ringed || body == Body::endless)
         return drawRingedKnob (g, centre, outer * skirtedFill, body == Body::ringed ? std::optional (angle) : std::nullopt, slider.findColour (pointerColourId, true));
+    if (body == Body::capped)
+    {
+        const auto colourOf = [&slider] (const juce::Identifier& id) { return juce::Colour ((juce::uint32) (juce::int64) slider.getProperties()[id]); };
+        return drawCappedKnob (g, centre, outer * skirtedFill, angle, colourOf (capProperty), colourOf (capLineProperty));
+    }
     if (body == Body::skirted)
     {
         // One white line, over the top, down the side and out across the skirt.
@@ -131,6 +136,13 @@ void OmegaLookAndFeel::drawRingedKnob (juce::Graphics& g, juce::Point<float> cen
     g.strokePath (line, juce::PathStrokeType (r * 0.135f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 }
 
+void OmegaLookAndFeel::drawCappedKnob (juce::Graphics& g, juce::Point<float> centre, float r, float angle, juce::Colour cap, juce::Colour line)
+{
+    art::cappedKnob (g, centre, r, cap);
+    g.setColour (line);
+    g.drawLine ({ onCircle (centre, angle, r * 0.34f), onCircle (centre, angle, r * 0.76f) }, r * 0.12f);
+}
+
 void OmegaLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int width, int height, float position, float, float,
                                          juce::Slider::SliderStyle, juce::Slider& slider)
 {
@@ -150,6 +162,8 @@ void OmegaLookAndFeel::drawKnobShadow (juce::Graphics& g, juce::Point<float> cen
         art::facetKnobShadow (g, centre, outer * skirtedFill);
     else if (body == Body::ringed || body == Body::endless)
         art::ringedKnobShadow (g, centre, outer * skirtedFill);
+    else if (body == Body::capped)
+        art::cappedKnobShadow (g, centre, outer * skirtedFill);
     else if (body == Body::skirted)
         art::skirtedKnobShadow (g, centre, outer * skirtedFill);
     else if (knob.big)

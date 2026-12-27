@@ -87,6 +87,7 @@ public:
 
     static juce::Rectangle<int> boundsFor (juce::Point<int> knobCentre, int diameter);
     void setBody (OmegaLookAndFeel::Body);
+    void setCap (juce::Colour cap, juce::Colour line); // a flat cap of this colour, with a line on it
     void setScale (OmegaLookAndFeel::Scale); // what is printed round it
     // How far round it turns, in radians clockwise from the top; a full knob goes from 1.2 to 2.8 pi.
     void setTravel (float from, float to) { slider.setRotaryParameters (from, to, true); }
@@ -147,10 +148,13 @@ public:
         keyTall,    // hard plastic keys with a flat top: a step key, higher than wide
         keyBroad,   // ... wider than high
         keyBlock,   // ... square
+        keyStep,    // ... with a lamp in its top end, which lights instead of the key
         framedPad,    // a black key in a frame that lights up, its name printed on it: big, with a tab for a number
         framedSquare, // ... big and square
         framedSmall,  // ... small and wide
-        framedMini    // ... small and square
+        framedMini,   // ... small and square
+        framedWide,   // ... as high as the small one, and wider
+        framedBroad   // ... as high as the square one, and wider
     };
 
     LedButton (const juce::String& label, juce::Colour colour, Look look, int diameter);
@@ -209,7 +213,7 @@ private:
     juce::Point<float> buttonCentre() const;
     art::Key keyShape() const;
     bool isFramed() const { return art::isFramed (keyShape()); }
-    bool printedOnKey() const { return look == Look::keyNamed || look == Look::keyWide || isFramed(); }
+    bool printedOnKey() const { return look == Look::keyNamed || look == Look::keyWide || look == Look::keyStep || isFramed(); }
     void paintFramedName (juce::Graphics&, juce::Point<float> centre, bool bright) const;
 
     juce::String label, readout, hint;
@@ -252,6 +256,7 @@ public:
     EndlessKnob (StatusBar& s, std::function<juce::String()> hintToShow, std::function<void (int steps)> turned)
         : status (s), hint (std::move (hintToShow)), onTurn (std::move (turned)) {}
     void setLine (float angle) { line = angle; }
+    void setCap (juce::Colour cap, juce::Colour itsLine) { capColour = cap; lineColour = itsLine; }
 
     void paint (juce::Graphics&) override;
     void paintShadow (juce::Graphics&) const override;
@@ -267,6 +272,8 @@ private:
     std::function<juce::String()> hint;
     std::function<void (int)> onTurn;
     std::optional<float> line;
+    std::optional<juce::Colour> capColour;
+    juce::Colour lineColour { colour::pointer };
     int used = 0; // steps of this drag already taken
 };
 

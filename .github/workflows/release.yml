@@ -51,6 +51,7 @@ jobs:
           omega-bmx_VST3 omega-bmx_CLAP omega-bmx_Standalone
           omega-rd78_VST3 omega-rd78_CLAP omega-rd78_Standalone
           omega-rd6_VST3 omega-rd6_CLAP omega-rd6_Standalone
+          omega-rd8_VST3 omega-rd8_CLAP omega-rd8_Standalone
           omega-rack_VST3 omega-rack_CLAP omega-rack_Standalone
 
       - name: Package zips
