@@ -293,6 +293,7 @@ First version.
 
 - **Improved:** the bass drum, snare, rim shot, clap, hats and cymbals were compared with recordings of the original and put right: they now fall, ring and die away as it does.
 - **Improved:** every voice again, this time held to recordings moment by moment. The bass drum, snare and toms were far too bright and stopped dead; they now fade as the original's do. The hi-hats, crash and ride are new recordings, still our own; the claps come at the original's spacing and the rim shot has its crack back.
+- **Improved:** the hats, crash and ride are recordings of real cymbals now, played in 6 bits as the original plays its own.
 
 ### v1.0.0.3 · released 27 December 2026
 

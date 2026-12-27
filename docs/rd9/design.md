@@ -8,7 +8,7 @@ Read privately, never committed (the repository is public): Roland's TR-909 serv
 
 ## Sound
 
-Half circuits, half recordings, as the original. The drums are their circuits' arithmetic in volts (`Rd9Voices.h`); the cymbals are **our own** recordings, made in code when the plugin first opens (`Rd9Recordings.cpp`) and played as the original plays its memory chips: 6-bit, stepped, at a clock TUNE changes (`Rd9Metal.h`). The original's recordings are never used.
+Half circuits, half recordings, as the original. The drums are their circuits' arithmetic in volts (`Rd9Voices.h`); the cymbals are recordings of **real** cymbals (`Rd9Chips.h`, made by `tools/recordings/make-rd9.py`; from the Versilian Community Sample Library, github.com/sgossner/VCSL, CC0 1.0: its Hi-Hat Cymbal and Suspended Cymbal folders) and played as the original plays its memory chips: 6-bit, stepped, at a clock TUNE changes (`Rd9Metal.h`). The original's recordings are never used.
 
 | Voice | How it is made |
 |---|---|
@@ -49,4 +49,4 @@ Half circuits, half recordings, as the original. The drums are their circuits' a
 ## Decisions for the owner
 
 1. A name for the shared copies (docs/design-naming.md).
-2. The four recorded cymbals: built as our own recordings, played through the original's 6-bit way. The other choice was noise and filters; say so if they do not sound right.
+2. The four recorded cymbals: real ones under CC0 since 2026-12-27, balanced octave by octave to figures measured on the original; earlier ones, made in code, "still sound very wrong" to the owner.

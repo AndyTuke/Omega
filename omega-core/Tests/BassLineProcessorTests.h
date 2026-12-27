@@ -102,6 +102,7 @@ template <class Processor>
 void theLightsFollow()
 {
     auto p = make<Processor>();
+    set (*p, "clockSource", 0.0f);
     set (*p, "pattern", 9.0f);
     run (*p);
     CHECK (p->keysChoosePatterns());

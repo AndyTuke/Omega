@@ -14,7 +14,7 @@ namespace omega::rd9
 {
 using Settings = DesignerSettings<numKnobs>;
 
-// A drum machine half circuits and half recordings: the drums are their circuits' arithmetic, the cymbals our own recordings
+// A drum machine half circuits and half recordings: the drums are their circuits' arithmetic, the cymbals recordings
 // played as the original plays its chips (docs/rd9/design.md). The family's shared DesignerEngine plays and mixes them. No JUCE
 // here: the processor feeds it settings and MIDI and calls tick() once per sample at twice the host rate.
 class Rd9Engine : public DesignerEngine<numKnobs, numVoices>

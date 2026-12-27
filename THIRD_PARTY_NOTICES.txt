@@ -61,3 +61,9 @@ CLAP plug-in support embeds the CLAP API headers, Copyright (c) 2014-2022
 Alexandre Bique and contributors, used under the MIT Licence (full text as per
 the MIT terms reproduced above).
 
+
+================================================================================
+Versilian Community Sample Library  -  https://github.com/sgossner/VCSL
+================================================================================
+The RD-9's hats, crash and ride are made from this library's recordings of real
+cymbals, dedicated to the public domain under CC0 1.0 Universal.
