@@ -89,6 +89,7 @@ public:
     void setBody (OmegaLookAndFeel::Body);
     void setCap (juce::Colour cap, juce::Colour line); // a flat cap of this colour, with a line on it
     void setDrum (juce::Colour mark, bool black);      // a tall drum, grey or black, with a mark at its edge
+    void setLight (juce::Colour, bool lit);            // a slim fader's cap has a window with this light behind it
     void setScale (OmegaLookAndFeel::Scale); // what is printed round it
     // How far round it turns, in radians clockwise from the top; a full knob goes from 1.2 to 2.8 pi.
     void setTravel (float from, float to) { slider.setRotaryParameters (from, to, true); }

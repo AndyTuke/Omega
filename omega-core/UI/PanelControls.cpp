@@ -174,6 +174,17 @@ void PanelKnob::setDrum (juce::Colour mark, bool black)
     setBody (black ? OmegaLookAndFeel::Body::blackDrum : OmegaLookAndFeel::Body::greyDrum);
 }
 
+void PanelKnob::setLight (juce::Colour light, bool lit)
+{
+    auto& p = slider.getProperties();
+    const auto colour = (juce::int64) light.getARGB();
+    if ((juce::int64) p.getWithDefault (OmegaLookAndFeel::capProperty, 0) == colour && (bool) p.getWithDefault (OmegaLookAndFeel::litProperty, false) == lit)
+        return;
+    p.set (OmegaLookAndFeel::capProperty, colour);
+    p.set (OmegaLookAndFeel::litProperty, lit);
+    slider.repaint();
+}
+
 void PanelKnob::setScale (OmegaLookAndFeel::Scale scale)
 {
     slider.getProperties().set (OmegaLookAndFeel::scaleProperty, (int) scale);
@@ -331,6 +342,12 @@ void LedButton::paint (juce::Graphics& g)
             {
                 art::key (g, c, (float) diameter, art::Key::lamped, down ? restColour.darker (0.12f) : restColour, false);
                 const auto window = juce::Rectangle<float> (14.0f, 4.2f).withCentre ({ 0.0f, -13.0f }) * ((float) diameter / 52.0f) + c;
+                if (colour.isTransparent()) // it has no lamp
+                {
+                    g.setColour (restColour.interpolatedWith (juce::Colours::white, 0.75f));
+                    g.fillRoundedRectangle (window.expanded (1.6f), 1.5f);
+                    break;
+                }
                 if (lit)
                 {
                     g.setColour (colour.withAlpha (strength::glow));

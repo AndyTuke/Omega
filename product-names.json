@@ -90,6 +90,13 @@
     "panelLine2": "",
     "formerName": ""
   },
+  "seq1601": {
+    "name": "Omega 1601",
+    "panelTitle": "1601",
+    "panelLine1": "Sequencer",
+    "panelLine2": "",
+    "formerName": ""
+  },
   "rack": {
     "name": "Omega Rack",
     "panelTitle": "OMEGA RACK",

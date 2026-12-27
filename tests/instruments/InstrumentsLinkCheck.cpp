@@ -20,6 +20,7 @@
 #include "Plugin/Rd8Processor.h"
 #include "Plugin/Rd9Processor.h"
 #include "Plugin/Pro1Processor.h"
+#include "Plugin/Seq1601Processor.h"
 #include "Plugin/DfamProcessor.h"
 #include "Plugin/LabyrinthProcessor.h"
 #include "Plugin/LmDrumProcessor.h"
@@ -64,6 +65,7 @@ struct Instrument
     std::string name, typeId;
     std::string externalInput; // a pitch input: a steady +2 V there moves the voice two octaves. Empty: it has no inputs
     bool needsNote = false;    // it has no sequencer to play it
+    bool silent = false;       // a sequencer with no sound of its own
 };
 
 std::unique_ptr<omega::SynthProcessor> prepared (const Instrument& instrument)
@@ -175,7 +177,7 @@ void checkLockstep (const Instrument& instrument)
     const auto plain = render (instrument);
     std::printf ("  %s: peak %.4f over %d engine samples\n", instrument.name.c_str(), (double) peak (plain), (int) plain.size());
     CHECK (allFinite (plain));
-    CHECK (peak (plain) > silenceThreshold);
+    CHECK (instrument.silent ? peak (plain) == 0.0f : peak (plain) > silenceThreshold);
 
     // Deterministic: a fresh instance renders the same samples.
     CHECK (maxDifference (plain, render (instrument)) == 0.0f);
@@ -237,6 +239,7 @@ int main()
         { [] { return std::make_unique<omega::rd8::Rd8Processor>(); }, omega::products::rd8.name, "rd8", "" },
         { [] { return std::make_unique<omega::rd9::Rd9Processor>(); }, omega::products::rd9.name, "rd9", "" },
         { [] { return std::make_unique<omega::pro1::Pro1Processor>(); }, omega::products::pro1.name, "pro1", "cutoffCv", true },
+        { [] { return std::make_unique<omega::seq1601::Seq1601Processor>(); }, omega::products::seq1601.name, "seq1601", "", false, true },
     };
 
     // A saved rack names its instruments by type id, so no two may share one.

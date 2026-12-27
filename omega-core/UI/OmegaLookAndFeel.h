@@ -13,7 +13,7 @@ class OmegaLookAndFeel : public juce::LookAndFeel_V4
 {
 public:
     enum class Body { automatic, skirted, slim, facet, bar, ringed, endless, chrome, capped, greyDrum, blackDrum }; // see drawRingedKnob
-    static inline const juce::Identifier bodyProperty { "omegaBody" }, capProperty { "omegaCap" }, capLineProperty { "omegaCapLine" };
+    static inline const juce::Identifier bodyProperty { "omegaBody" }, capProperty { "omegaCap" }, capLineProperty { "omegaCapLine" }, litProperty { "omegaLit" };
 
     OmegaLookAndFeel();
 

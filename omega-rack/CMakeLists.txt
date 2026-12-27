@@ -18,7 +18,8 @@ target_link_libraries(omega-rack PRIVATE
     omega-rd6-instrument
     omega-rd8-instrument
     omega-rd9-instrument
-    omega-pro1-instrument)
+    omega-pro1-instrument
+    omega-seq1601-instrument)
 
 # Unit tests for the rack engine: the rack driven offline through processBlock, as a host would,
 # with real instruments in its slots (run with ctest). Linked to the plugin's shared code like the
@@ -39,7 +40,8 @@ target_include_directories(omega-rack-tests PRIVATE
     "${CMAKE_SOURCE_DIR}/omega-rd6/Source"
     "${CMAKE_SOURCE_DIR}/omega-rd8/Source"
     "${CMAKE_SOURCE_DIR}/omega-rd9/Source"
-    "${CMAKE_SOURCE_DIR}/omega-pro1/Source")
+    "${CMAKE_SOURCE_DIR}/omega-pro1/Source"
+    "${CMAKE_SOURCE_DIR}/omega-seq1601/Source")
 target_link_libraries(omega-rack-tests PRIVATE omega-rack juce::juce_audio_utils juce::juce_dsp
     juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 foreach(part 1 2 3) # side by side: the slowest tests in Omega

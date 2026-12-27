@@ -167,7 +167,22 @@ void OmegaLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int wi
     const bool upright = slider.isVertical();
     const auto middle = juce::Rectangle<int> (x, y, width, height).toFloat().getCentre();
     if (const auto body = bodyIn (slider); body == Body::slim || body == Body::chrome)
-        art::metalFaderCap (g, middle.withY (position), body == Body::chrome);
+    {
+        const auto at = middle.withY (position);
+        const auto light = juce::Colour ((juce::uint32) (juce::int64) slider.getProperties().getWithDefault (capProperty, 0));
+        const bool lit = slider.getProperties().getWithDefault (litProperty, false);
+        if (lit)
+            art::glow (g, at, 15.0f, light);
+        art::metalFaderCap (g, at, body == Body::chrome);
+        if (! light.isTransparent()) // a lit window in the cap, brightest in its middle
+        {
+            const auto window = juce::Rectangle<float> (6.0f, 11.0f).withCentre (at);
+            const auto shown = lit ? light : light.withMultipliedBrightness (0.62f);
+            juce::ColourGradient through (shown.brighter (lit ? 1.6f : 0.25f), at.x, at.y, shown, at.x, window.getBottom(), true);
+            g.setGradientFill (through);
+            g.fillRoundedRectangle (window, 1.6f);
+        }
+    }
     else
         art::faderCap (g, upright ? middle.withY (position) : middle.withX (position), upright);
 }
