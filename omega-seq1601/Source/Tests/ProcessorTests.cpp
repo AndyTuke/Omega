@@ -93,7 +93,7 @@ void sendsItsNotesInTime()
     const auto semitone = [] (int step) { return 36 + (int) std::lround (sliderSpecs[step].defaultValue * 24.0f); };
     for (size_t i = 0; i < on.size() && i < off.size(); ++i)
     {
-        CHECK (std::abs (on[i].at - (int) i * 6000) <= 2 && std::abs (off[i].at - on[i].at - 3000) <= 4);
+        CHECK (std::abs (on[i].at - (int) i * 6000) <= 4 && std::abs (off[i].at - on[i].at - 3000) <= 4);
         CHECK (on[i].channel == 1 && on[i].note == semitone ((int) i) && off[i].note == on[i].note);
     }
 

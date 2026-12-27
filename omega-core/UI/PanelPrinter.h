@@ -55,6 +55,11 @@ struct PanelPrinter
     void dot (juce::Point<float> panelPlace, float radius, juce::Colour) const;
     void dot (juce::Point<float> panelPlace, float radius) const { dot (panelPlace, radius, ink); }
 
+    // The slot a slide switch's or a fader's cap runs in, cut into the panel; in the panel's own pixels.
+    static void slot (juce::Graphics&, juce::Point<float> centre, float along, float wide, bool across);
+    // Marks round a knob, from one angle to another in degrees clockwise from the top; the radii in the panel's own pixels.
+    void marks (juce::Point<float> centre, float from, float to, int count, float inner, float outer, float thick) const;
+
     // A heading with a line running out from it each way, from l to r. drop: the line turns down (or up, if negative) that
     // far at its ends, round a corner, as a bracket over or under what it names.
     void heading (const juce::String&, float px, float py, float l, float r, float capitals, Face, float thick, float drop = 0.0f) const;

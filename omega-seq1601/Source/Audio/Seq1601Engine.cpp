@@ -11,7 +11,7 @@ namespace
 constexpr float gateVolts = 10.0f, sliderVolts = 5.0f;
 constexpr float quantizedShare = 0.4f; // a slider's five volts are two octaves
 constexpr int notesPerOctave = 12, lowestNote = 36; // 0 V as a note going out
-constexpr double stepsPerBeat = 4.0;
+constexpr int settling = 4; // samples: a cable that sends a step back to the first does it before the step's note is sent
 
 float quantized (float volts) noexcept
 {
@@ -49,45 +49,36 @@ void Seq1601Engine::prepare (double engineSampleRate)
 {
     sampleRate = engineSampleRate;
     clock.prepare (sampleRate);
-    for (auto* e : { &clockEdge, &syncEdge, &stepEdge, &resetEdge, &startEdge, &stopEdge, &startStopEdge })
+    for (auto* e : { &stepEdge, &resetEdge, &startEdge, &stopEdge, &startStopEdge })
         e->reset();
     bay.clear();
-    phase = 1.0;
     pulses = 0;
-    sincePulse = 1 << 30;
-    pulseSamples = pulseCount = sinceStep = 0;
-    halfOwed = going = clockHigh = stepPressed = stepHeld = false;
+    settle = 0;
+    going = clockHigh = stepPressed = stepHeld = false;
     notes = { -1, -1 };
     toFirst();
 }
 
 void Seq1601Engine::setSettings (const Settings& s)
 {
-    const bool rowsChanged = settings.rows != s.rows, sourceChanged = settings.source != s.source || settings.divider != s.divider;
+    const bool rowsChanged = settings.rows != s.rows;
     if (settings.startIsGate && ! s.startIsGate)
         switchedOn = false; // letting go of a held START, in effect
     settings = s;
-    clock.setHostSync (s.source == fromSong && s.hasHost, stepsPerBeat);
+    clock.setSource (s.source, s.divider, s.hasHost);
     if (rowsChanged)
     {
         for (auto& p : places)
             p %= length();
         clock.rejoin();
     }
-    if (sourceChanged)
-    {
-        pulseCount = 0;
-        halfOwed = false;
-        clockEdge.reset();
-        clock.relock();
-    }
 }
 
-void Seq1601Engine::setHostTransport (double ppq, double bpm, bool playing) noexcept
+void Seq1601Engine::pressStart() noexcept
 {
-    clock.setHostTransport (ppq, bpm, playing);
-    hostPpq = ppq;
-    hostBpm = std::max (bpm, 1.0);
+    if (settings.startIsGate)
+        return;
+    setRunning (! switchedOn, transportPlays);
 }
 
 void Seq1601Engine::setRunning (bool on, bool transport) noexcept
@@ -98,7 +89,8 @@ void Seq1601Engine::setRunning (bool on, bool transport) noexcept
     if (! (switchedOn && transportPlays) || was)
         return;
     clock.relock(); // following the song, it joins on the song's step
-    if (started && ! (settings.source == fromSong && settings.hasHost))
+    joining = true;
+    if (started && ! clock.followsSong())
         toFirst();
 }
 
@@ -174,81 +166,7 @@ void Seq1601Engine::goToFirst() noexcept
     fresh = ! going; // while it runs the first step sounds at once, and the second comes with the clock
 }
 
-// ---------------------------------------------------------------- The clock
-
-bool Seq1601Engine::readClock() noexcept
-{
-    const bool cabledSync = syncEdge.process (bay.read (inSync));
-    const float song = clock.next();
-    ++sinceStep;
-    sincePulse = std::min (sincePulse + 1, 1 << 30);
-
-    std::int64_t lastPulse = 0;
-    if (clock.takeTimelineLock (lastPulse) && settings.source == fromSong)
-    {
-        place (lastPulse);
-        clockEdge.reset();
-        const double at = hostPpq * stepsPerBeat;
-        phase = at - std::floor (at);
-        stepSamples = sampleRate * 60.0 / hostBpm / stepsPerBeat;
-    }
-
-    const bool midi = clock.isMidiClockActive() && (settings.source == fromSong || settings.source == fromMidi);
-    midiStepSeen = midiStepSeen && midi;
-    const bool song16ths = midi || (settings.source == fromSong && settings.hasHost);
-    if (song16ths)
-    {
-        if (! clockEdge.process (song))
-        {
-            phase = std::min (0.999, phase + 1.0 / stepSamples);
-            return false;
-        }
-        if (! midi)
-            stepSamples = sampleRate * 60.0 / hostBpm / stepsPerBeat;
-        else if (std::exchange (midiStepSeen, true)) // the first has nothing before it to measure from
-            stepSamples = std::max (32, sinceStep);
-        return true;
-    }
-
-    if (settings.source == fromTrigger)
-    {
-        phase = std::min (0.999, phase + 1.0 / stepSamples);
-        const bool twoSteps = settings.divider == perQuarter2;
-        if (cabledSync)
-        {
-            pulseSamples = sincePulse < (int) (4.0 * sampleRate) ? sincePulse : 0;
-            sincePulse = 0;
-            halfOwed = twoSteps && pulseSamples > 0;
-            const int perOne = settings.divider == perQuarter24 ? 6 : settings.divider == perQuarter48 ? 12 : 1;
-            const bool begins = pulseCount == 0;
-            pulseCount = (pulseCount + 1) % perOne;
-            if (begins && sinceStep < (int) (4.0 * sampleRate))
-                stepSamples = std::max (32.0, twoSteps && pulseSamples > 0 ? pulseSamples * 0.5 : (double) sinceStep);
-            return begins;
-        }
-        if (halfOwed && sincePulse >= pulseSamples / 2)
-        {
-            halfOwed = false;
-            return true;
-        }
-        return false;
-    }
-
-    if (settings.source == fromMidi)
-        return false; // no MIDI clock is coming in
-
-    if (! going)
-    {
-        phase = 1.0; // the first step comes the moment it starts
-        return false;
-    }
-    const double fm = settings.sliders[clockFm] * std::clamp (bay.read (inClockFm), 0.0f, 10.0f) * 0.1f;
-    phase += settings.sliders[clockRate] / 60.0 * stepsPerBeat * std::exp2 (2.0 * fm) / sampleRate;
-    if (phase < 1.0)
-        return false;
-    phase = std::min (phase - 1.0, 0.5);
-    return true;
-}
+// ---------------------------------------------------------------- What comes out
 
 bool Seq1601Engine::gateStepIsHigh (int bus) const noexcept
 {
@@ -276,20 +194,23 @@ void Seq1601Engine::tick() noexcept
     if (stopEdge.process (bay.read (inStop)))
         switchedOn = false;
     const bool was = going;
-    going = switchedOn && transportPlays && ! clock.isMidiStopped();
-    if (going && ! was && settings.source == fromSong && settings.hasHost)
+    going = switchedOn && transportPlays && ! clock.midi().isMidiStopped();
+    if (going && ! was && ! std::exchange (joining, false) && clock.followsSong())
         clock.relock();
 
     // ---- Stepping
-    const bool pulse = readClock();
-    if (pulse)
-    {
-        phase = settings.source == fromClock || (settings.source == fromSong && ! settings.hasHost && ! clock.isMidiClockActive()) ? phase : 0.0;
-        sinceStep = 0;
-    }
+    const double fm = settings.sliders[clockFm] * std::clamp (bay.read (inClockFm), 0.0f, 10.0f) * 0.1f;
+    const bool pulse = clock.next (bay.read (inSync), settings.sliders[clockRate] / 60.0 * StepClock::stepsPerBeat * std::exp2 (2.0 * fm), going);
+    std::int64_t lastPulse = 0;
+    if (clock.takePlace (lastPulse))
+        place (lastPulse);
     const bool byHand = stepEdge.process (bay.read (inStep)) || std::exchange (stepPressed, false);
-    if ((pulse && going) || byHand)
+    const bool stepped = (pulse && going) || byHand;
+    if (stepped)
+    {
         advance();
+        settle = settling;
+    }
     if (resetEdge.process (bay.read (inReset)))
         goToFirst();
     if (settings.rows == sixteen)
@@ -298,7 +219,7 @@ void Seq1601Engine::tick() noexcept
     // ---- What comes out
     const bool two = settings.rows == twoEights;
     const float width = std::clamp (settings.sliders[pulseWidth] + bay.read (inPwm) * 0.1f, 0.05f, 0.95f);
-    clockHigh = going && phase < (double) width;
+    clockHigh = going && clock.phase() < (double) width;
     const auto gate = [] (bool on) { return on ? gateVolts : 0.0f; };
     bay.write (outSeqA, settings.sliders[(size_t) (step1 + places[0])] * sliderVolts);
     bay.write (outSeqB, two ? settings.sliders[(size_t) (step1 + rowLength + places[1])] * sliderVolts : 0.0f);
@@ -317,20 +238,18 @@ void Seq1601Engine::tick() noexcept
     bay.write (outClockedGate, gate (clocked && first));
     bay.write (outMidiSwitch, gate (pedal));
 
-    const int perOne = settings.divider == perQuarter24 ? 6 : settings.divider == perQuarter48 ? 12 : 1;
-    const double part = phase * perOne;
-    const bool syncHigh = settings.divider == perQuarter2 ? (pulses & 1) == 0 : part - std::floor (part) < 0.5;
-    bay.write (outSync, gate (going && syncHigh));
+    bay.write (outSync, gate (going && clock.syncIsHigh (pulses)));
     for (const int out : { outMultiple1, outMultiple2, outMultiple3 })
         bay.write (out, bay.read (inMultiple));
 
     // ---- The notes: a step on GATE BUS 1 plays, as long as the clock is high
-    for (size_t row = 0; row < 2; ++row)
+    const bool strikes = settle > 0 && --settle == 0;
+    for (size_t row = 0; row < 2 && settle == 0; ++row)
     {
         const bool sounds = clocked && (row == 0 || two) && settings.gates[row * rowLength + (size_t) places[row]] == bus1;
         const int now = sounds ? noteOf (tuned[row]) : -1;
-        if (now >= 0 && (now != notes[row] || ((pulse && going) || byHand)))
-            ++strikes[row];
+        if (now >= 0 && (now != notes[row] || strikes))
+            ++strikeCount[row];
         notes[row] = now;
     }
 }

@@ -29,7 +29,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout Seq1601Processor::createLayo
     return layout;
 }
 
-Seq1601Processor::Seq1601Processor() : SynthProcessor (product, stateType, createLayout())
+Seq1601Processor::Seq1601Processor() : SequencerProcessor (product, stateType, createLayout())
 {
     for (size_t i = 0; i < sliderParameters.size(); ++i)
         sliderParameters[i] = parameterPointer (sliderSpecs[i].id);
@@ -93,19 +93,8 @@ void Seq1601Processor::readPanel()
 omega::StereoSample Seq1601Processor::tickEngine() noexcept
 {
     engine.tick();
-    for (size_t row = 0; row < sounding.size(); ++row)
-    {
-        const int note = engine.note ((int) row);
-        const auto strike = engine.strike ((int) row);
-        if (note == sounding[row] && strike == struck[row])
-            continue;
-        if (sounding[row] >= 0)
-            sendNote ((int) row + 1, sounding[row], false);
-        if (note >= 0)
-            sendNote ((int) row + 1, note, true);
-        sounding[row] = note;
-        struck[row] = strike;
-    }
+    for (int row = 0; row < 2; ++row)
+        playRow ((size_t) row, row + 1, engine.note (row), engine.strike (row));
     return {};
 }
 

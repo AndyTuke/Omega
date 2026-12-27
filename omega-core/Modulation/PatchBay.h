@@ -170,6 +170,14 @@ public:
     // --- Sample rate ---
 
     void write (int output, float volts) noexcept { values[(size_t) (firstOutputSource + output)] = volts; }
+    // True with a cable of this product's own from that source in the input.
+    bool isSource (int input, int source) const noexcept
+    {
+        for (int lead = input; lead < numLeads(); lead += numInputs())
+            if (cables[(size_t) lead] == source + 1)
+                return true;
+        return false;
+    }
     float read (int input) const noexcept
     {
         const auto& r = readings[(size_t) input];

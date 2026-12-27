@@ -67,16 +67,6 @@ void lead (const PanelPrinter& p, std::initializer_list<juce::Point<float>> thro
     p.g.fillPath (head);
 }
 
-void printSlot (juce::Graphics& g, juce::Point<float> c, float along, float wide, bool across)
-{
-    const auto slot = juce::Rectangle<float> (across ? along : wide, across ? wide : along).withCentre (c);
-    const float round = std::min (3.0f, wide * 0.35f);
-    g.setColour (juce::Colours::white.withAlpha (0.12f));
-    g.fillRoundedRectangle (slot.expanded (0.8f).translated (0.0f, 0.8f), round);
-    g.setGradientFill ({ juce::Colour (0xff020202), slot.getX(), slot.getY(), juce::Colour (0xff111111), slot.getX(), slot.getBottom(), false });
-    g.fillRoundedRectangle (slot, round);
-}
-
 void printBox (const PanelPrinter& p, float l, float t, float r, float b, const char* first, const char* second)
 {
     p.solid (l, t, r, b, 2.0f, orange);
@@ -101,8 +91,8 @@ void printPanel (juce::Graphics& g, const juce::String& title, const juce::Strin
     for (int i = 0; i < numSteps; ++i)
     {
         const float x = stepX (i);
-        printSlot (g, picture.at (x, gateRow), 2.0f * gatePitch + 25.0f, 17.0f, false);
-        printSlot (g, picture.at (x, sliderMiddle), sliderTravel + 42.0f, 9.0f, false);
+        PanelPrinter::slot (g, picture.at (x, gateRow), 2.0f * gatePitch + 25.0f, 17.0f, false);
+        PanelPrinter::slot (g, picture.at (x, sliderMiddle), sliderTravel + 42.0f, 9.0f, false);
         say (juce::String (i + 1).toRawUTF8(), x, 234);
         for (int volt = 0; volt <= 4; ++volt)
         {
@@ -227,7 +217,7 @@ void printPanel (juce::Graphics& g, const juce::String& title, const juce::Strin
     say ("WIDTH", 1636, 271);
     for (const float x : { 1503.0f, 1569.0f, 1636.0f })
     {
-        printSlot (g, picture.at (x, clockMiddle), clockTravel + 42.0f, 9.0f, false);
+        PanelPrinter::slot (g, picture.at (x, clockMiddle), clockTravel + 42.0f, 9.0f, false);
         for (int i = 0; i <= 3; ++i)
         {
             const float y = clockMiddle + clockTravel * (0.5f - (float) i / 3.0f);
@@ -273,7 +263,7 @@ void printPanel (juce::Graphics& g, const juce::String& title, const juce::Strin
     say ("MULTIPLE", 1817, 580);
 
     for (const auto& s : slides)
-        printSlot (g, picture.at (s.x, s.y), (float) (s.positions - 1) * s.pitch + 25.0f, 17.0f, s.across);
+        PanelPrinter::slot (g, picture.at (s.x, s.y), (float) (s.positions - 1) * s.pitch + 25.0f, 17.0f, s.across);
 }
 } // namespace
 

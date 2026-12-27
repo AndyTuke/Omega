@@ -2,7 +2,7 @@
 
 #include "Audio/Seq1601Engine.h"
 
-#include <Plugin/SynthProcessor.h>
+#include <Plugin/SequencerProcessor.h>
 
 namespace omega::seq1601
 {
@@ -16,7 +16,7 @@ inline constexpr const char *rows = "rows", *order = "order", *busThree = "busTh
 
 // The plugin shell for the sequencer: no sound, only what its sockets carry and the notes it sends to the host, row A on
 // channel 1 and row B on channel 2.
-class Seq1601Processor : public omega::SynthProcessor
+class Seq1601Processor : public omega::SequencerProcessor
 {
 public:
     // Who this product is; passed to the base instead of read from the JucePlugin_* macros (Omega Rack holds every instrument).
@@ -54,8 +54,6 @@ private:
     std::atomic<float>*rows = nullptr, *order = nullptr, *busThree = nullptr, *source = nullptr, *divider = nullptr, *startMode = nullptr,
         *stepButton = nullptr, *startButton = nullptr;
 
-    std::array<int, 2> sounding { -1, -1 };
-    std::array<unsigned, 2> struck {};
     std::array<std::atomic<int>, 2> places { 0, 0 };
     std::atomic<bool> runs { false }, clockView { false };
 };

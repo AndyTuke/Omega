@@ -123,16 +123,7 @@ void printWave (const PanelPrinter& p, Wave wave, float px, float py)
     p.g.strokePath (line, juce::PathStrokeType (1.8f));
 }
 
-// The slot a switch's cap runs in, cut into the panel.
-void printSlot (juce::Graphics& g, juce::Point<float> c, float travel, bool across = false)
-{
-    const float along = travel + 25.0f, wide = 17.0f;
-    const auto slot = juce::Rectangle<float> (across ? along : wide, across ? wide : along).withCentre (c);
-    g.setColour (juce::Colours::white.withAlpha (0.13f));
-    g.fillRoundedRectangle (slot.expanded (0.8f).translated (0.0f, 0.8f), 2.0f);
-    g.setGradientFill ({ juce::Colour (0xff020202), slot.getX(), slot.getY(), juce::Colour (0xff131313), slot.getX(), slot.getBottom(), false });
-    g.fillRoundedRectangle (slot, 1.6f);
-}
+void printSlot (juce::Graphics& g, juce::Point<float> c, float travel, bool across = false) { PanelPrinter::slot (g, c, travel + 25.0f, 17.0f, across); }
 
 // A frame whose top line stops either side of its heading.
 void printFrame (const PanelPrinter& p, float l, float t, float r, float b, const char* name)

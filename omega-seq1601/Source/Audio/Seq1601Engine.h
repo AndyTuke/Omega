@@ -4,13 +4,17 @@
 
 #include <Modulation/EdgeDetector.h>
 #include <Modulation/PatchBay.h>
-#include <Sequencer/TransportClock.h>
+#include <Sequencer/StepClock.h>
 
 #include <array>
 #include <cstdint>
 
 namespace omega::seq1601
 {
+using omega::StepClock;
+using enum StepClock::Source;
+using enum StepClock::Divider;
+
 // The panel, read from the host's parameters once per block.
 struct Settings
 {
@@ -39,18 +43,18 @@ public:
     PatchBay& patchBay() noexcept { return bay; }
     const PatchBay& patchBay() const noexcept { return bay; }
 
-    void setHostTransport (double ppq, double bpm, bool playing) noexcept;
-    void midiClockPulse() noexcept { clock.midiClockPulse(); }
-    void midiStart() noexcept { clock.midiStart(); toFirst(); }
-    void midiContinue() noexcept { clock.midiContinue(); }
-    void midiStop() noexcept { clock.midiStop(); }
-    bool isMidiClockActive() const noexcept { return clock.isMidiClockActive(); }
+    void setHostTransport (double ppq, double bpm, bool playing) noexcept { clock.setHostTransport (ppq, bpm, playing); }
+    void midiClockPulse() noexcept { clock.midi().midiClockPulse(); }
+    void midiStart() noexcept { clock.midi().midiStart(); toFirst(); }
+    void midiContinue() noexcept { clock.midi().midiContinue(); }
+    void midiStop() noexcept { clock.midi().midiStop(); }
+    bool isMidiClockActive() const noexcept { return clock.midi().isMidiClockActive(); }
     void setPedal (bool down) noexcept { pedal = down; }
 
     void pressStep() noexcept { stepPressed = true; }
     void holdStep (bool held) noexcept { stepHeld = held; }
     void pressReset() noexcept { goToFirst(); }
-    void pressStart() noexcept { if (! settings.startIsGate) switchedOn = ! switchedOn; }
+    void pressStart() noexcept; // before setHostTransport, so that it joins the song in this block
 
     void tick() noexcept;
 
@@ -64,7 +68,7 @@ public:
     bool isRunning() const noexcept { return going; }
     bool clockIsHigh() const noexcept { return clockHigh; }
     int note (int row) const noexcept { return notes[(size_t) row]; }
-    unsigned strike (int row) const noexcept { return strikes[(size_t) row]; }
+    unsigned strike (int row) const noexcept { return strikeCount[(size_t) row]; }
 
 private:
     int length() const noexcept { return settings.rows == twoEights ? rowLength : numSteps; }
@@ -75,26 +79,22 @@ private:
     void advance() noexcept;
     void toFirst() noexcept { fresh = true; places = { next (0, -1), next (1, -1) }; }
     void goToFirst() noexcept;
-    bool readClock() noexcept; // moves the phase on; true when a step begins
     bool gateStepIsHigh (int bus) const noexcept;
 
     PatchBay bay;
     Settings settings;
     double sampleRate = 96000.0;
-    TransportClock clock;
-    EdgeDetector clockEdge, syncEdge, stepEdge, resetEdge, startEdge, stopEdge, startStopEdge;
+    StepClock clock;
+    EdgeDetector stepEdge, resetEdge, startEdge, stopEdge, startStopEdge;
 
     std::array<int, 2> places { 0, 0 };
     std::int64_t pulses = 0; // steps since the start of the song, or since START
     bool fresh = true;       // the next step begins on the first place instead of after it
+    bool joining = false;    // the clock has been told already to take its place in the song
     bool switchedOn = false, transportPlays = true, going = false, clockHigh = false, stepPressed = false, stepHeld = false, pedal = false;
 
-    double phase = 1.0, stepSamples = 12000.0, hostPpq = 0.0, hostBpm = 120.0;
-    int sinceStep = 0, sincePulse = 1 << 30, pulseSamples = 0, pulseCount = 0;
-    bool midiStepSeen = false;
-    bool halfOwed = false; // two steps to a pulse: the second one is still to come
-
+    int settle = 0; // samples until the step's note is sent
     std::array<int, 2> notes { -1, -1 };
-    std::array<unsigned, 2> strikes {};
+    std::array<unsigned, 2> strikeCount {};
 };
 } // namespace omega::seq1601

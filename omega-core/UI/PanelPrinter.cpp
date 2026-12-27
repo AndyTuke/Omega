@@ -157,4 +157,25 @@ void PanelPrinter::heading (const juce::String& text, float px, float py, float 
         g.strokePath (p, juce::PathStrokeType (thick));
     }
 }
+void PanelPrinter::slot (juce::Graphics& g, juce::Point<float> c, float along, float wide, bool across)
+{
+    const auto area = juce::Rectangle<float> (across ? along : wide, across ? wide : along).withCentre (c);
+    const float round = std::min (2.2f, wide * 0.35f);
+    g.setColour (juce::Colours::white.withAlpha (0.13f));
+    g.fillRoundedRectangle (area.expanded (0.8f).translated (0.0f, 0.8f), round);
+    g.setGradientFill ({ juce::Colour (0xff020202), area.getX(), area.getY(), juce::Colour (0xff121212), area.getX(), area.getBottom(), false });
+    g.fillRoundedRectangle (area, round);
+}
+
+void PanelPrinter::marks (juce::Point<float> c, float from, float to, int count, float inner, float outer, float thick) const
+{
+    g.setColour (ink);
+    for (int i = 0; i < count; ++i)
+    {
+        const float a = juce::degreesToRadians (from + (to - from) * (float) i / (float) std::max (1, count - 1));
+        const juce::Point<float> way { std::sin (a), -std::cos (a) };
+        g.drawLine ({ c + way * inner, c + way * outer }, thick);
+    }
+}
+
 } // namespace omega::ui

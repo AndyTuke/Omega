@@ -28,6 +28,4 @@ inline constexpr omega::KnobSpec sliderSpecs[numSliders] =
 enum Row { sixteen, twoEights };
 enum GateBus { bus3, bus2, bus1, numBusses };
 enum BusThree { busResets, busOff, busSkips };
-enum Source { fromClock, fromSong, fromMidi, fromTrigger };
-enum Divider { perStep, perQuarter2, perQuarter24, perQuarter48 };
 } // namespace omega::seq1601

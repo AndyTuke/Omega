@@ -97,6 +97,13 @@
     "panelLine2": "",
     "formerName": ""
   },
+  "bq10": {
+    "name": "Omega BQ-10",
+    "panelTitle": "BQ-10",
+    "panelLine1": "",
+    "panelLine2": "",
+    "formerName": ""
+  },
   "rack": {
     "name": "Omega Rack",
     "panelTitle": "OMEGA RACK",
