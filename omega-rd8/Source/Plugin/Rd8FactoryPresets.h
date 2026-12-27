@@ -24,7 +24,7 @@ inline const std::vector<omega::FactoryPreset>& factoryPresets()
         { "Machine Soul",  { { "pattern", 9.0f }, { "tempo", 110.0f }, { "swing", 0.54f }, { "chance", 0.5f }, { "flam", 14.0f }, { "volume", 0.72f } }, {} },
         { "Shaker Room",   { { "pattern", 10.0f }, { "tempo", 104.0f }, { "maracas", 1.0f }, { "claves", 1.0f }, { "bassDecay", 0.6f }, { "volume", 0.75f } }, {} },
         { "Filtered Floor", { { "pattern", 3.0f }, { "tempo", 122.0f }, { "filterOn", 1.0f }, { "cutoff", 1800.0f }, { "resonance", 0.55f }, { "closedHatSend", 1.0f }, { "openHatSend", 1.0f },
-                             { "handClapSend", 1.0f }, { "rimShotSend", 1.0f }, { "volume", 0.79f } }, {} },
+                             { "handClapSend", 1.0f }, { "rimShotSend", 1.0f }, { "volume", 0.70f } }, {} },
     };
     return presets;
 }

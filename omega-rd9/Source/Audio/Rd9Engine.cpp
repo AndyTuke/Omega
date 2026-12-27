@@ -24,7 +24,7 @@ constexpr DesignerSpec<numVoices> parts {
     .squaredLevels = false,
     .volume = volume, .tempo = tempo, .swing = swing, .chance = chance, .flam = flam, .attack = attack, .sustain = sustain, .cutoff = cutoff, .resonance = resonance,
     .stepAccent = 0.6f,
-    .fullScale = 0.5f };
+    .fullScale = 1.5f };
 } // namespace
 
 Rd9Engine::Rd9Engine() : DesignerEngine (parts), chips (recordings())

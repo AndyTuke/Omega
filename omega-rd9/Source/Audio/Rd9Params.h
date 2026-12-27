@@ -59,7 +59,7 @@ inline constexpr omega::KnobSpec knobSpecs[numKnobs] =
     { "rideLevel",    "Ride Level",           0.0f,   1.0f,    0.75f, false, Display::percent },
     { "crashTune",    "Crash Tune",           0.0f,   1.0f,    0.5f,  false, Display::percent },
     { "rideTune",     "Ride Tune",            0.0f,   1.0f,    0.5f,  false, Display::percent },
-    { "volume",       "Volume",               0.0f,   1.0f,    0.7f,  false, Display::percent },
+    { "volume",       "Volume",               0.0f,   1.0f,    0.5f,  false, Display::percent },
     { "tempo",        "Tempo",               20.0f, 240.0f,  120.0f,  false, Display::bpm },
     { "swing",        "Swing",                0.25f,  0.75f,   0.5f,  false, Display::percent }, // where the second of each pair of steps falls: 50 % is straight, less is early
     { "chance",       "Probability",          0.0f,   1.0f,    0.5f,  false, Display::percent }, // of the steps marked with PROB
