@@ -15,7 +15,8 @@ try
 
     $Target = @($Target -split ',' | ForEach-Object Trim | Where-Object { $_ }) # from bash the list comes as one string
     $options = if ($Target) { @('--target') + $Target } else { @() }
-    cmake --build build --config Debug --parallel @options *>> $Log
+    # Eight at once: with all sixteen the compilers ran out of memory (C1060) once the family had eleven instruments.
+    cmake --build build --config Debug --parallel 8 @options *>> $Log
     $result = $LASTEXITCODE
 
     Select-String -Path $Log -Pattern ' error |warning C' | Select-Object -First 20 | ForEach-Object Line

@@ -1,27 +1,52 @@
 # Omega RD-8: design document
 
-A close clone of the Behringer RD-8, itself after the Roland TR-808 (1980). **State: queued by the owner 2026-12-25, framework only.** It loads in Omega Rack from its first stage ([../rack/design.md](../rack/design.md)).
+A close clone of the Behringer RD-8, itself after the Roland TR-808 (1980). **State: first version built 2026-12-27, waiting for the owner's ears and eyes.** It loads in Omega Rack ([../rack/design.md](../rack/design.md)).
 
-## First understanding, not yet researched
+## Sources
 
-From general knowledge, to be checked against the circuit and Behringer's guide before anything is built.
+Read privately, never committed (the repository is public): Roland's TR-808 service notes (circuit, adjustments and a table of what every voice should measure) and Behringer's RD-8 guide. The panel follows the owner's picture, `docs/reference/queue/rd-8.png` (local). What is below is what we worked out from them.
 
-- **Voices:** bass drum, snare, three toms that switch to congas, rimshot or claves, claps or maracas, cowbell, cymbal, open and closed hi-hat.
-- **Sound:** Analogue circuits: rings, noise and envelopes, modelled from the original's schematic as the SDS-3 was.
-- **Panel:** 16 step keys, a control strip per voice. 1500 x 640 like every instrument, following the owner's picture, with no maker's logo.
-- **Sequencer:** the shared drum sequencer (`omega-core/Sequencer/DrumSequencer.h`).
+## Sound
 
-## Research still to do
+No recordings: every voice is its circuit's arithmetic, in volts, up to the output (`omega-core/Audio/DrumCircuit.h`, `Rd8Voices.h`). The engine's tests hold each one to the makers' table: volts plain and accented, note, and time to a tenth.
 
-1. The circuit: which diagrams are published, and which values they give.
-2. Every control and jack, from Behringer's quick start guide.
-3. How hits, accents and a second hit on a sounding voice behave (`D:\Dev\lessons\audio.md`).
+| Voice | How it is made | Note or time |
+|---|---|---|
+| Bass drum | one ringing filter; a transistor starts it at over twice its note, and its own output fed back is DECAY | 56 Hz, 300 ms at the middle |
+| Snare | two ringing filters that TONE crosses between, plus noise cut out of an envelope (SNAPPY) | 173 and 336 Hz |
+| Toms | one ringing filter whose note is higher while it swings far, over a low rumble of noise | 90, 135, 185 Hz |
+| Congas | the same filters with smaller capacitors and no rumble | 185, 280, 400 Hz |
+| Rim shot | two ringing filters cut out of a very short envelope | 452 Hz and 1.8 kHz |
+| Claves | the higher of those two alone, ringing longer | 2.5 kHz |
+| Hand clap | noise round 1 kHz, three quick teeth and a longer one, over a fading echo | 100 ms |
+| Maracas | the top of the noise, swelling for a moment | 30 ms |
+| Cowbell | two of the six square waves through one filter | 540 and 800 Hz |
+| Cymbal, hi-hats | the six square waves that never stop, through filters and gates | 205 to 800 Hz; cymbal in three layers |
+
+- **The gate is the character**, as on the RD-6: a sound is cut out of its envelope, not turned up and down by it (`Chopper`).
+- **Two hits never click:** a hit charges and knocks what is already ringing, as in the circuit (`D:\Dev\lessons\audio.md`, A1 and A14).
+- **ACCENT** is a row of the pattern. A plain hit's trigger is 4 V, an accented one up to 14 V by the ACCENT strip's LEVEL. By MIDI, velocities up to 100 go from soft to plain, and over it from plain to accented.
+- **A strip's switch** (tom or conga, and so on) fades the voice out and brings it back as the other instrument.
+- **Knobs the original has not got** (bass TUNING, clap OFFSET, the hats' TONE) sound like the original at the orange dot, which is where they start.
+- **SEND** puts a drum through the wave designer and filter (`omega-core/Audio/SendSection.h`).
+
+## Panel
+
+1500 x 640 like every instrument. The keys, the red number and the wheel are the shared `omega-core/UI/DesignerPanel.h`, which the RD-9 uses too; the engine behind them is the shared `omega-core/Audio/DesignerEngine.h`. No sockets: the original's are at the back.
+
+- Step keys choose patterns, write steps, or after SETTINGS do what is printed over them: FILTER, POLY (each drum its own length), RAND, PROB, FLAM, RPT and the step length. Keys 1 to 12 are rhythms and 13 to 16 the bank's fills.
+- Printed but not here: songs (SONG), the settings about cables (MIDI, USB, CLOCK, MAP, PREFS) and DUMP. Their hints say so.
+- 32 patterns of up to 64 steps. Twelve beats and four fills of our own are in the first bank.
 
 ## Stages
 
-| Stage | Work |
-|---|---|
-| 1 | Research, then this document in full |
-| 2 | Voices, played by MIDI and jacks, with tests |
-| 3 | Sequencer, factory patterns, host sync |
-| 4 | Panel, rack slot, presets, manual |
+| Stage | Work | State |
+|---|---|---|
+| 1 | Research, this document | done 2026-12-27 |
+| 2 | Voices, sequencer, with tests | done 2026-12-27 |
+| 3 | Panel, saving, presets | done 2026-12-27 |
+| 4 | Rack slot, checks | done 2026-12-27 |
+
+## Decisions for the owner
+
+1. A name for the shared copies (docs/design-naming.md).

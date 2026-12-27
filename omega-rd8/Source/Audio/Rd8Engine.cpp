@@ -9,7 +9,7 @@ namespace omega::rd8
 {
 namespace
 {
-constexpr float fullScale = 0.14f; // the mixer's volts to the family's loudness (docs/design-plugin-family.md)
+constexpr float fullScale = 0.28f; // the mixer's volts to the family's loudness (docs/design-plugin-family.md)
 constexpr float graceStrength = 0.55f; // the light hit before a flam
 constexpr float plainVolts = 4.0f, softestVolts = 1.2f;
 
