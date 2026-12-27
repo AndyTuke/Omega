@@ -4,22 +4,20 @@ Build the Omega plugins. Default to **Debug** (a normal code change). Build **Re
 
 0. **Source checks first:** `pwsh tests/scripts/check-comment-refs.ps1 -Quiet` (no backlog numbers in source comments). A FAIL is fixed before building: reword the comment, keep the reason, drop the number.
 1. **Reconfigure first, always:** `cmake -B build` (fast; skipping it ships stale generated files). `scripts/build-debug.ps1` does it for you.
-2. **Focused Debug** (normal work on one or two plugins): `scripts/build-debug.ps1 <product>_VST3, <product>_CLAP` from PowerShell. Plain `cmake --build` with several targets runs one build for each and bumps the number each time. This increments the number by exactly 1. Build and test only when really required.
-2b. **Stage-boundary Debug** (a stage closing, or when Andy says so; all products): `scripts/build-debug.ps1`. This increments the number by exactly 1. Tests run in the daily full sweep or when a result is needed to decide the next step (docs/workflow-pace.md), not as part of every build.
-3. **Full build** (only if asked: "full" or "release"): `cmake --build build --config Debug && cmake --build build --config Release`
-   - **Always build the whole configuration, never single format targets, for a Release or full build.** Every product ships VST3 + CLAP. **Run the build from the PowerShell tool**: Git Bash rewrites `/m` into `M:/` and MSBuild fails with nothing built. Check the exit code, and check that every product has both a `.vst3` and a `.clap` under `build/<product>/<product>_artefacts/Release/` before reporting done.
+2. **Debug, of the devices being worked on:** `scripts/build-debug.ps1 rd8, rd9` builds their plugins in every format, their previews and their tests, and raises each one's version by 1. A target starting `omega-` builds only that target; a preview or a test program leaves the version alone. Build and test only when really required.
+2b. **Everything** (only for a release, or when Andy asks): `scripts/build-debug.ps1 all`. A change in `omega-core` is not a reason.
+3. **Release** (only if asked): `scripts/build-debug.ps1 all`, then `cmake --build build --config Release --parallel 8`
+   - Every device ships VST3 + CLAP + Standalone. **Run the build from the PowerShell tool**: Git Bash rewrites `/m` into `M:/`. Check the exit code, and that every device has all three under `build/omega-<device>/omega-<device>_artefacts/Release/` before reporting done.
 
-## Build-number policy (owner rules: do not work around)
+## Version policy (owner rules: do not work around)
 
-- **Every Debug build increments the number by exactly 1**, focused or full (owner, 2026-12-24).
-- **Release never increments**: it reuses the last Debug number.
-- **Release ≤ last Debug, always.** A higher Release makes `IncrementBuildNumber.cmake` abort with FATAL_ERROR: surface it to the owner, don't bypass.
-- **Never bump `build_number.txt` manually.**
+- **Each device has its own version** in `versions.json`; a Debug build raises those of the devices it builds by exactly 1 (owner, 2026-12-27).
+- **Release never raises one.**
+- **Never edit a version by hand**, and commit `versions.json` with the work it belongs to.
 
 ## Reporting
 
-- Read the number from `omega-core/Plugin/BuildNumber.h` **after the final build**, never from an intermediate log.
-- Report "Debug clean at v<major>.<minor>.0.NNN" or "Debug + Release clean at v<major>.<minor>.0.NNN", and list the artefacts built.
+- Report the versions the script prints at the end ("rd8 1.0.0.4, rd9 1.0.0.7"), and what was built.
 
 ## After the build
 

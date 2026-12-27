@@ -39,6 +39,8 @@ The owner's queue (2026-12-25), each a close clone and each a rack instrument fr
 | then | 1601 Sequencer (added 2026-12-27) | ARP 1601 | 16 sliders, three gate buses, two quantizers, sockets |
 | then | BQ-10 (added 2026-12-27) | Korg SQ-10 | three rows of eight knobs, slide switches, 24 sockets, no sound of its own |
 | then | Syncussion SY-1 (added 2026-12-27) | Pearl Syncussion | two identical halves of knobs and switches |
+| then | RS-9 (added 2026-12-27) | the RD-9's sequencer | 10 tracks, each with trigger and accent sockets, 16 step keys; no sound of its own. In the rack its cables play the SDS-3 and the Syncussion |
+| then | MonoPoly (added 2026-12-27) | Korg Mono/Poly | four oscillators, knobs and slide switches |
 
 All the drum machines, and the SDS-3 sequencer still to come, need a drum sequencer with 16 step keys, patterns and songs. That sequencer is one shared part in omega-core with a panel layout per product, never one written per product. Its core is `omega-core/Sequencer/DrumSequencer.h`: 32 patterns (16 keys, A and B) of up to 64 steps and 24 voices, accents, a pattern change that waits for the bar line, and a place on the host's timeline. `omega-core/Sequencer/DrumPlayer.h` plays it: the host, MIDI clock, a sync jack or its own tempo, with swing and recording by hand. Still to come: songs.
 

@@ -27,7 +27,7 @@ Keep your own working to your area: you remain the final word in it and edit onl
 - **Every code change is logged** as a backlog entry, unless it is a trivial internal tidy-up (its commit message is enough). If the main conversation reports an owner-visible change with no entry, add one.
 - **Descriptions** start with a bold `**[area/topic] Title.**`, state the finding, the fix and what is unverified (for example "Not built or run").
 - **Never put backlog numbers in source comments.** If asked to, refuse and point to the commit message instead.
-- **Build numbers:** never invent or bump one. Take them only from `omega-core/Plugin/BuildNumber.h` after a final build, as reported to you.
+- **Versions:** each device has its own (`versions.json`). Never invent or change one; take it from what is reported to you after a build, and name the device with it (`rd9 1.0.0.4`).
 - Do not alter content unrelated to the request.
 
 ## Row format for Open items

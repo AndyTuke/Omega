@@ -8,7 +8,7 @@ Family-wide guidance for Claude Code working in the Omega monorepo: a family of 
 omega-core/     Shared platform every plugin links: ProcessorBase, EditorBase, and the shared DSP, modulation, persistence and UI as they are written
 <product>/      One folder per plugin, with its own CMakeLists.txt, CLAUDE.md and Source/
 omega-rack/     Omega Rack: hosts several instruments, cables between them, mixer (docs/rack/design.md)
-cmake/          Build helpers: IncrementBuildNumber.cmake, OmegaPlugin.cmake (omega_add_plugin)
+cmake/          Build helpers: BuildStamp.cmake, OmegaPlugin.cmake (omega_add_plugin)
 docs/           Family design docs; product docs under docs/<product>/
 tests/          Test pipeline; static checks in tests/scripts/
 ThirdParty/     Vendored code and submodules (clap-juce-extensions)
@@ -43,7 +43,7 @@ Keep the workflow fast: before any check, test, build, review or agent call ask 
 2. **Prepare.** Once per batch of related work, get rulings from `ux-steward` / `architecture-steward` where the docs don't settle it, and do the `design-future` standing check.
 3. **Code.** Make the changes; run the static checks (`tests/scripts/check-*.ps1`).
 4. **Review the batch (only where it pays; see Working pace).** `dsp-steward` is called only when the owner asks or the change is genuinely risky; other reviewers only for genuinely new decisions. Findings go onto the existing backlog row (via the `backlog-steward`) and are fixed forward; no re-review rounds for minor findings.
-5. **Build when it is worth it** (see "Keep working until a build is worth it"), say in one line why, and report the number read from `omega-core/Plugin/BuildNumber.h`.
+5. **Build when it is worth it** (see "Keep working until a build is worth it"), say in one line why, and report each device's version, which the build script prints at the end.
 6. **Follow up.** `test-steward` for tests, `docs-steward` for the manuals, `/notes` for release notes: each once for the batch.
 7. **Close and commit.** Items with every applicable sign-off and build evidence are closed by the `backlog-steward`; commit with `Closes` (signed off) or `Refs` (not yet) and push. Then back to step 1.
 
@@ -54,11 +54,10 @@ Report results to Andy in chat. The backlog (through the `backlog-steward`) is t
 **Procedure lives in the `/build` and `/release` commands** ([.claude/commands/build.md](.claude/commands/build.md), [.claude/commands/release.md](.claude/commands/release.md)). The invariants that hold on every build:
 
 - **Always reconfigure first** (`cmake -B build`): generated files go stale otherwise.
-- **When a build is wanted → a Debug build only.** **Every Debug build increments the number by exactly 1**, whichever plugins it builds (owner, 2026-12-24): each one is a distinct build to test. Build with `scripts/build-debug.ps1`, naming targets while working on one or two plugins and none at a stage boundary: plain CMake bumps the number once per target named. **Never bump `build_number.txt` manually.**
-- **Release builds only when the owner says so**: reuses the last Debug number, never increments; **Release ≤ last Debug** (a higher Release aborts with FATAL_ERROR: surface it, don't work around it).
-- **A Release or full build covers every format of every product**: VST3 + CLAP + Standalone. Copy builds for the owner to try into `D:\Dev\Test`: `VST3`, `Clap` and `Standalone`, each format only in its own folder (owner, 2026-12-26). Build the whole configuration from the PowerShell tool (Git Bash mangles `/m`).
-- **Report the number read from `omega-core/Plugin/BuildNumber.h` *after* the final build**, never an intermediate log value.
-- **Version = `<major>.<minor>` + the shared build number**, written `v<major>.<minor>.0.<build>`, the same four-number form as the mu-family (owner, 2026-12-23). The base lives in [version.txt](version.txt); change it only when Andy says so. The build number is shared by every product and never resets.
+- **When a build is wanted → a Debug build only, of the devices being worked on** (owner, 2026-12-27: "Don't rebuild everything each time, just the devices we are working on that have changes"): `scripts/build-debug.ps1 rd8, rd9`. A change in `omega-core` does not call for rebuilding devices nobody is working on; they pick it up at their next build. `all` only for a release or when the owner asks.
+- **Release builds only when the owner says so**; a Release build never raises a version.
+- **A device is built in every format**: VST3 + CLAP + Standalone; a Release covers every device. Copy builds for the owner to try into `D:\Dev\Test`: `VST3`, `Clap` and `Standalone`, each format only in its own folder (owner, 2026-12-26). Build the whole configuration from the PowerShell tool (Git Bash mangles `/m`).
+- **Each device has its own version** (owner, 2026-12-27: "Each device will maintain its own version numbering independently"), in [versions.json](versions.json), written `v<major>.<minor>.0.<build>`. The build script raises the last number of each device it builds by exactly 1; **never edit it by hand**. The first two numbers change only when Andy says so. A new device starts at `1.0.0.0`.
 - **No GitHub Actions workflow runs on push, ever.** All workflows are `workflow_dispatch`-only; never add `push:`/`pull_request:` triggers. They run only on explicit owner request (and `release.yml` as a step of `/release`).
 - **The repository is public.** Moog's manuals and panel photos are kept on the owner's PC only; `docs/reference/` ignores them and links to Moog's pages instead. Never commit them.
 - **Windows only** (owner rule): Omega is built, tested and shipped on Windows x64 only. No macOS, Linux or AU builds, and no platform code paths for them; don't add any unless the owner says so.
@@ -100,7 +99,7 @@ On a conflict: the owner overrides everything; the `dsp-steward` wins on anythin
 
 ## Git commit messages
 
-Commit straight to `main` and push; no pull requests. Every commit message includes three things: **Stage(s)** (e.g. `Stage 1`), **Issues** (each `Closes #N: <one line>` or `Refs #N: <one line>`; `Issues closed: none` for docs and tooling with no item), and **Full version** (`v<major>.<minor>.0.<build>` from `version.txt` and `build_number.txt`). Example:
+Commit straight to `main` and push; no pull requests. Every commit message includes three things: **Stage(s)** (e.g. `Stage 1`), **Issues** (each `Closes #N: <one line>` or `Refs #N: <one line>`; `Issues closed: none` for docs and tooling with no item), and **Versions** of the devices the commit changes (from `versions.json`). Example:
 
 ```
 Stage 1: platform skeleton, first plugin loads in a host
@@ -108,7 +107,7 @@ Stage 1: platform skeleton, first plugin loads in a host
 Closes #3: ProcessorBase saves and restores the APVTS state
 Refs #4: first plugin's editor, waiting on a host check
 
-Version: v1.0.0.12
+Versions: dfam 1.0.0.12
 ```
 
 ## Backlog handling
@@ -126,7 +125,7 @@ Open rows are short and carry a few fixed fields (priority P1/P2/P3, who logged 
 | [docs/design-naming.md](docs/design-naming.md) | **Naming conventions**: namespaces, folders, identifiers, file extensions. Read before naming anything. |
 | [docs/design-future.md](docs/design-future.md) | Unscheduled ideas; read to avoid closing off options. |
 | [docs/workflow-pace.md](docs/workflow-pace.md) | Working pace rules. |
-| [docs/DevelopmentHistory.md](docs/DevelopmentHistory.md) | Family-wide stage log (build numbers are shared across products). |
+| [docs/DevelopmentHistory.md](docs/DevelopmentHistory.md) | Family-wide stage log (up to 2026-12-27 one build number was shared by every device). |
 | [tests.md](tests.md) | **Test catalogue and status**. Pass/fail tracking lives here, not in the backlog. |
 
 Product design docs live under `docs/<product>/` and are linked from the product's CLAUDE.md. **Every product has one living design document, `docs/<product>/design.md`** (owner rule): behaviour, status and a dated decisions table. Create it with the product, and update it in the same batch of work as any change to behaviour, parameters, jacks, structure or a decision. Family consistency applies: every product's `design.md` has the same sections (Status, Decisions, Behaviour).
