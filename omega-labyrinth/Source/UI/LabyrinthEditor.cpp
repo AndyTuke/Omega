@@ -234,7 +234,7 @@ LabyrinthEditor::LabyrinthEditor (LabyrinthProcessor& p)
     {
         auto& run = addLed ("RUN / STOP", 126, 537, LedButton::Look::pad, colour::padRed, 44, 70);
         run.setHint ("RUN / STOP: start or stop both sequencers", &status);
-        run.onDown = [this] (bool) { setChoice ("run", choiceOf ("run") == 0 ? 1 : 0); };
+        run.onDown = [this] (bool) { processor.toggleRun(); };
         runPad = &run; // its light follows what the engine is doing, which MIDI stop can change
     }
 

@@ -80,6 +80,7 @@ public:
     // For the panel's lights and the tests.
     int currentStep (int sequencer) const noexcept { return step[(size_t) sequencer]; }
     bool isPlaying() const noexcept { return playing; }
+    void setPlaying (bool on) noexcept { playing = on; }
     bool isMidiClockActive() const noexcept { return clock.isMidiClockActive(); }
     int subDivision (int oscillator, int sub) const noexcept { return subs[(size_t) oscillator][(size_t) sub].getDivision(); }
     float sequencerVolts (int sequencer) const noexcept { return seqVolts[(size_t) sequencer]; }

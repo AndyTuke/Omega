@@ -63,7 +63,6 @@ void Mother32Engine::prepare (double engineSampleRate)
     for (auto* edge : { &clockEdge, &runEdge, &resetEdge, &gateEdge })
         edge->reset();
     bay.clear();
-    running = true;
     samplesIntoStep = 0.0;
     period = sampleRate / 8.0;
     controlCounter = 0;

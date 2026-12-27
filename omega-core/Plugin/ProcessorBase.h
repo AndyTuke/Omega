@@ -74,6 +74,12 @@ public:
     // end of its constructor, once its own extra state exists.
     void restoreDefaultState();
 
+    // As restoreStateFromXml, for a preset: the sequencer goes on playing, or stays stopped, as it was.
+    bool restorePreset (const juce::XmlElement&);
+
+    // The parameter, and for a product that keeps it in its engine the extra property, that say a sequencer plays.
+    static constexpr const char *runParameterId = "run", *runningProperty = "running";
+
     PresetManager& getPresets() noexcept { return presets; }
 
     // Marks a preset or project load from its first change to its last, so the audio thread can fade

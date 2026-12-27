@@ -76,7 +76,27 @@ void ProcessorBase::captureDefaultState()
 void ProcessorBase::restoreDefaultState()
 {
     if (defaultState != nullptr)
-        restoreStateFromXml (*defaultState);
+        restorePreset (*defaultState);
+}
+
+bool ProcessorBase::restorePreset (const juce::XmlElement& preset)
+{
+    if (! preset.hasTagName (savedStateType.toString()))
+        return false;
+    juce::XmlElement xml (preset);
+    if (const auto now = stateAsXml(); now != nullptr && now->hasAttribute (runningProperty))
+        xml.setAttribute (runningProperty, now->getStringAttribute (runningProperty));
+    if (const auto* run = apvts.getRawParameterValue (runParameterId))
+    {
+        auto* saved = xml.getChildByAttribute ("id", runParameterId);
+        if (saved == nullptr)
+        {
+            saved = xml.createNewChildElement ("PARAM");
+            saved->setAttribute ("id", runParameterId);
+        }
+        saved->setAttribute ("value", (double) run->load());
+    }
+    return restoreStateFromXml (xml);
 }
 
 void ProcessorBase::prepareBypass (double sampleRate) noexcept

@@ -68,7 +68,6 @@ void SubharmoniconEngine::prepare (double engineSampleRate)
     for (auto* edge : { &clockEdge, &playEdge, &resetEdge, &resetButtonEdge, &triggerEdge })
         edge->reset();
     bay.clear();
-    playing = true;
     seqTriggerSamples = buttonTriggerSamples = controlCounter = 0;
     busWasHigh = egWasHeld = false;
     allNotesOff(); // a note-off lost while audio was stopped must not leave a note hanging

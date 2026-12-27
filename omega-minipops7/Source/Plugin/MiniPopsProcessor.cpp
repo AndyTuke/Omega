@@ -26,7 +26,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout MiniPopsProcessor::createLay
     addChoice (layout, "distortionOn", "Distortion Switch", { "Off", "On" }, 0);
     addChoice (layout, "mode", "Mode", { "Pattern Play", "Pattern Write" }, 1);
     addChoice (layout, "pattern", "Pattern", patterns, 0);
-    addToggle (layout, "run", "Start / Stop", true);
+    addToggle (layout, "run", "Start / Stop", false);
     addChoice (layout, "sync", "Sync", { "Internal", "MIDI", "USB", "Trigger" }, syncMidi);
     addChoice (layout, "syncRate", "Sync In Rate", { "1 a step", "2 a quarter", "24 a quarter", "48 a quarter" }, 0);
     addToggle (layout, "btnTap", "Tap (press)", false);
@@ -82,7 +82,9 @@ int MiniPopsProcessor::selectedPattern() const noexcept
 void MiniPopsProcessor::readPanel()
 {
     engine.sequencer().selectPattern (selectedPattern());
-    engine.setSettings (readSettings());
+    auto settings = readSettings();
+    settings.run = mayRun (settings.run, settings.hostSync || settings.waitForSync || engine.transport().isMidiClockActive());
+    engine.setSettings (settings);
     applyCables (engine.patchBay());
     pollPresses ([this] (int) { engine.tap(); });
 }

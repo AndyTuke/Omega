@@ -101,6 +101,21 @@ constexpr float silenceThreshold = 1.0e-3f;
 constexpr int mainLeft = 0, mainRight = 1;
 constexpr int auxChannel (int out) { return 2 * out; }
 
+// No instrument starts by itself: these press RUN on one, and on all of a rack.
+void putPlaying (RackProcessor& rack, int slot, const juce::String& type)
+{
+    rack.setInstrument (slot, type);
+    if (auto* p = rack.instrument (slot))
+        p->startSequencer();
+}
+
+void startAll (RackProcessor& rack)
+{
+    for (int s = 0; s < numSlots; ++s)
+        if (auto* p = rack.instrument (s))
+            p->startSequencer();
+}
+
 // A rack with no host: HOST SYNC off so every sequencer runs from its own clock, every bus on so
 // the aux outputs can be read.
 std::unique_ptr<RackProcessor> makeRack (std::initializer_list<const char*> types = {})
@@ -110,7 +125,7 @@ std::unique_ptr<RackProcessor> makeRack (std::initializer_list<const char*> type
     rack->enableAllBuses();
     int slot = 0;
     for (const auto* type : types)
-        rack->setInstrument (slot++, type);
+        putPlaying (*rack, slot++, type);
     return rack;
 }
 
@@ -255,7 +270,7 @@ void checkSlotsSoundOnTheirOwnOutputs()
     // Each aux output is that slot alone: the same instrument alone in the same slot renders the same.
     auto dfamOnly = makeRack ({ "dfam" });
     auto m32Only = makeRack();
-    m32Only->setInstrument (1, "mother32");
+    putPlaying (*m32Only, 1, "mother32");
     ownOutputs (*dfamOnly);
     ownOutputs (*m32Only);
     CHECK (maxDifference (out[auxChannel (1)], render (*dfamOnly)[auxChannel (1)]) == 0.0f);
@@ -441,7 +456,7 @@ void checkAuxBusLayouts()
     CHECK (out.size() == 5);
     CHECK (peak (ref[mainLeft]) == 0.0f);
     auto m32Alone = makeRack();
-    m32Alone->setInstrument (1, "mother32");
+    putPlaying (*m32Alone, 1, "mother32");
     const auto alone = render (*m32Alone, 2.0);
     CHECK (peak (alone[mainLeft]) > silenceThreshold);
     CHECK (maxDifference (out[mainLeft], alone[mainLeft]) == 0.0f);
@@ -616,6 +631,7 @@ void checkInstrumentsPlayBigHostBlocks()
         {
             p->setCanSyncToHost (false);
             prepare (*p, defaultRate, prepared);
+            p->startSequencer();
         }
         process (*big, 2 * prepared, 1, bigOut, [&] (int, juce::MidiBuffer& m) { m.addEvent (note, prepared + 10); });
         process (*pieces, prepared, 2, piecesOut, [&] (int b, juce::MidiBuffer& m) { if (b == 1) m.addEvent (note, 10); });
@@ -986,6 +1002,8 @@ void checkSaveLoadRendersIdentically()
 
     // Both restarted from the same state: the same samples, on the main out and on aux 3.
     rack->setStateInformation (saved.getData(), (int) saved.getSize());
+    startAll (*rack);
+    startAll (*loaded);
     const auto a = render (*rack), b = render (*loaded);
     CHECK (peak (a[mainLeft]) > silenceThreshold);
     CHECK (peak (a[auxChannel (3)]) > silenceThreshold);
@@ -999,6 +1017,99 @@ void checkSaveLoadRendersIdentically()
     for (int s = 0; s < numSlots; ++s)
         CHECK (loaded->instrument (s) == nullptr);
     CHECK (loaded->getCables().empty());
+}
+
+// Nothing plays by itself when it is loaded (docs/design-plugin-family.md): a new instrument is stopped, a preset leaves
+// it as it was, and a project saved while playing waits for the host's transport or a press of RUN.
+void checkNothingLoadsPlaying()
+{
+    struct Host : juce::AudioPlayHead
+    {
+        bool playing = false;
+        double ppq = 0.0;
+        juce::Optional<PositionInfo> getPosition() const override
+        {
+            PositionInfo p;
+            p.setPpqPosition (ppq);
+            p.setBpm (120.0);
+            p.setIsPlaying (playing);
+            return p;
+        }
+    };
+
+    for (const auto& type : omega::rack::instrumentTypes())
+    {
+        const juce::String id (type.info->typeId);
+        if (id == "sds3")
+            continue; // no sequencer
+        std::printf ("  %s\n", id.toRawUTF8());
+        for (const bool synced : { false, true })
+        {
+            Host host;
+            const auto make = [&]
+            {
+                auto p = type.create();
+                p->setCanSyncToHost (synced);
+                p->setPlayHead (&host);
+                prepare (*p, defaultRate, defaultBlock);
+                return p;
+            };
+            // The peak of one second. Nothing is listened to for silence once it has sounded.
+            const auto listen = [&] (omega::SynthProcessor& p)
+            {
+                Channels out;
+                for (int b = 0; b < 94; ++b)
+                {
+                    process (p, defaultBlock, 1, out);
+                    if (host.playing)
+                        host.ppq += defaultBlock / defaultRate * 2.0;
+                }
+                return peak (out[0]);
+            };
+            const auto stopHost = [&] { host.playing = false; host.ppq = 0.0; };
+
+            auto p = make();
+            CHECK (listen (*p) < silenceThreshold);
+            host.playing = true;
+            CHECK (listen (*p) < silenceThreshold); // nor with the DAW, until RUN is pressed
+            stopHost();
+            p->getPresets().loadFactory (0);
+            CHECK (listen (*p) < silenceThreshold);
+
+            p->startSequencer();
+            host.playing = synced;
+            CHECK (listen (*p) > silenceThreshold);
+            p->getPresets().loadFactory (0);
+            CHECK (listen (*p) > silenceThreshold);
+            p->getPresets().loadInit();
+            CHECK (listen (*p) > silenceThreshold);
+            prepare (*p, 44100.0, defaultBlock); // a new audio device does not stop it
+            CHECK (listen (*p) > silenceThreshold);
+
+            juce::MemoryBlock project;
+            p->getStateInformation (project);
+            stopHost();
+            auto loaded = make();
+            loaded->setStateInformation (project.getData(), (int) project.getSize());
+            CHECK (listen (*loaded) < silenceThreshold);
+            if (synced)
+                host.playing = true; // the song starts, and it with the song
+            else
+                loaded->startSequencer();
+            CHECK (listen (*loaded) > silenceThreshold);
+            loaded->setStateInformation (project.getData(), (int) project.getSize()); // an undo while it plays
+            CHECK (listen (*loaded) > silenceThreshold);
+
+            // Loaded before the sound is running, as a host does.
+            stopHost();
+            auto early = type.create();
+            early->setCanSyncToHost (synced);
+            early->setPlayHead (&host);
+            early->setStateInformation (project.getData(), (int) project.getSize());
+            prepare (*early, defaultRate, defaultBlock);
+            CHECK (listen (*early) < silenceThreshold);
+        }
+    }
 }
 
 void checkInstrumentStateRoundTrip()
@@ -1085,7 +1196,7 @@ void checkSlotChangesWhilePlaying()
     const char* const types[] = { "mother32", "subharmonicon", "labyrinth", "", "dfam", "mother32" };
     for (int round = 0; round < 12; ++round)
     {
-        rack->setInstrument (round % 2, types[round % 6]);
+        putPlaying (*rack, round % 2, types[round % 6]);
         rack->addCable ({ 0, "vca", 1, "extAudio", {} }); // may be refused: depends on what is in the slots
         process (*rack, defaultBlock, 3, out);
     }
@@ -1093,7 +1204,7 @@ void checkSlotChangesWhilePlaying()
         CHECK (allFinite (ch));
 
     Channels after;
-    rack->setInstrument (0, "dfam");
+    putPlaying (*rack, 0, "dfam");
     ownOutputs (*rack);
     process (*rack, defaultBlock, 100, after);
     CHECK (peak (after[auxChannel (1)]) > silenceThreshold);
@@ -1103,7 +1214,7 @@ void checkSlotChangesWhilePlaying()
     // another.
     juce::ValueTree held = rack->instrument (0)->getState().state;
     CHECK (held.getReferenceCount() > 1);
-    rack->setInstrument (0, "mother32");
+    putPlaying (*rack, 0, "mother32");
     process (*rack, defaultBlock, 2, after); // one block fades the old one out, the next takes the new contents
     // Freed by the rack's own timer, within a second, with nothing else happening.
     waitForRackTimer (held);
@@ -1113,7 +1224,7 @@ void checkSlotChangesWhilePlaying()
     // With playback stopped, the instrument taken out goes at once.
     rack->releaseResources();
     juce::ValueTree heldStopped = rack->instrument (0)->getState().state;
-    rack->setInstrument (0, "dfam");
+    putPlaying (*rack, 0, "dfam");
     CHECK (heldStopped.getReferenceCount() == 1);
 
     // Loading a state while playing swaps every slot the same way.
@@ -1378,7 +1489,7 @@ void checkSecondSampleRate()
     auto late = makeRack();
     ownOutputs (*late);
     prepare (*late, 96000.0, 480);
-    late->setInstrument (0, "mother32");
+    putPlaying (*late, 0, "mother32");
     Channels lateOut;
     process (*late, 480, 600, lateOut, holdNote);
     late->releaseResources();
@@ -1416,7 +1527,7 @@ struct ModelRack
         rack->setCanSyncToHost (false);
         int slot = 0;
         for (const auto* type : types)
-            rack->setInstrument (slot++, type);
+            putPlaying (*rack, slot++, type);
         window.reset (rack->createEditorAndMakeActive());
         model = std::make_unique<RackCableModel> (*rack);
     }
@@ -1904,7 +2015,7 @@ void checkSetInstrumentDropsItsLinks()
     CHECK (rack->addCable ({ 2, "vca", 0, "extAudio", {} }));
     CHECK (rack->addCable ({ 0, "vco1", rackJacks, "out2", {} }));
 
-    rack->setInstrument (1, "dfam");
+    putPlaying (*rack, 1, "dfam");
     CHECK (rack->findStackLink (1, "vcfCutoff") == std::nullopt);
     CHECK (rack->findStackLink (0, "vcaCv") == std::nullopt);
     CHECK (rack->findStackLink (2, "vcfCutoff") != std::nullopt);
@@ -2980,6 +3091,7 @@ int main (int argc, char** argv)
         { "MIDI by channel", checkMidiByChannel },
         { "MIDI clock reaches every slot", checkMidiClockReachesEverySlot },
         { "save and load render identically", checkSaveLoadRendersIdentically },
+        { "nothing loads playing", checkNothingLoadsPlaying },
         { "instrument state round trip", checkInstrumentStateRoundTrip },
         { "slot changes while playing", checkSlotChangesWhilePlaying },
         { "swaps and preset loads while playing do not click", checkSwapsAndLoadsWhilePlayingDoNotClick },
@@ -3009,8 +3121,16 @@ int main (int argc, char** argv)
         { "the real rack window opens every instrument", checkRealWindowOpensEveryInstrument },
         { "the real rack window catches up", checkRealWindowCatchesUp },
     };
+    // "part 2 3": every third test from the second, still in this order, so three run side by side. No arguments: all.
+    const bool inParts = argc > 3 && std::strcmp (argv[1], "part") == 0;
+    const int parts = inParts ? std::max (1, std::atoi (argv[3])) : 1, part = inParts ? std::atoi (argv[2]) : 1;
+    if (part < 1 || part > parts)
+        return 2;
+    int index = 0;
     for (const auto& [name, test] : tests)
     {
+        if (index++ % parts != part - 1)
+            continue;
         std::printf ("%s\n", name);
         const int before = failures;
         test();

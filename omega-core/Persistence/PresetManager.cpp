@@ -76,7 +76,7 @@ bool PresetManager::save (const juce::String& name)
 bool PresetManager::load (const juce::File& file)
 {
     auto xml = juce::parseXML (file);
-    if (xml == nullptr || ! processor.restoreStateFromXml (*xml))
+    if (xml == nullptr || ! processor.restorePreset (*xml))
         return false;
     setCurrentName (file.getFileNameWithoutExtension());
     return true;

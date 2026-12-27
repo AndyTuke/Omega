@@ -65,6 +65,7 @@ std::unique_ptr<omega::SynthProcessor> prepared (const Instrument& instrument)
     auto p = instrument.create();
     p->setCanSyncToHost (false); // no host transport here: the sequencer runs from its own clock
     p->prepareLockstep (hostRate, blockSize);
+    p->startSequencer();
     if (instrument.needsNote)
         p->handleMidi (juce::MidiMessage::noteOn (1, 60, 1.0f));
     return p;

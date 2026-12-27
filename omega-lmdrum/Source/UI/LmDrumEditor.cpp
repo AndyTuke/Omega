@@ -272,7 +272,7 @@ void LmDrumEditor::addProgramming()
     auto& stop = key (print::padX (1), transport, Look::framedSquare, {}, fixed ("STOP: with USB lit, the pattern rests though the DAW goes on"));
     stop.drawSign = [] (juce::Graphics& g, juce::Point<float> c) { g.fillRect (juce::Rectangle<float> (14.0f, 14.0f).withCentre (c)); };
     stop.onDown = [this] (bool) { setChoice ("run", 0); setChoice ("record", 0); };
-    auto& play = key (print::padX (2), transport, Look::framedSquare, {}, fixed ("PAUSE / PLAY: with USB lit, the pattern plays while the DAW does"));
+    auto& play = key (print::padX (2), transport, Look::framedSquare, {}, fixed ("PAUSE / PLAY: with USB lit, press it once and the pattern plays whenever the DAW does"));
     play.drawSign = [] (juce::Graphics& g, juce::Point<float> c)
     {
         for (const float dx : { -18.0f, -10.5f })
@@ -282,8 +282,9 @@ void LmDrumEditor::addProgramming()
         p.addTriangle (c.translated (6.0f, -7.5f), c.translated (20.0f, 0.0f), c.translated (6.0f, 7.5f));
         g.fillPath (p);
     };
-    play.onDown = [this] (bool) { setChoice ("run", 1 - choiceOf ("run")); };
-    watch ("run", [&play, &stop] (float v) { play.setLit (v > 0.5f); stop.setLit (v <= 0.5f); });
+    play.onDown = [this] (bool) { processor.toggleRun(); refresh(); };
+    playKey = &play;
+    stopKey = &stop;
 
     // ---- The screen, and the keys round it
     auto made = std::make_unique<LmDrumScreen> (status);
@@ -721,6 +722,8 @@ void LmDrumEditor::refresh()
     copyKey->setLit (armed == Armed::copy);
     eraseKey->setLit (armed == Armed::erase);
     lengthKey->setLit (armed == Armed::length);
+    playKey->setLit (processor.runIsOn());
+    stopKey->setLit (! processor.runIsOn());
     fillKey->setLit (processor.isFilling());
     muteKey->setLit (voiceKeysDo == VoiceKeys::mute);
     soloKey->setLit (voiceKeysDo == VoiceKeys::solo);

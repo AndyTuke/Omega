@@ -72,6 +72,12 @@ public:
     // goes, the new one fades in.
     void fadeOutToLeave() noexcept { leaving = true; }
     void fadeIn() noexcept { outputFade.startFromOff(); }
+    // --- Playing. No instrument starts by itself when it is loaded: a new one is stopped, a preset leaves it as it
+    // was, and a project saved while playing waits for the clock it follows, or for the owner's press.
+    bool runIsOn() const noexcept { return runSwitch != nullptr && runSwitch->load() > 0.5f && ! heldSinceLoad.load(); }
+    void toggleRun();      // the panel's RUN, for an instrument with the "run" parameter
+    void startSequencer(); // the same, never stopping it; works on every instrument
+
     bool isSilenced() const noexcept { return outputFade.isOff(); }
 
 protected:
@@ -108,11 +114,26 @@ protected:
     }
     void syncButtons() noexcept; // a button already on when playback starts is not a new press
 
+    // Audio thread, in readPanel. `followsClock`: the steps come from the host, MIDI clock or a sync pulse, so a running
+    // sequencer waits for those. The first is for the "run" parameter, the second for an engine that keeps its own state.
+    bool mayRun (bool runOn, bool followsClock) noexcept;
+    bool runningAfterLoad (bool runningNow, bool followsClock) noexcept;
+    void publishRunning (bool running) noexcept { runningView.store (running, std::memory_order_relaxed); }
+    void writeRunning (juce::ValueTree& state) const { state.setProperty (runningProperty, runningView.load() ? 1 : 0, nullptr); }
+    void readRunning (const juce::ValueTree& state);
+
     bool getHostTransport (double& ppq, double& bpm, bool& playing) const;
 
 private:
     std::unique_ptr<juce::dsp::Oversampling<float>> oversampling;
     juce::AudioBuffer<float> silence, decimated;
+
+    std::atomic<float>* runSwitch = nullptr;
+    std::atomic<bool> heldSinceLoad { false }, startPressed { false }, runningView { false };
+    enum RunRequest { none = -1, stopped, asSaved };
+    std::atomic<int> runRequest { none };
+    bool hostIsPlaying = false, wasRunning = false; // audio thread
+    std::uint32_t loadsSeenByRun = 0;
 
     bool panelMayChange() noexcept;
     SwitchFade outputFade;

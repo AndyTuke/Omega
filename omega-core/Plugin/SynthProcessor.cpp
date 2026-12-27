@@ -2,6 +2,7 @@
 #include "Plugin/ToggleParameter.h"
 
 #include <algorithm>
+#include <utility>
 
 namespace omega
 {
@@ -45,8 +46,57 @@ float valueFromText (Display display, const juce::String& text)
 
 SynthProcessor::SynthProcessor (const ProductInfo& product, const juce::Identifier& stateType,
                                 juce::AudioProcessorValueTreeState::ParameterLayout layout)
-    : ProcessorBase (product, BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true), stateType, std::move (layout))
+    : ProcessorBase (product, BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true), stateType, std::move (layout)),
+      runSwitch (getState().getRawParameterValue (runParameterId))
 {
+}
+
+void SynthProcessor::toggleRun()
+{
+    if (! runIsOn())
+        return startSequencer();
+    auto* p = apvts.getParameter (runParameterId);
+    p->beginChangeGesture();
+    p->setValueNotifyingHost (0.0f);
+    p->endChangeGesture();
+}
+
+void SynthProcessor::startSequencer()
+{
+    startPressed = true;
+    if (auto* p = apvts.getParameter (runParameterId); p != nullptr && p->getValue() < 0.5f)
+    {
+        p->beginChangeGesture();
+        p->setValueNotifyingHost (1.0f);
+        p->endChangeGesture();
+    }
+}
+
+bool SynthProcessor::mayRun (bool runOn, bool followsClock) noexcept
+{
+    const bool loaded = std::exchange (loadsSeenByRun, loadsTaken) != loadsTaken;
+    bool held = heldSinceLoad.load() || (loaded && ! wasRunning);
+    if (startPressed.exchange (false) || ! runOn || followsClock || hostIsPlaying)
+        held = false;
+    heldSinceLoad = held;
+    return wasRunning = runOn && ! held;
+}
+
+bool SynthProcessor::runningAfterLoad (bool runningNow, bool followsClock) noexcept
+{
+    const int request = runRequest.exchange (none);
+    if (startPressed.exchange (false))
+        return true;
+    if (request == none)
+        return runningNow;
+    return request == asSaved && (runningNow || followsClock || hostIsPlaying);
+}
+
+void SynthProcessor::readRunning (const juce::ValueTree& state)
+{
+    const bool running = (int) state.getProperty (runningProperty, 0) != 0;
+    runningView = running;
+    runRequest = running ? asSaved : stopped;
 }
 
 void SynthProcessor::addKnobParameters (juce::AudioProcessorValueTreeState::ParameterLayout& layout, const KnobSpec* specs, int count)
@@ -168,13 +218,15 @@ bool SynthProcessor::panelMayChange() noexcept
 
 void SynthProcessor::beginBlock (int)
 {
+    double ppq = 0.0, bpm = 120.0;
+    bool playing = false;
+    const bool hasTransport = getHostTransport (ppq, bpm, playing);
+    hostIsPlaying = playing;
+
     waitingForSilence = ! panelMayChange();
     if (! waitingForSilence)
         readPanel();
-
-    double ppq = 0.0, bpm = 120.0;
-    bool playing = false;
-    if (getHostTransport (ppq, bpm, playing))
+    if (hasTransport)
         setHostTransport (ppq, bpm, playing);
 }
 

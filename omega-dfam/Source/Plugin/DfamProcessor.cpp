@@ -21,7 +21,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout DfamProcessor::createLayout(
     addChoice (layout, "vcfMode", "VCF Mode", { "Low Pass", "High Pass" }, 0);
     addChoice (layout, "vcaAttack", "VCA EG Attack", { "Fast", "Slow" }, 0);
     addChoice (layout, "seqPitchMod", "Seq Pitch Mod", { "VCO 1+2", "Off", "VCO 2" }, 0);
-    addToggle (layout, "run", "Run / Stop", true);
+    addToggle (layout, "run", "Run / Stop", false);
     addToggle (layout, "hostSync", "Sync To Host", true);
     addToggle (layout, "smooth", "Smooth Envelopes", true);
     addChoice (layout, "hostSteps", "Host Steps Per Quarter", { "1", "2", "4", "8" }, 2);
@@ -88,7 +88,9 @@ Settings DfamProcessor::readSettings() const
 
 void DfamProcessor::readPanel()
 {
-    engine.setSettings (readSettings());
+    auto settings = readSettings();
+    settings.run = mayRun (settings.run, settings.hostSync || engine.isMidiClockActive() || engine.patchBay().isCabled (inAdvClock));
+    engine.setSettings (settings);
     applyCables (engine.patchBay());
     pollPresses ([this] (int button) { engine.press (button == 0 ? Button::advance : Button::trigger); });
 }

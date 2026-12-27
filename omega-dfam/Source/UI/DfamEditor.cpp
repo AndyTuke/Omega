@@ -78,7 +78,7 @@ void DfamEditor::addSequencer()
 
     auto& runPad = led ("RUN / STOP", X (258), Y (690), LedButton::Look::pad, colour::padRed, 44, 80);
     runPad.setHint ("RUN / STOP: start or stop the sequencer", &status);
-    runPad.onDown = [this] (bool) { setChoice ("run", choiceOf ("run") == 0 ? 1 : 0); };
+    runPad.onDown = [this] (bool) { processor.toggleRun(); };
     onTimer = [this, &runPad] { runPad.setLit (processor.isRunning()); };
 
     press ("advance", "ADVANCE", X (378), Y (690), LedButton::Look::pad, colour::padBlack, 44, 70);

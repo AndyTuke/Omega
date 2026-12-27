@@ -95,6 +95,7 @@ Mother32Processor::Mother32Processor() : SynthProcessor (product, stateType, cre
     for (const auto& b : buttonNames)
         cacheButton (b.id);
     cacheCableParameters (engine.patchBay());
+    engine.setRunning (false);
     captureDefaultState();
 }
 
@@ -140,7 +141,9 @@ Settings Mother32Processor::readSettings() const
 void Mother32Processor::readPanel()
 {
     exchangeSequencerState();
-    engine.setSettings (readSettings());
+    const auto settings = readSettings();
+    engine.setSettings (settings);
+    engine.setRunning (runningAfterLoad (engine.isRunning(), settings.hostSync || engine.isMidiClockActive()));
     applyCables (engine.patchBay());
     const bool shifted = shift->load() > 0.5f;
     pollPresses ([this, shifted] (int button) { engine.press ((PanelButton) button, shifted); });
@@ -180,6 +183,7 @@ void Mother32Processor::endBlock()
     view0.store (engine.viewWord0(), std::memory_order_relaxed);
     view1.store (engine.viewWord1(), std::memory_order_relaxed);
     lfoView.store (engine.lfoIsPositive(), std::memory_order_relaxed);
+    publishRunning (engine.isRunning());
     midiClockView.store (engine.isMidiClockActive(), std::memory_order_relaxed);
 }
 
@@ -205,6 +209,7 @@ void Mother32Processor::exchangeSequencerState()
 
 void Mother32Processor::writeExtraState (juce::ValueTree& state) const
 {
+    writeRunning (state);
     SequencerState copy;
     {
         const juce::SpinLock::ScopedLockType lock (stateLock);
@@ -215,6 +220,7 @@ void Mother32Processor::writeExtraState (juce::ValueTree& state) const
 
 void Mother32Processor::readExtraState (const juce::ValueTree& state)
 {
+    readRunning (state);
     juce::MemoryBlock block;
     if (! block.fromBase64Encoding (state.getProperty (sequencerProperty).toString()) || block.getSize() != sizeof (SequencerState))
         return; // an older or foreign state: keep the pattern we have

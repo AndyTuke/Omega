@@ -17,6 +17,8 @@ public:
 
     juce::AudioProcessorEditor* createEditor() override;
     omega::PatchBay& patchBay() noexcept override { return engine.patchBay(); }
+    void writeExtraState (juce::ValueTree& state) const override { writeRunning (state); }
+    void readExtraState (const juce::ValueTree& state) override { readRunning (state); }
 
     // What the panel's lights show, published by the audio thread each block: bits 0-3 are
     // sequencer 1's step, bits 4-7 sequencer 2's.
@@ -46,6 +48,6 @@ private:
     std::atomic<float>* rhythmParameters[numRhythms][numSequencers] {};
 
     std::atomic<std::uint32_t> stepView { 0 };
-    std::atomic<bool> playingView { true }, midiClockView { false };
+    std::atomic<bool> playingView { false }, midiClockView { false };
 };
 } // namespace omega::subharmonicon

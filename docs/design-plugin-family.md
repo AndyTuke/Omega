@@ -100,6 +100,14 @@ The patchable synths (DFAM, Subharmonicon, Mother-32) share `Plugin/SynthProcess
 - **Mono and stereo** (owner, 2026-12-26): `nextSample()` gives a `StereoSample`, one value for each ear. An instrument whose sides can differ says so with `isStereo()`, a fixed answer; the others return a plain float, sound exactly as before and are decimated once, not twice. A mono host output gets half of both sides added, so a sound in the middle keeps its level. Jacks stay mono: a stereo instrument has a left and a right mix jack.
 - Host transport: the driver forwards its play head with `setPlayHead()` each block (as `juce::AudioProcessorGraph` does), so `getHostTransport` works unchanged. `canSyncToHost()` reads a flag the driver can set (`setCanSyncToHost`), not the instance's own `wrapperType`, which is meaningless for an instance the rack creates.
 
+**Nothing loads playing** (owner, 2026-12-27: "make sure these devices don't load in a playing state"). The shell keeps the rule, so a new instrument gets it by calling one function.
+
+- A new instance is stopped, host sync or not. Once started it follows the host's transport.
+- A preset, Init included, never starts or stops the sequencer: `restorePreset` keeps the running state there was.
+- A project saved while playing keeps RUN on. If the instrument follows the host, MIDI clock or a sync pulse, it waits for that. If it runs on its own clock it is held until RUN is pressed or the host starts. A load while it plays (an undo) does not stop it.
+- An instrument with a "run" parameter passes it through `mayRun()` in `readPanel()`, and its panel uses `runIsOn()` and `toggleRun()`. One that keeps its running state in the engine (Mother-32, Subharmonicon) uses `runningAfterLoad()`, `publishRunning()`, `writeRunning()` and `readRunning()`.
+- Checked for every instrument by omega-rack-tests, "nothing loads playing".
+
 ## Hosting instruments: Omega Rack
 
 Owner decisions 2026-12-23: product "Omega Rack"; eight slots, each holding any Omega instrument (DFAM, Mother-32, Subharmonicon, Labyrinth, SDS-3) or nothing, the same instrument allowed in several; Omega instruments only, no third-party plugin hosting; cables between instruments' jacks; the plugin has multiple outputs; a basic mixer (level, pan, mute, solo per slot, and master) in both plugin and Standalone, feeding the main stereo out; macros for DAW automation later, not ruled out now. Behaviour and stages are in [rack/design.md](rack/design.md); the structural rules are here.

@@ -69,7 +69,7 @@ private:
     std::array<omega::ui::LedButton*, numChannels> voiceKeys {};
     std::array<omega::ui::LedButton*, 16> pads {};
     omega::ui::LedButton *copyKey = nullptr, *eraseKey = nullptr, *lengthKey = nullptr, *muteKey = nullptr, *soloKey = nullptr, *sendKey = nullptr,
-        *fillKey = nullptr, *menuKey = nullptr, *soundKey = nullptr;
+        *fillKey = nullptr, *playKey = nullptr, *stopKey = nullptr, *menuKey = nullptr, *soundKey = nullptr;
     LmDrumScreen* screen = nullptr;
     VoiceKeys voiceKeysDo = VoiceKeys::choose;
     Armed armed = Armed::nothing;

@@ -24,7 +24,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout LmDrumProcessor::createLayou
     for (int i = 0; i < DrumSequencer::numPatterns; ++i)
         patterns.add (patternName (i));
     addChoice (layout, "pattern", "Pattern", patterns, 0);
-    addToggle (layout, "run", "Play / Stop", true);
+    addToggle (layout, "run", "Play / Stop", false);
     addToggle (layout, "hostSync", "Sync To Host", true);
     addToggle (layout, "record", "Record", false);
     addToggle (layout, "click", "Click", false);
@@ -79,8 +79,8 @@ void LmDrumProcessor::readPanel()
     Settings s;
     for (size_t i = 0; i < knobParameters.size(); ++i)
         s.knobs[i] = knobParameters[i]->load();
-    s.run = on (run);
     s.hostSync = on (hostSync) && canSyncToHost();
+    s.run = mayRun (on (run), s.hostSync || engine.transport().isMidiClockActive());
     s.recording = on (record);
     s.click = on (click);
     s.filterOn = on (filterOn);

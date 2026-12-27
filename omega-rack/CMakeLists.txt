@@ -26,8 +26,10 @@ target_include_directories(omega-rack-tests PRIVATE
     "${CMAKE_SOURCE_DIR}/omega-mother32/Source")
 target_link_libraries(omega-rack-tests PRIVATE omega-rack juce::juce_audio_utils juce::juce_dsp
     juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
-add_test(NAME omega-rack-tests COMMAND omega-rack-tests)
-set_tests_properties(omega-rack-tests PROPERTIES TIMEOUT 300) # a Debug assertion dialog must not hang ctest
+foreach(part 1 2 3) # side by side: the slowest tests in Omega
+    add_test(NAME omega-rack-tests-${part} COMMAND omega-rack-tests part ${part} 3)
+endforeach()
+set_tests_properties(omega-rack-tests-1 omega-rack-tests-2 omega-rack-tests-3 PROPERTIES TIMEOUT 300) # a Debug assertion dialog must not hang ctest
 
 # Renders the rack window to a PNG (slots, cables, folds, size from the command line), as the
 # instruments' preview programs do; not a test.

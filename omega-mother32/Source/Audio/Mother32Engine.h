@@ -88,6 +88,7 @@ public:
 
     // For the panel's lights and the tests.
     bool isRunning() const noexcept { return running; }
+    void setRunning (bool on) noexcept { running = on; }
     bool isMidiClockActive() const noexcept { return clock.isMidiClockActive(); }
     bool lfoIsPositive() const noexcept { return lfoPositive; }
     int playStep() const noexcept { return stepIndex; }
