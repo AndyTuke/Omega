@@ -161,11 +161,17 @@ void PanelKnob::setBody (OmegaLookAndFeel::Body body)
     slider.repaint();
 }
 
-void PanelKnob::setCap (juce::Colour cap, juce::Colour line, bool plain)
+void PanelKnob::setCap (juce::Colour cap, juce::Colour line)
 {
     slider.getProperties().set (OmegaLookAndFeel::capProperty, (juce::int64) cap.getARGB());
     slider.getProperties().set (OmegaLookAndFeel::capLineProperty, (juce::int64) line.getARGB());
-    setBody (plain ? OmegaLookAndFeel::Body::plain : OmegaLookAndFeel::Body::capped);
+    setBody (OmegaLookAndFeel::Body::capped);
+}
+
+void PanelKnob::setDrum (juce::Colour mark, bool black)
+{
+    slider.getProperties().set (OmegaLookAndFeel::capLineProperty, (juce::int64) mark.getARGB());
+    setBody (black ? OmegaLookAndFeel::Body::blackDrum : OmegaLookAndFeel::Body::greyDrum);
 }
 
 void PanelKnob::setScale (OmegaLookAndFeel::Scale scale)
@@ -324,20 +330,20 @@ void LedButton::paint (juce::Graphics& g)
             if (look == Look::keyLamped)
             {
                 art::key (g, c, (float) diameter, art::Key::lamped, down ? restColour.darker (0.12f) : restColour, false);
-                const auto window = juce::Rectangle<float> (13.0f, 3.8f).withCentre ({ 0.0f, -13.4f }) * ((float) diameter / 52.0f) + c;
+                const auto window = juce::Rectangle<float> (14.0f, 4.2f).withCentre ({ 0.0f, -13.0f }) * ((float) diameter / 52.0f) + c;
                 if (lit)
                 {
                     g.setColour (colour.withAlpha (strength::glow));
                     g.fillRoundedRectangle (window.expanded (2.0f), 2.5f);
                 }
-                g.setColour (lit ? colour : juce::Colour (0xff8d8d8a));
+                g.setColour (lit ? colour : colour::keyWindowOff);
                 g.fillRoundedRectangle (window, 0.8f);
                 break;
             }
             if (look == Look::lettering)
             {
                 g.setColour (bright ? colour : restColour);
-                g.setFont (juce::Font (juce::FontOptions ("Arial", 14.0f, juce::Font::bold))); // as the headings beside it
+                g.setFont (juce::Font (juce::FontOptions ("Arial", 13.5f, juce::Font::bold))); // as the headings beside it
                 g.drawText (label, juce::Rectangle<float> (94.0f, 16.0f).withCentre (c), juce::Justification::centred, false);
                 break;
             }
@@ -372,7 +378,7 @@ void LedButton::paintFramedName (juce::Graphics& g, juce::Point<float> c, bool b
     const float d = (float) diameter;
     const auto room = tab ? juce::Rectangle<float> (d * 0.48f, d * 0.19f).withCentre (c.translated (0.0f, -d * 0.379f))
                           : juce::Rectangle<float> (art::keyWidth (keyShape(), d) - 8.0f, d - 6.0f).withCentre (c);
-    g.setFont (juce::Font (juce::FontOptions ("Bahnschrift", size::frameFont, juce::Font::bold)).withHorizontalScale (0.86f));
+    g.setFont (juce::Font (juce::FontOptions ("Bahnschrift SemiBold", size::frameFont, juce::Font::plain)).withHorizontalScale (0.90f));
     g.drawFittedText (label, room.toNearestInt(), juce::Justification::centred, label.containsChar ('\n') ? 2 : 1, 0.7f);
 }
 
@@ -441,7 +447,7 @@ void IndicatorLight::paint (juce::Graphics& g)
             g.setColour (colour.withAlpha (strength::glow));
             g.fillRoundedRectangle (window.expanded ((float) halo), 3.0f);
         }
-        g.setColour (lit ? colour : colour::ledOff.brighter (0.25f));
+        g.setColour (lit ? colour : colour::windowOff);
         g.fillRoundedRectangle (window, 1.0f);
         g.setColour (juce::Colours::black.withAlpha (strength::panelEdgeShade));
         g.drawRoundedRectangle (window, 1.0f, 1.0f);
@@ -455,6 +461,8 @@ void IndicatorLight::paint (juce::Graphics& g)
 void EndlessKnob::paint (juce::Graphics& g)
 {
     const auto r = getLocalBounds().toFloat();
+    if (drum)
+        return OmegaLookAndFeel::drawDrumKnob (g, r.getCentre(), r.getWidth() * 0.5f, line, lineColour, true);
     if (capColour)
         return OmegaLookAndFeel::drawCappedKnob (g, r.getCentre(), r.getWidth() * 0.5f, line.value_or (0.0f), *capColour, line ? lineColour : juce::Colours::transparentBlack);
     OmegaLookAndFeel::drawRingedKnob (g, r.getCentre(), r.getWidth() * 0.5f, line, colour::pointer);
@@ -463,6 +471,8 @@ void EndlessKnob::paint (juce::Graphics& g)
 void EndlessKnob::paintShadow (juce::Graphics& g) const
 {
     const auto r = getLocalBounds().toFloat();
+    if (drum)
+        return art::drumKnobShadow (g, r.getCentre(), r.getWidth() * 0.5f);
     art::ringedKnobShadow (g, r.getCentre(), r.getWidth() * 0.5f);
 }
 

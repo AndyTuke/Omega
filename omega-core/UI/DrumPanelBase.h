@@ -36,6 +36,7 @@ protected:
     LedButton& onOffKey (Place, Look, const juce::String& name, const char* id, std::function<juce::String()> hint); // lit while it is on
     PanelKnob& round (const juce::String& id, Place);
     void deadKnob (Place, float lineAngle, const char* hint); // one that does nothing here
+    void setDrums (juce::Colour mark) { drumMark = mark; } // before any knob: they are tall black drums instead
     void setCaps (juce::Colour cap, juce::Colour line) { caps = { cap, line }; } // before any knob: they have flat caps instead
     static std::function<juce::String()> fixed (const char* text) { return [text] { return juce::String (text); }; }
 
@@ -92,5 +93,6 @@ private:
     std::uint32_t dice = 1;
     struct Caps { juce::Colour cap, line; };
     std::optional<Caps> caps;
+    std::optional<juce::Colour> drumMark;
 };
 } // namespace omega::ui

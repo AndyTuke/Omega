@@ -53,7 +53,9 @@ PanelKnob& DrumPanelBase::round (const juce::String& id, Place at)
     constexpr float degree = juce::MathConstants<float>::pi / 180.0f;
     const auto c = spot (at);
     auto& k = knob (id, {}, c.x, c.y, knobSize);
-    if (caps)
+    if (drumMark)
+        k.setDrum (*drumMark, true);
+    else if (caps)
         k.setCap (caps->cap, caps->line);
     else
         k.setBody (OmegaLookAndFeel::Body::ringed);
@@ -65,7 +67,9 @@ void DrumPanelBase::deadKnob (Place at, float lineAngle, const char* hint)
 {
     auto k = std::make_unique<EndlessKnob> (status, fixed (hint), nullptr);
     k->setLine (lineAngle);
-    if (caps)
+    if (drumMark)
+        k->setDrum (*drumMark);
+    else if (caps)
         k->setCap (caps->cap, caps->line);
     addCustom (std::move (k), juce::Rectangle<int> (35, 35).withCentre (spot (at)));
 }

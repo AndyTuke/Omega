@@ -20,10 +20,9 @@ constexpr auto row (float x, float pitch, float y)
 auto stepColours()
 {
     std::array<juce::Colour, 16> all;
-    all.fill (juce::Colour (0xffdcd9ce));
+    all.fill (juce::Colour (0xfff0eee8));
     return all;
 }
-const juce::Colour stripCap { 0xff2c2f29 };
 } // namespace
 
 Rd9Editor::Rd9Editor (Rd9Processor& p)
@@ -40,7 +39,7 @@ Rd9Editor::Rd9Editor (Rd9Processor& p)
         .mute = { 1853, 772 }, .solo = { 1853, 827 }, .settings = { 1853, 899 }, .fill = { 1853, 954 },
         .record = { 145, 927 }, .stop = { 256, 927 }, .play = { 369, 927 },
         .steps = row<16> (print::stepX (0), 85, print::stepRow), .stepColours = stepColours(), .stepLook = Look::keyLamped, .stepHeight = 52, .stepAccents = true,
-        .cap = juce::Colour (0xff17181a), .capLine = juce::Colour (0xfff4f4f0) })
+        .cap = juce::Colour (0xff17181a), .capLine = juce::Colour (0xffe9e7e0), .drums = true })
 {
     setInk (print::ink, print::cream, print::ink);
     setFace ("rd9", true);
@@ -50,7 +49,7 @@ Rd9Editor::Rd9Editor (Rd9Processor& p)
     build();
 
     for (const auto& k : print::knobs)
-        round (knobSpecs[k.knob].id, { k.x, k.y }).setCap (stripCap, print::orange, true);
+        round (knobSpecs[k.knob].id, { k.x, k.y }).setDrum (print::orange, false);
     for (int v = 0; v < numVoices; ++v)
     {
         const auto& at = print::keys[(size_t) v];

@@ -23,7 +23,7 @@ struct PictureMap
     }
 };
 
-enum class Face { wide, wideThin, square, narrow, narrowThin, narrowBold, name, serif, serifUpright, serifBold };
+enum class Face { wide, wideThin, square, narrow, narrowThin, narrowBold, medium, name, serif, serifUpright, serifBold };
 
 // Prints lettering and lines on a panel, everything placed and sized in the picture's pixels.
 struct PanelPrinter
@@ -40,6 +40,9 @@ struct PanelPrinter
     // Middle of the text at px, py; align -1 ends there, +1 starts there.
     void say (const juce::String&, float px, float py, float capitals, Face, juce::Colour, int align = 0) const;
     void say (const juce::String& text, float px, float py, float capitals, Face face = Face::wide) const { say (text, px, py, capitals, face, ink); }
+
+    // Squared lettering with round corners, as drum machines' names have, filling the box.
+    void squared (const juce::String&, float l, float t, float r, float b, juce::Colour) const;
 
     void mark (float px, float py) const; // "omega", where the original has its maker's logo
 

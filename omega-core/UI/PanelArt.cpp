@@ -144,6 +144,7 @@ void shadow (juce::Graphics& g, const juce::String& name, juce::Point<float> cen
 // The radii the models were built with (render.py).
 constexpr float bigKnobRadius = 40.0f, smallKnobRadius = 17.0f, skirtedKnobRadius = 23.0f, screwRadius = 8.0f, buttonRadius = 10.0f, padRadius = 22.0f,
                 lensRadius = 8.0f, jackNutRadius = 17.6f, plugCollarRadius = 10.0f, boardLength = 640.0f, boardWidth = 22.0f;
+const juce::Point<float> drumCap { -4.0f, -7.6f }; // from a drum knob's middle
 constexpr float switchScale = size::switchNutRadius / 13.0f;
 constexpr float jackScale = size::jackNutRadius / jackNutRadius, plugScale = size::plugRadius / plugCollarRadius;
 
@@ -236,8 +237,9 @@ void ringedKnob (juce::Graphics& g, juce::Point<float> c, float r) { part (g, "k
 void ringedKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-ringed", c, r / bigKnobRadius); }
 void cappedKnob (juce::Graphics& g, juce::Point<float> c, float r, juce::Colour cap) { place (g, Store::getInstance()->tinted ("knob-capped", cap, 1.35f), partScale, c, r / bigKnobRadius); }
 void cappedKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-capped", c, r / bigKnobRadius); }
-void plainKnob (juce::Graphics& g, juce::Point<float> c, float r, juce::Colour colour) { place (g, Store::getInstance()->tinted ("knob-plain", colour, 1.35f), partScale, c, r / bigKnobRadius); }
-void plainKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-plain", c, r / bigKnobRadius); }
+void drumKnob (juce::Graphics& g, juce::Point<float> c, float r, bool black) { part (g, black ? "knob-drum-black" : "knob-drum-grey", c, r / bigKnobRadius); }
+juce::Point<float> drumKnobCap (juce::Point<float> c, float r) { return c + drumCap * (r / bigKnobRadius); }
+void drumKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-drum", c, r / bigKnobRadius); }
 void facetKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-facet", c, r / bigKnobRadius); }
 void bigKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-big", c, r / bigKnobRadius); }
 void smallKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-small", c, r / smallKnobRadius); }
@@ -297,7 +299,7 @@ void key (juce::Graphics& g, juce::Point<float> c, float height, Key k, juce::Co
 {
     const auto p = keyPicture (k);
     if (k == Key::step || k == Key::lamped) // they have a lamp, and never light themselves
-        return place (g, Store::getInstance()->tinted (p.name, colour, 1.2f), partScale, c, height / p.height);
+        return place (g, Store::getInstance()->tinted (p.name, colour, k == Key::lamped ? 1.0f : 1.2f), partScale, c, height / p.height);
     if (! isFramed (k))
         return button (g, p.name, c, height / p.height, colour, lit, height * 0.5f);
     const auto frame = juce::Rectangle<float> (keyWidth (k, height), height).withCentre (c);

@@ -33,6 +33,7 @@ protected:
         int stepHeight = 58;
         bool stepAccents = false;    // a step pressed again gets an accent of its own (Loudness::soft), and comes off at the third press
         juce::Colour cap, capLine;   // of the knobs of the output and the filter
+        bool drums = false;          // they, and the DATA wheel, are tall black drums; capLine is their mark
     };
 
     DesignerPanel (DrumMachineProcessor&, const Layout&);

@@ -12,7 +12,7 @@ namespace omega::ui
 class OmegaLookAndFeel : public juce::LookAndFeel_V4
 {
 public:
-    enum class Body { automatic, skirted, slim, facet, bar, ringed, endless, chrome, capped, plain }; // see drawRingedKnob
+    enum class Body { automatic, skirted, slim, facet, bar, ringed, endless, chrome, capped, greyDrum, blackDrum }; // see drawRingedKnob
     static inline const juce::Identifier bodyProperty { "omegaBody" }, capProperty { "omegaCap" }, capLineProperty { "omegaCapLine" };
 
     OmegaLookAndFeel();
@@ -49,6 +49,7 @@ public:
     // one that stands for a wheel. Slim: an upright fader with a narrow black lever for its cap; chrome: with a wide metal bar. Kept in
     // the slider's property of this name.
     // A ringed knob, its foot this wide; angle: where its line points, or none.
+    static void drawDrumKnob (juce::Graphics&, juce::Point<float> centre, float radius, std::optional<float> angle, juce::Colour mark, bool black); // tall, with a short mark at its cap's edge
     static void drawRingedKnob (juce::Graphics&, juce::Point<float> centre, float footRadius, std::optional<float> angle, juce::Colour line);
 
     // A knob with a flat coloured cap, its foot this wide.

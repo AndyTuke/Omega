@@ -87,7 +87,8 @@ public:
 
     static juce::Rectangle<int> boundsFor (juce::Point<int> knobCentre, int diameter);
     void setBody (OmegaLookAndFeel::Body);
-    void setCap (juce::Colour cap, juce::Colour line, bool plain = false); // a flat cap of this colour, with a line on it; plain: all of the knob, with a mark at its edge
+    void setCap (juce::Colour cap, juce::Colour line); // a flat cap of this colour, with a line on it
+    void setDrum (juce::Colour mark, bool black);      // a tall drum, grey or black, with a mark at its edge
     void setScale (OmegaLookAndFeel::Scale); // what is printed round it
     // How far round it turns, in radians clockwise from the top; a full knob goes from 1.2 to 2.8 pi.
     void setTravel (float from, float to) { slider.setRotaryParameters (from, to, true); }
@@ -259,6 +260,7 @@ public:
         : status (s), hint (std::move (hintToShow)), onTurn (std::move (turned)) {}
     void setLine (float angle) { line = angle; }
     void setCap (juce::Colour cap, juce::Colour itsLine) { capColour = cap; lineColour = itsLine; }
+    void setDrum (juce::Colour mark) { drum = true; lineColour = mark; } // a tall black one
 
     void paint (juce::Graphics&) override;
     void paintShadow (juce::Graphics&) const override;
@@ -275,6 +277,7 @@ private:
     std::function<void (int)> onTurn;
     std::optional<float> line;
     std::optional<juce::Colour> capColour;
+    bool drum = false;
     juce::Colour lineColour { colour::pointer };
     int used = 0; // steps of this drag already taken
 };

@@ -5,7 +5,7 @@ namespace omega::rd9::print
 namespace
 {
 using omega::ui::Face;
-constexpr float capitals = 13.5f, thin = 1.0f;
+constexpr float capitals = 12.4f, thin = 0.9f;
 
 struct Printer : omega::ui::PanelPrinter
 {
@@ -19,8 +19,8 @@ struct Printer : omega::ui::PanelPrinter
         g.addTransform (juce::AffineTransform::scale ((map.x (r) - map.x (l)) / box.getWidth(), 1.0f, map.x (l), 0.0f));
         say (text, l, py, high, face, colour, 1);
     }
-    void label (const juce::String& text, float px, float py) const { say (text, px, py, capitals, Face::narrowBold); }
-    void onBlock (const juce::String& text, float px, float py) const { say (text, px, py, capitals, Face::narrowBold, cream); }
+    void label (const juce::String& text, float px, float py) const { say (text, px, py, capitals, Face::medium); }
+    void onBlock (const juce::String& text, float px, float py) const { say (text, px, py, capitals, Face::medium, cream); }
     // Marks round a knob, in the panel's own pixels, as knobs keep their shape.
     void marks (float px, float py, int count) const
     {
@@ -30,7 +30,7 @@ struct Printer : omega::ui::PanelPrinter
         {
             const float a = juce::degreesToRadians (-150.0f + 300.0f * (float) i / (float) (count - 1));
             const juce::Point<float> way { std::sin (a), -std::cos (a) };
-            g.drawLine ({ c + way * 19.5f, c + way * 24.0f }, thin);
+            g.drawLine ({ c + way * 17.0f, c + way * 24.0f }, thin);
         }
     }
     void tab (const juce::String& text, float px, float py, float w) const // a heading on a frame's edge
@@ -54,7 +54,7 @@ void paintLeft (const Printer& p)
     p.box (85, 212, 433, 454);
     p.tab ("FX", 260, 212, 58);
     p.label ("CUTOFF", 125, 230);
-    p.fitted ("RESONANCE", 344, 422, 230, capitals, Face::narrowBold, ink);
+    p.fitted ("RESONANCE", 344, 422, 230, capitals, Face::medium, ink);
     p.label ("ANALOG FILTER", 260, 319);
     p.line ({ { 125, 313 }, { 125, 321 }, { 192, 321 } }, p.ink, thin);
     p.line ({ { 382, 313 }, { 382, 321 }, { 328, 321 } }, p.ink, thin);
@@ -92,19 +92,19 @@ void paintStrips (const Printer& p)
     for (const auto& s : headings)
     {
         p.solid (s.from, 211, s.to, 238, 0.0f, block);
-        p.say (s.name, (s.from + s.to) * 0.5f, headingRow, 15, Face::wide, orange);
+        p.say (s.name, (s.from + s.to) * 0.5f, headingRow, 14, Face::wide, orange);
         if (s.to < 1900.0f)
             p.rule (s.to + 2.5f, 245, 714);
     }
-    p.fitted ("RIM SHOT", 1422, 1504, headingRow, 15, Face::wide, orange);
-    p.fitted ("CLAP", 1515, 1562, headingRow, 15, Face::wide, orange);
+    p.fitted ("RIM SHOT", 1422, 1504, headingRow, 14, Face::wide, orange);
+    p.fitted ("CLAP", 1515, 1562, headingRow, 14, Face::wide, orange);
     for (const auto& k : knobs)
     {
         const juce::String name (k.name);
         if (name.length() > 8) // CRASH TUNE and its neighbours have little room
-            p.fitted (name, k.x - 37.0f, k.x + 37.0f, k.y - 46.0f, 12.0f, Face::wide, ink);
+            p.fitted (name, k.x - 37.0f, k.x + 37.0f, k.y - 47.0f, 11.2f, Face::wide, ink);
         else
-            p.say (name, k.x, k.y - 46.0f, 12.0f, Face::wide);
+            p.say (name, k.x, k.y - 47.0f, 11.2f, Face::wide);
         p.marks (k.x, k.y, 11);
     }
 }
@@ -125,8 +125,8 @@ void paintKeys (const Printer& p)
         p.onBlock (juce::String (1 << i), 1236.0f + 77.0f * (float) i, 776);
     for (const auto& [text, x] : { std::pair ("STEP", 1544.0f), std::pair ("NOTE", 1621.0f) })
     {
-        p.say (text, x, 757, 12.5f, Face::narrowBold, cream);
-        p.say ("REPEAT", x, 777, 12.5f, Face::narrowBold, cream);
+        p.say (text, x, 757, 12.5f, Face::medium, cream);
+        p.say ("REPEAT", x, 777, 12.5f, Face::medium, cream);
     }
 
     p.box (1791, 733, 1916, 852);
@@ -143,7 +143,7 @@ void paintKeys (const Printer& p)
     for (int i = 0; i < 16; ++i)
     {
         p.label (functions[i], stepX (i), 870);
-        p.say (juce::String (i < 12 ? i + 1 : i - 11), stepX (i), 1005, 21, Face::narrowBold, cream);
+        p.say (juce::String (i < 12 ? i + 1 : i - 11), stepX (i), 1005, 21, Face::medium, cream);
     }
 
     // Which keys are the bank's rhythms, and which its fills.
@@ -166,8 +166,8 @@ void paintKeys (const Printer& p)
 void paint (juce::Graphics& g, const juce::String& title, const juce::String& line)
 {
     const Printer p (g);
-    p.fitted (title, 448, 795, 149, 76, Face::square, ink);
-    p.fitted (line, 1337, 1915, 173, 31, Face::square, ink);
+    p.squared (title, 448, 111, 795, 187, ink);
+    p.squared (line, 1337, 157, 1915, 188, ink);
     paintLeft (p);
     paintStrips (p);
     paintKeys (p);

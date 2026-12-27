@@ -15,8 +15,9 @@ void ringedKnob (juce::Graphics&, juce::Point<float> centre, float footRadius); 
 void ringedKnobShadow (juce::Graphics&, juce::Point<float> centre, float footRadius);
 void cappedKnob (juce::Graphics&, juce::Point<float> centre, float footRadius, juce::Colour cap); // a black foot under a flat cap; its line too
 void cappedKnobShadow (juce::Graphics&, juce::Point<float> centre, float footRadius);
-void plainKnob (juce::Graphics&, juce::Point<float> centre, float radius, juce::Colour); // a smooth drum in one colour; its mark too
-void plainKnobShadow (juce::Graphics&, juce::Point<float> centre, float radius);
+void drumKnob (juce::Graphics&, juce::Point<float> centre, float radius, bool black); // tall, grey or black, seen a little from the front
+juce::Point<float> drumKnobCap (juce::Point<float> centre, float radius); // the middle of its flat cap; its mark is the caller's
+void drumKnobShadow (juce::Graphics&, juce::Point<float> centre, float radius);
 void facetKnobShadow (juce::Graphics&, juce::Point<float> centre, float skirtRadius);        // for both
 void bigKnobShadow (juce::Graphics&, juce::Point<float> centre, float skirtRadius);
 void smallKnobShadow (juce::Graphics&, juce::Point<float> centre, float radius);

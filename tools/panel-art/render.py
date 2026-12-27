@@ -423,17 +423,20 @@ def chrome_fader():  # a drum machine's slider: a wide metal bar, 39 across the 
     socket(p, 'Emission').default_value = (0.35, 0.35, 0.37, 1)
     moulded(box(w - 0.5, 1.2), 0.3, [(0.0, 5.0), (0.0, 7.6), (0.2, 7.8)], line)
 
-def framed_key(kind, w, h, tab):  # a black key in a frame that lights up; a pad's frame has a tab for its number
-    band, corner = 3.0, 3.0
+def framed_key(kind, w, h, tab):  # a glossy black key in a thick moulded frame that lights up; a pad's frame has a tab for its number
+    band, corner = 3.6, 3.6
     def rect(l, b, r, t, q): return [(l + q, b + q), (r - q, b + q), (r - q, t - q), (l + q, t - q)]
-    if kind == 'body':
-        moulded(rect(-w / 2, -h / 2, w / 2, h / 2, corner), corner, [(-1.3, 0.05), (-1.3, 0.1)], dark_hole())
-    light = tinted(kind, 0.28)
-    moulded(rect(-w / 2, -h / 2, w / 2, h / 2, corner), corner, [(0.0, 0.0), (0.0, 3.4), (0.35, 4.2), (1.1, 4.7), (2.2, 4.7), (band, 4.3)], light)
-    face = emission('unlit', (0, 0, 0), 1.0) if kind == 'body' else material('face', (0.013, 0.013, 0.014), 0.0, 0.55, 0.12, bump=('noise', 2.6, 0.2, 0.1))
-    moulded(rect(-w / 2 + band, -h / 2 + band, w / 2 - band, h / 2 - band, 0.8), 0.8, [(0.0, 4.0), (0.0, 4.4), (0.2, 4.5)], face)
+    light = tinted(kind, 0.34)
+    # Up a rounded shoulder, over a flat ridge and down a bevel to the key, which lies lower.
+    moulded(rect(-w / 2, -h / 2, w / 2, h / 2, corner), corner,
+            [(0.0, 0.0), (0.0, 2.2), (0.3, 3.3), (0.8, 4.1), (1.4, 4.4), (2.3, 4.4), (2.9, 3.9), (band, 2.2), (band, 0.4)], light, 70)
+    if kind == 'body':  # the gap, and the key's edge, which stay black
+        moulded(rect(-w / 2 + band - 0.1, -h / 2 + band - 0.1, w / 2 - band + 0.1, h / 2 - band + 0.1, 0.9), 0.9, [(0.0, 0.5), (0.0, 0.6)], dark_hole())
+    face = emission('unlit', (0, 0, 0), 1.0) if kind == 'body' else material('face', (0.010, 0.010, 0.011), 0.0, 0.34, 0.13, bump=('noise', 2.6, 0.06, 0.05))
+    q = band + 0.7
+    moulded(rect(-w / 2 + q, -h / 2 + q, w / 2 - q, h / 2 - q, 1.2), 1.2, [(0.0, 0.5), (0.0, 2.2), (0.25, 2.6), (0.7, 2.8)], face, 60)
     if tab:
-        moulded(rect(-14.0, h / 2 - 12.5, 14.0, h / 2 - 1.6, 2.4), 2.4, [(0.0, 4.0), (0.0, 4.55), (0.2, 4.7)], light)
+        moulded(rect(-14.0, h / 2 - 12.5, 14.0, h / 2 - 1.6, 2.4), 2.4, [(0.0, 1.0), (0.0, 4.4), (0.2, 4.6)], light)
 
 def ringed_knob():  # radius 40: a toothed foot, a bright thin edge and a flat black top. The white line is the plugin's
     lathe('foot', [(40.0, 0.0), (40.0, 6.0), (39.0, 8.0), (36.6, 9.0)], black_plastic(0.42), 480,
@@ -463,17 +466,44 @@ def capped_knob(kind):  # radius 40: a black toothed foot and a flat cap in any 
           lambda a, r, z: r - 1.6 * (0.5 - 0.5 * math.cos(40 * a)) if r > 32.5 else r, 30)
     lathe('cap', [(31.8, 18.0), (31.8, 25.2), (31.2, 26.6), (29.8, 27.2), (26.0, 27.3), (0.01, 27.1)], tinted(kind, 0.42), 256, None, 60)
 
-def lamped_key(kind):  # 52 x 52: a square key in a sloping surround, with a small window for its lamp near the top (black: the plugin lights it)
+def lamped_key(kind):  # 52 x 52: a square key in a tall sloping surround, with a small window for its lamp near the top (the plugin lights it)
     def square(half, q): return [(q - half, q - half), (half - q, q - half), (half - q, half - q), (q - half, half - q)]
-    edge = material('edge', (0.40, 0.40, 0.40), 0.0, 0.7, 0.0) if kind == 'body' else tinted(kind, 0.42)
-    v = [(x, y, z) for half, z in ((26.0, 0.0), (26.0, 1.0), (21.2, 5.0), (20.6, 5.0), (20.6, 2.0)) for x, y in square(half, 0.0)]
-    mesh('surround', v, [(4 * r + i, 4 * r + (i + 1) % 4, 4 * r + 4 + (i + 1) % 4, 4 * r + 4 + i) for r in range(4) for i in range(4)], edge, smooth=False)
-    if kind == 'body': moulded(square(20.6, 2.5), 2.5, [(0.0, 2.0), (0.0, 2.2)], dark_hole())
-    moulded(square(19.6, 3.5), 3.5, [(0.0, 2.0), (0.0, 7.6), (0.5, 8.7), (1.6, 9.4), (3.0, 9.6)], tinted(kind, 0.36))
-    moulded([(-7.0, 11.4), (7.0, 11.4), (7.0, 15.4), (-7.0, 15.4)], 0.6, [(0.0, 9.0), (0.0, 9.7)], emission('unlit', (0, 0, 0), 1.0) if kind == 'body' else black_plastic(0.3))
+    if kind == 'body': table()
+    edge = material('edge', (0.63, 0.61, 0.56), 0.0, 0.7, 0.0) if kind == 'body' else tinted(kind, 0.5)
+    v = [(x, y, z) for half, z in ((26.0, 0.0), (25.8, 1.2), (25.4, 1.6), (20.9, 8.6), (20.5, 8.8), (20.1, 8.6), (20.1, 4.0)) for x, y in square(half, 0.0)]
+    mesh('surround', v, [(4 * r + i, 4 * r + (i + 1) % 4, 4 * r + 4 + (i + 1) % 4, 4 * r + 4 + i) for r in range(6) for i in range(4)], edge, smooth=False)
+    if kind == 'body': moulded(square(20.1, 1.0), 1.0, [(0.0, 4.0), (0.0, 4.2)], material('gap', (0.50, 0.485, 0.445), 0.0, 0.7, 0.0))
+    # Its sides lean in and its edges are rounded over, more at the corners.
+    moulded(square(19.8, 6.4), 6.4, [(0.0, 4.0), (0.5, 9.0), (1.0, 11.2), (1.8, 12.5), (2.9, 13.2), (4.4, 13.5), (6.0, 13.55)], tinted(kind, 0.46), 80)
+    lamp = [(-7.6, 10.4), (7.6, 10.4), (7.6, 15.6), (-7.6, 15.6)]
+    moulded(lamp, 0.7, [(0.0, 12.0), (0.0, 13.8)], emission('unlit', (0, 0, 0), 1.0) if kind == 'body' else black_plastic(0.3))
 
-def plain_knob(kind):  # radius 40: a smooth tall drum in any colour. The mark on it is the plugin's
-    lathe('drum', [(39.6, 0.0), (38.8, 20.0), (38.4, 25.0), (37.6, 27.0), (36.0, 28.0), (33.5, 28.3), (0.01, 28.4)], tinted(kind, 0.40), 384, None, 50)
+def table(colour=(0.62, 0.60, 0.53)):
+    # The pale case round a part, out of the picture: what lights the part from below and gives its sides their colour.
+    o = mesh('table', [(-300, -300, 0), (300, -300, 0), (300, 300, 0), (-300, 300, 0)], [(0, 1, 2, 3)], material('table', colour, 0.0, 0.8, 0.1), smooth=False)
+    hide_from(o, 'camera')
+
+# A tall round drum seen a little from the front, as a photograph of the whole machine shows it: its flat cap lies up and to
+# the left of its foot, and its side shows below and to the right. The light and the lean stay put as it turns, so one
+# picture does. Its cap's middle is DRUM_CAP from the picture's; the mark on it is the plugin's.
+DRUM_CAP, DRUM_HEIGHT = (-4.0, 7.6), 30.0
+def drum_knob(cap, wall):
+    table()
+    def leaning(o):
+        for v in o.data.vertices:
+            t = 2.0 * v.co.z / DRUM_HEIGHT - 1.0
+            v.co.x += DRUM_CAP[0] * t; v.co.y += DRUM_CAP[1] * t
+        o.data.update()
+        return o
+    side = material('side', wall, 0.0, 0.62, 0.25, bump=('noise', 2.0, 0.10, 0.08))
+    leaning(lathe('side', [(35.6, 0.0), (35.6, 1.0), (34.6, DRUM_HEIGHT - 3.0)], side, 480,
+                  lambda a, r, z: r - 0.45 * (0.5 - 0.5 * math.cos(60 * a)), 80))
+    leaning(lathe('rim', [(34.6, DRUM_HEIGHT - 3.2), (34.9, DRUM_HEIGHT - 2.6), (34.9, DRUM_HEIGHT - 1.0), (34.5, DRUM_HEIGHT - 0.3), (33.7, DRUM_HEIGHT), (33.0, DRUM_HEIGHT - 0.3)],
+                  material('rim', (0.008, 0.008, 0.008), 0.0, 0.35, 0.5), 256, None, 80))
+    leaning(prism('cap', [(33.2 * math.cos(TAU * i / 256), 33.2 * math.sin(TAU * i / 256)) for i in range(256)], DRUM_HEIGHT - 1.0, DRUM_HEIGHT - 0.1,
+                  material('cap', cap, 0.0, 0.65, 0.25, bump=('noise', 3.2, 0.25, 0.10))))
+def grey_drum(): drum_knob((0.135, 0.142, 0.115), (0.52, 0.505, 0.42))
+def black_drum(): drum_knob((0.008, 0.008, 0.009), (0.44, 0.43, 0.36))
 
 # Behringer's drum machine knobs, radius 40. Seen from above they show where they point by their shape alone, so there is a
 # picture for every few degrees and the light stays where it is.
@@ -666,10 +696,10 @@ def midi_socket():  # radius 27: a polished shell round a black face with five p
     prism('key', capsule(0, 21.5, 7.0, 5.0), -4.0, -3.6, dark_hole())
 
 FACE_SCREWS = [(x, y) for y in (17, 623) for x in (76, 568, 960, 1454)]
-def front(ink, slots=(), sockets=(), screws=FACE_SCREWS, metallic=0.0, rough=0.42, gold=None, fixtures=(), rails=True):
+def front(ink, slots=(), sockets=(), screws=FACE_SCREWS, metallic=0.0, rough=0.42, gold=None, fixtures=(), rails=True, leather=False):
     # slots: outlines cut through, each with a fader's rail behind it. sockets: (model, x, y, radius). fixtures: (model, x, y),
     # standing on the panel. gold: a moulded case of this colour instead of a plate between black lips, its front edge
-    # sloping away from this far down.
+    # sloping away from this far down. leather: its surface is a coarse pebbled one, smooth where there is ink.
     at = lambda x, y: (x - 750, 320 - y)
     colour, height = ink.images()
     m = material('ink', (0, 0, 0), metallic, rough, 0.34)
@@ -692,6 +722,12 @@ def front(ink, slots=(), sockets=(), screws=FACE_SCREWS, metallic=0.0, rough=0.4
     fine, edge = n.new('ShaderNodeBump'), n.new('ShaderNodeBump')
     fine.inputs['Strength'].default_value, fine.inputs['Distance'].default_value = (0.34, 0.25) if gold is None else (0.5, 0.5)
     edge.inputs['Strength'].default_value, edge.inputs['Distance'].default_value = 0.85, 0.55
+    if leather:
+        grain.inputs['Scale'].default_value, grain.inputs['Detail'].default_value, grain.inputs['Distortion'].default_value = 0.52, 0.5, 0.4
+        fine.inputs['Distance'].default_value = 1.05
+        bare = n.new('ShaderNodeMath'); bare.operation, bare.inputs[0].default_value = 'SUBTRACT', 1.0
+        most = n.new('ShaderNodeMath'); most.operation, most.inputs[1].default_value = 'MULTIPLY', 0.8
+        l.new(picture(height), bare.inputs[1]); l.new(bare.outputs[0], most.inputs[0]); l.new(most.outputs[0], fine.inputs['Strength'])
     l.new(grain.outputs['Fac'], fine.inputs['Height'])
     l.new(picture(height), edge.inputs['Height'])
     l.new(fine.outputs[0], edge.inputs['Normal'])
@@ -806,12 +842,12 @@ def rd8_face():
 # under the keys.
 R9_X, R9_Y = (lambda x: 22 + (x - 40) * 1456 / 1920), (lambda y: (y - 45) * 640 / 1035)
 def rd9_face():
-    ink = Ink((0.800, 0.785, 0.735))
+    ink = Ink((0.800, 0.780, 0.728))
     def box(l, t, r, b, corner=4): return ink.box(R9_X(l), R9_Y(t), R9_X(r), R9_Y(b), corner)
     ink.print([box(0, 0, 52, 1200, 0), box(1948, 0, 2000, 1200, 0)], (0.420, 0.460, 0.365))
     dark = [box(82, 733, 776, 852), box(82, 840, 432, 1026), box(786, 733, 1180, 852), box(1190, 733, 1780, 852), box(1791, 852, 1918, 1026)]
     ink.print(dark + [box(l, 984, r, 1026) for l, r in ((420, 766), (777, 1106), (1117, 1447), (1457, 1918))], (0.215, 0.222, 0.245))
-    front(ink, screws=(), rough=0.55, gold=R9_Y(1046), rails=False)
+    front(ink, screws=(), rough=0.28, gold=R9_Y(1046), rails=False, leather=True)
     for o in bpy.data.objects:  # a pale case: no ink is light enough by itself
         if o.type == 'LIGHT': o.data.energy *= 1.5
 
@@ -908,7 +944,8 @@ FLAT = {'tall': (30, 52), 'broad': (52, 30), 'block': (52, 52)}
 parts += [('key-%s-%s' % (name, kind), lambda kind=kind, w=w, h=h: flat_key(kind, w, h), w / 2 + 2, h / 2 + 2) for name, (w, h) in FLAT.items() for kind in ('body', 'shine')]
 for kind in ('body', 'shine'):
     parts += [('key-step-' + kind, lambda kind=kind: step_key(kind), 23, 31), ('knob-capped-' + kind, lambda kind=kind: capped_knob(kind), 42, 42),
-              ('key-lamped-' + kind, lambda kind=kind: lamped_key(kind), 28, 28), ('knob-plain-' + kind, lambda kind=kind: plain_knob(kind), 42, 42)]
+              ('key-lamped-' + kind, lambda kind=kind: lamped_key(kind), 28, 28)]
+parts += [('knob-drum-grey', grey_drum, 46, 46), ('knob-drum-black', black_drum, 46, 46)]
 parts += [('knob-facet-%d' % i, lambda i=i: facet_knob(math.radians(10 * i)), 42, 42) for i in range(36)]
 parts += [('knob-bar-%d' % i, lambda i=i: bar_knob(math.radians(15 * i)), 42, 42) for i in range(24)]
 parts += [('lever-up', lambda: lever(1), 12, 46), ('lever-down', lambda: lever(-1), 12, 46), ('slide-cap', slide_cap, 12, 14), ('jack-round', round_jack, 18, 18)]
@@ -934,7 +971,7 @@ shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small
            ('shadow-knob-facet', lambda: facet_knob(0), 70, 70), ('shadow-lever-up', lambda: lever(1), 40, 62), ('shadow-lever-down', lambda: lever(-1), 40, 62),
            ('shadow-slide-cap', slide_cap, 26, 28), ('shadow-jack-round', round_jack, 28, 28), ('shadow-plug', plug_collar, 34, 34),
            ('shadow-key-step', lambda: step_key('body'), 35, 43), ('shadow-knob-capped', lambda: capped_knob('body'), 70, 70),
-           ('shadow-key-lamped', lambda: lamped_key('body'), 40, 40), ('shadow-knob-plain', lambda: plain_knob('body'), 70, 70)]
+           ('shadow-key-lamped', lambda: lamped_key('body'), 40, 40), ('shadow-knob-drum', grey_drum, 70, 70)]
 shadows += [('shadow-key-' + name, lambda w=w, h=h: flat_key('body', w, h), w / 2 + 14, h / 2 + 14) for name, (w, h) in FLAT.items()]
 shadows += [('shadow-frame-' + name, lambda q=q: framed_key('body', *q), q[0] / 2 + 14, q[1] / 2 + 14) for name, q in FRAMED.items()]
 shadows += [('shadow-jack-%d' % i, lambda t=t: jack(t), 28, 28) for i, t in enumerate(NUT_TURNS)]
@@ -948,7 +985,7 @@ for name, build, half_w, half_h in parts + shadows:
     face = name.startswith('face')
     if name.startswith('wood') or face:
         sun_like(1.75 if face else 3.0)  # a lit panel is far bigger than a board, and black
-    if name.startswith('knob'):
+    if name.startswith('knob') and not name.startswith('knob-drum'):  # which are matt
         windows()
     build()
     shadow = name.startswith('shadow')
@@ -956,5 +993,7 @@ for name, build, half_w, half_h in parts + shadows:
         for o in bpy.data.objects:  # the part still blocks the light, but is not in the picture
             if o.type == 'MESH':
                 hide_from(o, 'camera')
+            if o.name.startswith('table'):
+                bpy.data.objects.remove(o)
         floor()
     shoot(name, half_w, half_h, SHADOW_SCALE if shadow else FACE_SCALE if face else SCALE)

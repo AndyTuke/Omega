@@ -2,6 +2,62 @@
 
 namespace omega::ui
 {
+namespace
+{
+// The middles of a letter's strokes: places as two digits, across and down in tenths (a: ten), strokes parted by |.
+struct SquareLetter { char letter; float width; const char* strokes; };
+constexpr SquareLetter squareLetters[] = {
+    { 'A', 1.0f, "0a 00 a0 aa|06 a6" }, { 'B', 1.0f, "00 a0 aa 0a 00|05 a5" }, { 'C', 1.0f, "a0 00 0a aa" }, { 'D', 1.0f, "00 a0 aa 0a 05" },
+    { 'E', 1.0f, "a0 00 0a aa|05 95" }, { 'F', 1.0f, "a0 00 0a|05 95" }, { 'G', 1.0f, "a0 00 0a aa a5 65" }, { 'H', 1.0f, "00 0a|a0 aa|05 a5" },
+    { 'I', 0.0f, "00 0a" }, { 'J', 1.0f, "a0 aa 0a 07" }, { 'K', 1.0f, "00 0a|05 45 a0|45 aa" }, { 'L', 0.9f, "00 0a aa" },
+    { 'M', 1.3f, "0a 00 a0 aa|50 5a" }, { 'N', 1.0f, "0a 00 a0 aa" }, { 'O', 1.0f, "50 a0 aa 0a 00 50" }, { 'P', 1.0f, "00 a0 a5 05 0a" },
+    { 'Q', 1.0f, "50 a0 aa 0a 00 50|67 aa" }, { 'R', 1.0f, "00 a0 a5 05 0a|85 a7 aa" }, { 'S', 1.0f, "a0 00 05 a5 aa 0a" }, { 'T', 1.0f, "00 a0|50 5a" },
+    { 'U', 1.0f, "00 0a aa a0" }, { 'V', 1.0f, "00 5a a0" }, { 'W', 1.3f, "00 0a aa a0|50 5a" }, { 'X', 1.0f, "00 aa|a0 0a" },
+    { 'Y', 1.0f, "00 05 a5 a0|55 5a" }, { 'Z', 1.0f, "00 a0 0a aa" }, { '-', 0.55f, "05 a5" },
+    { '0', 1.0f, "50 a0 aa 0a 00 50" }, { '1', 0.4f, "00 a0 aa" }, { '2', 1.0f, "00 a0 a5 05 0a aa" }, { '3', 1.0f, "00 a0 aa 0a|25 a5" },
+    { '4', 1.0f, "00 05 a5|a0 aa" }, { '5', 1.0f, "a0 00 05 a5 aa 0a" }, { '6', 1.0f, "a0 00 0a aa a4 04" }, { '7', 1.0f, "00 a0 aa" },
+    { '8', 1.0f, "00 a0 aa 0a 00|05 a5" }, { '9', 1.0f, "a6 06 00 a0 aa 0a" } };
+} // namespace
+
+void PanelPrinter::squared (const juce::String& text, float l, float t, float r, float b, juce::Colour colour) const
+{
+    // Drawn with strokes 0.24 of the letters' height, whose middles are 0.76 apart, then stretched to fill the box.
+    constexpr float thick = 0.24f, high = 1.0f - thick, wide = 0.82f, space = 0.36f;
+    const auto tenths = [] (char c) { return c == 'a' ? 1.0f : (float) (c - '0') * 0.1f; };
+    juce::Path all;
+    float x = thick * 0.5f;
+    for (const auto c : text.toUpperCase())
+    {
+        const auto* letter = std::find_if (std::begin (squareLetters), std::end (squareLetters), [c] (const auto& q) { return (juce::juce_wchar) q.letter == c; });
+        if (letter == std::end (squareLetters))
+        {
+            x += 0.45f;
+            continue;
+        }
+        juce::Path strokes;
+        bool start = true;
+        for (const char* p = letter->strokes; *p != 0;)
+        {
+            if (*p == '|' || *p == ' ')
+            {
+                start = *p++ == '|';
+                continue;
+            }
+            const juce::Point<float> at { x + tenths (p[0]) * wide * letter->width, thick * 0.5f + tenths (p[1]) * high };
+            start ? strokes.startNewSubPath (at) : strokes.lineTo (at);
+            start = false;
+            p += 2;
+        }
+        juce::Path outline;
+        juce::PathStrokeType (thick, juce::PathStrokeType::curved, juce::PathStrokeType::square).createStrokedPath (outline, strokes.createPathWithRoundedCorners (0.17f), {}, 60.0f);
+        all.addPath (outline);
+        x += wide * letter->width + space;
+    }
+    const auto box = map.box (l, t, r, b);
+    g.setColour (colour);
+    g.fillPath (all, all.getTransformToScaleToFit (box, false));
+}
+
 juce::Font PanelPrinter::fontOf (Face face, float capitals) const
 {
     const float cap = capitals * map.scaleY;
@@ -17,6 +73,7 @@ juce::Font PanelPrinter::fontOf (Face face, float capitals) const
         case Face::narrow:       return make ("Bahnschrift", 0.65f, 1.07f, juce::Font::plain);
         case Face::narrowThin:   return make ("Bahnschrift Light", 0.585f, 0.98f, juce::Font::plain);
         case Face::narrowBold:   return make ("Bahnschrift", 0.65f, 0.96f, juce::Font::bold);
+        case Face::medium:       return make ("Bahnschrift SemiBold", 0.64f, 0.97f, juce::Font::plain);
         case Face::name:         return make ("Segoe UI Semibold", 0.526f, 1.12f, juce::Font::plain);
         case Face::serifUpright: return make ("Times New Roman", 0.575f, 1.0f, juce::Font::plain);
         case Face::serifBold:    return make ("Times New Roman", 0.575f, 1.0f, juce::Font::bold);

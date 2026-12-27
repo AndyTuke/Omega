@@ -4,7 +4,7 @@ namespace omega::ui
 {
 namespace
 {
-const juce::Colour red { 0xffff3a30 }, dimRed { 0xff8a2a22 }, yellow { 0xffffd400 }, green { 0xff4de070 };
+const juce::Colour red { 0xffff3a30 }, ghost { 0xff35292a }, dimRed { 0xff8a2a22 }, yellow { 0xffffd400 }, green { 0xff4de070 };
 constexpr const char* dataIds[] = { "tempo", "swing", "chance", "flam" };
 constexpr const char* dataNames[] = { "TEMPO", "SWING", "PROB", "FLAM" };
 } // namespace
@@ -25,10 +25,16 @@ public:
     void paint (juce::Graphics& g) override
     {
         const auto r = getLocalBounds().toFloat();
-        g.setColour (juce::Colour (0xff0b0405));
-        g.fillRoundedRectangle (r, 3.0f);
-        g.setColour (juce::Colour (0xff2a2426));
-        g.drawRoundedRectangle (r.reduced (0.7f), 3.0f, 1.4f);
+        // A black moulded bezel, its edges turned to the light and away from it, round a dark red window set into it.
+        g.setGradientFill ({ juce::Colour (0xff2b2b2e), r.getX(), r.getY(), juce::Colour (0xff0c0c0d), r.getX(), r.getBottom(), false });
+        g.fillRoundedRectangle (r, 2.5f);
+        g.setGradientFill ({ juce::Colour (0xff18181a), r.getX(), r.getY(), juce::Colour (0xff101011), r.getRight(), r.getBottom(), false });
+        g.fillRoundedRectangle (r.reduced (1.3f), 2.0f);
+        const auto window = r.reduced (8.0f, 6.0f);
+        g.setGradientFill ({ juce::Colour (0xff050304), window.getX(), window.getY(), juce::Colour (0xff343032), window.getX(), window.getBottom(), false });
+        g.fillRect (window.expanded (0.8f));
+        g.setGradientFill ({ juce::Colour (0xff170f10), window.getX(), window.getY(), juce::Colour (0xff261b1c), window.getRight(), window.getBottom(), false });
+        g.fillRect (window);
 
         // Right-aligned, a point belonging to the digit before it.
         std::array<juce::juce_wchar, 4> shown { ' ', ' ', ' ', ' ' };
@@ -39,9 +45,15 @@ public:
                 point[(size_t) place] = true;
             else
                 shown[(size_t) place--] = text[i];
-        constexpr float pitch = 30.0f;
+        constexpr float pitch = 28.0f;
         for (int i = 0; i < 4; ++i)
             paintDigit (g, r.getCentre().translated (((float) i - 1.5f) * pitch - 1.0f, 0.0f), segmentsOf (shown[(size_t) i]), point[(size_t) i]);
+        // The room in the glass: a faint slanting sheen.
+        juce::Path sheen;
+        sheen.addQuadrilateral (window.getX(), window.getY(), window.getX() + window.getWidth() * 0.62f, window.getY(),
+                                window.getX() + window.getWidth() * 0.44f, window.getBottom(), window.getX(), window.getBottom());
+        g.setGradientFill ({ juce::Colours::white.withAlpha (0.075f), window.getX(), window.getY(), juce::Colours::white.withAlpha (0.015f), window.getX(), window.getBottom(), false });
+        g.fillPath (sheen);
     }
     void mouseEnter (const juce::MouseEvent&) override { status.show (hint()); }
     void mouseExit (const juce::MouseEvent&) override { status.show ({}); }
@@ -95,7 +107,7 @@ private:
                 g.setColour (red.withAlpha (0.20f));
                 g.strokePath (p, juce::PathStrokeType (3.0f), lean);
             }
-            g.setColour (on ? red : juce::Colour (0xff27090a));
+            g.setColour (on ? red : ghost);
             g.fillPath (p, lean);
         };
         segment (0, { -w, -h }, { w, -h });
@@ -105,7 +117,7 @@ private:
         segment (4, { -w, h }, { -w, 0 });
         segment (5, { -w, 0 }, { -w, -h });
         segment (6, { -w, 0 }, { w, 0 });
-        g.setColour (point ? red : juce::Colour (0xff27090a));
+        g.setColour (point ? red : ghost);
         g.fillEllipse (juce::Rectangle<float> (3.8f, 3.8f).withCentre (c.translated (w + 4.6f, h)));
     }
 
@@ -119,6 +131,8 @@ DesignerPanel::DesignerPanel (DrumMachineProcessor& p, const Layout& places) : D
 {
     jassert (p.machine().numVoices == p.machine().numChannels);
     setCaps (layout.cap, layout.capLine);
+    if (layout.drums)
+        setDrums (layout.capLine);
 }
 
 void DesignerPanel::build()
@@ -197,7 +211,9 @@ void DesignerPanel::addDisplay()
     digits = window.get();
     addCustom (std::move (window), juce::Rectangle<int> (Digits::width, Digits::height).withCentre (spot (layout.display)));
     auto wheel = std::make_unique<EndlessKnob> (status, hint, [this] (int by) { changeData (by); });
-    addCustom (std::move (wheel), juce::Rectangle<int> (42, 42).withCentre (spot (layout.data)));
+    if (layout.drums)
+        wheel->setDrum (layout.capLine);
+    addCustom (std::move (wheel), juce::Rectangle<int> (layout.drums ? 36 : 42, layout.drums ? 36 : 42).withCentre (spot (layout.data)));
 
     auto& mode = key (layout.dataMode, Look::framedWide, "DATA MODE", [this]
     {

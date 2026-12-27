@@ -20,6 +20,8 @@ inline const juce::Colour accent      { 0xffe8a33d };  // amber: lit switches
 inline const juce::Colour playHead    { 0xff5fdc8a };  // green
 inline const juce::Colour writeHead   { 0xffe5534b };  // red
 inline const juce::Colour ledOff      { 0xff34353a };
+inline const juce::Colour windowOff   { 0xffb6b7bd }; // a small flat lamp's window, not lit
+inline const juce::Colour keyWindowOff { 0xff8b8c8e }; // ... in a key
 inline const juce::Colour bitOff      { 0xff8c8080 }; // a clear lens, not lit
 inline const juce::Colour bitOn       { 0xffff3026 };
 inline const juce::Colour buttonCyan  { 0xff35b8e8 };
@@ -29,8 +31,8 @@ inline const juce::Colour padRed      { 0xffe03030 };
 inline const juce::Colour padGrey     { 0xffa4a4a3 };
 inline const juce::Colour padBlack    { 0xff1c1c1e };
 inline const juce::Colour keyGrey     { 0xffb9bab4 }; // the grey rubber keys
-inline const juce::Colour frameGrey   { 0xffc9ccd8 }; // a framed key's frame, not lit
-inline const juce::Colour frameInk    { 0xffe6e8f0 }; // ... and what is printed on the key
+inline const juce::Colour frameGrey   { 0xffb0b1bc }; // a framed key's frame, not lit
+inline const juce::Colour frameInk    { 0xffd2d4da }; // ... and what is printed on the key
 inline const juce::Colour keyInk      { 0xff26282a }; // ... and what is printed on them
 inline const juce::Colour faderLight  { 0xffdfe9ff }; // the light in a fader's cap
 inline const juce::Colour caseLip     { 0xff232326 }; // the case's edge above and below the panel
@@ -56,7 +58,7 @@ inline const juce::Colour ownOutLit { 0xff4fb3c8 }; // a rack channel on its own
 namespace size
 {
 inline constexpr float labelFont = 11.5f;
-inline constexpr float frameFont = 11.6f; // ... on a framed one
+inline constexpr float frameFont = 11.4f; // ... on a framed one
 inline constexpr float keyFont = 11.0f;  // a name printed on a key
 inline constexpr float titleFont = 13.0f;
 inline constexpr int labelHeight = 15;
