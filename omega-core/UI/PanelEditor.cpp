@@ -63,6 +63,7 @@ public:
     juce::String face, title, subtitleTop, subtitleBottom;
     int titleX = 165, titleY = 584, markX = 650, markY = 584;
     bool wholeFace = false, showTitle = true;
+    int stampY = 6;
     bool showVersion = true; // not inside another window, which shows its own
 
     void paint (juce::Graphics& g) override
@@ -104,7 +105,7 @@ public:
             return;
         g.setColour (ink == colour::text ? colour::textDim : ink);
         g.setFont (panelFont (size::versionFont, false));
-        g.drawText (omega::EditorBase::versionText(), referenceWidth - cheek - 460, 6, 410, 14, juce::Justification::centredRight, false);
+        g.drawText (omega::EditorBase::versionText(), referenceWidth - cheek - 460, stampY, 410, 14, juce::Justification::centredRight, false);
     }
 
 private:
@@ -209,6 +210,7 @@ void PanelEditor::setFace (const juce::String& name, bool whole)
 }
 
 void PanelEditor::hideTitle() { content->showTitle = false; }
+void PanelEditor::stampOnFoot() { content->stampY = 622; }
 void PanelEditor::setRoundJacks() { patchArea->setRoundJacks(); }
 
 void PanelEditor::printEnds (int x, int y, int diameter, const juce::String& left, const juce::String& right, bool top)

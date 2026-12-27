@@ -14,7 +14,7 @@ struct Printer : PanelPrinter
 
     void narrow (const juce::String& s, float px, float py, float capitals = 11.0f) const { say (s, px, py, capitals, Face::narrow, ink); }
     void light (const juce::String& s, float px, float py, float capitals = 11.0f) const { say (s, px, py, capitals, Face::narrow, paper); }
-    void upright (float px, float from, float to) const { line ({ at (px, from), at (px, to) }); }
+    void upright (float px, float from, float to) const { line ({ { px, from }, { px, to } }); }
     void path (std::initializer_list<juce::Point<float>> places, juce::Colour c = print::ink) const
     {
         juce::Path q;
@@ -169,7 +169,7 @@ void Printer::upperModded (const juce::String& title, const juce::String& words)
 {
     squared (title, 50, 48, 50 + 32.5f * (float) title.length(), 74, ink);
     say (words, 50, 95, 15.5f, Face::medium, ink, 1);
-    mark (430, 60);
+    mark (490, 88);
     static constexpr struct { float x, y; const char* name; } knobs[] = { { 93, knobRow, "TUNE" }, { 212, knobRow, "CUTOFF" }, { 332, knobRow, "RESONANCE" }, { 451, knobRow, "ENVELOPE" },
         { 571, knobRow, "DECAY" }, { 690, knobRow, "ACCENT" }, { 929, knobRow, "SOFT ATTACK" }, { 1048, knobRow, "" }, { 1168, knobRow, "" }, { 1287, knobRow, "FILTER TRACKING" },
         { 1406, knobRow, "OVERDRIVE" }, { 929, lowKnobRow, "SLIDE TIME" }, { 1168, lowKnobRow, "FILTER FM" } };
@@ -187,7 +187,7 @@ void Printer::upperModded (const juce::String& title, const juce::String& words)
     static constexpr const char* sockets[] = { "FILTER IN", "FILTER FM IN", "FILTER CV IN", "ACCENT IN", "SLIDE IN", "GATE IN", "CV IN", "SYNC IN", "ACCENT OUT", "GATE OUT", "CV OUT", "FILTER OUT", "PHONES" };
     for (int i = 0; i < 13; ++i)
     {
-        narrow (sockets[i], moddedSocket (i), i >= 8 ? 53.0f : 54.0f, 8.2f);
+        narrow (sockets[i], moddedSocket (i), i >= 8 ? 53.0f : 54.0f, i < 3 ? 7.2f : 8.2f); // the first three are long
         i >= 8 ? arrow (moddedSocket (i), 41, false) : arrow (moddedSocket (i), 67, true);
     }
 
@@ -260,7 +260,7 @@ void Printer::lower() const
     frame (1334, 461, 1479, 577, 5.0f);
     frame (1386, 467, 1427, 487, 0.0f, ink, 1.2f);
     say ("S", 1406, 477, 10, Face::serif, ink);
-    line ({ at (1399, 483), at (1414, 471) }, ink, 1.0f);
+    line ({ { 1399, 483 }, { 1414, 471 } }, ink, 1.0f);
     narrow ("BACK", 1406, 512, 11.4f);
     dot (at (1366, 552), 2.6f);
     path ({ { 1366, 552 }, { 1356, 552 }, { 1356, 574 } });
@@ -299,7 +299,7 @@ void Printer::lower() const
             tag (shortEdits[black++], keyboard[i], 732, 32, 17, 10.5f);
             continue;
         }
-        narrow (sync[white], keyboard[i], 502, 9.8f);
+        narrow (sync[white], keyboard[i] + (white == 6 ? 13.0f : 0.0f), 502, 9.8f);
         narrow (juce::String (white + 1), keyboard[i], 706);
         const float l = edges[white], r = edges[white + 1];
         const auto top = [] (float x) { return x == 593.0f || x == 920.0f || x == 1001.0f ? 487.0f : 608.0f; };

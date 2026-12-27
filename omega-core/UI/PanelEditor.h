@@ -72,6 +72,7 @@ protected:
     // its own window shows it without the walnut ends; the rack still puts its boards either side.
     void setFace (const juce::String& name, bool whole = false);
     void hideTitle();                                                     // the product prints its own name and mark
+    void stampOnFoot();                                                   // the version goes at the bottom right, where the top right is full
     void setRoundJacks();                                                 // after patchBay: plain black jacks, their names printed by the product
 
     // --- Controls (x, y are the control's centre) ---
