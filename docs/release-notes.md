@@ -352,6 +352,12 @@ First version.
 - **New:** 24 sockets: a trigger and an accent for each track, sync in and out, reset, and a control voltage that is recorded into the pattern as you turn LEVEL.
 - **New:** MAP chooses each track's note. They start as the usual drum notes, so most drum machines answer at once.
 
+## Omega MonoPoly
+
+### Next release · In testing
+
+- **New:** a four-oscillator synthesizer after the Behringer MonoPoly: all four oscillators on one key, shared out among up to four, or taking turns; sync and cross-modulation between them; chord memory; and an arpeggiator that gives each note to the next oscillator. Twelve presets.
+
 ## Omega Rack
 
 ### Next release · In testing
@@ -359,6 +365,7 @@ First version.
 - **New:** the Pro-1 synth can be loaded into any slot.
 - **New:** the 1601 and BQ-10 sequencers can be loaded into any slot, and play the instruments beside them by notes or by cable.
 - **New:** the SY-1 percussion synthesizer can be loaded into any slot.
+- **New:** the MonoPoly synthesizer can be loaded into any slot.
 - **New:** the RS-9 rhythm sequencer can be loaded into any slot. Cable its triggers to the SDS-3 or the SY-1 to play them.
 
 ### v1.0.0.127 · released 27 December 2026

@@ -24,6 +24,7 @@
 #include "Plugin/Bq10Processor.h"
 #include "Plugin/Sy1Processor.h"
 #include "Plugin/Rs9Processor.h"
+#include "Plugin/MonoPolyProcessor.h"
 #include "Plugin/DfamProcessor.h"
 #include "Plugin/LabyrinthProcessor.h"
 #include "Plugin/LmDrumProcessor.h"
@@ -246,6 +247,7 @@ int main()
         { [] { return std::make_unique<omega::bq10::Bq10Processor>(); }, omega::products::bq10.name, "bq10", "", false, true },
         { [] { return std::make_unique<omega::sy1::Sy1Processor>(); }, omega::products::sy1.name, "sy1", "tune1", true },
         { [] { return std::make_unique<omega::rs9::Rs9Processor>(); }, omega::products::rs9.name, "rs9", "", false, true },
+        { [] { return std::make_unique<omega::monopoly::MonoPolyProcessor>(); }, omega::products::monopoly.name, "monopoly", "", true, false },
     };
 
     // A saved rack names its instruments by type id, so no two may share one.

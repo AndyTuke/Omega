@@ -81,6 +81,7 @@ add_subdirectory(omega-seq1601)
 add_subdirectory(omega-bq10)
 add_subdirectory(omega-sy1)
 add_subdirectory(omega-rs9)
+add_subdirectory(omega-monopoly)
 
 # Omega Rack holds the instruments above, so it comes after them.
 add_subdirectory(omega-rack)

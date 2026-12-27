@@ -23,6 +23,7 @@ Owner: the `architecture-steward` (Ted). Read before naming a class, file, folde
 | Behringer BQ-10 / Korg SQ-10 | Omega BQ-10 (provisional) | `omega-bq10` | `omega::bq10` | `bq10` | `Obq1` | `com.transwarp.omega-bq10` | `docs/bq10/` |
 | Behringer Syncussion SY-1 / Pearl Syncussion | Omega SY-1 (provisional) | `omega-sy1` | `omega::sy1` | `sy1` | `Osy1` | `com.transwarp.omega-sy1` | `docs/sy1/` |
 | Behringer RS-9 | Omega RS-9 (provisional) | `omega-rs9` | `omega::rs9` | `rs9` | `Ors9` | `com.transwarp.omega-rs9` | `docs/rs9/` |
+| Behringer MonoPoly | Omega MonoPoly (provisional) | `omega-monopoly` | `omega::monopoly` | `monopoly` | `Ompy` | `com.transwarp.omega-monopoly` | `docs/monopoly/` |
 | none (container) | Omega Rack | `omega-rack` | `omega::rack` | (not an instrument) | `Orck` | `com.transwarp.omega-rack` | `docs/rack/` |
 
 Instrument names are "Omega" plus the reference instrument's name, kept as an unofficial fan project with the disclaimer in README.md and THIRD_PARTY_NOTICES.txt (owner ruling 2026-12-22, [design-plugin-family.md](design-plugin-family.md), "Clones of hardware Andy likes"). Omega Rack named by the owner 2026-12-23.

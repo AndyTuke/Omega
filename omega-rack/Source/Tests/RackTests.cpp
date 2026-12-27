@@ -648,7 +648,8 @@ void checkInstrumentsPlayBigHostBlocks()
         process (*big, prepared, 200, bigOut);
         process (*pieces, prepared, 200, piecesOut);
         CHECK (allFinite (bigOut[0]));
-        CHECK (peak (bigOut[0]) > silenceThreshold);
+        if (! big->getProductInfo().producesMidi) // a sequencer sounds through others only
+            CHECK (peak (bigOut[0]) > silenceThreshold);
         CHECK (maxDifference (bigOut[0], piecesOut[0]) == 0.0f);
         // The big block itself was played, not left silent.
         CHECK (peak (std::vector<float> (bigOut[0].begin(), bigOut[0].begin() + 2 * prepared))
@@ -1065,7 +1066,7 @@ void checkPlayStateIsTheDaws()
     for (const auto& type : omega::rack::instrumentTypes())
     {
         const juce::String id (type.info->typeId);
-        if (id == "sds3" || id == "sy1" || id == "pro1")
+        if (id == "sds3" || id == "sy1" || id == "pro1" || id == "monopoly")
             continue; // no sequencer, or one that waits to be switched on (the Pro-1's own tests have it)
         std::printf ("  %s\n", id.toRawUTF8());
         Host host;

@@ -24,9 +24,9 @@ public:
     }
     void paint (juce::Graphics& g) override
     {
-        const float scale = (float) getWidth() / (float) width;
-        g.addTransform (juce::AffineTransform::scale (scale));
-        const auto r = getLocalBounds().toFloat() / scale;
+        const float shrink = (float) getWidth() / (float) width;
+        g.addTransform (juce::AffineTransform::scale (shrink));
+        const auto r = getLocalBounds().toFloat() / shrink;
         // A black moulded bezel, its edges turned to the light and away from it, round a dark red window set into it.
         g.setGradientFill ({ juce::Colour (0xff2b2b2e), r.getX(), r.getY(), juce::Colour (0xff0c0c0d), r.getX(), r.getBottom(), false });
         g.fillRoundedRectangle (r, 2.5f);

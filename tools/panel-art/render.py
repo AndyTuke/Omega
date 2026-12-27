@@ -872,6 +872,21 @@ def rs9_face():
     for o in bpy.data.objects:  # a pale panel, as the RD-9's
         if o.type == 'LIGHT': o.data.energy *= 1.35
 
+# The MonoPoly's front (MonoPolyEditor.cpp): blue leather-grained plates between grooves, on black.
+MO_X, MO_Y = (lambda x: 22 + (x - 62) * 1456 / 1876), (lambda y: (y - 20) * 1.16)
+def monopoly_face():
+    ink = Ink((0.022, 0.026, 0.034))
+    def box(l, t, r, b, corner=2.5): return ink.box(MO_X(l), MO_Y(t), MO_X(r), MO_Y(b), corner)
+    top, second, third, fourth = (42, 165), (168, 288), (291, 411), (414, 532)
+    plates = [(81, *top, 882), (888, *top, 998), (1003, *top, 1113), (1119, *top, 1460), (1466, *top, 1919),
+              (81, *second, 303), (425, *second, 535), (540, *second, 767), (771, *second, 882), (888, *second, 998), (1003, *second, 1460), (1466, *second, 1919),
+              (309, 168, 411, 420), (425, *third, 882), (888, *third, 998), (1003, *third, 1460), (1466, *third, 1919),
+              (81, 291, 532, 303), (309, *fourth, 535), (541, *fourth, 650), (656, *fourth, 998), (1003, *fourth, 1460), (1466, *fourth, 1576),
+              (1581, *fourth, 1692), (1697, *fourth, 1808), (1813, *fourth, 1919)]
+    ink.print([box(l, t, r, b) for l, t, b, r in plates], (0.052, 0.128, 0.262))
+    ink.print([box(190.5, 291, 193, 494, 0.5)], (0.022, 0.026, 0.034))
+    front(ink, screws=(), rough=0.45, leather=True)
+
 # The walnut ends: a real board, 22 wide, with its outer edge rounded over, lit like everything else.
 def wood(left):
     m = material('walnut', (0.2, 0.1, 0.05), 0.0, 0.36, 0.45)
@@ -981,7 +996,7 @@ parts += [('plug-collar', plug_collar, 11, 11),
           ('face-rd6', rd6_face, FACE_W / 2, FACE_H / 2),
           ('face-rd8', rd8_face, FACE_W / 2, FACE_H / 2),
           ('face-rd9', rd9_face, FACE_W / 2, FACE_H / 2),
-          ('face-rs9', rs9_face, FACE_W / 2, FACE_H / 2)]
+          ('face-rs9', rs9_face, FACE_W / 2, FACE_H / 2), ('face-monopoly', monopoly_face, FACE_W / 2, FACE_H / 2)]
 shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small', small_knob, 40, 40),
            ('shadow-knob-skirted', skirted_knob, 58, 58),
            ('shadow-toggle-up', lambda: toggle(1), 36, 40), ('shadow-toggle-middle', lambda: toggle(0), 36, 40),

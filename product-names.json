@@ -118,6 +118,13 @@
     "panelLine2": "",
     "formerName": ""
   },
+  "monopoly": {
+    "name": "Omega MonoPoly",
+    "panelTitle": "MonoPoly",
+    "panelLine1": "Four-VCO Synthesizer",
+    "panelLine2": "",
+    "formerName": ""
+  },
   "rack": {
     "name": "Omega Rack",
     "panelTitle": "OMEGA RACK",
