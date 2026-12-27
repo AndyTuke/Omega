@@ -47,7 +47,7 @@ The original's sounds are copyright and are not copied, sampled or stored here. 
 | Knobs; voices, routing, mixer, jacks | `LmDrumParams.h`; `LmDrumEngine.cpp` |
 | Starting beats, and the rules for a step | `LmDrumPatterns.h` |
 | Host parameters, MIDI, saving | `LmDrumProcessor.cpp` |
-| Panel, its print, its screen; presets | `LmDrumEditor.cpp`, `LmDrumPrint.cpp`, `LmDrumScreen.cpp`; `LmDrumFactoryPresets.h` |
+| Panel, its print, its screen; presets | `LmDrumEditor.cpp`, `LmDrumPrint.cpp`, on the shared `UI/DrumPanel.h` and `UI/DrumScreen.h`; `LmDrumFactoryPresets.h` |
 
 Two deliberate differences from the original: the engine smooths each stair's edge between its own samples, which only hides the engine's sample rate (the stairs' own overtones remain), and a sound that is cut off fades in 2 ms instead of clicking.
 

@@ -14,6 +14,7 @@
 //
 // Exit code 0 = all passed, 1 = a check failed.
 
+#include "Plugin/BmxProcessor.h"
 #include "Plugin/DfamProcessor.h"
 #include "Plugin/LabyrinthProcessor.h"
 #include "Plugin/LmDrumProcessor.h"
@@ -56,7 +57,7 @@ struct Instrument
 {
     std::function<std::unique_ptr<omega::SynthProcessor>()> create;
     std::string name, typeId;
-    std::string externalInput; // a pitch input: a steady +2 V there moves the voice two octaves
+    std::string externalInput; // a pitch input: a steady +2 V there moves the voice two octaves. Empty: it has no inputs
     bool needsNote = false;    // it has no sequencer to play it
 };
 
@@ -197,6 +198,8 @@ void checkLockstep (const Instrument& instrument)
     }
 
     // An external source on a pitch input, written every engine sample, changes the sound.
+    if (instrument.externalInput.empty())
+        return;
     auto probe = instrument.create();
     const int input = probe->patchBay().findInput (instrument.externalInput);
     CHECK (input >= 0);
@@ -223,6 +226,7 @@ int main()
         { [] { return std::make_unique<omega::sds3::Sds3Processor>(); }, omega::products::sds3.name, "sds3", "pitchPedal", true },
         { [] { return std::make_unique<omega::minipops7::MiniPopsProcessor>(); }, omega::products::minipops7.name, "minipops7", "sync" }, // held high, it stops the steps
         { [] { return std::make_unique<omega::lmdrum::LmDrumProcessor>(); }, omega::products::lmdrum.name, "lmdrum", "sync" },
+        { [] { return std::make_unique<omega::bmx::BmxProcessor>(); }, omega::products::bmx.name, "bmx", "" },
     };
 
     // A saved rack names its instruments by type id, so no two may share one.

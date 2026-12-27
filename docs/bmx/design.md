@@ -1,6 +1,6 @@
 # Omega BMX: design document
 
-A close clone of the Behringer BMX, itself after the Oberheim DMX (1981). The living design for this product; kept current as it is built. **State: researched 2026-12-27; the voices are next.** It loads in Omega Rack from its first stage ([../rack/design.md](../rack/design.md)).
+A close clone of the Behringer BMX, itself after the Oberheim DMX (1981). The living design for this product; kept current as it is built. **State: first version built 2026-12-27, panel and rack slot included; waiting for the owner's look-over.** It loads in Omega Rack from its first stage ([../rack/design.md](../rack/design.md)).
 
 Circuit facts are read from the voice card and switch board diagrams in Oberheim's own service manual (March 1982) and from a published table of the parts on real cards. What is worked out rather than printed, and what is judged by ear, is marked. The drawings, makers' manuals, photos and the contents of the original's memory chips stay out of this public repository.
 
@@ -53,11 +53,15 @@ After the owner's picture of Behringer's machine (docs/reference/queue/bmx.png, 
 
 - **Left:** eight PAN knobs over eight faders (bass, snare, hi-hat, toms, toms, cymbal, perc 1, perc 2); eight ASSIGNABLE VOICE CONTROLS, each with a key under it; 24 pads in three rows of eight, a column to a card.
 - **Right:** TEMPO and TAP; the ANALOG FILTER (CUTOFF, HPF, ON, RESONANCE); the WAVE DESIGNER (ATTACK, SEND, SUSTAIN, a signal light); METRONOME, MASTER, INPUT and PHONES; keys for MIDI, USB, SYNC, RANDOM, STEP REPEAT, NOTE REPEAT, AUTOFILL and TRIGGER; EDIT (SAVE, COPY, ERASE, DUMP); MODE (SONG, PATT, STEP, PADS); the screen, arrows, wheel, NO, MENU and YES; LENGTH, SAMP, BANK and QUANTIZE; RECORD, STOP and PLAY; MUTE, SOLO and the page arrows.
-- **An assignable control** changes one thing about its card: TUNE (24 semitones each way), DECAY, BITS (12 down to 1) or DRIVE. Its key steps through them.
+- **An assignable control** changes one thing about its card: TUNE (24 semitones each way), DECAY, BITS (12 down to 1) or DRIVE. Its key steps through them, and its light says which: dark, white, blue, orange. The choice is saved with the project.
+- **A page is 24 steps,** one to a pad; `<<` and `>>` turn it. A bank still has 16 patterns, so in PATT the third row of pads does nothing.
+- **Choosing a drum:** SAMP and then its pad, the up and down arrows, the screen, or a pad in PADS. ERASE and then a pad takes that drum out of the pattern; ERASE and a small key, the whole card.
+- **The screen** shows all 24 drums, three thin rows to a card, or the settings of one drum, or the menu.
+- **INPUT, PHONES, SYNC, DUMP, MIDI and SONG** are there as on the original and say, under the mouse, that they do nothing here (or not yet).
 
 ## In the code
 
-It shares with the LmDrum: the counter and converter (`SteppedSample.h`, `MuLaw.h`), the drum sequencer and its player, the wave designer, the ladder filter. What the LmDrum has to itself and the BMX also needs moves to `omega-core` first: the tools its recordings are made with, the wave designer and filter section, and the step and note repeats.
+It shares with the LmDrum: the counter and converter (`SteppedSample.h`, `MuLaw.h`), the drum sequencer and its player, the tools the recordings are made with (`StruckSound.h`), the wave designer and filter (`SendSection.h`), the repeats and fills (`DrumPerformance.h`), the plugin shell (`DrumMachineProcessor.h`), and the panel and its screen (`DrumPanel.h`, `DrumScreen.h`). Its own: `BmxCircuit.h`, `BmxRecordings.cpp`, `BmxEngine.cpp`, `BmxPatterns.h`, and the places and print of its panel (`BmxEditor.cpp`, `BmxPrint.cpp`).
 
 A step holds at most one pad for each card. The sequencer has 24 rows for it, one for each pad.
 
@@ -77,9 +81,9 @@ A step holds at most one pad for each card. The sequencer has 24 rows for it, on
 | Stage | Work | State |
 |---|---|---|
 | 1 | Research, then this document in full | done 2026-12-27 |
-| 2 | Voices, played by MIDI, with tests | |
-| 3 | Sequencer, factory patterns, host sync | |
-| 4 | Panel, rack slot, presets, manual | |
+| 2 | Voices, played by MIDI, with tests | done 2026-12-27, not yet listened to by the owner |
+| 3 | Sequencer, factory patterns, host sync | done 2026-12-27 |
+| 4 | Panel, rack slot, presets, manual | done 2026-12-27 but the manual |
 
 ## Sources
 

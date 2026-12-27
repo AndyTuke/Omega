@@ -21,6 +21,7 @@ namespace
 std::atomic<int> failures { 0 }; // the tests run side by side
 
 using namespace omega::bmx;
+using omega::Loudness;
 constexpr double rate = 96000.0;
 
 // The sequencer stopped, and every pan in the middle, so that one side shows everything.

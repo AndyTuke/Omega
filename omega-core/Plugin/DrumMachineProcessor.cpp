@@ -1,0 +1,87 @@
+#include "Plugin/DrumMachineProcessor.h"
+
+#include <Persistence/DrumPatternState.h>
+
+namespace omega
+{
+namespace
+{
+// "bassMute" and its fellows.
+juce::String switchId (const DrumChannel& c, const char* what) { return juce::String (c.id) + what; }
+} // namespace
+
+void DrumMachineProcessor::addDrumParameters (juce::AudioProcessorValueTreeState::ParameterLayout& layout, const DrumMachineInfo& info)
+{
+    juce::StringArray patterns;
+    for (int i = 0; i < DrumSequencer::numPatterns; ++i)
+        patterns.add (patternName (i));
+    addChoice (layout, "pattern", "Pattern", patterns, 0);
+    addToggle (layout, "run", "Play / Stop", true);
+    addToggle (layout, "hostSync", "Sync To Host", true);
+    addToggle (layout, "record", "Record", false);
+    addToggle (layout, "click", "Click", false);
+    addChoice (layout, "voice", "Voice", juce::StringArray (info.voiceNames, info.numVoices), info.firstVoice);
+    addChoice (layout, "mode", "Pads Do", { "Pattern", "Step", "Pads" }, 1);
+    addChoice (layout, "stepRepeat", "Step Repeat", { "Off", "1", "2", "4", "8" }, 0);
+    addChoice (layout, "noteRepeat", "Note Repeat", { "Off", "1", "2", "4", "8" }, 0);
+    addToggle (layout, "trigger", "Trigger (hold)", false);
+    addToggle (layout, "btnFill", "Autofill (press)", false);
+    addToggle (layout, "filterOn", "Filter", false);
+    addChoice (layout, "filterType", "Filter Type", { "Low Pass", "High Pass" }, 0);
+    for (const char* what : { "Mute", "Solo", "Send" })
+        for (int c = 0; c < info.numChannels; ++c)
+            addToggle (layout, switchId (info.channels[c], what).toRawUTF8(), (juce::String (info.channels[c].name) + " " + what).toRawUTF8(), false);
+}
+
+DrumMachineProcessor::DrumMachineProcessor (const ProductInfo& product, const juce::Identifier& stateType, const DrumMachineInfo& machineInfo,
+                                            const KnobSpec* knobSpecs, int numKnobs, juce::AudioProcessorValueTreeState::ParameterLayout layout)
+    : SynthProcessor (product, stateType, std::move (layout)), info (machineInfo)
+{
+    for (int i = 0; i < numKnobs; ++i)
+        knobParameters.push_back (parameterPointer (knobSpecs[i].id));
+    patternChoice = parameterPointer ("pattern");
+    run = parameterPointer ("run");
+    hostSync = parameterPointer ("hostSync");
+    record = parameterPointer ("record");
+    click = parameterPointer ("click");
+    chosenVoice = parameterPointer ("voice");
+    stepRepeat = parameterPointer ("stepRepeat");
+    noteRepeat = parameterPointer ("noteRepeat");
+    trigger = parameterPointer ("trigger");
+    filterOn = parameterPointer ("filterOn");
+    highPass = parameterPointer ("filterType");
+    for (int c = 0; c < info.numChannels; ++c)
+    {
+        const auto pointer = [&] (const char* what) { return parameterPointer (switchId (info.channels[c], what).toRawUTF8()); };
+        channelSwitches.push_back ({ pointer ("Mute"), pointer ("Solo"), pointer ("Send") });
+    }
+    cacheButton ("btnFill");
+}
+
+int DrumMachineProcessor::selectedPattern() const noexcept { return choiceIn (patternChoice, DrumSequencer::numPatterns); }
+
+void DrumMachineProcessor::setPattern (int index, const DrumPattern& p)
+{
+    sequencer().setPattern (index, p);
+    patternChanged();
+}
+
+void DrumMachineProcessor::patternChanged()
+{
+    updateHostDisplay (juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true));
+}
+
+juce::String DrumMachineProcessor::patternName (int index)
+{
+    return juce::String (index < 16 ? "A-" : "B-") + juce::String (index % 16 + 1);
+}
+
+juce::String DrumMachineProcessor::patternTitle (int index) const
+{
+    const auto beat = beatName (sequencer().pattern (index));
+    return beat.isEmpty() ? patternName (index) : patternName (index) + "  " + beat.toUpperCase();
+}
+
+void DrumMachineProcessor::writeExtraState (juce::ValueTree& state) const { writeDrumPatterns (state, sequencer(), info.numVoices); }
+void DrumMachineProcessor::readExtraState (const juce::ValueTree& state) { readDrumPatterns (state, sequencer(), info.numVoices); }
+} // namespace omega

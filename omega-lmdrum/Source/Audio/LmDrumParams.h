@@ -1,5 +1,6 @@
 #pragma once
 
+#include <Plugin/DrumMachineInfo.h>
 #include <Plugin/KnobSpec.h>
 
 namespace omega::lmdrum
@@ -84,14 +85,15 @@ inline constexpr omega::KnobSpec knobSpecs[numKnobs] =
 };
 
 // Names of the mixer's channels: ids for their jacks and switches, words for people.
-struct ChannelName { const char* id; const char* name; };
-inline constexpr ChannelName channelNames[numChannels] = {
+inline constexpr omega::DrumChannel channelNames[numChannels] = {
     { "bass", "Bass" }, { "snare", "Snare" }, { "sidestick", "Sidestick" }, { "hiHat", "Hi-Hat" }, { "hiTom", "Hi Tom" }, { "midTom", "Mid Tom" },
     { "loTom", "Lo Tom" }, { "ride", "Ride" }, { "crash", "Crash" }, { "cabasa", "Cabasa" }, { "tambourine", "Tambourine" }, { "hiConga", "Hi Conga" },
     { "loConga", "Lo Conga" }, { "cowbell", "Cowbell" }, { "claps", "Claps" } };
 inline constexpr const char* voiceNames[numVoices] = {
     "Bass", "Snare", "Sidestick", "Closed Hat", "Open Hat", "Hi Tom", "Mid Tom", "Lo Tom", "Ride", "Crash", "Cabasa", "Tambourine", "Hi Conga",
     "Lo Conga", "Cowbell", "Claps" };
+
+inline constexpr omega::DrumMachineInfo machineInfo { voiceNames, numVoices, channelNames, numChannels, bass };
 
 constexpr Channel channelOf (int voice) noexcept
 {

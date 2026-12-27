@@ -13,11 +13,13 @@ juce::Font PanelPrinter::fontOf (Face face, float capitals) const
     {
         case Face::wide:         return make ("Arial", 0.640f, 1.02f, juce::Font::bold);
         case Face::wideThin:     return make ("Arial", 0.640f, 1.04f, juce::Font::plain);
+        case Face::square:       return make ("Bahnschrift", 0.65f, 1.30f, juce::Font::bold);
         case Face::narrow:       return make ("Bahnschrift", 0.65f, 1.07f, juce::Font::plain);
         case Face::narrowThin:   return make ("Bahnschrift Light", 0.585f, 0.98f, juce::Font::plain);
         case Face::narrowBold:   return make ("Bahnschrift", 0.65f, 0.96f, juce::Font::bold);
         case Face::name:         return make ("Segoe UI Semibold", 0.526f, 1.12f, juce::Font::plain);
         case Face::serifUpright: return make ("Times New Roman", 0.575f, 1.0f, juce::Font::plain);
+        case Face::serifBold:    return make ("Times New Roman", 0.575f, 1.0f, juce::Font::bold);
         case Face::serif:        break;
     }
     return make ("Times New Roman", 0.575f, 1.0f, juce::Font::italic);

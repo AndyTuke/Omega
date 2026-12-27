@@ -258,10 +258,11 @@ void faderCap (juce::Graphics& g, juce::Point<float> c, bool upright)
     part (g, name, c, 1.0f);
 }
 
-void slimFaderCap (juce::Graphics& g, juce::Point<float> c)
+void metalFaderCap (juce::Graphics& g, juce::Point<float> c, bool wide)
 {
-    shadow (g, "fader-slim", c, 1.0f);
-    part (g, "fader-slim", c, 1.0f);
+    const juce::String name = wide ? "fader-chrome" : "fader-slim";
+    shadow (g, name, c, 1.0f);
+    part (g, name, c, 1.0f);
 }
 
 void screw (juce::Graphics& g, juce::Point<float> c, float r)

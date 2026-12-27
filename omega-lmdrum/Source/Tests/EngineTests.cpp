@@ -21,6 +21,7 @@ namespace
 std::atomic<int> failures { 0 }; // the tests run side by side
 
 using namespace omega::lmdrum;
+using omega::Loudness;
 constexpr double rate = 96000.0;
 
 Settings still()

@@ -194,12 +194,25 @@ First version.
 - **New:** a wave designer, to sharpen or shorten the drums you pick, and a filter.
 - **New:** the front panel of the modern remake: light-up keys and pads, a mixer with a pan over every slider, and a small screen with the pattern, a menu and each drum's settings.
 
+## Omega BMX
+
+### Next release · In testing
+
+First version.
+
+- **New:** a sampled drum machine after the Behringer BMX and the 1981 Oberheim DMX, with 24 drums on eight cards, all of our own making. Its converters, levels, decays and filters follow the original's circuit, and the three drums of a card cut each other off as they do there.
+- **New:** 32 patterns of up to 64 steps that follow the DAW, with soft and loud hits, swing and live recording. Sixteen beats and fills are already in.
+- **New:** a knob for each card that turns its tuning, decay, number of bits or drive.
+- **New:** mute, solo, step and note repeats, drum fills, a wave designer and a filter.
+- **New:** the front panel of the modern remake, with its 24 light-up pads and small screen.
+
 ## Omega Rack
 
 ### Next release · In testing
 
 - **New:** the Tea Dance rhythm box can be loaded into any slot.
 - **New:** the LmDrum drum machine can be loaded into any slot, and plays there in stereo.
+- **New:** the BMX drum machine can be loaded into any slot, and plays there in stereo.
 - **Improved:** every instrument plays when the DAW plays. A rack, or an instrument put into one, that is loaded into a running song comes in at once, in time and at the right place in its pattern. The standalone app opens stopped.
 
 ### v1.0.0.50 · released 26 December 2026

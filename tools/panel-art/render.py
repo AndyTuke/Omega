@@ -413,6 +413,16 @@ def slim_fader():  # a drum machine's slider: a black pill, 9 across the travel 
                  material('pill', (0.035, 0.035, 0.037), 0.0, 0.24, 0.6), 128, None, 80)
     pill.scale.y = 21 / 9
 
+def chrome_fader():  # a drum machine's slider: a wide metal bar, 39 across the travel and 13 along it, a white line down its middle
+    w, h = 19.5, 6.5
+    def box(x, y): return [(-x, -y), (x, -y), (x, y), (-x, y)]
+    steel = material('steel', (0.30, 0.30, 0.31), 1.0, 0.24)
+    moulded(box(w - 0.8, h - 0.8), 0.8, [(0.0, 0.0), (0.0, 4.0), (0.5, 5.2), (1.6, 6.4), (2.3, 6.4), (2.6, 5.9), (3.0, 5.9), (3.3, 6.8), (4.2, 7.4)], steel)
+    line = material('line', (0.90, 0.90, 0.92), 0.0, 0.30, 0.5)
+    p = line.node_tree.nodes['Principled BSDF']
+    socket(p, 'Emission').default_value = (0.35, 0.35, 0.37, 1)
+    moulded(box(w - 0.5, 1.2), 0.3, [(0.0, 5.0), (0.0, 7.6), (0.2, 7.8)], line)
+
 def framed_key(kind, w, h, tab):  # a black key in a frame that lights up; a pad's frame has a tab for its number
     band, corner = 3.0, 3.0
     def rect(l, b, r, t, q): return [(l + q, b + q), (r - q, b + q), (r - q, t - q), (l + q, t - q)]
@@ -742,6 +752,10 @@ def lmdrum_face():
     sliders = [LM_X(1075 + 55.67 * i) for i in range(16)]
     front(Ink((0.034, 0.034, 0.035)), [(x, LM_Y(y), 9, h) for x in sliders for y, h in ((565, 75), (891, 140))], screws=(), rough=0.5, rails=False)
 
+# The BMX's front (BmxEditor.cpp), measured the same way (BmxPrint.h): charcoal paint and a slot for each of eight sliders.
+def bmx_face():
+    front(Ink((0.034, 0.034, 0.035)), [(LM_X(127 + 116.7 * i), LM_Y(370), 10, 105) for i in range(8)], screws=(), rough=0.5, rails=False)
+
 # The walnut ends: a real board, 22 wide, with its outer edge rounded over, lit like everything else.
 def wood(left):
     m = material('walnut', (0.2, 0.1, 0.05), 0.0, 0.36, 0.45)
@@ -829,7 +843,7 @@ for name, model, half in (('cap', round_button, 13), ('pad', pad, 25), ('lens', 
 parts += [('key-wide-' + kind, lambda kind=kind: key(kind, WIDE), 20, 13) for kind in ('body', 'shine')]
 FRAMED = {'pad': (58, 58, True), 'square': (58, 58, False), 'small': (42, 27, False), 'mini': (27, 27, False)}
 parts += [('frame-%s-%s' % (name, kind), lambda kind=kind, q=q: framed_key(kind, *q), q[0] / 2 + 2, q[1] / 2 + 2) for name, q in FRAMED.items() for kind in ('body', 'shine')]
-parts += [('fader-slim', slim_fader, 6, 12), ('knob-ringed', ringed_knob, 42, 42)]
+parts += [('fader-slim', slim_fader, 6, 12), ('fader-chrome', chrome_fader, 21, 8), ('knob-ringed', ringed_knob, 42, 42)]
 FLAT = {'tall': (30, 52), 'broad': (52, 30), 'block': (52, 52)}
 parts += [('key-%s-%s' % (name, kind), lambda kind=kind, w=w, h=h: flat_key(kind, w, h), w / 2 + 2, h / 2 + 2) for name, (w, h) in FLAT.items() for kind in ('body', 'shine')]
 parts += [('knob-facet-%d' % i, lambda i=i: facet_knob(math.radians(10 * i)), 42, 42) for i in range(36)]
@@ -839,6 +853,7 @@ parts += [('plug-collar', plug_collar, 11, 11),
           ('wood-left', lambda: wood(True), 11, WOOD_LENGTH / 2), ('wood-right', lambda: wood(False), 11, WOOD_LENGTH / 2),
           ('face-sds3', sds3_face, FACE_W / 2, FACE_H / 2),
           ('face-lmdrum', lmdrum_face, FACE_W / 2, FACE_H / 2),
+          ('face-bmx', bmx_face, FACE_W / 2, FACE_H / 2),
           ('face-minipops7', minipops7_face, FACE_W / 2, FACE_H / 2)]
 shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small', small_knob, 40, 40),
            ('shadow-knob-skirted', skirted_knob, 58, 58),
@@ -848,7 +863,7 @@ shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small
            ('shadow-cap', lambda: round_button('body'), 24, 24), ('shadow-pad', lambda: pad('body'), 42, 42), ('shadow-lens', lambda: lens('body'), 18, 18),
            ('shadow-key', lambda: key('body', KEY), 24, 24), ('shadow-key-left', lambda: key('body', ARROW), 24, 24),
            ('shadow-key-right', lambda: key('body', [(-x, -y) for x, y in ARROW]), 24, 24), ('shadow-key-wide', lambda: key('body', WIDE), 34, 24),
-           ('shadow-knob-ringed', ringed_knob, 70, 70), ('shadow-fader-slim', slim_fader, 22, 28),
+           ('shadow-knob-ringed', ringed_knob, 70, 70), ('shadow-fader-slim', slim_fader, 22, 28), ('shadow-fader-chrome', chrome_fader, 37, 25),
            ('shadow-knob-facet', lambda: facet_knob(0), 70, 70), ('shadow-lever-up', lambda: lever(1), 40, 62), ('shadow-lever-down', lambda: lever(-1), 40, 62),
            ('shadow-slide-cap', slide_cap, 26, 28), ('shadow-jack-round', round_jack, 28, 28), ('shadow-plug', plug_collar, 34, 34)]
 shadows += [('shadow-key-' + name, lambda w=w, h=h: flat_key('body', w, h), w / 2 + 14, h / 2 + 14) for name, (w, h) in FLAT.items()]

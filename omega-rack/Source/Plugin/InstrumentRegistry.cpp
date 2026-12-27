@@ -1,5 +1,6 @@
 #include "Plugin/InstrumentRegistry.h"
 
+#include "Plugin/BmxProcessor.h"
 #include "Plugin/DfamProcessor.h"
 #include "Plugin/LabyrinthProcessor.h"
 #include "Plugin/LmDrumProcessor.h"
@@ -20,6 +21,7 @@ const std::vector<InstrumentType>& instrumentTypes()
         { &sds3::Sds3Processor::product,                   [] { return std::make_unique<sds3::Sds3Processor>(); } },
         { &minipops7::MiniPopsProcessor::product,           [] { return std::make_unique<minipops7::MiniPopsProcessor>(); } },
         { &lmdrum::LmDrumProcessor::product,               [] { return std::make_unique<lmdrum::LmDrumProcessor>(); } },
+        { &bmx::BmxProcessor::product,                     [] { return std::make_unique<bmx::BmxProcessor>(); } },
     };
     return types;
 }

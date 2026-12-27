@@ -51,6 +51,7 @@ Programs that render a window to a PNG so a layout can be looked at without a ho
 | omega-dfam-preview | omega-core/Tests/PanelPreviewMain.cpp | renders the DFAM panel |
 | omega-mother32-preview | omega-core/Tests/PanelPreviewMain.cpp | renders the Mother-32 panel |
 | omega-sds3-preview | omega-core/Tests/PanelPreviewMain.cpp | renders the SDS-3 panel |
+| omega-bmx-preview | omega-core/Tests/PanelPreviewMain.cpp | renders the BMX panel |
 | omega-lmdrum-preview | omega-core/Tests/PanelPreviewMain.cpp | renders the LmDrum panel |
 | omega-subharmonicon-preview | omega-core/Tests/PanelPreviewMain.cpp | renders the Subharmonicon panel |
 | omega-labyrinth-preview | omega-labyrinth/Source/Tests/PanelPreview.cpp | renders the Labyrinth panel |

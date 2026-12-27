@@ -37,7 +37,7 @@ void slideCap (juce::Graphics&, juce::Point<float> centre);
 // A fader's cap with its shadow and the light it gives; upright: it travels up and down. Its slot is
 // part of the panel's face.
 void faderCap (juce::Graphics&, juce::Point<float> centre, bool upright);
-void slimFaderCap (juce::Graphics&, juce::Point<float> centre); // a drum machine's narrow black lever; upright, no light
+void metalFaderCap (juce::Graphics&, juce::Point<float> centre, bool wide); // a drum machine's, upright, no light: a narrow black lever, or a wide metal bar
 
 // A screw with its shadow.
 void screw (juce::Graphics&, juce::Point<float> centre, float radius);

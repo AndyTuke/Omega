@@ -1,5 +1,6 @@
 #pragma once
 
+#include <Plugin/DrumMachineInfo.h>
 #include <Plugin/KnobSpec.h>
 
 namespace omega::bmx
@@ -91,11 +92,14 @@ inline constexpr omega::KnobSpec knobSpecs[numKnobs] =
     { "resonance",     "Filter Resonance", 0.0f,   1.0f,   0.0f,   false, Display::percent },
 };
 
-struct CardName { const char* id; const char* name; };
-inline constexpr CardName cardNames[numCards] = {
+inline constexpr omega::DrumChannel cardNames[numCards] = {
     { "bass", "Bass" }, { "snare", "Snare" }, { "hiHat", "Hi-Hat" }, { "toms1", "Toms 1-3" }, { "toms2", "Toms 4-6" }, { "cymbal", "Cymbal" },
     { "perc1", "Perc 1" }, { "perc2", "Perc 2" } };
 inline constexpr const char* voiceNames[numVoices] = {
     "Bass 1", "Bass 2", "Bass 3", "Snare 1", "Snare 2", "Snare 3", "Closed Hat", "Accent Hat", "Open Hat", "Tom 1", "Tom 2", "Tom 3", "Tom 4", "Tom 5",
     "Tom 6", "Ride 1", "Ride 2", "Crash", "Tambourine 1", "Tambourine 2", "Rimshot", "Shaker 1", "Shaker 2", "Claps" };
+inline constexpr omega::DrumMachineInfo machineInfo { voiceNames, numVoices, cardNames, numCards, bass3 };
+
+// What an ASSIGNABLE VOICE CONTROL turns: the ends of the knobs' ids, in the order its key goes through them.
+inline constexpr const char* assignable[] = { "Tune", "Decay", "Bits", "Drive" };
 } // namespace omega::bmx

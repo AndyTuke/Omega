@@ -1,15 +1,14 @@
 #pragma once
 
-#include "Audio/LmDrumParams.h"
-#include "Sequencer/LmDrumPatterns.h"
+#include "Plugin/DrumMachineInfo.h"
+#include "Sequencer/DrumSteps.h"
+#include "UI/PanelControls.h"
 
-#include <UI/PanelControls.h>
-
-namespace omega::lmdrum
+namespace omega::ui
 {
-// The small screen. It shows either sixteen steps of every drum, or up to ten settings as the original does: a dial or a word
+// A sampled drum machine's small screen. It shows either a page of steps of every drum, or up to ten settings as the original does: a dial or a word
 // each, its short name under it. The bar along the bottom says what is chosen.
-class LmDrumScreen : public juce::Component
+class DrumScreen : public juce::Component
 {
 public:
     struct Setting
@@ -30,7 +29,10 @@ public:
     };
     static constexpr int width = 200, height = 90;
 
-    explicit LmDrumScreen (omega::ui::StatusBar& s) : status (s) {}
+    // How the steps fit on it: so many to a page, their width, a drum's height, and the drums between two thin gaps (0: none).
+    struct Grid { int steps; int cell; float row; int group; };
+
+    DrumScreen (StatusBar& s, const DrumMachineInfo& m, const Grid& g) : status (s), machine (m), grid (g) {}
     std::function<void (int voice, int step, bool soft)> onStep;
     std::function<void (int voice)> onVoice;
     std::function<void (int setting)> onSetting;
@@ -44,14 +46,17 @@ public:
     void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
 
 private:
-    static constexpr int edge = 5, barHeight = 12, notesWidth = 45, cell = 9, row = 4, columns = 5;
+    static constexpr int edge = 5, barHeight = 12, notesWidth = 45, columns = 5;
+    float topOf (int voice) const;
     int voiceAt (juce::Point<int>) const;   // -1: none
     int stepAt (juce::Point<int>) const;    // -1: beside the steps
     int settingAt (juce::Point<int>) const; // -1: none
     void paintSteps (juce::Graphics&) const;
     void paintSettings (juce::Graphics&) const;
 
-    omega::ui::StatusBar& status;
+    StatusBar& status;
+    const DrumMachineInfo machine;
+    const Grid grid;
     Shown now;
 };
-} // namespace omega::lmdrum
+} // namespace omega::ui

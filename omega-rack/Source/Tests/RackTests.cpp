@@ -58,6 +58,7 @@
 #include "Plugin/Mother32Processor.h"
 #include "Plugin/LabyrinthProcessor.h"
 #include "Plugin/LmDrumProcessor.h"
+#include "Plugin/BmxProcessor.h"
 #include "Plugin/MiniPopsProcessor.h"
 #include "Plugin/SubharmoniconProcessor.h"
 
@@ -1031,7 +1032,7 @@ std::vector<std::uint32_t> placeOf (omega::SynthProcessor& p)
     if (auto* d = dynamic_cast<omega::subharmonicon::SubharmoniconProcessor*> (&p)) return { d->stepLights() };
     if (auto* d = dynamic_cast<omega::labyrinth::LabyrinthProcessor*> (&p)) return { d->bankView (0), d->bankView (1) };
     if (auto* d = dynamic_cast<omega::minipops7::MiniPopsProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
-    if (auto* d = dynamic_cast<omega::lmdrum::LmDrumProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
+    if (auto* d = dynamic_cast<omega::DrumMachineProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
     CHECK (false); // a new sequenced instrument belongs in this list
     return {};
 }
@@ -1424,9 +1425,9 @@ void checkBypassFadesAndLetsGo()
 void checkSavingTwiceIsIdentical()
 {
     // Save, load, save again: byte for byte the same, whatever values a host gave the parameters.
-    auto rack = makeRack ({ "dfam", "mother32", "subharmonicon", "labyrinth", "sds3", "minipops7", "lmdrum" });
+    auto rack = makeRack ({ "dfam", "mother32", "subharmonicon", "labyrinth", "sds3", "minipops7", "lmdrum", "bmx" });
     juce::Random random (3);
-    for (int slot = 0; slot < 7; ++slot)
+    for (int slot = 0; slot < 8; ++slot)
     {
         auto& p = *rack->instrument (slot);
         juce::MemoryBlock untouched, first, second, third;
@@ -3117,7 +3118,7 @@ void checkRealWindowCatchesUp()
 //   omega-rack-tests cpu        (a Release build; Debug is many times slower)
 void printCpuLoad()
 {
-    for (const char* type : { "dfam", "mother32", "subharmonicon", "labyrinth", "sds3", "minipops7", "lmdrum" })
+    for (const char* type : { "dfam", "mother32", "subharmonicon", "labyrinth", "sds3", "minipops7", "lmdrum", "bmx" })
     {
         auto rack = makeRack ({ type, type, type, type, type, type, type, type });
         prepare (*rack, 48000.0, 256);

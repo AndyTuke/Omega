@@ -78,6 +78,7 @@ protected:
     // A fader, its centre at x, y; length is how far the cap travels.
     PanelKnob& fader (const juce::String& id, int x, int y, int length, bool upright = false);
     PanelKnob& slimFader (const juce::String& id, int x, int y, int length); // upright, with a narrow black lever
+    PanelKnob& chromeFader (const juce::String& id, int x, int y, int length); // upright, with a wide metal bar
     LedButton& led (const juce::String& label, int x, int y, LedButton::Look, juce::Colour, int diameter = 20, int width = 54, bool readout = false);
     LedButton& toggle (const juce::String& id, const juce::String& label, int x, int y, int width = 54, juce::Colour = colour::accent);
     LedButton& hold (const juce::String& id, const juce::String& label, int x, int y, LedButton::Look, juce::Colour, int diameter);

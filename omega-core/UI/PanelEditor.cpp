@@ -298,7 +298,15 @@ PanelKnob& PanelEditor::slimFader (const juce::String& id, int x, int y, int len
 {
     auto& f = fader (id, x, y, length, true);
     f.setBody (OmegaLookAndFeel::Body::slim);
-    f.setBounds (juce::Rectangle<int> (size::slimFaderWidth, length + 2 * OmegaLookAndFeel::faderCapRoom (true)).withCentre ({ x, y }));
+    f.setBounds (juce::Rectangle<int> (size::slimFaderWidth, length + 2 * OmegaLookAndFeel::faderCapRoom (size::slimFaderCapAlong)).withCentre ({ x, y }));
+    return f;
+}
+
+PanelKnob& PanelEditor::chromeFader (const juce::String& id, int x, int y, int length)
+{
+    auto& f = fader (id, x, y, length, true);
+    f.setBody (OmegaLookAndFeel::Body::chrome);
+    f.setBounds (juce::Rectangle<int> (size::chromeFaderWidth, length + 2 * OmegaLookAndFeel::faderCapRoom (size::chromeFaderCapAlong)).withCentre ({ x, y }));
     return f;
 }
 
@@ -519,7 +527,9 @@ void PanelEditor::checkNothingOverlaps()
     // Controls must never overlap (owner's rule). The result is kept so the preview program can print
     // it; a debug build also fails loudly.
     std::vector<std::pair<juce::Rectangle<int>, juce::String>> boxes;
-    for (const auto& k : knobs) boxes.push_back ({ k->getBounds(), "knob" });
+    for (const auto& k : knobs)
+        if (k->isVisible()) // several can take turns in one place
+            boxes.push_back ({ k->getBounds(), "knob" });
     for (const auto& l : leds) boxes.push_back ({ l->faceBounds(), "button" });
     for (const auto& w : switches) boxes.push_back ({ w->getBounds(), "switch" });
     for (const auto& r : lightRows) boxes.push_back ({ r->getBounds(), "lights" });

@@ -39,7 +39,6 @@ struct KnobShape
 };
 
 using Body = OmegaLookAndFeel::Body;
-Body bodyOf (const juce::Slider& slider) { return (Body) (int) slider.getProperties().getWithDefault (OmegaLookAndFeel::bodyProperty, 0); }
 // Its skirt nearly fills the space, as nothing is printed round it.
 constexpr float skirtedFill = 0.93f;
 
@@ -80,7 +79,7 @@ void OmegaLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
     const float outer = std::min (bounds.getWidth(), bounds.getHeight()) * 0.5f;
     const float angle = startAngle + position * (endAngle - startAngle);
 
-    const auto body = bodyOf (slider);
+    const auto body = bodyIn (slider);
     if (body == Body::facet)
         return art::facetKnob (g, centre, outer * skirtedFill, angle);
     if (body == Body::bar)
@@ -136,8 +135,8 @@ void OmegaLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int wi
 {
     const bool upright = slider.isVertical();
     const auto middle = juce::Rectangle<int> (x, y, width, height).toFloat().getCentre();
-    if (isSlim (slider))
-        art::slimFaderCap (g, middle.withY (position));
+    if (const auto body = bodyIn (slider); body == Body::slim || body == Body::chrome)
+        art::metalFaderCap (g, middle.withY (position), body == Body::chrome);
     else
         art::faderCap (g, upright ? middle.withY (position) : middle.withX (position), upright);
 }
@@ -145,7 +144,7 @@ void OmegaLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int wi
 void OmegaLookAndFeel::drawKnobShadow (juce::Graphics& g, juce::Point<float> centre, float outer, const juce::Slider& slider)
 {
     const KnobShape knob (outer, scaleOf (slider));
-    const auto body = bodyOf (slider);
+    const auto body = bodyIn (slider);
     if (body == Body::facet || body == Body::bar)
         art::facetKnobShadow (g, centre, outer * skirtedFill);
     else if (body == Body::ringed || body == Body::endless)

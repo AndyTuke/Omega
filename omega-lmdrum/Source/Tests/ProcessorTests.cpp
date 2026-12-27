@@ -16,6 +16,7 @@ namespace
 int failures = 0;
 
 using namespace omega::lmdrum;
+using omega::Loudness;
 constexpr double rate = 48000.0;
 constexpr int block = 512;
 

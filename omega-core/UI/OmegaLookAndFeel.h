@@ -12,6 +12,9 @@ namespace omega::ui
 class OmegaLookAndFeel : public juce::LookAndFeel_V4
 {
 public:
+    enum class Body { automatic, skirted, slim, facet, bar, ringed, endless, chrome }; // see drawRingedKnob
+    static inline const juce::Identifier bodyProperty { "omegaBody" };
+
     OmegaLookAndFeel();
 
     // What the panel is printed with: white on the black ones. A panel painted another colour sets its own on its
@@ -24,9 +27,13 @@ public:
     // A fader's lit cap; its slot is cut in the panel's face. The slider's bounds are its travel plus room for the cap.
     void drawLinearSlider (juce::Graphics&, int x, int y, int width, int height, float position, float min, float max,
                            juce::Slider::SliderStyle, juce::Slider&) override;
-    int getSliderThumbRadius (juce::Slider& s) override { return faderCapRoom (isSlim (s)); }
-    static int faderCapRoom (bool slim) { return juce::roundToInt ((slim ? size::slimFaderCapAlong : size::faderCapAlong) * 0.5f) + 3; }
-    static bool isSlim (const juce::Slider& s) { return (int) s.getProperties().getWithDefault (bodyProperty, 0) == (int) Body::slim; }
+    int getSliderThumbRadius (juce::Slider& s) override { return faderCapRoom (capAlong (s)); }
+    static int faderCapRoom (float along) { return juce::roundToInt (along * 0.5f) + 3; }
+    static Body bodyIn (const juce::Slider& s) { return (Body) (int) s.getProperties().getWithDefault (bodyProperty, 0); }
+    static float capAlong (const juce::Slider& s)
+    {
+        return bodyIn (s) == Body::slim ? size::slimFaderCapAlong : bodyIn (s) == Body::chrome ? size::chromeFaderCapAlong : size::faderCapAlong;
+    }
     void drawRotarySlider (juce::Graphics&, int x, int y, int width, int height, float position,
                            float startAngle, float endAngle, juce::Slider&) override;
 
@@ -39,12 +46,10 @@ public:
     // How a knob is built. Automatic: by its size, the big fluted one or the small plain one. Skirted: the
     // SDS-3's tall black knob on a wide thin skirt, no scale. Facet: a black knob sloped where it points. Bar: a selector with
     // a bar across it. Ringed: a small flat black knob with a bright edge and a white line; endless: the same with no line, for
-    // one that stands for a wheel. Slim: an upright fader with a narrow black lever for its cap. Kept in
+    // one that stands for a wheel. Slim: an upright fader with a narrow black lever for its cap; chrome: with a wide metal bar. Kept in
     // the slider's property of this name.
-    enum class Body { automatic, skirted, slim, facet, bar, ringed, endless };
     // A ringed knob, its foot this wide; angle: where its line points, or none.
     static void drawRingedKnob (juce::Graphics&, juce::Point<float> centre, float footRadius, std::optional<float> angle);
-    static inline const juce::Identifier bodyProperty { "omegaBody" };
 
     // The shadow of a knob drawRotarySlider draws `outer` from its centre to the ends of its ticks.
     static void drawKnobShadow (juce::Graphics&, juce::Point<float> centre, float outer, const juce::Slider&);

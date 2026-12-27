@@ -23,7 +23,7 @@ struct PictureMap
     }
 };
 
-enum class Face { wide, wideThin, narrow, narrowThin, narrowBold, name, serif, serifUpright };
+enum class Face { wide, wideThin, square, narrow, narrowThin, narrowBold, name, serif, serifUpright, serifBold };
 
 // Prints lettering and lines on a panel, everything placed and sized in the picture's pixels.
 struct PanelPrinter

@@ -2,7 +2,7 @@
 
 #include "Audio/BmxParams.h"
 
-#include <Sequencer/DrumSequencer.h>
+#include <Sequencer/DrumSteps.h>
 
 #include <algorithm>
 #include <array>
@@ -12,11 +12,6 @@ namespace omega::bmx
 {
 static_assert (numVoices <= DrumPattern::maxVoices);
 
-// Each pad has its own strength, as on the original. A soft hit is half velocity below that; a pad played by hand is
-// recorded as soft when it is nearer that than a full hit.
-enum class Loudness { off, soft, loud };
-inline constexpr float softVelocity = 0.5f, softBelow = 0.75f;
-
 // The other two pads of its card: only one of the three can be on a step.
 constexpr std::uint32_t sharingACardWith (int voice) noexcept
 {
@@ -25,28 +20,12 @@ constexpr std::uint32_t sharingACardWith (int voice) noexcept
 
 // ---- The panel's step keys, and recording. Any thread.
 
-inline Loudness stepOf (const DrumPattern& p, int voice, int step) noexcept
-{
-    const auto v = (std::size_t) voice;
-    return (p.hits[v] >> step & 1) == 0 ? Loudness::off : (p.soft[v] >> step & 1) != 0 ? Loudness::soft : Loudness::loud;
-}
-
 inline void setStep (DrumSequencer& s, int pattern, int voice, int step, Loudness loudness) noexcept
 {
-    if (loudness != Loudness::off)
-        for (int other = 0; other < numVoices; ++other)
-            if ((sharingACardWith (voice) >> other & 1u) != 0)
-                s.setHit (pattern, other, step, false);
-    s.setHit (pattern, voice, step, loudness != Loudness::off, loudness == Loudness::soft);
+    setStepAlone (s, sharingACardWith (voice), pattern, voice, step, loudness);
 }
 
 // ---- Patterns made up on the spot
-
-inline std::uint32_t nextRandom (std::uint32_t& state) noexcept
-{
-    state ^= state << 13; state ^= state >> 17; state ^= state << 5;
-    return state >> 8;
-}
 
 // AUTOFILL, step `at` of `length`: the pattern's bass goes on, and a run from the snare down the six toms, busier towards
 // its end, takes the place of the rest.

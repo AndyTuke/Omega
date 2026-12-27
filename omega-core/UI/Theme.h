@@ -104,6 +104,8 @@ inline constexpr float faderGlow = 22.0f;
 inline constexpr float faderCapAlong = 15.0f;
 inline constexpr float slimFaderCapAlong = 21.0f;
 inline constexpr int slimFaderWidth = 26;
+inline constexpr float chromeFaderCapAlong = 13.0f;
+inline constexpr int chromeFaderWidth = 44;
 inline constexpr int faderWidth = 44;            // its bounds across the travel
 
 // The parts' sizes on the panel (docs/design-ui-family.md, "Photographic parts").

@@ -1,15 +1,13 @@
-#include "UI/LmDrumScreen.h"
+#include "UI/DrumScreen.h"
 
-namespace omega::lmdrum
+namespace omega::ui
 {
-using namespace omega::ui;
-
 namespace
 {
 const juce::Colour back { 0xff0d1012 }, lit { 0xffc4ecf4 }, faint { 0xff26343a }, beatShade { 0xff3a4d55 }, half { 0xff6f9aa6 }, playLight { 0xff7dffb0 };
 } // namespace
 
-void LmDrumScreen::show (const Shown& s)
+void DrumScreen::show (const Shown& s)
 {
     if (s == now)
         return;
@@ -17,7 +15,7 @@ void LmDrumScreen::show (const Shown& s)
     repaint();
 }
 
-void LmDrumScreen::paint (juce::Graphics& g)
+void DrumScreen::paint (juce::Graphics& g)
 {
     const auto all = getLocalBounds().toFloat();
     g.setColour (juce::Colours::black);
@@ -41,7 +39,7 @@ void LmDrumScreen::paint (juce::Graphics& g)
     g.drawText (now.right, bar.reduced (3, 0), juce::Justification::centredRight, false);
 }
 
-void LmDrumScreen::paintSteps (juce::Graphics& g) const
+void DrumScreen::paintSteps (juce::Graphics& g) const
 {
     // The chosen drum first, large.
     for (int i = 0; i < now.notes.size(); ++i)
@@ -50,13 +48,14 @@ void LmDrumScreen::paintSteps (juce::Graphics& g) const
         g.setFont (panelFont (i == 0 ? 11.0f : 9.0f));
         g.drawFittedText (now.notes[i], edge + 1, edge + 1 + i * 14, notesWidth - 4, 13, juce::Justification::centredLeft, 1, 0.6f);
     }
-    for (int v = 0; v < numVoices; ++v)
-        for (int i = 0; i < 16; ++i)
+    const float gap = std::min (1.0f, grid.row * 0.25f);
+    for (int v = 0; v < machine.numVoices; ++v)
+        for (int i = 0; i < grid.steps; ++i)
         {
-            const int step = now.page * 16 + i;
+            const int step = now.page * grid.steps + i;
             if (step >= now.pattern.length)
                 break;
-            const auto box = juce::Rectangle<int> (edge + notesWidth + i * cell, edge + v * row, cell, row).toFloat().withTrimmedRight (1.0f).withTrimmedBottom (1.0f);
+            const auto box = juce::Rectangle<float> ((float) (edge + notesWidth + i * grid.cell), topOf (v), (float) grid.cell - 1.0f, grid.row - gap);
             const auto what = stepOf (now.pattern, v, step);
             g.setColour (what == Loudness::loud ? (step == now.playing ? playLight : lit)
                          : what == Loudness::soft ? (step == now.playing ? playLight : half)
@@ -64,14 +63,14 @@ void LmDrumScreen::paintSteps (juce::Graphics& g) const
                          : step % now.pattern.stepsPerQuarter == 0 ? faint.brighter (0.25f) : faint);
             g.fillRect (box);
         }
-    if (const int i = now.cursor - now.page * 16; now.cursor >= 0 && i >= 0 && i < 16)
+    if (const int i = now.cursor - now.page * grid.steps; now.cursor >= 0 && i >= 0 && i < grid.steps)
     {
         g.setColour (juce::Colours::white);
-        g.drawRect (juce::Rectangle<int> (edge + notesWidth + i * cell - 1, edge + now.voice * row - 1, cell + 1, row + 1), 1);
+        g.drawRect (juce::Rectangle<float> ((float) (edge + notesWidth + i * grid.cell) - 1.0f, topOf (now.voice) - 1.0f, (float) grid.cell + 1.0f, grid.row - gap + 2.0f), 1.0f);
     }
 }
 
-void LmDrumScreen::paintSettings (juce::Graphics& g) const
+void DrumScreen::paintSettings (juce::Graphics& g) const
 {
     const int wide = (width - 2 * edge) / columns, high = (height - 2 * edge - barHeight) / 2;
     for (int i = 0; i < (int) now.settings.size(); ++i)
@@ -107,19 +106,27 @@ void LmDrumScreen::paintSettings (juce::Graphics& g) const
     }
 }
 
-int LmDrumScreen::voiceAt (juce::Point<int> p) const
+float DrumScreen::topOf (int voice) const
 {
-    const int v = (p.y - edge) / row;
-    return now.settings.empty() && p.y >= edge && v < numVoices ? v : -1;
+    return (float) edge + (float) voice * grid.row + (grid.group > 0 ? (float) (voice / grid.group) : 0.0f);
 }
 
-int LmDrumScreen::stepAt (juce::Point<int> p) const
+int DrumScreen::voiceAt (juce::Point<int> p) const
 {
-    const int i = (p.x - edge - notesWidth) / cell, step = now.page * 16 + i;
-    return p.x >= edge + notesWidth && i < 16 && step < now.pattern.length ? step : -1;
+    if (now.settings.empty() && p.y >= edge)
+        for (int v = 0; v < machine.numVoices; ++v)
+            if ((float) p.y + 0.5f < topOf (v + 1))
+                return v;
+    return -1;
 }
 
-int LmDrumScreen::settingAt (juce::Point<int> p) const
+int DrumScreen::stepAt (juce::Point<int> p) const
+{
+    const int i = (p.x - edge - notesWidth) / grid.cell, step = now.page * grid.steps + i;
+    return p.x >= edge + notesWidth && i < grid.steps && step < now.pattern.length ? step : -1;
+}
+
+int DrumScreen::settingAt (juce::Point<int> p) const
 {
     const int wide = (width - 2 * edge) / columns, high = (height - 2 * edge - barHeight) / 2;
     if (p.x < edge || p.y < edge || p.x >= edge + columns * wide || p.y >= edge + 2 * high)
@@ -128,7 +135,7 @@ int LmDrumScreen::settingAt (juce::Point<int> p) const
     return i < (int) now.settings.size() ? i : -1;
 }
 
-void LmDrumScreen::mouseDown (const juce::MouseEvent& e)
+void DrumScreen::mouseDown (const juce::MouseEvent& e)
 {
     if (const int s = settingAt (e.getPosition()); s >= 0)
         onSetting (s);
@@ -141,7 +148,7 @@ void LmDrumScreen::mouseDown (const juce::MouseEvent& e)
     }
 }
 
-void LmDrumScreen::mouseMove (const juce::MouseEvent& e)
+void DrumScreen::mouseMove (const juce::MouseEvent& e)
 {
     if (const int s = settingAt (e.getPosition()); s >= 0)
         return status.show (now.settings[(size_t) s].name + ":  " + now.settings[(size_t) s].value + "  |  click it, then turn the wheel or press NO and YES");
@@ -149,16 +156,16 @@ void LmDrumScreen::mouseMove (const juce::MouseEvent& e)
     if (v < 0)
         status.show ({});
     else if (step < 0)
-        status.show (juce::String (voiceNames[v]).toUpperCase() + ": click to work on it");
+        status.show (juce::String (machine.voiceNames[v]).toUpperCase() + ": click to work on it");
     else
-        status.show (juce::String (voiceNames[v]).toUpperCase() + ", STEP " + juce::String (step + 1) + ": click for a loud hit, right-click for a soft one, again to take it off");
+        status.show (juce::String (machine.voiceNames[v]).toUpperCase() + ", STEP " + juce::String (step + 1) + ": click for a loud hit, right-click for a soft one, again to take it off");
 }
 
-void LmDrumScreen::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel)
+void DrumScreen::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel)
 {
     if (now.settings.empty() || wheelScroll::passesOn (e))
         Component::mouseWheelMove (e, wheel);
     else if (wheel.deltaY != 0.0f)
         onWheel (wheel.deltaY > 0.0f ? 1 : -1);
 }
-} // namespace omega::lmdrum
+} // namespace omega::ui
