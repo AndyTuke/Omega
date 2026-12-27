@@ -144,6 +144,7 @@ void paint (juce::Graphics& g, const juce::String& title, const juce::String& su
 {
     const Printer p (g);
     paintName (p, title, subtitle);
+    p.mark (1820, 114);
     paintLeft (p);
     paintRight (p);
 }

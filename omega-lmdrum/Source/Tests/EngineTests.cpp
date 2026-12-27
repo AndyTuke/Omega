@@ -463,7 +463,6 @@ void recordsWhatIsPlayed()
     render (*e, 3 * 12000 - 3000);
     e->noteOn (37, 0.4f); // just before step 6
     CHECK (listen (*e, 9000).size() == 1); // and not twice
-    using omega::lmdrum::stepOf;
     CHECK (stepOf (e->sequencer().pattern (0), sidestick, 2) == Loudness::loud);
     CHECK (stepOf (e->sequencer().pattern (0), sidestick, 5) == Loudness::soft);
     CHECK (listen (*e, 16 * 12000).size() == 2);

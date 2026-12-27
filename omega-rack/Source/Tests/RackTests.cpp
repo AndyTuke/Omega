@@ -3034,7 +3034,7 @@ void checkThreeThreadsAtOnce()
 void checkRealWindowOpensEveryInstrument()
 {
     // Every instrument put in with the real window open, and with the window opened on it, then drawn.
-    // One whose panel has no sockets (the LmDrum) offers no jacks and takes no cable.
+    // One whose panel has no sockets (the LmDrum, the BMX) offers no jacks and takes no cable.
     for (const auto& type : omega::rack::instrumentTypes())
     {
         RackProcessor rack;
@@ -3060,7 +3060,8 @@ void checkRealWindowOpensEveryInstrument()
             int shown = 0;
             while (shown < bay.numOutputs() - 1 && bay.output (shown).hidden)
                 ++shown;
-            CHECK (rack.addCable ({ 0, bay.output (shown).id, rackJacks, rack.rackJackLayout().input (0).id, juce::Colours::red })
+            const juce::String from = bay.numOutputs() > 0 ? bay.output (shown).id : juce::String ("none"); // the BMX has no jacks at all
+            CHECK (rack.addCable ({ 0, from, rackJacks, rack.rackJackLayout().input (0).id, juce::Colours::red })
                    == instrument.hasSockets());
         }
         closeWindow (window);

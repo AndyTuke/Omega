@@ -41,6 +41,8 @@ struct PanelPrinter
     void say (const juce::String&, float px, float py, float capitals, Face, juce::Colour, int align = 0) const;
     void say (const juce::String& text, float px, float py, float capitals, Face face = Face::wide) const { say (text, px, py, capitals, face, ink); }
 
+    void mark (float px, float py) const; // "omega", where the original has its maker's logo
+
     void frame (float l, float t, float r, float b, float corner, juce::Colour, float thick) const;
     void frame (float l, float t, float r, float b, float corner = 4.0f) const { frame (l, t, r, b, corner, ink, 1.4f); }
     void solid (float l, float t, float r, float b, float corner, juce::Colour) const;

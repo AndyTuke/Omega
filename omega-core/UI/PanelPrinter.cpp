@@ -13,7 +13,7 @@ juce::Font PanelPrinter::fontOf (Face face, float capitals) const
     {
         case Face::wide:         return make ("Arial", 0.640f, 1.02f, juce::Font::bold);
         case Face::wideThin:     return make ("Arial", 0.640f, 1.04f, juce::Font::plain);
-        case Face::square:       return make ("Bahnschrift", 0.65f, 1.30f, juce::Font::bold);
+        case Face::square:       return make ("Bahnschrift", 0.65f, 1.24f, juce::Font::bold);
         case Face::narrow:       return make ("Bahnschrift", 0.65f, 1.07f, juce::Font::plain);
         case Face::narrowThin:   return make ("Bahnschrift Light", 0.585f, 0.98f, juce::Font::plain);
         case Face::narrowBold:   return make ("Bahnschrift", 0.65f, 0.96f, juce::Font::bold);
@@ -41,6 +41,13 @@ void PanelPrinter::say (const juce::String& text, float px, float py, float capi
     glyphs.moveRangeOfGlyphs (0, -1, left, c.y + capitals * map.scaleY * 0.5f);
     g.setColour (colour);
     glyphs.draw (g);
+}
+
+void PanelPrinter::mark (float px, float py) const
+{
+    g.setColour (ink);
+    g.setFont (markFont());
+    g.drawText ("omega", juce::Rectangle<float> (220.0f, 60.0f).withCentre (map.at (px, py)), juce::Justification::centred, false);
 }
 
 void PanelPrinter::frame (float l, float t, float r, float b, float corner, juce::Colour colour, float thick) const

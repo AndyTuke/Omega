@@ -49,7 +49,7 @@ The original's sounds are copyright and are not copied, sampled or stored here. 
 
 ## Panel
 
-After the owner's picture of Behringer's machine (docs/reference/queue/bmx.png, on his PC only): blue lines on charcoal, white print, wooden cheeks. No sockets and no maker's logo, as on the LmDrum.
+After the owner's picture of Behringer's machine (docs/reference/queue/bmx.png, on his PC only): blue lines on charcoal, white print, wooden cheeks. No sockets, and "omega" in place of the maker's logo, as on the LmDrum.
 
 - **Left:** eight PAN knobs over eight faders (bass, snare, hi-hat, toms, toms, cymbal, perc 1, perc 2); eight ASSIGNABLE VOICE CONTROLS, each with a key under it; 24 pads in three rows of eight, a column to a card.
 - **Right:** TEMPO and TAP; the ANALOG FILTER (CUTOFF, HPF, ON, RESONANCE); the WAVE DESIGNER (ATTACK, SEND, SUSTAIN, a signal light); METRONOME, MASTER, INPUT and PHONES; keys for MIDI, USB, SYNC, RANDOM, STEP REPEAT, NOTE REPEAT, AUTOFILL and TRIGGER; EDIT (SAVE, COPY, ERASE, DUMP); MODE (SONG, PATT, STEP, PADS); the screen, arrows, wheel, NO, MENU and YES; LENGTH, SAMP, BANK and QUANTIZE; RECORD, STOP and PLAY; MUTE, SOLO and the page arrows.

@@ -117,7 +117,7 @@ std::vector<DrumPanel::Setting> BmxEditor::soundSettings()
     const auto id = channelId (cardOf (voice()));
     std::vector<Setting> all { dial ("LEV", id + "Level"), dial ("PAN", id + "Pan") };
     for (int i = 0; i < numAssignable; ++i)
-        all.push_back (dial (juce::String (controls[i].name).substring (0, 4), id + assignable[i], controls[i].note));
+        all.push_back (dial (controls[i].name, id + assignable[i], controls[i].note));
     all.push_back (switchOf ("SEND", "Send"));
     all.push_back (switchOf ("MUTE", "Mute"));
     all.push_back (switchOf ("SOLO", "Solo"));

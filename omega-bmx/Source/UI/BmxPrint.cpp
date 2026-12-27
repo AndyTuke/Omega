@@ -71,8 +71,8 @@ void paintLeft (const Printer& p)
 
 void paintRight (const Printer& p)
 {
-    p.title ("ANALOG FILTER", 1417, 174, 1307, 1510);
-    p.title ("WAVE DESIGNER", 1417, 285, 1305, 1524);
+    p.title ("ANALOG FILTER", 1417, 174, 1312, 1499);
+    p.title ("WAVE DESIGNER", 1417, 285, 1312, 1511);
     p.title ("EDIT", 1274, 489, 1077, 1470);
     p.title ("MODE", 1708, 489, 1512, 1905);
     struct Label { const char* text; float px, py; };
@@ -92,6 +92,7 @@ void paint (juce::Graphics& g, const juce::String& title, const juce::String& su
     const Printer p (g);
     paintLines (p);
     paintName (p, title, subtitle);
+    p.mark (1796, 114);
     paintLeft (p);
     paintRight (p);
 }
