@@ -277,6 +277,27 @@ void transportClockFollowsTheHostWhenSynced()
     CHECK (risingEdges (clock, 48000) == 0);
 }
 
+// The first pulse's gate cannot be measured from the silence before it: it would hide the second step.
+void transportClockPlaysEveryStepAfterASilence()
+{
+    omega::TransportClock clock;
+    clock.prepare (48000.0);
+    clock.setHostSync (false, 4.0);
+    clock.setInternalRateHz (0.001);
+    risingEdges (clock, 100000);
+    int edges = 0;
+    bool wasHigh = false;
+    for (int i = 0; i < 24000; ++i) // four steps
+    {
+        if (i % 1000 == 0)
+            clock.midiClockPulse();
+        const bool high = clock.next() > 2.5f;
+        edges += high && ! wasHigh;
+        wasHigh = high;
+    }
+    CHECK (edges == 4);
+}
+
 void transportClockMidiClockOverridesAndStops()
 {
     omega::TransportClock clock;
@@ -413,6 +434,7 @@ int main()
     transportClockFreeRunsOnItsOwn();
     transportClockFollowsTheHostWhenSynced();
     transportClockMidiClockOverridesAndStops();
+    transportClockPlaysEveryStepAfterASilence();
     timelineLockTakesATempoChangeForATempoChange();
     transportClockTakesATempoStepForATempoChange();
     transportClockLeavesTheTimelineAloneUnderMidiClock();

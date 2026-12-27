@@ -71,6 +71,8 @@ public:
         const int perStep = std::max (1, (int) std::lround (24.0 / pulsesPerQuarterNote));
         if (midiCount % perStep == 0)
             highSamplesLeft = std::max (1, lastPulseInterval * perStep / 2);
+        else if (midiCount % perStep == (perStep + 1) / 2)
+            highSamplesLeft = 0; // half way by the count: the first pulse after a silence measured the silence, not the tempo
         ++midiCount;
     }
     void midiStart() noexcept { midiCount = 0; midiStopped = false; }
