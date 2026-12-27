@@ -883,7 +883,7 @@ def monopoly_face():
               (309, 168, 411, 420), (425, *third, 882), (888, *third, 998), (1003, *third, 1460), (1466, *third, 1919),
               (81, 291, 532, 303), (309, *fourth, 535), (541, *fourth, 650), (656, *fourth, 998), (1003, *fourth, 1460), (1466, *fourth, 1576),
               (1581, *fourth, 1692), (1697, *fourth, 1808), (1813, *fourth, 1919)]
-    ink.print([box(l, t, r, b) for l, t, b, r in plates], (0.052, 0.128, 0.262))
+    ink.print([box(l, t, r, b) for l, t, b, r in plates], (0.038, 0.215, 0.410))
     ink.print([box(190.5, 291, 193, 494, 0.5)], (0.022, 0.026, 0.034))
     front(ink, screws=(), rough=0.45, leather=True)
 

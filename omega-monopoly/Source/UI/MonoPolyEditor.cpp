@@ -15,7 +15,7 @@ namespace
 constexpr PictureMap picture { 62.0f, 20.0f, 1456.0f / 1876.0f, 1.16f };
 constexpr float degree = juce::MathConstants<float>::pi / 180.0f;
 constexpr int knobSize = 47;
-constexpr float tickFrom = 26.0f, tickTo = 32.0f, numbersAt = 38.5f; // from a knob's middle
+constexpr float tickFrom = 26.0f, tickTo = 32.0f, numbersAt = 37.5f; // from a knob's middle
 constexpr float rows[4] = { 92, 214, 337, 461 };
 constexpr float nameUnder = 47.0f, headingUnder = 62.0f;             // from a row's middle
 constexpr float legend = 6.9f, heading = 8.6f, small = 6.1f, numbers = 6.0f;
@@ -54,17 +54,17 @@ constexpr SwitchPlace switchPlaces[] =
 {
     { outputRange, 241, 214, { "HIGH", "LOW", "OFF" }, "how loud the output is" },
     { pwmSource, 595, 214, { "VCF EG", "MG 1", "MG 2" }, "what moves the pulse's width on oscillators set to PWM" },
-    { freqModSource, 711, 337, { "VCF EG", "MG 1", "" }, "what FREQ MOD bends the slave oscillators with, while EFFECTS is on" },
-    { modMode, 769, 337, { "SYNC", "S & X", "X-MOD" }, "with EFFECTS on: slaves start over with their master, are bent by its wave, or both" },
-    { modPairs, 827, 337, { "SINGLE", "DOUBLE", "" }, "with EFFECTS on: VCO 1 leads the other three, or 1 leads 2 and 3 leads 4" },
-    { transpose, 942, 337, { "UP", "NORMAL", "DOWN" }, "moves the keyboard an octave" },
-    { bendTo, 132, 461, { "VCO 1/", "PITCH", "VCF" }, "what the bend wheel moves: VCO 1 (its slaves with EFFECTS on), every oscillator, or the filter" },
-    { mg1To, 248, 461, { "VCO 1/", "PITCH", "VCF" }, "what the MG 1 wheel shakes: VCO 1 (its slaves with EFFECTS on), every oscillator, or the filter" },
-    { arpRange, 364, 461, { "FULL", "2 OCT", "1 OCT" }, "how far up the arpeggio goes: three octaves, two or one" },
-    { arpOrder, 422, 461, { "UP", "DOWN", "UP/DN" }, "which way the arpeggio goes" },
-    { arpMode, 480, 461, { "LATCH", "ON", "OFF" }, "plays the held keys one by one; LATCH goes on when they are let go" },
-    { trigger, 1636, 461, { "SINGLE", "MULTIPLE", "" }, "whether every new key starts the envelopes, or only the first" },
-    { autoDamp, 1752, 461, { "ON", "OFF", "" }, "in POLY, a released note stops at once, or goes on until all are released" },
+    { freqModSource, 668, 337, { "VCF EG", "MG 1", "" }, "what FREQ MOD bends the slave oscillators with, while EFFECTS is on" },
+    { modMode, 742, 337, { "SYNC", "S & X", "X-MOD" }, "with EFFECTS on: slaves start over with their master, are bent by its wave, or both" },
+    { modPairs, 812, 337, { "SINGLE", "DOUBLE", "" }, "with EFFECTS on: VCO 1 leads the other three, or 1 leads 2 and 3 leads 4" },
+    { transpose, 922, 337, { "UP", "NORMAL", "DOWN" }, "moves the keyboard an octave" },
+    { bendTo, 132, 461, { "", "PITCH", "VCF" }, "what the bend wheel moves: VCO 1 (its slaves with EFFECTS on), every oscillator, or the filter" },
+    { mg1To, 248, 461, { "", "PITCH", "VCF" }, "what the MG 1 wheel shakes: VCO 1 (its slaves with EFFECTS on), every oscillator, or the filter" },
+    { arpRange, 330, 461, { "FULL", "2 OCT", "1 OCT" }, "how far up the arpeggio goes: three octaves, two or one" },
+    { arpOrder, 403, 461, { "UP", "DOWN", "UP/DN" }, "which way the arpeggio goes" },
+    { arpMode, 477, 461, { "LATCH", "ON", "OFF" }, "plays the held keys one by one; LATCH goes on when they are let go" },
+    { trigger, 1610, 461, { "SINGLE", "MULTIPLE", "" }, "whether every new key starts the envelopes, or only the first" },
+    { autoDamp, 1735, 461, { "ON", "OFF", "" }, "in POLY, a released note stops at once, or goes on until all are released" },
 };
 constexpr float syncX = 700, stepsX = 1190, stepsPitch = 14.0f;
 
@@ -155,7 +155,7 @@ void printPanel (juce::Graphics& g, const juce::String& title)
                            { "PW", 826, 1 }, { "DETUNE", 942, 1 }, { "VCO 2", 1231, 1 }, { "VCF EG", 1693, 1 }, { "MG 1", 364, 2 }, { "TRANSPOSE", 942, 2 }, { "VCO 3", 1231, 2 }, { "VCA EG", 1693, 2 },
                            { "WHEEL", 190, 3 }, { "ARPEGGIATOR", 422, 3 }, { "EFFECTS", 595, 3 }, { "KEY ASSIGN MODE", 827, 3 }, { "VCO 4", 1231, 3 }, { "NOISE", 1520, 3 }, { "TRIGGER", 1636, 3 },
                            { "AUTO DAMP", 1752, 3 }, { "POWER", 1867, 3 } })
-        say (h.text, h.x, rows[h.row] + headingUnder, heading);
+        say (h.text, h.x, rows[h.row] + headingUnder, h.x == 942 || h.x == 1057 ? 7.2f : heading); // these plates are narrow
 
     // Which sign of EG INTENSITY opens the filter and which closes it.
     for (const float side : { -1.0f, 1.0f })
@@ -175,10 +175,13 @@ void printPanel (juce::Graphics& g, const juce::String& title)
         const float pitch = (count == 3 ? pitchOfThree : pitchOfTwo) / picture.scaleY;
         PanelPrinter::slot (g, picture.at (s.x, s.y), (float) (count - 1) * pitchOfThree + 25.0f, 17.0f, false);
         for (int i = 0; i < count; ++i)
-            say (s.names[i], s.x + 15, s.y + ((float) i - 0.5f * (float) (count - 1)) * pitch, small, 1);
+            say (s.names[i], s.x + 17, s.y + ((float) i - 0.5f * (float) (count - 1)) * pitch, small, 1);
     }
     for (const float x : { 132.0f, 248.0f })
-        say ("SLAVE", x + 15, 461 - pitchOfThree / picture.scaleY + 5.6f, 5.2f, 1);
+    {
+        say ("VCO 1/", x + 17, 461 - 19.0f / picture.scaleY, 5.4f, 1);
+        say ("SLAVES", x + 17, 461 - 10.0f / picture.scaleY, 5.4f, 1);
+    }
     say ("BEND", 132, rows[3] + nameUnder, legend);
     say ("MG 1", 248, rows[3] + nameUnder, legend);
     say ("ON/OFF", 595, rows[3] + nameUnder, legend);
@@ -192,10 +195,10 @@ void printPanel (juce::Graphics& g, const juce::String& title)
         p.line ({ { l, y - 5 }, { l, y }, { middle - half, y } }, ink, 1.4f);
         p.line ({ { r, y - 5 }, { r, y }, { middle + half, y } }, ink, 1.4f);
     };
-    bracket ("MODE", 769, 827, rows[2] + nameUnder);
+    bracket ("MODE", 742, 812, rows[2] + nameUnder);
     bracket ("MONO", 769, 827, rows[3] + nameUnder);
     bracket ("POLY", 885, 943, rows[3] + nameUnder);
-    p.line ({ { 632, rows[2] + nameUnder }, { 711, rows[2] + nameUnder }, { 711, rows[2] + nameUnder - 5 } }, ink, 1.4f);
+    p.line ({ { 632, rows[2] + nameUnder }, { 668, rows[2] + nameUnder }, { 668, rows[2] + nameUnder - 5 } }, ink, 1.4f);
     for (const auto& [name, x] : { std::pair { "CHORD", 769.0f }, { "UNISON", 827.0f }, { "UNISON/", 885.0f }, { "POLY", 943.0f } })
         say (name, x, 419.5f, 5.6f);
     say ("MEMORY", 769, 427, 5.6f);
@@ -260,7 +263,7 @@ void MonoPolyEditor::addKeys()
     {
         const auto at = picture.spot (k.x, 465);
         auto& made = led ("", at.x, at.y, LedButton::Look::keyStep, red, 58, 42);
-        made.setRestColour (k.choice == effects ? juce::Colour (0xfff5b13a) : k.choice == hold ? yellow : white);
+        made.setRestColour (k.choice == effects ? juce::Colour (0xfff5b13a) : k.choice == Choice::hold ? yellow : white);
         made.setHint (juce::String (k.hint), &status);
         const char* id = choiceSpecs[k.choice].id;
         if (k.choice == keyAssign)
