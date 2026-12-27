@@ -196,7 +196,7 @@ struct OnePole
     float step = 0.1f, held = 0.0f;
     void prepare (double sampleRate, double hz) noexcept
     {
-        const double g = std::tan (3.141592653589793 * hz / sampleRate);
+        const double g = std::tan (3.141592653589793 * std::min (hz, 0.45 * sampleRate) / sampleRate); // above half the rate it would run away
         step = (float) (g / (1.0 + g));
         held = 0.0f;
     }

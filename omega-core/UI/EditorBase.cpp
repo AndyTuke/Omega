@@ -3,10 +3,8 @@
 
 #include <OmegaBuildStamp.h>
 
-// The device's own version (versions.json), which JUCE hands each plugin; a test program that is no plugin has none.
-#ifdef JucePlugin_VersionString
- #define OMEGA_VERSION_STRING JucePlugin_VersionString
-#else
+// The version (versions.json) of the plugin this is built into, set in cmake/OmegaPlugin.cmake; a test program has none.
+#ifndef OMEGA_VERSION_STRING
  #define OMEGA_VERSION_STRING "0"
 #endif
 

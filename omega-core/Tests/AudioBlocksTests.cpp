@@ -15,6 +15,7 @@
 #include <Audio/Envelope.h>
 #include <Audio/MuLaw.h>
 #include <Audio/Noise.h>
+#include <Audio/DrumCircuit.h>
 #include <Audio/Oscillator.h>
 #include <Audio/Pitch.h>
 #include <Audio/Saturation.h>
@@ -968,8 +969,24 @@ void steppedSamplePlaysAtItsClock()
 }
 } // namespace
 
+// A host may run at a rate too low for a circuit's filter; it must then pass what it can, not blow up.
+void circuitFiltersHoldAtLowRates()
+{
+    for (const double rate : { 1000.0, 8000.0, 16000.0, 44100.0 })
+        for (const double hz : { 700.0, 4100.0, 7092.0, 10260.0, 14000.0 })
+        {
+            omega::circuit::OnePole f;
+            f.prepare (rate, hz);
+            float most = 0.0f;
+            for (int i = 0; i < 2000; ++i)
+                most = std::max (most, std::fabs (f.high (i % 2 == 0 ? 1.0f : -1.0f)));
+            CHECK (std::isfinite (most) && most <= 2.0f);
+        }
+}
+
 int main()
 {
+    circuitFiltersHoldAtLowRates();
     pitchHelpers();
     oscillatorRunsAtItsFrequency();
     oscillatorShapesStayInRange();

@@ -3,7 +3,8 @@
 #   scripts/build-debug.ps1 rd8, rd9          the plugins of these two in every format, their previews and tests
 #   scripts/build-debug.ps1 omega-rd9-preview one target; a preview or a test program leaves the version alone
 #   scripts/build-debug.ps1 all               everything
-param([Parameter(Mandatory)] [string[]] $Target, [string] $Log = "$PSScriptRoot/../build/build-debug.log")
+#   scripts/build-debug.ps1 all -RaiseOnly   only the versions, for a release, which GitHub builds
+param([Parameter(Mandatory)] [string[]] $Target, [switch] $RaiseOnly, [string] $Log = "$PSScriptRoot/../build/build-debug.log")
 
 Push-Location "$PSScriptRoot/.."
 try
@@ -19,6 +20,7 @@ try
     $raised = $devices | Where-Object { $all -or $_ -in $wanted -or ($wanted -match "^omega-${_}_(VST3|CLAP|Standalone)$") }
     foreach ($d in $raised) { $text = [regex]::Replace($text, "(`"$d`":\s*`"\d+\.\d+\.\d+\.)(\d+)", { param($m) $m.Groups[1].Value + ([int] $m.Groups[2].Value + 1) }) }
     if ($raised) { [IO.File]::WriteAllText("$PWD/versions.json", $text) }
+    if ($RaiseOnly) { "Raised: $($raised -join ', ')"; exit 0 }
 
     cmake -B build *> $Log
     if ($LASTEXITCODE -ne 0) { Get-Content $Log -Tail 20; exit 1 }

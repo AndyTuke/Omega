@@ -3,9 +3,7 @@ Ship a release of the Omega plugins. **Only run when the owner explicitly asks f
 ## 1. Build (local Windows)
 
 1. Reconfigure: `cmake -B build`.
-2. Build Debug, which raises every device's version, then Release: `scripts/build-debug.ps1 all`, then `cmake --build build --config Release --parallel 8`
-   - Heavy build: run it in the background from the **PowerShell tool** (Git Bash turns `/m` into `M:/`); confirm the exit code.
-   - Build the whole configuration, never single format targets; every product must have its `.vst3`, `.clap` and Standalone `.exe` (see `/build`).
+2. Raise every device's version with `scripts/build-debug.ps1 all -RaiseOnly`, commit and push, then run every check on GitHub: `gh workflow run ci.yml --ref main`. All must pass. Nothing is built on the owner's PC.
 3. The versions are in `versions.json`.
 
 ## 2. Pin the versions

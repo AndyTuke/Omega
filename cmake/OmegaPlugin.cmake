@@ -47,6 +47,7 @@ function(omega_add_plugin target)
         CLAP_FEATURES ${P_CLAP_FEATURES})
 
     add_dependencies(${target} omega_build_stamp)
+    target_compile_definitions(${target} PRIVATE OMEGA_VERSION_STRING="${_version}")
 
     # Product sources: everything under Source/ except the tests.
     file(GLOB_RECURSE _sources CONFIGURE_DEPENDS

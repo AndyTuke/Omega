@@ -6,6 +6,10 @@ User-facing changes per plugin. `/notes` adds lines to each product's **Next rel
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.126 · released 27 December 2026
+
 - **Improved:** it plays when the DAW plays. Loaded into a song that is already running it comes in at once, in time and at the right place in its pattern, and it stops with the DAW. Changing presets neither starts nor stops it. The standalone app opens stopped.
 
 ### v1.0.0.50 · released 26 December 2026
@@ -43,6 +47,10 @@ First release.
 ## Omega Mother-32
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.126 · released 27 December 2026
 
 - **Improved:** it plays when the DAW plays. Loaded into a song that is already running it comes in at once, in time and at the right place in its pattern, and it stops with the DAW. Changing presets neither starts nor stops it. The standalone app opens stopped.
 
@@ -83,6 +91,10 @@ First release.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.126 · released 27 December 2026
+
 - **Improved:** it plays when the DAW plays. Loaded into a song that is already running it comes in at once, in time and at the right place in its pattern, and it stops with the DAW. Changing presets neither starts nor stops it. The standalone app opens stopped.
 
 ### v1.0.0.50 · released 26 December 2026
@@ -122,6 +134,10 @@ First release.
 ## Omega Labyrinth
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.126 · released 27 December 2026
 
 - **Improved:** it plays when the DAW plays. Loaded into a song that is already running it comes in at once, in time and at the right place in its pattern, and it stops with the DAW. Changing presets neither starts nor stops it. The standalone app opens stopped.
 
@@ -164,6 +180,10 @@ First release.
 
 Nothing yet.
 
+### v1.0.0.126 · released 27 December 2026
+
+Nothing yet.
+
 ### v1.0.0.50 · released 26 December 2026
 
 - **New:** a four-channel analogue drum synth after the Behringer SDS-3. Its sound follows the original Simmons SDS-3 circuit: each channel is a filter that turns from tuned noise into a ringing tone, with a decay from 50 ms to 7 s, an upward or downward pitch bend and an impact click. A shared LFO reaches audio speeds for bells and gongs, and RUN makes a fill step down in pitch. (39)
@@ -176,6 +196,10 @@ A provisional name for the clone of the Mini Pops 7.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.126 · released 27 December 2026
+
 First version.
 
 - **New:** a programmable rhythm box with thirteen analogue-style percussion sounds, two snares, and a pedal distortion after the mix.
@@ -185,6 +209,10 @@ First version.
 ## Omega LmDrum
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.126 · released 27 December 2026
 
 First version.
 
@@ -198,6 +226,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.126 · released 27 December 2026
+
 First version.
 
 - **New:** a sampled drum machine after the Behringer BMX and the 1981 Oberheim DMX, with 24 drums on eight cards, all of our own making. Its converters, levels, decays and filters follow the original's circuit, and the three drums of a card cut each other off as they do there.
@@ -209,6 +241,10 @@ First version.
 ## Omega RD-78
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.126 · released 27 December 2026
 
 First version.
 
@@ -222,6 +258,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.126 · released 27 December 2026
+
 First version.
 
 - **New:** a drum machine after the Behringer RD-6 and the 1981 Roland TR-606: bass drum, snare, two toms, cymbal and both hi-hats made from the original's circuit, no recordings, and a clap.
@@ -233,6 +273,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.3 · released 27 December 2026
+
 First version.
 
 - **New:** a drum machine after the Behringer RD-8 and the 1980 Roland TR-808, with sixteen drums made from the original's circuit, no recordings: eleven strips, five of them with a switch to a second instrument.
@@ -243,6 +287,10 @@ First version.
 ## Omega RD-9
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.3 · released 27 December 2026
 
 First version.
 
@@ -256,6 +304,10 @@ First version.
 ## Omega Rack
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.127 · released 27 December 2026
 
 - **New:** the Tea Dance rhythm box can be loaded into any slot.
 - **New:** the LmDrum drum machine can be loaded into any slot, and plays there in stereo.
