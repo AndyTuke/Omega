@@ -65,6 +65,7 @@ protected:
     void paintExtras (std::function<void (juce::Graphics&)> painter);     // anything else printed on the panel
     // Lettering for a panel that is not black: ink on the panel, paper for lettering on a box of ink, and small readouts.
     void setInk (juce::Colour ink, juce::Colour paper, juce::Colour readout);
+    void setPointer (juce::Colour); // the line on the knobs
     void printColoured (const juce::String& text, int x, int y, float size, juce::Colour, bool bold = true);
     void addCustom (std::unique_ptr<juce::Component>, juce::Rectangle<int> bounds); // a product's own control, under those added later
     // A photographed face (art::face) instead of plain black. Whole: it is the instrument's own case, so
@@ -94,6 +95,8 @@ protected:
     enum class Side { left, right };
     ThreeWaySwitch& selector (const juce::String& id, int x, int y, std::vector<int> choiceAtPosition, const juce::StringArray& names,
                    Side side, const juce::String& hint);
+    // A slide switch on a choice or on/off parameter, position 0 at the bottom or the left; its hint gives the value too.
+    SlideSwitch& slide (const juce::String& id, juce::Point<int> centre, int positions, bool across, float pitch, const juce::String& hint);
     // Lights listing a few choices of a choice parameter, the top-left corner at x, y. choice = firstChoice + row.
     void choiceLamps (const juce::String& id, int x, int y, const juce::StringArray& names, const juce::String& hint,
                       int firstChoice = 0, int width = 56, int rowHeight = 14);

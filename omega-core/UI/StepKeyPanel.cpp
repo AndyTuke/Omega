@@ -1,0 +1,341 @@
+#include "UI/StepKeyPanel.h"
+
+namespace omega::ui
+{
+namespace
+{
+constexpr int keysPerPage = 16, maxPages = DrumSequencer::maxSteps / keysPerPage;
+
+// SCALE's four places: how many steps make a quarter note, by the row of bars each points to.
+struct Scale { int stepsPerQuarter; const char* name; };
+constexpr Scale scales[] = { { 4, "sixteenths" }, { 8, "thirty-seconds" }, { 3, "eighth triplets" }, { 6, "sixteenth triplets" } };
+
+int scaleIndex (int stepsPerQuarter)
+{
+    for (int i = 0; i < (int) std::size (scales); ++i)
+        if (scales[i].stepsPerQuarter == stepsPerQuarter)
+            return i;
+    return 0;
+}
+
+// CPY and PST work between any two of these open in one program.
+std::optional<DrumPattern>& clipboard()
+{
+    static std::optional<DrumPattern> copied;
+    return copied;
+}
+
+// A word printed on the panel that can be clicked.
+class Word : public juce::Component
+{
+public:
+    Word (StatusBar& s, std::function<juce::String()> hintToShow, std::function<void()> clicked)
+        : status (s), hint (std::move (hintToShow)), onClick (std::move (clicked)) {}
+    std::function<void (juce::Graphics&)> onPaint;
+
+    void paint (juce::Graphics& g) override
+    {
+        if (! onPaint)
+            return;
+        g.setOrigin (-getPosition());
+        onPaint (g);
+    }
+    void mouseEnter (const juce::MouseEvent&) override { status.show (hint()); }
+    void mouseExit (const juce::MouseEvent&) override { status.show ({}); }
+    void mouseDown (const juce::MouseEvent&) override
+    {
+        if (onClick)
+            onClick();
+        status.show (hint());
+    }
+
+private:
+    StatusBar& status;
+    std::function<juce::String()> hint;
+    std::function<void()> onClick;
+};
+} // namespace
+
+StepKeyPanel::StepKeyPanel (RhythmBoxProcessor& p, const Layout& l) : PanelEditor (p), processor (p), layout (l) {}
+
+void StepKeyPanel::buildKeys()
+{
+    addTransport();
+    addSteps();
+}
+
+void StepKeyPanel::start()
+{
+    onTimer = [this] { refresh(); };
+    refresh();
+    finish();
+}
+
+void StepKeyPanel::word (Box area, std::function<juce::String()> hint, std::function<void()> clicked)
+{
+    addCustom (std::make_unique<Word> (status, std::move (hint), std::move (clicked)), onPanel (area));
+}
+
+void StepKeyPanel::changeGroup() { setChoice ("pattern", (processor.selectedPattern() + 16) % DrumSequencer::numPatterns); }
+
+void StepKeyPanel::addTransport()
+{
+    const auto key = [this] (Place p, LedButton::Look look, int height, juce::Colour own) -> LedButton&
+    {
+        const auto c = spot (p);
+        return led ({}, c.x, c.y, look, colour::accent, height).setLook (look, height).setBare().setRestColour (own);
+    };
+    clearKey = &key (layout.clear, LedButton::Look::keyBroad, 30, layout.clearKey);
+    clearKey->setHint ([this]
+    {
+        const auto other = otherClearHint();
+        return other.isNotEmpty() ? other : juce::String ("CLEAR: press twice to empty this pattern. Then START / STOP makes a random one. In PATTERN PLAY, CLEAR and then a key empties that one");
+    }, &status);
+    clearKey->onDown = [this] (bool)
+    {
+        if (useClear())
+            return;
+        if (armed != Armed::clear)
+            return arm (Armed::clear);
+        auto p = processor.pattern (processor.selectedPattern());
+        p.hits.fill (0);
+        p.accents = 0;
+        edit (p);
+    };
+
+    auto& start = key (layout.start, LedButton::Look::keyBlock, 52, layout.startKey);
+    start.setHint ("START / STOP: in a DAW the rhythm plays while the DAW does, and this stops it or brings it back in time", &status);
+    start.onDown = [this] (bool)
+    {
+        if (armed == Armed::clear)
+            return randomise();
+        processor.toggleRun();
+    };
+    const auto running = spot (layout.startLamp);
+    // Blinking on the beat while it plays.
+    lamp (running.x, running.y, redLight, [this]
+    {
+        const int step = processor.playingStep();
+        return step >= 0 ? step % processor.playingStepsPerQuarter() == 0 : processor.runIsOn(); // on, with no step yet: waiting for a pulse
+    }, 13);
+
+    word (layout.randWord, [] { return juce::String ("RAND: make up a new rhythm in this pattern, over what is in it"); }, [this] { randomise(); });
+
+    auto& group = key (layout.group, LedButton::Look::keyBroad, 30, layout.groupKey);
+    group.setHint ([this] { return groupHint(); }, &status);
+    group.onDown = [this] (bool) { arm (Armed::nothing); changeGroup(); refresh(); };
+    const auto one = spot (layout.groupOne), two = spot (layout.groupTwo);
+    lamp (one.x, one.y, redLight, [this] { return ! isSecondGroup(); }, 13);
+    lamp (two.x, two.y, greenLight, [this] { return isSecondGroup(); }, 13);
+
+    word (layout.syncWord, []
+          { return juce::String ("SYNC: click, then a step key. 1 to 4: INT is the TEMPO knob, MIDI and USB follow the DAW, TRIG waits for SYNC IN. 5 to 8: SYNC IN's pulses"); },
+          [this] { arm (armed == Armed::sync ? Armed::nothing : Armed::sync); });
+
+    const auto at = spot (layout.tap);
+    auto& tap = press ("btnTap", {}, at.x, at.y, LedButton::Look::keyBlock, colour::accent, 52);
+    tap.setLook (LedButton::Look::keyBlock, 52).setBare().setRestColour (layout.tapKey);
+    tap.setHint ("TAP: plays the chosen instrument, and in PATTERN WRITE puts it in the pattern as it goes round", &status);
+}
+
+void StepKeyPanel::addSteps()
+{
+    auto slide = std::make_unique<SlideSwitch> (status, 4, false, 12.0f, [this] (int place)
+    {
+        auto p = processor.pattern (processor.selectedPattern());
+        p.stepsPerQuarter = scales[place].stepsPerQuarter;
+        edit (p);
+    });
+    slide->setHint ([this]
+    {
+        const int place = scaleIndex (processor.pattern (processor.selectedPattern()).stepsPerQuarter);
+        return "SCALE " + juce::String (place + 1) + ": this pattern's steps are " + scales[place].name + "; the bars beside it show where the beats fall";
+    });
+    refreshScale = [this, shown = slide.get()] { shown->show (scaleIndex (processor.pattern (processor.selectedPattern()).stepsPerQuarter)); };
+    addCustom (std::move (slide), juce::Rectangle<int> (30, 72).withCentre (spot (layout.scale)));
+
+    const auto key = [this] (float px, juce::Colour own) -> LedButton&
+    {
+        const auto c = spot ({ px, layout.keyRow });
+        return led ({}, c.x, c.y, LedButton::Look::keyTall, colour::accent, 52, 30).setBare().setRestColour (own);
+    };
+    const auto lastStep = [this] { if (! useFunction()) arm (armed == Armed::lastStep ? Armed::nothing : Armed::lastStep); };
+    const auto lastStepHint = [this] { const auto other = otherFunctionHint(); return other.isNotEmpty() ? other : "LAST STEP: press FUNCTION, then the key the pattern should end on. Now " + describePattern(); };
+    functionKey = &key (layout.function.x, layout.functionKey);
+    functionKey->setHint (lastStepHint, &status);
+    functionKey->onDown = [lastStep] (bool) { lastStep(); };
+    word (layout.lastStepWord, lastStepHint, lastStep);
+
+    std::vector<juce::Point<int>> lights;
+    std::vector<juce::Component*> bars;
+    for (int i = 0; i < keysPerPage; ++i)
+    {
+        const float px = layout.firstKey + layout.keyPitch * (float) i;
+        lights.push_back (spot ({ px, layout.lampRow }));
+        auto& k = key (px, layout.keys[i]);
+        k.setHint ([this, i] { return stepHint (i); }, &status);
+        k.onDown = [this, i] (bool secondary) { stepPressed (i, secondary); };
+        k.onWheel = [this] (int direction) { showPage (page - direction); };
+
+        auto bar = std::make_unique<Word> (status, [this, i] { return barHint (i); }, [this, i] { barWordPressed (i); });
+        bar->onPaint = [this, i] (juce::Graphics& g)
+        {
+            layout.paintBarWord (g, i, i == page && processor.pattern (processor.selectedPattern()).length > keysPerPage);
+        };
+        bars.push_back (bar.get());
+        addCustom (std::move (bar), layout.barBox (i).toNearestInt().expanded (1));
+    }
+    refreshBars = [bars] { for (auto* b : bars) b->repaint(); };
+    lightRow (std::move (lights), redLight, [this] { return stepLights(); }, 12);
+}
+
+void StepKeyPanel::arm (Armed next)
+{
+    armed = next;
+    refresh();
+}
+
+void StepKeyPanel::showPage (int wanted)
+{
+    const int pages = (processor.pattern (processor.selectedPattern()).length + keysPerPage - 1) / keysPerPage;
+    page = juce::jlimit (0, armed == Armed::lastStep ? maxPages - 1 : pages - 1, wanted);
+    refreshBars();
+}
+
+void StepKeyPanel::edit (const DrumPattern& p)
+{
+    processor.setPattern (processor.selectedPattern(), p);
+    arm (Armed::nothing);
+    showPage (page);
+}
+
+void StepKeyPanel::randomise()
+{
+    const auto now = processor.pattern (processor.selectedPattern());
+    edit (processor.madeUpPattern ((std::uint32_t) juce::Random::getSystemRandom().nextInt(), now.length, now.stepsPerQuarter));
+}
+
+void StepKeyPanel::stepPressed (int key, bool secondary)
+{
+    const int now = processor.selectedPattern(), step = page * keysPerPage + key;
+    auto p = processor.pattern (now);
+    switch (armed)
+    {
+        case Armed::lastStep:
+            p.length = step + 1;
+            return edit (p);
+        case Armed::sync:
+            if (key < numSyncSources)
+                setChoice ("sync", key);
+            else if (key < numSyncSources + (int) syncRates.size())
+                setChoice ("syncRate", key - numSyncSources);
+            else
+                arm (Armed::nothing);
+            return;
+        case Armed::clear:
+            if (! isWriting())
+                processor.setPattern (now / 16 * 16 + key, DrumPattern());
+            return arm (Armed::nothing);
+        case Armed::nothing:
+            break;
+    }
+    if (useKey (key, secondary))
+        return refresh();
+    if (! isWriting())
+        setChoice ("pattern", now / 16 * 16 + key);
+    else if (step < p.length)
+        processor.toggleStep (now, step);
+    refresh();
+}
+
+void StepKeyPanel::barWordPressed (int key)
+{
+    const int now = processor.selectedPattern();
+    if (key < maxPages)
+        return showPage (key);
+    if (key == 12)
+        clipboard() = processor.pattern (now);
+    else if (key == 13 && clipboard())
+        edit (*clipboard());
+    else if (key == 14)
+        edit (DrumPattern());
+}
+
+juce::String StepKeyPanel::describePattern() const
+{
+    const int now = processor.selectedPattern();
+    return processor.patternTitle (now) + ", " + juce::String (processor.pattern (now).length) + " steps";
+}
+
+juce::String StepKeyPanel::stepHint (int key) const
+{
+    const auto n = juce::String (page * keysPerPage + key + 1);
+    static const char* sync[] = { "INT: its own TEMPO knob", "MIDI: follow the DAW or a MIDI clock", "USB: the same as MIDI here", "TRIG: a step only when SYNC IN says so",
+                                  "1PPS: SYNC IN has a pulse for every step", "2PPQ: SYNC IN has 2 pulses a quarter note", "24PPQ: SYNC IN has 24 pulses a quarter note", "48PPQ: SYNC IN has 48 pulses a quarter note" };
+    if (armed == Armed::sync)
+        return key < 8 ? juce::String (sync[key]) : juce::String ("SYNC: done");
+    if (armed == Armed::lastStep)
+        return "LAST STEP: end the pattern on step " + n;
+    if (const auto other = otherKeyHint (key); other.isNotEmpty())
+        return other;
+    if (! isWriting())
+    {
+        const int which = processor.selectedPattern() / 16 * 16 + key;
+        return (armed == Armed::clear ? "CLEAR: empty pattern " : "PATTERN ") + processor.patternTitle (which);
+    }
+    return "STEP " + n + " of " + describePattern() + ": click to put " + processor.chosenName().toLowerCase() + " on it or take it off";
+}
+
+juce::String StepKeyPanel::barHint (int key) const
+{
+    const int length = processor.pattern (processor.selectedPattern()).length;
+    if (key < maxPages)
+        return key * keysPerPage < length || armed == Armed::lastStep
+                   ? "BAR " + juce::String (key + 1) + ": put steps " + juce::String (key * keysPerPage + 1) + " to " + juce::String ((key + 1) * keysPerPage) + " on the keys"
+                   : "BAR " + juce::String (key + 1) + ": this pattern has " + juce::String (length) + " steps. FUNCTION, this, then a key makes it longer";
+    switch (key)
+    {
+        case 12: return "CPY: remember " + describePattern();
+        case 13: return clipboard() ? "PST: put the remembered pattern here, over " + describePattern() : juce::String ("PST: nothing has been copied yet");
+        case 14: return "DEL: empty " + describePattern();
+        default: return "For songs, which are not here yet";
+    }
+}
+
+// The steps of the chosen instrument with the playing step blinking its light over them; or the pattern chosen; or the
+// SYNC settings while they are being chosen.
+std::uint32_t StepKeyPanel::stepLights() const
+{
+    if (armed == Armed::sync)
+        return 1u << choiceOf ("sync") | 1u << (numSyncSources + choiceOf ("syncRate"));
+    if (const auto other = otherLights(); other && armed == Armed::nothing)
+        return *other;
+    const int now = processor.selectedPattern(), playing = processor.playingStep();
+    if (! isWriting() && armed != Armed::lastStep)
+        return 1u << (now % 16);
+    const auto p = processor.pattern (now);
+    if (armed == Armed::lastStep)
+        return (p.length - 1) / keysPerPage == page ? 1u << ((p.length - 1) % keysPerPage) : 0u;
+    const auto inside = p.length >= 64 ? ~std::uint64_t { 0 } : (std::uint64_t { 1 } << p.length) - 1;
+    auto bits = (std::uint32_t) ((processor.chosenSteps (p) & inside) >> (page * keysPerPage)) & 0xffffu;
+    if (playing >= 0 && processor.playingPattern() == now && playing / keysPerPage == page)
+        bits ^= 1u << (playing % keysPerPage);
+    return bits;
+}
+
+void StepKeyPanel::refresh()
+{
+    clearKey->setLit (armed == Armed::clear);
+    functionKey->setLit (otherFunctionLight().value_or (armed == Armed::lastStep));
+    refreshScale();
+    const int length = processor.pattern (processor.selectedPattern()).length;
+    if (armed != Armed::lastStep)
+        page = juce::jlimit (0, (length - 1) / keysPerPage, page);
+    if (const auto now = std::pair { page, length > keysPerPage }; now != shownBar)
+    {
+        shownBar = now;
+        refreshBars();
+    }
+    refreshMore();
+}
+} // namespace omega::ui

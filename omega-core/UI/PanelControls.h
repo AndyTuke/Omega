@@ -5,8 +5,10 @@
 
 #include <juce_audio_utils/juce_audio_utils.h>
 
+#include <algorithm>
 #include <functional>
 #include <memory>
+#include <vector>
 
 namespace omega::ui
 {
@@ -88,6 +90,8 @@ public:
     void setScale (OmegaLookAndFeel::Scale); // what is printed round it
     // How far round it turns, in radians clockwise from the top; a full knob goes from 1.2 to 2.8 pi.
     void setTravel (float from, float to) { slider.setRotaryParameters (from, to, true); }
+    // For a chooser whose places are not evenly spread: where each choice is, from 0 to 1 of the travel.
+    void setStops (std::vector<double> places) { slider.stops = std::move (places); slider.repaint(); }
     void setUpsideDown() { slider.upsideDown = true; slider.repaint(); } // an upright fader with its least at the top
     void paintShadow (juce::Graphics&) const override;
 
@@ -102,11 +106,19 @@ private:
         }
         double valueToProportionOfLength (double v) override
         {
+            if (! stops.empty())
+                return stops[(size_t) juce::jlimit (0, (int) stops.size() - 1, juce::roundToInt (v))];
             const double place = juce::Slider::valueToProportionOfLength (v);
             return upsideDown ? 1.0 - place : place;
         }
-        double proportionOfLengthToValue (double place) override { return juce::Slider::proportionOfLengthToValue (upsideDown ? 1.0 - place : place); }
+        double proportionOfLengthToValue (double place) override
+        {
+            if (! stops.empty())
+                return (double) std::distance (stops.begin(), std::min_element (stops.begin(), stops.end(), [place] (double a, double b) { return std::abs (a - place) < std::abs (b - place); }));
+            return juce::Slider::proportionOfLengthToValue (upsideDown ? 1.0 - place : place);
+        }
         bool upsideDown = false;
+        std::vector<double> stops;
     };
 
     void announce();
@@ -321,6 +333,35 @@ private:
     int positions = 3;
     int position = 1;
     bool isLever = false;
+};
+
+// A slide switch: a ridged cap in a slot of the panel's face, which is part of the face. Position 0 is at the bottom, or the
+// left of one that goes across.
+class SlideSwitch : public juce::Component
+{
+public:
+    SlideSwitch (StatusBar& s, int numPositions, bool goesAcross, float positionPitch, std::function<void (int)> pick)
+        : status (s), positions (numPositions), across (goesAcross), pitch (positionPitch), onPick (std::move (pick)) {}
+    void show (int position) { if (position != shown) { shown = position; repaint(); } }
+    void setHint (std::function<juce::String()> f) { hint = std::move (f); }
+
+    void paint (juce::Graphics&) override;
+    void mouseDown (const juce::MouseEvent& e) override { pick (nearest (e.position)); }
+    void mouseDrag (const juce::MouseEvent& e) override { pick (nearest (e.position)); }
+    void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
+    void mouseEnter (const juce::MouseEvent&) override { status.show (hint()); }
+    void mouseExit (const juce::MouseEvent&) override { status.show ({}); }
+
+private:
+    int nearest (juce::Point<float>) const;
+    void pick (int);
+    StatusBar& status;
+    const int positions;
+    const bool across;
+    const float pitch;
+    std::function<void (int)> onPick;
+    std::function<juce::String()> hint;
+    int shown = 0;
 };
 
 // A parameter that acts when it goes from off to on (a panel button). Raising it holds it on long

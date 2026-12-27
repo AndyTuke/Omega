@@ -417,7 +417,7 @@ void IndicatorLight::paint (juce::Graphics& g)
 void EndlessKnob::paint (juce::Graphics& g)
 {
     const auto r = getLocalBounds().toFloat();
-    OmegaLookAndFeel::drawRingedKnob (g, r.getCentre(), r.getWidth() * 0.5f, line);
+    OmegaLookAndFeel::drawRingedKnob (g, r.getCentre(), r.getWidth() * 0.5f, line, colour::pointer);
 }
 
 void EndlessKnob::paintShadow (juce::Graphics& g) const
@@ -578,6 +578,38 @@ void ThreeWaySwitch::mouseWheelMove (const juce::MouseEvent& e, const juce::Mous
     }
     if (wheel.deltaY != 0.0f)
         choose (position + (wheel.deltaY > 0.0f ? -1 : 1));
+}
+
+// ---------------------------------------------------------------- SlideSwitch
+
+void SlideSwitch::paint (juce::Graphics& g)
+{
+    const float off = ((float) shown - (float) (positions - 1) * 0.5f) * pitch;
+    const auto c = getLocalBounds().toFloat().getCentre();
+    if (across)
+        g.addTransform (juce::AffineTransform::rotation (juce::MathConstants<float>::halfPi, c.x, c.y));
+    art::slideCap (g, { c.x, c.y - off });
+}
+
+int SlideSwitch::nearest (juce::Point<float> p) const
+{
+    const auto c = getLocalBounds().toFloat().getCentre();
+    return juce::jlimit (0, positions - 1, juce::roundToInt ((across ? p.x - c.x : c.y - p.y) / pitch + (float) (positions - 1) * 0.5f));
+}
+
+void SlideSwitch::pick (int position)
+{
+    if (position != shown)
+        onPick (position);
+    status.show (hint());
+}
+
+void SlideSwitch::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel)
+{
+    if (wheelScroll::passesOn (e))
+        Component::mouseWheelMove (e, wheel);
+    else if (wheel.deltaY != 0.0f)
+        pick (juce::jlimit (0, positions - 1, shown + (wheel.deltaY > 0.0f ? 1 : -1)));
 }
 
 // ---------------------------------------------------------------- ButtonPulse

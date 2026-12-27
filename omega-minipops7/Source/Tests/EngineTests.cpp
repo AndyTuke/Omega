@@ -353,7 +353,7 @@ void followsTheSyncJack()
 // 2, 24 and 48 pulses to the quarter all give the same evenly spaced steps, in sixteenths and in triplets.
 void syncRatesGiveTheSameSteps()
 {
-    for (size_t r = 1; r < syncRates.size(); ++r)
+    for (size_t r = 1; r < omega::syncRates.size(); ++r)
         for (const int scale : { 3, 4, 8 })
         {
             auto s = still();
@@ -364,7 +364,7 @@ void syncRatesGiveTheSameSteps()
             e->patchBay().setExternal (inSync, 1);
             e->patchBay().resolveIfChanged();
             constexpr int quarter = 48000;
-            const int pulse = quarter / syncRates[r], length = 12 * scale / 4 * 2;
+            const int pulse = quarter / omega::syncRates[r], length = 12 * scale / 4 * 2;
             CHECK (listen (*make (s), 24000).empty()); // nothing patched: it waits
             const auto heard = listen (*e, quarter * 13, [&] (int i) { e->patchBay().writeExternal (inSync, i % pulse < pulse / 2 ? 5.0f : 0.0f); }, 1);
             const double round = (double) quarter * length / scale;
@@ -374,7 +374,7 @@ void syncRatesGiveTheSameSteps()
                 const double off = heard[i].sample - heard[0].sample - (double) i * round;
                 CHECK (std::fabs (off) < 40.0);
                 if (std::fabs (off) >= 40.0)
-                    std::printf ("  rate %d, scale %d: hit %d is %.0f samples off\n", syncRates[r], scale, (int) i, off);
+                    std::printf ("  rate %d, scale %d: hit %d is %.0f samples off\n", omega::syncRates[r], scale, (int) i, off);
             }
         }
 }

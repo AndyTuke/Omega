@@ -10,17 +10,12 @@
 #include <Modulation/PatchBay.h>
 #include <Sequencer/DrumPlayer.h>
 #include <Sequencer/PulseSteps.h>
+#include <Sequencer/SyncSource.h>
 
 #include <array>
 
 namespace omega::rd78
 {
-// Where the steps come from: the panel's SYNC setting. MIDI and USB are the two ways into the original; here both are the
-// host, or a MIDI clock. A cable in SYNC IN is always listened to.
-enum SyncSource { syncInternal, syncMidi, syncUsb, syncTrigger, numSyncSources };
-// Pulses to the quarter note on SYNC IN, by choice; 0 is a pulse a step.
-inline constexpr std::array<int, 4> syncRates { 0, 2, 24, 48 };
-
 enum Mode { playRhythm, playPattern, writePattern, numModes };
 enum FadeTime { fadeOff, fadeShort, fadeLong, numFadeTimes };
 inline constexpr std::array<int, 5> variationBars { 2, 4, 8, 12, 16 };

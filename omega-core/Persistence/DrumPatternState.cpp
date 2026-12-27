@@ -9,7 +9,7 @@ namespace omega
 namespace
 {
 const juce::Identifier patternsType { "patterns" }, patternType { "pattern" }, numberProperty { "number" }, lengthProperty { "length" },
-    scaleProperty { "stepsPerQuarter" }, hitsProperty { "hits" }, softProperty { "soft" };
+    scaleProperty { "stepsPerQuarter" }, hitsProperty { "hits" }, softProperty { "soft" }, accentsProperty { "accents" };
 
 using Rows = std::array<std::uint64_t, DrumPattern::maxVoices>;
 
@@ -45,6 +45,8 @@ void writeDrumPatterns (juce::ValueTree& state, const DrumSequencer& sequencer, 
         one.setProperty (hitsProperty, textOf (p.hits, numVoices), nullptr);
         if (p.soft != Rows {})
             one.setProperty (softProperty, textOf (p.soft, numVoices), nullptr);
+        if (p.accents != 0)
+            one.setProperty (accentsProperty, juce::String::toHexString ((juce::int64) p.accents), nullptr);
         all.appendChild (one, nullptr);
     }
     state.appendChild (all, nullptr);
@@ -66,6 +68,7 @@ void readDrumPatterns (const juce::ValueTree& state, DrumSequencer& sequencer, i
         p.stepsPerQuarter = one[scaleProperty];
         readRows (one[hitsProperty], p.hits, numVoices);
         readRows (one[softProperty], p.soft, numVoices);
+        p.accents = (std::uint64_t) one[accentsProperty].toString().getHexValue64();
     }
     for (int i = 0; i < DrumSequencer::numPatterns; ++i)
         sequencer.setPattern (i, loaded[(size_t) i]);

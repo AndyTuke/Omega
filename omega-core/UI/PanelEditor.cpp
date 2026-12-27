@@ -188,6 +188,8 @@ void PanelEditor::setInk (juce::Colour ink, juce::Colour paper, juce::Colour rea
     content->setColour (OmegaLookAndFeel::readoutColourId, readout);
 }
 
+void PanelEditor::setPointer (juce::Colour c) { content->setColour (OmegaLookAndFeel::pointerColourId, c); }
+
 void PanelEditor::printColoured (const juce::String& text, int x, int y, float size, juce::Colour c, bool bold)
 {
     content->labels.push_back ({ text, x, y, size, bold, 0, c });
@@ -427,6 +429,17 @@ ThreeWaySwitch& PanelEditor::selector (const juce::String& id, int x, int y, std
     content->addAndMakeVisible (*sw);
     switches.push_back (std::move (sw));
     return *switches.back();
+}
+
+SlideSwitch& PanelEditor::slide (const juce::String& id, juce::Point<int> centre, int positions, bool across, float pitch, const juce::String& hint)
+{
+    auto s = std::make_unique<SlideSwitch> (status, positions, across, pitch, [this, id] (int position) { setChoice (id, position); });
+    auto* raw = s.get();
+    s->setHint ([p = parameter (id), hint] { return p->getName (64).toUpperCase() + ":  " + p->getCurrentValueAsText() + "  |  " + hint; });
+    watch (id, [raw] (float v) { raw->show ((int) std::lround (v)); });
+    const int along = juce::roundToInt ((float) (positions - 1) * pitch) + 36, wide = 30;
+    addCustom (std::move (s), juce::Rectangle<int> (across ? along : wide, across ? wide : along).withCentre (centre));
+    return *raw;
 }
 
 IndicatorLight& PanelEditor::lamp (int x, int y, juce::Colour c, std::function<bool()> isLit, int diameter)

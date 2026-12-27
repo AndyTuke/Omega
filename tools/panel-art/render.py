@@ -756,6 +756,14 @@ def lmdrum_face():
 def bmx_face():
     front(Ink((0.034, 0.034, 0.035)), [(LM_X(127 + 116.7 * i), LM_Y(370), 10, 105) for i in range(8)], screws=(), rough=0.5, rails=False)
 
+# The RD-78's front (Rd78Editor.cpp), measured the same way (Rd78Print.h): a moulded charcoal case and the slots of its slide
+# switches: four for the instruments, two for the fades, one for the variations and one for the scale.
+RD_X, RD_Y = (lambda x: 22 + (x - 3) * 1456 / 1994), (lambda y: (y - 38) * 640 / 1052)
+def rd78_face():
+    slots = [(RD_X(816), RD_Y(y), 54, 22, True) for y in (368, 435, 502, 569)] + [(RD_X(124), RD_Y(774), 54, 22, True)]
+    slots += [(RD_X(x), RD_Y(469), 22, 52, True) for x in (1398, 1494)] + [(RD_X(280), RD_Y(677), 22, 62, True)]
+    front(Ink((0.036, 0.038, 0.041)), slots, screws=(), rough=0.5, gold=RD_Y(1020), rails=False)
+
 # The walnut ends: a real board, 22 wide, with its outer edge rounded over, lit like everything else.
 def wood(left):
     m = material('walnut', (0.2, 0.1, 0.05), 0.0, 0.36, 0.45)
@@ -854,6 +862,7 @@ parts += [('plug-collar', plug_collar, 11, 11),
           ('face-sds3', sds3_face, FACE_W / 2, FACE_H / 2),
           ('face-lmdrum', lmdrum_face, FACE_W / 2, FACE_H / 2),
           ('face-bmx', bmx_face, FACE_W / 2, FACE_H / 2),
+          ('face-rd78', rd78_face, FACE_W / 2, FACE_H / 2),
           ('face-minipops7', minipops7_face, FACE_W / 2, FACE_H / 2)]
 shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small', small_knob, 40, 40),
            ('shadow-knob-skirted', skirted_knob, 58, 58),

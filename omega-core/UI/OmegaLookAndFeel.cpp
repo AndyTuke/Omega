@@ -13,6 +13,7 @@ OmegaLookAndFeel::OmegaLookAndFeel()
     setColour (inkColourId, colour::text);
     setColour (paperColourId, juce::Colours::black);
     setColour (readoutColourId, colour::accent);
+    setColour (pointerColourId, colour::pointer);
 }
 
 namespace
@@ -85,7 +86,7 @@ void OmegaLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
     if (body == Body::bar)
         return art::barKnob (g, centre, outer * skirtedFill, angle);
     if (body == Body::ringed || body == Body::endless)
-        return drawRingedKnob (g, centre, outer * skirtedFill, body == Body::ringed ? std::optional (angle) : std::nullopt);
+        return drawRingedKnob (g, centre, outer * skirtedFill, body == Body::ringed ? std::optional (angle) : std::nullopt, slider.findColour (pointerColourId, true));
     if (body == Body::skirted)
     {
         // One white line, over the top, down the side and out across the skirt.
@@ -118,7 +119,7 @@ void OmegaLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
     }
 }
 
-void OmegaLookAndFeel::drawRingedKnob (juce::Graphics& g, juce::Point<float> centre, float r, std::optional<float> angle)
+void OmegaLookAndFeel::drawRingedKnob (juce::Graphics& g, juce::Point<float> centre, float r, std::optional<float> angle, juce::Colour lineColour)
 {
     art::ringedKnob (g, centre, r);
     if (! angle)
@@ -126,7 +127,7 @@ void OmegaLookAndFeel::drawRingedKnob (juce::Graphics& g, juce::Point<float> cen
     juce::Path line;
     line.startNewSubPath (onCircle (centre, *angle, r * 0.22f));
     line.lineTo (onCircle (centre, *angle, r * 0.80f));
-    g.setColour (colour::pointer);
+    g.setColour (lineColour);
     g.strokePath (line, juce::PathStrokeType (r * 0.135f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 }
 

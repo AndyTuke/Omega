@@ -13,17 +13,12 @@
 #include <Modulation/PatchBay.h>
 #include <Sequencer/DrumPlayer.h>
 #include <Sequencer/PulseSteps.h>
+#include <Sequencer/SyncSource.h>
 
 #include <array>
 
 namespace omega::minipops7
 {
-// Where the steps come from: the panel's SYNC setting. MIDI and USB are the two ways into the original; here both are the
-// host, or a MIDI clock. A cable in SYNC IN is always listened to.
-enum SyncSource { syncInternal, syncMidi, syncUsb, syncTrigger, numSyncSources };
-// Pulses to the quarter note on SYNC IN, by choice; 0 is a pulse a step.
-inline constexpr std::array<int, 4> syncRates { 0, 2, 24, 48 };
-
 // The panel's switches, read from the host's parameters once per block.
 struct Settings
 {

@@ -57,7 +57,7 @@ void Rd78Engine::prepare (double engineSampleRate)
     envelope (snareWires, 0.027);
     envelope (jingles, 0.095);
     hissCoil.tune (sampleRate, 9100.0, 2.2f);
-    wiresCoil.tune (sampleRate, 8000.0, 0.75f);
+    wiresCoil.tune (sampleRate, 7000.0, 0.75f);
     jinglesCoil.tune (sampleRate, 8000.0, 4.0f);
     shortScrape.prepare (sampleRate, 6126.0, 0.0005, 0.0);
     longScrape.prepare (sampleRate, 6126.0, 0.0005, 0.0);
@@ -310,7 +310,7 @@ float Rd78Engine::tick() noexcept
     // ---- One amplifier: accents open it for a moment, up to 8 dB; the fades close it
     mixed *= 0.75f * (1.0f + 1.5f * k[accent] * accentLift.next());
     const float sound = std::tanh (1.1f * mixed) * nextFade();
-    const float mix = softClip (centre.process (sound) * k[volume] * 1.6f);
+    const float mix = softClip (centre.process (sound) * k[volume] * 1.35f);
     bay.write (outMix, 5.0f * mix);
     return mix;
 }

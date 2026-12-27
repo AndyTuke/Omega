@@ -14,9 +14,9 @@ namespace omega::rd78
 // A coil and a capacitor that sounds are passed through: loudest at one frequency, narrower with q.
 struct Coil : StateVariableFilter
 {
-    void tune (double sampleRate, double hz, float q) noexcept
+    void tune (double engineRate, double hz, float q) noexcept
     {
-        prepare (sampleRate);
+        prepare (engineRate);
         setResonance ((1.41f - 1.0f / q) / 1.39f);
         setCutoff (hz);
     }

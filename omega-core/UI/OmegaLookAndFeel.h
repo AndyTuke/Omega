@@ -19,7 +19,7 @@ public:
 
     // What the panel is printed with: white on the black ones. A panel painted another colour sets its own on its
     // content (PanelEditor::setInk), and every control on it follows.
-    enum ColourIds { inkColourId = 0x20660001, paperColourId = 0x20660002, readoutColourId = 0x20660003 };
+    enum ColourIds { inkColourId = 0x20660001, paperColourId = 0x20660002, readoutColourId = 0x20660003, pointerColourId = 0x20660004 };
     static juce::Colour ink (const juce::Component& c) { return c.findColour (inkColourId, true); }     // lettering
     static juce::Colour paper (const juce::Component& c) { return c.findColour (paperColourId, true); } // lettering on a box of ink
     static juce::Colour readout (const juce::Component& c) { return c.findColour (readoutColourId, true); }
@@ -49,7 +49,7 @@ public:
     // one that stands for a wheel. Slim: an upright fader with a narrow black lever for its cap; chrome: with a wide metal bar. Kept in
     // the slider's property of this name.
     // A ringed knob, its foot this wide; angle: where its line points, or none.
-    static void drawRingedKnob (juce::Graphics&, juce::Point<float> centre, float footRadius, std::optional<float> angle);
+    static void drawRingedKnob (juce::Graphics&, juce::Point<float> centre, float footRadius, std::optional<float> angle, juce::Colour line);
 
     // The shadow of a knob drawRotarySlider draws `outer` from its centre to the ends of its ticks.
     static void drawKnobShadow (juce::Graphics&, juce::Point<float> centre, float outer, const juce::Slider&);
