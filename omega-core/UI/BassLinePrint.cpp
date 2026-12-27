@@ -9,13 +9,13 @@ using namespace omega::ui;
 
 struct Printer : PanelPrinter
 {
-    explicit Printer (juce::Graphics& graphics) : PanelPrinter (graphics, picture, ink) {}
+    explicit Printer (juce::Graphics& graphics) : PanelPrinter (graphics, picture, print::ink) {}
     juce::Point<float> at (float px, float py) const { return map.at (px, py); }
 
     void narrow (const juce::String& s, float px, float py, float capitals = 11.0f) const { say (s, px, py, capitals, Face::narrow, ink); }
     void light (const juce::String& s, float px, float py, float capitals = 11.0f) const { say (s, px, py, capitals, Face::narrow, paper); }
     void upright (float px, float from, float to) const { line ({ at (px, from), at (px, to) }); }
-    void path (std::initializer_list<juce::Point<float>> places, juce::Colour c = ink) const
+    void path (std::initializer_list<juce::Point<float>> places, juce::Colour c = print::ink) const
     {
         juce::Path q;
         bool first = true;
