@@ -210,7 +210,7 @@ void checkLockstep (const Instrument& instrument)
         CHECK (maxDifference (plain, outB) == 0.0f);
     }
 
-    // An external source on a pitch input, written every engine sample, changes the sound.
+    // An external source on a pitch input, written every engine sample, changes the sound. Not whole volts: that can be the very note already playing.
     if (instrument.externalInput.empty())
         return;
     auto probe = instrument.create();
@@ -218,9 +218,9 @@ void checkLockstep (const Instrument& instrument)
     CHECK (input >= 0);
     if (input < 0)
         return;
-    const auto fed = render (instrument, input, 2.0f);
+    const auto fed = render (instrument, input, 1.5f);
     const float difference = maxDifference (plain, fed);
-    std::printf ("  %s: external %s at +2 V, max difference %.4f\n", instrument.name.c_str(),
+    std::printf ("  %s: external %s at +1.5 V, max difference %.4f\n", instrument.name.c_str(),
                  instrument.externalInput.c_str(), (double) difference);
     CHECK (allFinite (fed));
     CHECK (difference > silenceThreshold);

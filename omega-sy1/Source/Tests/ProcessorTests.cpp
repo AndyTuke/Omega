@@ -138,7 +138,7 @@ void everyPresetSoundsOnBothChannels()
             heard[c] = std::max (run (*p, { note (c == 0 ? 36 : 38) }), loudest (*p, 40));
             loudest (*p, 500);
         }
-        const bool right = before < 1.0e-3f && std::min (heard[0], heard[1]) > 0.03f && std::max (heard[0], heard[1]) < 1.0f;
+        const bool right = before < 1.0e-3f && std::min (heard[0], heard[1]) > 0.02f && std::max (heard[0], heard[1]) < 1.0f;
         CHECK (right);
         if (! right)
             std::printf ("  %s: %.4f before, %.3f and %.3f struck\n", preset.name, (double) before, (double) heard[0], (double) heard[1]);

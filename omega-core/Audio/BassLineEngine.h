@@ -263,7 +263,7 @@ public:
         clickLevel *= 1.0f - share (0.012);
         sound += clickLevel * (float) std::sin (6.283185307179586 * clickPhase);
 
-        const float out = softClip (1.8f * sound * k[volume] * k[volume]);
+        const float out = softClip (5.4f * sound * k[volume] * k[volume]);
         write (outAccent, nowAccented && gate ? 5.0f : 0.0f);
         write (outGate, gate ? 5.0f : 0.0f);
         write (outCv, pitchVolts);
