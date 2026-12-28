@@ -194,7 +194,7 @@ void PanelKnob::setScale (OmegaLookAndFeel::Scale scale)
 void PanelKnob::announce()
 {
     const auto more = note ? note() : juce::String();
-    status.show (parameter->getName (60) + ":  " + parameter->getCurrentValueAsText() + (more.isEmpty() ? more : "  |  " + more));
+    status.show ((describe ? describe() : parameter->getName (60) + ":  " + parameter->getCurrentValueAsText()) + (more.isEmpty() ? more : "  |  " + more));
 }
 
 void PanelKnob::mouseExit (const juce::MouseEvent&)

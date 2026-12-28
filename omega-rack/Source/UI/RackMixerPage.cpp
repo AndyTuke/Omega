@@ -16,7 +16,10 @@ constexpr int firstStrip = 88, stripPitch = 104, column = 26;
 constexpr int faderX = -4, meterX = 32;       // from a strip's centre
 constexpr int masterFaderX = 1260, masterMeterX = 1390, masterX = 1327;
 constexpr int ceilingX = 1372, lampX = 1412;
-constexpr int faderTop = 196, faderFoot = 634, switchRow = 680; // the last two before the extra height
+constexpr int insertBand = 120;                // the height the insert effects take, under the names
+constexpr int sendLabels = 62 + insertBand, sendKnobs = 90 + insertBand, panLabels = 120 + insertBand, panKnobs = 148 + insertBand;
+constexpr int insertColumn = 32, insertKnob = 26, insertButtonY = 70, insertKnobs[] = { 112, 154 }; // the second row: knob 4 and ON
+constexpr int faderTop = 196 + insertBand, faderFoot = 634, switchRow = 680; // the last two before the extra height
 constexpr int stripsEnd = 692, effectsLine = 704, headingRow = 722, choiceRow = 764, effectLabelRow = 796, effectKnobRow = 830;
 constexpr int stripKnob = 40, effectKnob = 48;
 constexpr int modulationPlaces[] = { 98, 170, 242, 314 };
@@ -38,10 +41,11 @@ RackMixerPage::RackMixerPage (RackProcessor& r, StatusBar& s)
         auto& strip = channels[(size_t) n];
         strip.x = stripX (n);
         const auto prefix = "mix." + juce::String (n + 1) + ".";
-        placeKnob (prefix + "sendMod", strip.x - column, 90, stripKnob, &strip);
-        placeKnob (prefix + "sendDelay", strip.x + column, 90, stripKnob, &strip);
-        placeKnob (prefix + "sendReverb", strip.x - column, 148, stripKnob, &strip);
-        placeKnob (prefix + "pan", strip.x + column, 148, stripKnob, &strip);
+        placeKnob (prefix + "sendMod", strip.x - column, sendKnobs, stripKnob, &strip);
+        placeKnob (prefix + "sendDelay", strip.x + column, sendKnobs, stripKnob, &strip);
+        placeKnob (prefix + "sendReverb", strip.x - column, panKnobs, stripKnob, &strip);
+        placeKnob (prefix + "pan", strip.x + column, panKnobs, stripKnob, &strip);
+        addInsert (n, strip.x, &strip);
         addFader (strip, prefix + "level", strip.x + faderX);
         addMeter (&strip, "Channel " + juce::String (n + 1), mixer.channelPeaks[(size_t) n], strip.x + meterX, false);
         const auto button = [this, &strip] (LedButton& b, int x, int up)
@@ -64,16 +68,18 @@ RackMixerPage::RackMixerPage (RackProcessor& r, StatusBar& s)
         strip.name = name.toUpperCase() + " RETURN";
         const auto prefix = "return." + name.toLowerCase() + ".";
         if (i == RackReturns::modulation)
-            placeKnob (prefix + "sendDelay", strip.x + column, 90, stripKnob, &strip);
+            placeKnob (prefix + "sendDelay", strip.x + column, sendKnobs, stripKnob, &strip);
         if (i != RackReturns::reverb)
-            placeKnob (prefix + "sendReverb", strip.x - column, 148, stripKnob, &strip);
-        placeKnob (prefix + "pan", strip.x + column, 148, stripKnob, &strip);
+            placeKnob (prefix + "sendReverb", strip.x - column, panKnobs, stripKnob, &strip);
+        placeKnob (prefix + "pan", strip.x + column, panKnobs, stripKnob, &strip);
         addFader (strip, prefix + "level", strip.x + faderX);
         addMeter (&strip, name + " Return", mixer.returns.peaks[(size_t) i], strip.x + meterX, false);
         auto& mute = controls.toggle (prefix + "mute", "MUTE", colour::muteLit);
         placeLater ([this, &mute, x = strip.x] { RackControls::place (mute, x, switchRow - ownOutRow + extra); });
     }
 
+    addInsert (numSlots, masterFaderX + 4, nullptr);
+    addInsert (numSlots + 1, masterMeterX, nullptr);
     Strip master;
     addFader (master, "master.level", masterFaderX);
     addMeter (nullptr, "Master", mixer.masterPeak, masterMeterX, true);
@@ -130,6 +136,107 @@ void RackMixerPage::addMeter (Strip* strip, const juce::String& name, omega::Pea
     if (strip != nullptr)
         strip->controls.push_back (&m);
     placeLater ([this, &m, x, wide] { m.setBounds (LevelMeter::boundsFor (x, faderTop, faderFoot - ownOutRow + extra, wide)); });
+}
+
+// ---------------------------------------------------------------- The insert effects
+
+void RackMixerPage::addInsert (int number, int x, Strip* strip)
+{
+    inserts.push_back (std::make_unique<InsertBlock>());
+    auto& b = *inserts.back();
+    b.number = number;
+    b.x = x;
+    b.strip = strip;
+    const auto prefix = RackProcessor::insertPrefix (number);
+
+    b.choose = std::make_unique<BarButton> (juce::String(), status);
+    b.choose->setBounds (x - 46, insertButtonY - 11, 92, 22);
+    b.choose->onClick = [this, &b] { chooseInsert (b); };
+    b.choose->setHint ([this, &b] { return RackProcessor::insertName (b.number) + ":  " + omega::insertType (b.type).name + "  |  click for the list of effects"; });
+    addAndMakeVisible (*b.choose);
+
+    for (int k = 0; k < (int) b.knobs.size(); ++k)
+    {
+        const auto id = prefix + "Knob" + juce::String (k + 1);
+        auto& knob = controls.knob (id);
+        b.knobs[(size_t) k] = &knob;
+        knob.setBounds (PanelKnob::boundsFor ({ x + (k % 3 - 1) * insertColumn, insertKnobs[k / 3] }, insertKnob));
+        // What it is called, and its value, are the effect's.
+        knob.setDescription ([this, &b, k, id] {
+            const auto& type = omega::insertType (b.type);
+            const auto& is = type.knobs[k];
+            const float v = is.valueAt (controls.value (id));
+            const auto place = b.strip != nullptr ? "Channel " + juce::String (b.number + 1) : "Master " + juce::String (b.number - numSlots + 1);
+            const float range = is.to - is.from;
+            const auto text = is.choices != nullptr ? juce::String (is.choices[juce::roundToInt (v)])
+                                                    : juce::String (v, std::abs (v) >= 100.0f || range >= 1000.0f && std::abs (v) >= 20.0f ? 0 : 1) + " " + is.unit;
+            return place + " " + type.name + " " + is.name + ":  " + text;
+        });
+        if (strip != nullptr)
+            strip->controls.push_back (&knob);
+    }
+    b.on = &controls.toggle (prefix + "On", "ON", colour::accent);
+    RackControls::place (*b.on, x + insertColumn, insertKnobs[1], 30);
+    if (strip != nullptr)
+    {
+        strip->controls.push_back (b.choose.get());
+        strip->controls.push_back (b.on);
+    }
+    controls.watch (prefix + "Type", [this, &b] (float v) { showInsert (b, juce::roundToInt (v)); });
+}
+
+void RackMixerPage::showInsert (InsertBlock& b, int type)
+{
+    b.type = type > 0 && type < omega::numInsertTypes ? type : 0;
+    const auto& is = omega::insertType (b.type);
+    b.choose->setText (is.shown);
+    for (size_t k = 0; k < b.knobs.size(); ++k)
+    {
+        const bool used = is.knobs[k].label != nullptr;
+        b.knobs[k]->setVisible (used);
+        if (used)
+            b.knobs[k]->setStandard (is.knobs[k].placeOf (is.knobs[k].standard));
+    }
+    b.on->setVisible (b.type > 0);
+    repaint();
+}
+
+// Every effect, in a column for each kind.
+void RackMixerPage::chooseInsert (InsertBlock& b)
+{
+    juce::PopupMenu menu;
+    menu.addItem (1, "None", true, b.type == 0);
+    const char* const headings[omega::InsertType::numKinds] = { "Level", "Colour", "Movement", "Pitch" };
+    for (int kind = 0; kind < omega::InsertType::numKinds; ++kind)
+    {
+        if (kind > 0)
+            menu.addColumnBreak();
+        menu.addSectionHeader (headings[kind]);
+        for (int t = 1; t < omega::numInsertTypes; ++t)
+            if (const auto& type = omega::insertType (t); type.kind == kind && (b.strip == nullptr || ! type.mainOnly))
+                menu.addItem (t + 1, type.name, true, t == b.type);
+    }
+    juce::Component::SafePointer<RackMixerPage> safe (this); // the window can close while the list is open
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (b.choose.get()), [safe, &b] (int result)
+    {
+        if (safe != nullptr && result > 0)
+            safe->pickInsert (b, result - 1);
+    });
+}
+
+void RackMixerPage::pickInsert (InsertBlock& b, int type)
+{
+    if (type == b.type)
+        return;
+    // The type first: the sound of the old one fades with its own settings.
+    const auto prefix = RackProcessor::insertPrefix (b.number);
+    controls.set (prefix + "Type", (float) type);
+    if (type == 0)
+        return;
+    for (int k = 0; k < omega::InsertEffect::numKnobs; ++k)
+        if (const auto& knob = omega::insertType (type).knobs[k]; knob.label != nullptr)
+            controls.set (prefix + "Knob" + juce::String (k + 1), knob.placeOf (knob.standard));
+    controls.set (prefix + "On", 1.0f);
 }
 
 // ---------------------------------------------------------------- The effects
@@ -247,6 +354,13 @@ void RackMixerPage::showModulationType (int type)
         k.place = used[type].indexOf (k.id);
         k.knob->setVisible (k.place >= 0);
     }
+    const auto s = omega::ModulationEffect::startingSettings (type);
+    const std::pair<const char*, double> standards[] = { { "rate", s.rate }, { "depth", s.depth * 100.0 }, { "feedback", s.feedback * 100.0 }, { "spread", s.spread * 100.0 },
+                                                         { "voices", s.voices }, { "stages", s.stages }, { "time", s.timeMs } };
+    for (auto& k : modulationKnobs)
+        for (const auto& [id, value] : standards)
+            if (k.id == id)
+                k.knob->setStandard (value);
     resized();
     repaint();
 }
@@ -486,10 +600,10 @@ void RackMixerPage::paint (juce::Graphics& g)
         g.setColour (colour::text.withMultipliedAlpha (alpha));
         g.setFont (panelFont (size::mixerLabelFont));
         g.drawFittedText (strip.name, strip.x - 32, 32, 78, 16, juce::Justification::centredLeft, 1, 0.8f);
-        label ("MOD", strip.x - column, 62, alpha);
-        label ("DELAY", strip.x + column, 62, alpha);
-        label ("REVERB", strip.x - column, 120, alpha);
-        label ("PAN", strip.x + column, 120, alpha);
+        label ("MOD", strip.x - column, sendLabels, alpha);
+        label ("DELAY", strip.x + column, sendLabels, alpha);
+        label ("REVERB", strip.x - column, panLabels, alpha);
+        label ("PAN", strip.x + column, panLabels, alpha);
         art::faderSlot (g, (float) (strip.x + faderX), (float) faderTop, (float) foot);
         paintScale (g, strip.x - 34, strip.x - 36, alpha);
     }
@@ -498,10 +612,10 @@ void RackMixerPage::paint (juce::Graphics& g)
         const auto& strip = returnStrips[(size_t) i];
         label (strip.name.toRawUTF8(), strip.x, 40);
         if (i == RackReturns::modulation)
-            label ("DELAY", strip.x + column, 62);
+            label ("DELAY", strip.x + column, sendLabels);
         if (i != RackReturns::reverb)
-            label ("REVERB", strip.x - column, 120);
-        label ("PAN", strip.x + column, 120);
+            label ("REVERB", strip.x - column, panLabels);
+        label ("PAN", strip.x + column, panLabels);
         art::faderSlot (g, (float) (strip.x + faderX), (float) faderTop, (float) foot);
         paintScale (g, strip.x - 34, strip.x - 36, 1.0f);
     }
@@ -510,11 +624,20 @@ void RackMixerPage::paint (juce::Graphics& g)
     g.setColour (colour::text);
     printText (g, "MASTER", masterX, 40, size::titleFont);
     g.setFont (markFont());
-    g.drawText ("omega", masterX - 100, 68, 200, 46, juce::Justification::centred, false);
-    printText (g, "EIGHT-CHANNEL MIXER", masterX, 142, size::panelSubtitleFont);
+    g.drawText ("omega", masterX - 100, 68 + insertBand, 200, 46, juce::Justification::centred, false);
+    printText (g, "EIGHT-CHANNEL MIXER", masterX, 142 + insertBand, size::panelSubtitleFont);
     art::faderSlot (g, (float) masterFaderX, (float) faderTop, (float) foot);
     paintScale (g, 1230, 1228, 1.0f);
     paintScale (g, 1355, 1353, 1.0f);
+
+    // The insert effects' knobs.
+    for (const auto& b : inserts)
+        for (int k = 0; k < (int) b->knobs.size(); ++k)
+            if (const auto* name = omega::insertType (b->type).knobs[k].label)
+            {
+                g.setColour (colour::text.withMultipliedAlpha (b->strip != nullptr && b->strip->empty ? strength::emptyStrip : 1.0f));
+                printText (g, name, b->x + (k % 3 - 1) * insertColumn, insertKnobs[k / 3] - 20, size::mixerCaptionFont);
+            }
 
     // The effects.
     const float line = (float) (effectsLine + extra);

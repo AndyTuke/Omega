@@ -3,6 +3,7 @@
 #include "Audio/RackReturns.h"
 #include "Modulation/RackCables.h"
 
+#include <Audio/Effects/InsertPlace.h>
 #include <Audio/Saturation.h>
 #include <Audio/SwitchFade.h>
 
@@ -11,12 +12,14 @@
 #include <array>
 #include <atomic>
 #include <cmath>
+#include <vector>
 
 namespace omega::rack
 {
 // The rack's mixer: one channel per OUT jack, mono or stereo, with level, pan, mute and solo, and a send to each of the
 // three effects (RackReturns), into a stereo master with its own level and a ceiling that can be switched on. A send is
-// taken after the channel's level and pan, from a channel on its own output too.
+// taken after the channel's level and pan, from a channel on its own output too. Each channel has a place for an insert
+// effect, before its level, and the master two, after its level and before the ceiling.
 // Each channel goes to the master or, with OWN OUT on, to its own output instead, never both (docs/rack/design.md,
 // "Outputs"); on its own output the level, pan, mute and solo still apply, the master does not. Moving between the two
 // crossfades, so never clicks. Constant-power pan, scaled so a centred channel comes out at its own level on both sides (as
@@ -40,6 +43,12 @@ public:
     {
         maxBlock = std::max (1, maxBlockSize);
         returns.prepare (sampleRate, maxBlock);
+        for (auto& i : channelInserts)
+            i.prepare (sampleRate, false);
+        for (auto& i : masterInserts)
+            i.prepare (sampleRate, true);
+        for (auto& side : inserted)
+            side.assign ((size_t) (numSlots * maxBlock), 0.0f);
         ceiling.prepare (sampleRate, 0.02);
         for (auto& channel : sends)
             for (auto& s : channel)
@@ -135,6 +144,9 @@ public:
     }
 
     RackReturns returns;
+    static constexpr int numMasterInserts = 2;
+    std::array<omega::InsertPlace, numSlots> channelInserts;
+    std::array<omega::InsertPlace, numMasterInserts> masterInserts;
 
     // For the mixer page's meters: channels after level, pan, mute and solo; the main out as it leaves; and whether the
     // ceiling has held a peak down since last asked.
@@ -143,10 +155,20 @@ public:
     bool takeCeilingHeld() noexcept { return ceilingHeld.exchange (false, std::memory_order_relaxed); }
 
 private:
-    void processPiece (const std::array<ChannelInput, numSlots>& channels, float* left, float* right,
+    void processPiece (std::array<ChannelInput, numSlots> channels, float* left, float* right,
                        const std::array<OwnOutput, numSlots>& own, int numSamples) noexcept
     {
         const bool hasMain = left != nullptr && right != nullptr;
+        for (size_t i = 0; i < channels.size(); ++i)
+            if (! channelInserts[i].isIdle())
+            {
+                float* l = inserted[0].data() + i * (size_t) maxBlock;
+                float* r = inserted[1].data() + i * (size_t) maxBlock;
+                std::copy (channels[i].left, channels[i].left + numSamples, l);
+                std::copy (channels[i].right, channels[i].right + numSamples, r);
+                channelInserts[i].process (l, r, numSamples);
+                channels[i] = { l, r };
+            }
         std::array<std::array<float*, 2>, RackReturns::numReturns> bus {}; // null: no channel sends there in this piece
         std::array<std::array<bool, RackReturns::numReturns>, numSlots> sending {};
         bool anySends = false;
@@ -205,16 +227,28 @@ private:
 
         returns.process (left, right, numSamples);
 
+        for (int n = 0; n < numSamples; ++n)
+        {
+            const float m = master.getNextValue();
+            if (hasMain)
+            {
+                left[n] *= m;
+                right[n] *= m;
+            }
+        }
+        if (hasMain)
+            for (auto& i : masterInserts)
+                i.process (left, right, numSamples);
+
         float peakLeft = 0.0f, peakRight = 0.0f;
         bool held = false;
         for (int n = 0; n < numSamples; ++n)
         {
-            const float m = master.getNextValue(), c = ceiling.next (ceilingOn);
+            const float c = ceiling.next (ceilingOn);
             if (! hasMain)
                 continue;
             for (float* side : { left + n, right + n })
             {
-                *side *= m;
                 if (c > 0.0f)
                 {
                     const float under = omega::softClip (*side);
@@ -237,6 +271,7 @@ private:
     std::array<juce::SmoothedValue<float>, numSlots> toMain; // 1 in the master, 0 on its own output
     juce::SmoothedValue<float> master;
     std::array<std::array<omega::Smoother, RackReturns::numReturns>, numSlots> sends;
+    std::array<std::vector<float>, 2> inserted; // each channel's sound after its insert
     omega::SwitchFade ceiling;
     std::atomic<bool> ceilingHeld { false };
     bool ceilingOn = false;

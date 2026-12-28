@@ -774,16 +774,50 @@ void checkEffectChangesInSmallBlocks()
         bench.effects.modulation = omega::ModulationEffect::startingSettings (i / 100 % 4);
         bench.effects.reverb = omega::Reverb::startingSettings (i / 130 % 4);
         bench.effects.delay.timeMs = 100.0f + (float) (i % 700);
+        bench.mixer.channelInserts[(size_t) (i % 8)].set (i / 90 % omega::numInsertTypes, i % 500 > 100, { 0.3f, 0.6f, 0.5f, 0.8f });
+        bench.mixer.masterInserts[0].set (i / 70 % omega::numInsertTypes, true, { 0.3f, 0.6f, 0.5f, 0.8f });
         bench.give();
         bench.mixer.process (inputs, bench.left.data(), bench.right.data(), {}, 16);
     }
     CHECK (allocationsHere == before);
 }
 
+void checkInserts()
+{
+    // An insert changes its own channel and no other, before the level and the sends; the master's change the main out alone.
+    const auto make = [] (std::function<void (RackProcessor&)> settings, bool own)
+    {
+        auto rack = makeRack ({ "dfam", "mother32" });
+        if (own)
+            ownOutputs (*rack);
+        settings (*rack);
+        return render (*rack, 1.0);
+    };
+    const auto plain = make ([] (RackProcessor&) {}, true);
+    const auto crushed = make ([] (RackProcessor& r) { setPlainValue (r, "mix.1.insertType", (float) omega::Insert::crusher); setPlainValue (r, "mix.1.insertKnob1", 0.1f); }, true);
+    CHECK (maxDifference (plain[auxChannel (1)], crushed[auxChannel (1)]) > 0.01f && maxDifference (plain[auxChannel (2)], crushed[auxChannel (2)]) == 0.0f);
+    const auto off = make ([] (RackProcessor& r) { setPlainValue (r, "mix.1.insertType", (float) omega::Insert::crusher); setParameter (r, "mix.1.insertOn", 0.0f); }, true);
+    CHECK (maxDifference (plain[auxChannel (1)], off[auxChannel (1)]) == 0.0f);
+    // A limiter delays the sound, so a channel does not take one, whatever a host asks for.
+    const auto limited = make ([] (RackProcessor& r) { setPlainValue (r, "mix.1.insertType", (float) omega::Insert::limiter); }, true);
+    CHECK (maxDifference (plain[auxChannel (1)], limited[auxChannel (1)]) == 0.0f);
+
+    // The master limited to -20 dB, whatever its level.
+    const auto& knobs = omega::insertType ((int) omega::Insert::limiter).knobs;
+    const auto main = make ([&] (RackProcessor& r)
+    {
+        setPlainValue (r, "master.2.insertType", (float) omega::Insert::limiter);
+        setPlainValue (r, "master.2.insertKnob1", knobs[0].placeOf (12.0f));
+        setPlainValue (r, "master.2.insertKnob2", knobs[1].placeOf (-20.0f));
+    }, false);
+    std::printf ("  the master limited to 0.100: %.3f\n", (double) peak (main[mainLeft]));
+    CHECK (peak (main[mainLeft]) < 0.1005f && peak (main[mainLeft]) > 0.05f);
+}
+
 void checkEffectsOffIsTheOldRack()
 {
     // A project from before the mixer page has none of its parameters: they come back as they start, doing nothing.
-    const auto isNew = [] (const juce::String& id) { return id.startsWith ("return.") || id.contains (".send") || id == "master.ceiling"; };
+    const auto isNew = [] (const juce::String& id) { return id.startsWith ("return.") || id.contains (".send") || id.contains (".insert") || id == "master.ceiling"; };
     auto old = makeRack ({ "dfam", "mother32" });
     juce::MemoryBlock saved;
     old->getStateInformation (saved);
@@ -833,9 +867,11 @@ void checkMixerPageLayout()
     juce::LookAndFeel::setDefaultLookAndFeel (&look);
     {
         omega::rack::RackMixerPage page (rack, status);
-        for (int type = 0; type < 4; ++type)
+        for (int type = 0; type < omega::numInsertTypes; ++type)
         {
-            setPlainValue (rack, "return.mod.type", (float) type);
+            setPlainValue (rack, "return.mod.type", (float) (type % 4));
+            setPlainValue (rack, "mix.1.insertType", (float) type);
+            setPlainValue (rack, "master.2.insertType", (float) type);
             for (const int height : { 700, 888, 1059, 1128, 2000 })
             {
                 page.setRoom (height);
@@ -3586,6 +3622,7 @@ int main (int argc, char** argv)
         { "each effect's return arrives, sleeps and wakes", checkReturnsArriveSleepAndWake },
         { "a channel on its own output still feeds the effects", checkOwnOutStillFeedsTheEffects },
         { "effects changed while playing, in small blocks", checkEffectChangesInSmallBlocks },
+        { "insert effects on channels and the master", checkInserts },
         { "a project from before the effects", checkEffectsOffIsTheOldRack },
         { "the mixer page's controls lie clear of each other", checkMixerPageLayout },
         { "cables refused", checkCablesRefused },

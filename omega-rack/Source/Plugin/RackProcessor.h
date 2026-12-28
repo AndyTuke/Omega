@@ -99,6 +99,8 @@ public:
     bool hasOwnOutputs() const noexcept { return wrapperType != wrapperType_Standalone; }
     // The Standalone has no tempo, so its delay is always in milliseconds.
     bool canHaveTempo() const noexcept { return wrapperType != wrapperType_Standalone; }
+    static juce::String insertPrefix (int insert);
+    static juce::String insertName (int insert);
     // For the mixer page's meters; it is their one reader.
     RackMixer& mixerForMeters() noexcept { return mixer; }
     // Whether the host has aux output `slot + 1` on (message thread; a host changes its layout there).
@@ -211,7 +213,9 @@ private:
     struct MixerParameters { std::atomic<float>*level, *pan, *mute, *solo, *ownOut; std::array<std::atomic<float>*, RackReturns::numReturns> sends; };
     struct ReturnParameters { std::atomic<float>*level, *pan, *mute; };
     std::array<MixerParameters, numSlots> mixerParameters {};
+    struct InsertParameters { std::atomic<float>*type, *on; std::array<std::atomic<float>*, omega::InsertEffect::numKnobs> knobs; };
     std::array<ReturnParameters, RackReturns::numReturns> returnStrips {};
+    std::array<InsertParameters, numSlots + RackMixer::numMasterInserts> insertParameters {}; // the channels', then the master's
     std::array<std::atomic<float>*, 10> modParameters {}; // in the order they are filled in the constructor
     std::array<std::atomic<float>*, 9> delayParameters {};
     std::array<std::atomic<float>*, 8> reverbParameters {};

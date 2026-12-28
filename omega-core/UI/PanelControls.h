@@ -89,6 +89,8 @@ public:
     static juce::Rectangle<int> boundsFor (juce::Point<int> knobCentre, int diameter);
     void setBody (OmegaLookAndFeel::Body);
     void setNote (std::function<juce::String()> f) { note = std::move (f); } // said after the value in the status bar, when not empty
+    void setDescription (std::function<juce::String()> f) { describe = std::move (f); } // its name and value, for one whose meaning changes
+    void setStandard (double value) { slider.setDoubleClickReturnValue (true, value); } // where a double-click takes it, if not to the parameter's own default
     void setCap (juce::Colour cap, juce::Colour line); // a flat cap of this colour, with a line on it
     void setDrum (juce::Colour mark, bool black);      // a tall drum, grey or black, with a mark at its edge
     void setLight (juce::Colour, bool lit);            // a slim fader's cap has a window with this light behind it
@@ -130,7 +132,7 @@ private:
 
     juce::RangedAudioParameter* parameter = nullptr;
     StatusBar& status;
-    std::function<juce::String()> note;
+    std::function<juce::String()> note, describe;
     KnobSlider slider;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> attachment;
 };

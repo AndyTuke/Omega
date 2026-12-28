@@ -36,6 +36,14 @@ private:
         bool empty = false;
         std::vector<juce::Component*> controls;
     };
+    struct InsertBlock // the effect in a channel, or one of the master's two
+    {
+        int number = 0, x = 0, type = 0;
+        Strip* strip = nullptr;
+        std::unique_ptr<omega::ui::BarButton> choose;
+        std::array<omega::ui::PanelKnob*, omega::InsertEffect::numKnobs> knobs {};
+        omega::ui::LedButton* on = nullptr;
+    };
     enum Feel { straight, dotted, triplet };
     static constexpr int numTimes = 7; // free, then the notes from 1/32 to 1/1
 
@@ -45,6 +53,10 @@ private:
     void addSet (std::vector<omega::ui::LedButton*>&, const juce::StringArray& labels, std::vector<int> places, int width,
                  std::function<int()> current, std::function<void (int)> pick, std::function<juce::String (int)> hint);
     void addEffects();
+    void addInsert (int number, int x, Strip*);
+    void showInsert (InsertBlock&, int type);
+    void chooseInsert (InsertBlock&);
+    void pickInsert (InsertBlock&, int type);
     void showModulationType (int);
     void pickModulationType (int);
     void pickReverbType (int);
@@ -71,6 +83,7 @@ private:
     std::array<Strip, numSlots> channels;
     std::array<Strip, RackReturns::numReturns> returnStrips;
     std::vector<std::unique_ptr<omega::ui::LevelMeter>> meters;
+    std::vector<std::unique_ptr<InsertBlock>> inserts;
     omega::ui::IndicatorLight ceilingLamp;
     juce::uint32 lampUntil = 0;
     bool lampLit = false;

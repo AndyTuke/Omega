@@ -123,7 +123,7 @@ One more Omega panel, not a software mixer: the shared backdrop (satin black, wa
 | Name | Value |
 |---|---|
 | **E**, extra height | page height available (content height - 66) less 888, held from 0 to 240. All of it goes into the faders and meters. 171 at the default window. Beyond 240 the rest of the window under the page is `colour::window` |
-| **I**, insert band | 0 in M1, 120 in M2. The faders give up the 120 |
+| **I**, insert band | 120 (0 until M2 was built). The faders give up the 120 |
 | **O**, own-out row | 38 in the plugin, 0 in the Standalone (which has no OWN OUT) |
 
 Page height = 888 + E. Fader and meter travel: top `T = 196 + I`, bottom `B = 634 - O + E` (M1 plugin: 400 + E long; M2: 280 + E). Bounds as `PanelEditor::chromeFader`: 44 wide, travel plus the cap's room at each end.
@@ -202,18 +202,18 @@ A printed line across the panel at y 704 + E, x 36 to 1464, `colour::text`; shor
 - **DELAY time** is two parameters, sync and division, on one row. In the Standalone, which has no tempo, `FREE` is always lit and the notes, `DOTTED` and `TRIPLET` are drawn at `strength::emptyStrip` and do nothing. `FREE` is sync off: the `TIME` knob sets milliseconds. A division turns sync on; `TIME` is then drawn at `strength::emptyStrip` but still turns, since it is used in a host that gives no tempo. `DOTTED` and `TRIPLET` are on or off, put each other out, and pick the dotted or triplet entry of the division; with `FREE`, `1/32` and `1/1`, which have neither, they are drawn at `strength::emptyStrip` and do nothing. Going to a division that has the feel keeps it; otherwise it goes straight.
 - **No on/off for an effect:** its return's MUTE is that.
 
-### Room kept for the inserts (M2)
+### Inserts (M2, built 2026-12-28)
 
 The band from y 56 to 172, opened by I = 120. One block, 104 wide, centred on each channel strip, and two on the master at x 1264 and 1390 (`INSERT 1`, `INSERT 2` by their status text). The returns have none; their band is bare.
 
 | x from the block's centre | y | Part |
 |---|---|---|
-| 0 | 70 | the effect's name, `INSERT` when none: `BarButton` 92 x 22, opens the list of effects in columns by kind, `None` first (fifteen is too many for buttons) |
+| 0 | 70 | the effect's name, `INSERT` when none: `BarButton` 92 x 22, opens the list of effects in columns by kind (Level, Colour, Movement, Pitch), `None` first (fourteen is too many for buttons) |
 | -32, 0, +32 | label 92, knob 112 | knobs 1, 2, 3: `PanelKnob` 26, labels `size::mixerCaptionFont`, six letters at most |
 | -32 | label 134, knob 154 | knob 4 (the place beside it, x 0, stays free for a fifth) |
 | +32 | 154 | `ON`: `LedButton` black, 16, width 30, `colour::accent` |
 
-With `None` the knobs and ON are not there. Nothing is drawn in this band, and I stays 0, until M2.
+With `None` the knobs and ON are not there. Status bar: `Channel 1 Insert:  Compressor  |  click for the list of effects`; a knob gives its effect's own name and value, `Channel 1 Compressor Threshold:  -18.0 dB`. Double-click: that effect's starting value. A label of six letters touches the next one only if both are six long: `THR`, `ATT`, `REL`.
 
 ### Working the controls
 

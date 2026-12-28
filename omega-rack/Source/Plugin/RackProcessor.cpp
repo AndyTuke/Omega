@@ -68,6 +68,13 @@ std::unique_ptr<juce::AudioParameterInt> typeParameter (const char* id, const ch
 
 // ---------------------------------------------------------------- Construction
 
+// The channels' inserts are 0 to 7, the master's 8 and 9: the start of their parameters' ids, and their name.
+juce::String RackProcessor::insertPrefix (int i) { return i < numSlots ? slotParameter (i, "insert") : "master." + juce::String (i - numSlots + 1) + ".insert"; }
+juce::String RackProcessor::insertName (int i)
+{
+    return i < numSlots ? "Channel " + juce::String (i + 1) + " Insert" : "Master Insert " + juce::String (i - numSlots + 1);
+}
+
 juce::AudioProcessorValueTreeState::ParameterLayout RackProcessor::createLayout()
 {
     // A fixed list that never depends on what is in the slots: the host reads it once, at load.
@@ -170,6 +177,26 @@ juce::AudioProcessorValueTreeState::ParameterLayout RackProcessor::createLayout(
     knob ("return.reverb.dirt", "Reverb Dirt", 0.0f, 100.0f, 0.0f, 0.0f, "%", 0);
 
     layout.add (std::make_unique<omega::ToggleParameter> (juce::ParameterID { "master.ceiling", 1 }, "Master Ceiling", false));
+
+    // The inserts: which effect, and its four knobs as places from 0 to 1, since what they are depends on the effect
+    // (InsertTypes.h). Room for more effects than there are.
+    for (int i = 0; i < numSlots + RackMixer::numMasterInserts; ++i)
+    {
+        const auto id = insertPrefix (i), name = insertName (i);
+        layout.add (std::make_unique<juce::AudioParameterInt> (juce::ParameterID { id + "Type", 1 }, name, 0, 31, 0,
+            juce::AudioParameterIntAttributes()
+                .withStringFromValueFunction ([] (int v, int) { return juce::String (omega::insertType (v).name); })
+                .withValueFromStringFunction ([] (const juce::String& s)
+                {
+                    for (int t = 0; t < omega::numInsertTypes; ++t)
+                        if (s.trim().equalsIgnoreCase (omega::insertType (t).name))
+                            return t;
+                    return juce::jlimit (0, 31, s.getIntValue());
+                })));
+        layout.add (std::make_unique<omega::ToggleParameter> (juce::ParameterID { id + "On", 1 }, name + " On", true));
+        for (int k = 1; k <= omega::InsertEffect::numKnobs; ++k)
+            layout.add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { id + "Knob" + juce::String (k), 1 }, name + " Knob " + juce::String (k), 0.0f, 1.0f, 0.5f));
+    }
     return layout;
 }
 
@@ -220,6 +247,15 @@ RackProcessor::RackProcessor()
     fill (modParameters, "return.mod.", { "type", "rate", "depth", "feedback", "spread", "voices", "stages", "time", "sendDelay", "sendReverb" });
     fill (delayParameters, "return.delay.", { "sync", "division", "time", "feedback", "spread", "dirt", "tone", "pingPong", "sendReverb" });
     fill (reverbParameters, "return.reverb.", { "type", "size", "decay", "preDelay", "diffusion", "damp", "mod", "dirt" });
+
+    for (int i = 0; i < (int) insertParameters.size(); ++i)
+    {
+        auto& p = insertParameters[(size_t) i];
+        p.type = parameterPointer (insertPrefix (i) + "Type");
+        p.on = parameterPointer (insertPrefix (i) + "On");
+        for (size_t k = 0; k < p.knobs.size(); ++k)
+            p.knobs[k] = parameterPointer (insertPrefix (i) + "Knob" + juce::String ((int) k + 1));
+    }
 
     for (int s = 0; s < numSlots; ++s)
         slots[(size_t) s].midiChannel = s + 1;
@@ -656,6 +692,12 @@ void RackProcessor::readMixer() noexcept
     }
     mixer.setSettings (channels, masterLevel->load());
     mixer.setCeiling (masterCeiling->load() > 0.5f);
+    for (size_t i = 0; i < insertParameters.size(); ++i)
+    {
+        const auto& p = insertParameters[i];
+        auto& place = i < (size_t) numSlots ? mixer.channelInserts[i] : mixer.masterInserts[i - (size_t) numSlots];
+        place.set (juce::roundToInt (p.type->load()), p.on->load() > 0.5f, { p.knobs[0]->load(), p.knobs[1]->load(), p.knobs[2]->load(), p.knobs[3]->load() });
+    }
 
     // The effects, in the order of the lists in the constructor.
     const auto share = [] (const std::atomic<float>* p) { return p->load() * 0.01f; };
