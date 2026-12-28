@@ -6,6 +6,7 @@ omega_add_plugin(omega-rack
     IS_SYNTH TRUE   NEEDS_MIDI_INPUT TRUE)
 
 target_link_libraries(omega-rack PRIVATE
+    omega-effects
     omega-dfam-instrument
     omega-mother32-instrument
     omega-subharmonicon-instrument

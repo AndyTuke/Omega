@@ -23,6 +23,7 @@ public:
     }
 
     float getCurrent() const noexcept { return current; }
+    float getTarget() const noexcept { return target; }
 
 private:
     float current = 0.0f, target = 0.0f, coefficient = 0.01f;

@@ -20,6 +20,13 @@ const juce::Identifier fromSlotProperty { "fromSlot" }, fromJackProperty { "from
 juce::String slotParameter (int slot, const char* name) { return "mix." + juce::String (slot + 1) + "." + name; }
 
 constexpr int numMacros = 16;
+
+// The delay's divisions, fixed for good (a host keeps their numbers), and their length in quarter notes.
+struct Division { const char* name; double beats; };
+constexpr Division divisions[] = { { "1/32", 0.125 }, { "1/16T", 1.0 / 6.0 }, { "1/16", 0.25 }, { "1/8T", 1.0 / 3.0 }, { "1/16D", 0.375 },
+                                   { "1/8", 0.5 }, { "1/4T", 2.0 / 3.0 }, { "1/8D", 0.75 }, { "1/4", 1.0 }, { "1/2T", 4.0 / 3.0 },
+                                   { "1/4D", 1.5 }, { "1/2", 2.0 }, { "1/2D", 3.0 }, { "1/1", 4.0 } };
+constexpr int standardDivision = 7;
 constexpr float minDb = RackMixer::kSilentDb, maxDb = 6.0f;
 
 juce::String dbText (float db, int) { return db <= minDb ? juce::String ("-inf dB") : juce::String (db, 1) + " dB"; }
@@ -42,6 +49,20 @@ float panValue (const juce::String& text)
     if (t.startsWith ("R"))
         return std::abs (number);
     return t.startsWith ("C") ? 0.0f : number;
+}
+
+// A list that may grow: a whole number with room to spare and names for the ones there are, so that a type added later never
+// shifts what a host has automated.
+std::unique_ptr<juce::AudioParameterInt> typeParameter (const char* id, const char* name, juce::StringArray types, int standard)
+{
+    const auto text = [types] (int v, int) { return types[juce::jlimit (0, types.size() - 1, v)]; };
+    const auto value = [types] (const juce::String& s)
+    {
+        const int i = types.indexOf (s.trim(), true);
+        return i >= 0 ? i : juce::jlimit (0, 7, s.getIntValue());
+    };
+    return std::make_unique<juce::AudioParameterInt> (juce::ParameterID { id, 1 }, name, 0, 7, standard,
+                                                      juce::AudioParameterIntAttributes().withStringFromValueFunction (text).withValueFromStringFunction (value));
 }
 } // namespace
 
@@ -76,6 +97,79 @@ juce::AudioProcessorValueTreeState::ParameterLayout RackProcessor::createLayout(
     for (int m = 1; m <= numMacros; ++m)
         layout.add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "macro." + juce::String (m), 1 },
                                                                  "Macro " + juce::String (m), 0.0f, 1.0f, 0.0f));
+
+    // The mixer page (docs/design-plugin-family.md, "Effects, and the rack's mixer page"). New parameters only ever go at
+    // the end, and every default here does nothing, so a rack saved before them sounds as it did.
+    const auto send = [&layout] (const juce::String& id, const juce::String& name)
+    {
+        layout.add (std::make_unique<juce::AudioParameterFloat> (
+            juce::ParameterID { id, 1 }, name, juce::NormalisableRange<float> (minDb, maxDb, 0.1f, 2.5f), minDb,
+            juce::AudioParameterFloatAttributes().withStringFromValueFunction (dbText).withValueFromStringFunction (dbValue).withLabel ("dB")));
+    };
+    // middle: the value half way round the knob; digits after the point.
+    const auto knob = [&layout] (const char* id, const char* name, float from, float to, float middle, float standard, const char* unit, int digits)
+    {
+        juce::NormalisableRange<float> range (from, to);
+        if (middle > from)
+            range.setSkewForCentre (middle);
+        range.interval = digits == 0 ? 1.0f : digits == 1 ? 0.1f : 0.01f;
+        const juce::String u (unit);
+        layout.add (std::make_unique<juce::AudioParameterFloat> (
+            juce::ParameterID { id, 1 }, name, range, standard,
+            juce::AudioParameterFloatAttributes().withLabel (u).withStringFromValueFunction ([u, digits] (float v, int)
+                { return (digits == 0 ? juce::String (juce::roundToInt (v)) : juce::String (v, digits)) + (u.isEmpty() ? u : " " + u); })));
+    };
+    const auto strip = [&] (const juce::String& id, const juce::String& name)
+    {
+        level (id + ".level", name + " Return Level");
+        layout.add (std::make_unique<juce::AudioParameterFloat> (
+            juce::ParameterID { id + ".pan", 1 }, name + " Return Pan", juce::NormalisableRange<float> (-1.0f, 1.0f, 0.01f), 0.0f,
+            juce::AudioParameterFloatAttributes().withStringFromValueFunction (panText).withValueFromStringFunction (panValue)));
+        layout.add (std::make_unique<omega::ToggleParameter> (juce::ParameterID { id + ".mute", 1 }, name + " Return Mute", false));
+    };
+
+    for (int s = 0; s < numSlots; ++s)
+        for (const auto* to : { "Mod", "Delay", "Reverb" })
+            send (slotParameter (s, "send") + to, "Channel " + juce::String (s + 1) + " Send " + to);
+
+    strip ("return.mod", "Mod");
+    layout.add (typeParameter ("return.mod.type", "Mod Type", { "Chorus", "Flanger", "Phaser", "Echo" }, omega::ModulationEffect::chorus));
+    knob ("return.mod.rate", "Mod Rate", 0.01f, 20.0f, 1.0f, 0.5f, "Hz", 2);
+    knob ("return.mod.depth", "Mod Depth", 0.0f, 100.0f, 0.0f, 50.0f, "%", 0);
+    knob ("return.mod.feedback", "Mod Feedback", -100.0f, 100.0f, -100.0f, 0.0f, "%", 0);
+    knob ("return.mod.spread", "Mod Spread", 0.0f, 100.0f, 0.0f, 50.0f, "%", 0);
+    layout.add (std::make_unique<juce::AudioParameterInt> (juce::ParameterID { "return.mod.voices", 1 }, "Mod Voices", 2, 4, 2));
+    layout.add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "return.mod.stages", 1 }, "Mod Stages", juce::NormalisableRange<float> (2.0f, 12.0f, 2.0f), 6.0f,
+                                                             juce::AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return juce::String (juce::roundToInt (v)); })));
+    knob ("return.mod.time", "Mod Time", 1.0f, 500.0f, 80.0f, 250.0f, "ms", 0);
+    send ("return.mod.sendDelay", "Mod Send Delay");
+    send ("return.mod.sendReverb", "Mod Send Reverb");
+
+    strip ("return.delay", "Delay");
+    layout.add (std::make_unique<omega::ToggleParameter> (juce::ParameterID { "return.delay.sync", 1 }, "Delay Sync", true));
+    juce::StringArray names;
+    for (const auto& d : divisions)
+        names.add (d.name);
+    layout.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "return.delay.division", 1 }, "Delay Division", names, standardDivision));
+    knob ("return.delay.time", "Delay Time", 1.0f, 2000.0f, 375.0f, 375.0f, "ms", 0);
+    knob ("return.delay.feedback", "Delay Feedback", 0.0f, 98.0f, 0.0f, 45.0f, "%", 0);
+    knob ("return.delay.spread", "Delay Spread", 0.0f, 100.0f, 0.0f, 0.0f, "%", 0);
+    knob ("return.delay.dirt", "Delay Dirt", 0.0f, 100.0f, 0.0f, 0.0f, "%", 0);
+    knob ("return.delay.tone", "Delay Tone", 500.0f, 20000.0f, 4000.0f, 20000.0f, "Hz", 0);
+    layout.add (std::make_unique<omega::ToggleParameter> (juce::ParameterID { "return.delay.pingPong", 1 }, "Delay Ping-Pong", false));
+    send ("return.delay.sendReverb", "Delay Send Reverb");
+
+    strip ("return.reverb", "Reverb");
+    layout.add (typeParameter ("return.reverb.type", "Reverb Type", { "Room", "Hall", "Plate", "Spring" }, omega::Reverb::hall));
+    knob ("return.reverb.size", "Reverb Size", 0.0f, 100.0f, 0.0f, 75.0f, "%", 0);
+    knob ("return.reverb.decay", "Reverb Decay", 0.1f, 10.0f, 2.0f, 2.5f, "s", 1);
+    knob ("return.reverb.preDelay", "Reverb Pre-Delay", 0.0f, 100.0f, 25.0f, 25.0f, "ms", 0);
+    knob ("return.reverb.diffusion", "Reverb Diffusion", 0.0f, 100.0f, 0.0f, 80.0f, "%", 0);
+    knob ("return.reverb.damp", "Reverb Damp", 0.0f, 100.0f, 0.0f, 30.0f, "%", 0);
+    knob ("return.reverb.mod", "Reverb Mod", 0.0f, 100.0f, 0.0f, 15.0f, "%", 0);
+    knob ("return.reverb.dirt", "Reverb Dirt", 0.0f, 100.0f, 0.0f, 0.0f, "%", 0);
+
+    layout.add (std::make_unique<omega::ToggleParameter> (juce::ParameterID { "master.ceiling", 1 }, "Master Ceiling", false));
     return layout;
 }
 
@@ -110,6 +204,22 @@ RackProcessor::RackProcessor()
                                         parameterPointer (slotParameter (s, "mute")), parameterPointer (slotParameter (s, "solo")),
                                         parameterPointer (slotParameter (s, "ownOut")) };
     masterLevel = parameterPointer ("master.level");
+    masterCeiling = parameterPointer ("master.ceiling");
+    for (int s = 0; s < numSlots; ++s)
+        mixerParameters[(size_t) s].sends = { parameterPointer (slotParameter (s, "sendMod")), parameterPointer (slotParameter (s, "sendDelay")),
+                                              parameterPointer (slotParameter (s, "sendReverb")) };
+    size_t r = 0;
+    for (const juce::String id : { "return.mod.", "return.delay.", "return.reverb." })
+        returnStrips[r++] = { parameterPointer (id + "level"), parameterPointer (id + "pan"), parameterPointer (id + "mute") };
+    const auto fill = [this] (auto& into, const juce::String& start, std::initializer_list<const char*> ids)
+    {
+        size_t i = 0;
+        for (const auto* id : ids)
+            into[i++] = parameterPointer (start + id);
+    };
+    fill (modParameters, "return.mod.", { "type", "rate", "depth", "feedback", "spread", "voices", "stages", "time", "sendDelay", "sendReverb" });
+    fill (delayParameters, "return.delay.", { "sync", "division", "time", "feedback", "spread", "dirt", "tone", "pingPong", "sendReverb" });
+    fill (reverbParameters, "return.reverb.", { "type", "size", "decay", "preDelay", "diffusion", "damp", "mod", "dirt" });
 
     for (int s = 0; s < numSlots; ++s)
         slots[(size_t) s].midiChannel = s + 1;
@@ -440,7 +550,7 @@ void RackProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
     outs.clear();
     rightOuts.setSize (numSlots, maxBlockSize);
     rightOuts.clear();
-    mixer.prepare (sampleRate);
+    mixer.prepare (sampleRate, maxBlockSize);
     outJacks.clear();
     prepareBypass (sampleRate);
 
@@ -541,9 +651,31 @@ void RackProcessor::readMixer() noexcept
     for (size_t s = 0; s < channels.size(); ++s)
     {
         const auto& p = mixerParameters[s];
-        channels[s] = { p.level->load(), p.pan->load(), p.mute->load() > 0.5f, p.solo->load() > 0.5f };
+        channels[s] = { p.level->load(), p.pan->load(), p.mute->load() > 0.5f, p.solo->load() > 0.5f,
+                        { p.sends[0]->load(), p.sends[1]->load(), p.sends[2]->load() } };
     }
     mixer.setSettings (channels, masterLevel->load());
+    mixer.setCeiling (masterCeiling->load() > 0.5f);
+
+    // The effects, in the order of the lists in the constructor.
+    const auto share = [] (const std::atomic<float>* p) { return p->load() * 0.01f; };
+    RackReturns::Settings e;
+    for (size_t i = 0; i < returnStrips.size(); ++i)
+        e.strips[i] = { returnStrips[i].level->load(), returnStrips[i].pan->load(), returnStrips[i].mute->load() > 0.5f };
+    const auto& m = modParameters;
+    e.modulation = { juce::roundToInt (m[0]->load()), m[1]->load(), share (m[2]), share (m[3]), share (m[4]),
+                     juce::roundToInt (m[5]->load()), juce::roundToInt (m[6]->load()), m[7]->load() };
+    e.modulationToDelayDb = m[8]->load();
+    e.modulationToReverbDb = m[9]->load();
+    const auto& d = delayParameters;
+    // Synced, it follows the host's tempo; with no tempo (the Standalone) it keeps to the TIME knob.
+    const auto& division = divisions[(size_t) juce::jlimit (0, (int) std::size (divisions) - 1, juce::roundToInt (d[1]->load()))];
+    const bool synced = d[0]->load() > 0.5f && tempo > 0.0;
+    e.delay = { synced ? (float) (division.beats * 60000.0 / tempo) : d[2]->load(), share (d[3]), share (d[4]), share (d[5]), d[6]->load(), d[7]->load() > 0.5f };
+    e.delayToReverbDb = d[8]->load();
+    const auto& v = reverbParameters;
+    e.reverb = { juce::roundToInt (v[0]->load()), share (v[1]), v[2]->load(), v[3]->load(), share (v[4]), share (v[5]), share (v[6]), share (v[7]) };
+    mixer.returns.set (e);
 }
 
 void RackProcessor::tickAll (int i) noexcept
@@ -612,6 +744,11 @@ void RackProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBu
 
     // A host may send more samples than it promised at prepare (offline renders, some hosts): play
     // them in pieces no longer than the buffers, rather than dropping the block and its MIDI.
+    tempo = 0.0;
+    if (head != nullptr && wrapperType != wrapperType_Standalone)
+        if (const auto position = head->getPosition())
+            if (const auto bpm = position->getBpm(); bpm.hasValue() && std::isfinite (*bpm) && *bpm >= 10.0 && *bpm <= 1000.0)
+                tempo = *bpm;
     readMixer();
     if (numSamples == 0) // a host flushing MIDI: a note-off here must still arrive
         for (const auto metadata : midi)

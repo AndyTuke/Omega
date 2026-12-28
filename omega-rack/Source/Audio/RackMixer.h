@@ -1,6 +1,10 @@
 #pragma once
 
+#include "Audio/RackReturns.h"
 #include "Modulation/RackCables.h"
+
+#include <Audio/Saturation.h>
+#include <Audio/SwitchFade.h>
 
 #include <juce_audio_basics/juce_audio_basics.h>
 
@@ -10,28 +14,36 @@
 
 namespace omega::rack
 {
-// The rack's basic mixer: one channel per OUT jack, mono or stereo, with level, pan, mute and solo, into a
-// stereo master with its own level. Each channel goes to the master or, with OWN OUT on, to its own
-// output instead, never both (docs/rack/design.md, "Outputs"); on its own output the level, pan,
-// mute and solo still apply, the master does not. Moving between the two crossfades, so never clicks. Constant-power pan, scaled so a centred channel comes out at its
-// own level on both sides (as an instrument's own plugin plays it); on a stereo
-// channel PAN is a balance, turning one side down. Gains glide over a few
-// milliseconds so moving a control never clicks. No JUCE parameters here: the processor reads them
-// and hands the values over once per block.
+// The rack's mixer: one channel per OUT jack, mono or stereo, with level, pan, mute and solo, and a send to each of the
+// three effects (RackReturns), into a stereo master with its own level and a ceiling that can be switched on. A send is
+// taken after the channel's level and pan, from a channel on its own output too.
+// Each channel goes to the master or, with OWN OUT on, to its own output instead, never both (docs/rack/design.md,
+// "Outputs"); on its own output the level, pan, mute and solo still apply, the master does not. Moving between the two
+// crossfades, so never clicks. Constant-power pan, scaled so a centred channel comes out at its own level on both sides (as
+// an instrument's own plugin plays it); on a stereo channel PAN is a balance, turning one side down. Gains glide over a few
+// milliseconds so moving a control never clicks. No JUCE parameters here: the processor reads them and hands the values
+// over once per block.
 class RackMixer
 {
 public:
+    static constexpr float kSilentDb = -60.0f;
+
     struct ChannelSettings
     {
         float levelDb = 0.0f; // at or below kSilentDb the channel is off
         float pan = 0.0f;     // -1 left to +1 right
         bool mute = false, solo = false;
+        std::array<float, RackReturns::numReturns> sendDb { kSilentDb, kSilentDb, kSilentDb };
     };
 
-    static constexpr float kSilentDb = -60.0f;
-
-    void prepare (double sampleRate)
+    void prepare (double sampleRate, int maxBlockSize = 512)
     {
+        maxBlock = std::max (1, maxBlockSize);
+        returns.prepare (sampleRate, maxBlock);
+        ceiling.prepare (sampleRate, 0.02);
+        for (auto& channel : sends)
+            for (auto& s : channel)
+                s.prepare (sampleRate, 0.01);
         for (auto& g : gains)
             for (auto& side : g)
                 side.reset (sampleRate, 0.02);
@@ -53,6 +65,10 @@ public:
         for (auto& l : levels)
             l.setCurrentAndTargetValue (l.getTargetValue());
         master.setCurrentAndTargetValue (master.getTargetValue());
+        for (auto& channel : sends)
+            for (auto& s : channel)
+                s.snapTo (s.getTarget());
+        returns.skipGlides();
     }
 
     void setSettings (const std::array<ChannelSettings, numSlots>& channels, float masterDb) noexcept
@@ -70,9 +86,13 @@ public:
             gains[i][0].setTargetValue (gain * juce::MathConstants<float>::sqrt2 * std::cos (angle));
             gains[i][1].setTargetValue (gain * juce::MathConstants<float>::sqrt2 * std::sin (angle));
             levels[i].setTargetValue (gain);
+            for (size_t e = 0; e < c.sendDb.size(); ++e)
+                sends[i][e].setTarget (toGain (c.sendDb[e]));
         }
         master.setTargetValue (toGain (masterDb));
     }
+
+    void setCeiling (bool on) noexcept { ceilingOn = on; }
 
     // Which channels play on their own output (OWN OUT on and that output on in the host) rather than
     // in the master. The first call after prepare jumps there, so playback starts where it should.
@@ -97,9 +117,52 @@ public:
     // Mix every channel (numSamples each) into left and right (null if the host has no main
     // out) and onto the own outputs; every one given is overwritten. A mono own output takes the
     // channel at its level, without the pan, both sides together.
-    void process (const std::array<ChannelInput, numSlots>& channels, float* left, float* right,
-                  const std::array<OwnOutput, numSlots>& own, int numSamples) noexcept
+    void process (std::array<ChannelInput, numSlots> channels, float* left, float* right,
+                  std::array<OwnOutput, numSlots> own, int numSamples) noexcept
     {
+        // In pieces no longer than the effects' buses.
+        for (; numSamples > 0; numSamples -= maxBlock)
+        {
+            const int n = std::min (numSamples, maxBlock);
+            processPiece (channels, left, right, own, n);
+            for (auto& c : channels)
+                c = { c.left + n, c.right + n };
+            for (auto& o : own)
+                o = { o.left != nullptr ? o.left + n : nullptr, o.right != nullptr ? o.right + n : nullptr };
+            left = left != nullptr ? left + n : nullptr;
+            right = right != nullptr ? right + n : nullptr;
+        }
+    }
+
+    RackReturns returns;
+
+    // For the mixer page's meters: channels after level, pan, mute and solo; the main out as it leaves; and whether the
+    // ceiling has held a peak down since last asked.
+    std::array<omega::PeakHold, numSlots> channelPeaks;
+    omega::PeakHold masterPeak;
+    bool takeCeilingHeld() noexcept { return ceilingHeld.exchange (false, std::memory_order_relaxed); }
+
+private:
+    void processPiece (const std::array<ChannelInput, numSlots>& channels, float* left, float* right,
+                       const std::array<OwnOutput, numSlots>& own, int numSamples) noexcept
+    {
+        const bool hasMain = left != nullptr && right != nullptr;
+        std::array<std::array<float*, 2>, RackReturns::numReturns> bus {}; // null: no channel sends there in this piece
+        std::array<std::array<bool, RackReturns::numReturns>, numSlots> sending {};
+        bool anySends = false;
+        for (size_t i = 0; i < channels.size(); ++i)
+            for (size_t e = 0; e < bus.size(); ++e)
+            {
+                auto& s = sends[i][e];
+                sending[i][e] = s.getTarget() > 0.0f || s.getCurrent() > 1.0e-5f;
+                if (! sending[i][e])
+                    s.snapTo (0.0f);
+                else if (bus[e][0] == nullptr)
+                    bus[e] = returns.busFor ((int) e, numSamples);
+                anySends = anySends || sending[i][e];
+            }
+
+        std::array<std::array<float, 2>, numSlots> peaks {};
         for (int n = 0; n < numSamples; ++n)
         {
             float l = 0.0f, r = 0.0f;
@@ -110,6 +173,16 @@ public:
                 const float inMain = toMain[i].getNextValue(), alone = 1.0f - inMain;
                 l += xl * gl * inMain;
                 r += xr * gr * inMain;
+                peaks[i][0] = std::max (peaks[i][0], std::abs (xl * gl));
+                peaks[i][1] = std::max (peaks[i][1], std::abs (xr * gr));
+                if (anySends)
+                    for (size_t e = 0; e < bus.size(); ++e)
+                        if (sending[i][e])
+                        {
+                            const float s = sends[i][e].next();
+                            bus[e][0][n] += xl * gl * s;
+                            bus[e][1][n] += xr * gr * s;
+                        }
                 if (own[i].left != nullptr)
                 {
                     if (own[i].right != nullptr)
@@ -121,22 +194,53 @@ public:
                         own[i].left[n] = 0.5f * (xl + xr) * level * alone;
                 }
             }
-            const float m = master.getNextValue();
-            if (left != nullptr && right != nullptr)
+            if (hasMain)
             {
-                left[n] = l * m;
-                right[n] = r * m;
+                left[n] = l;
+                right[n] = r;
             }
         }
+        for (size_t i = 0; i < peaks.size(); ++i)
+            channelPeaks[i].raise (peaks[i][0], peaks[i][1]);
+
+        returns.process (left, right, numSamples);
+
+        float peakLeft = 0.0f, peakRight = 0.0f;
+        bool held = false;
+        for (int n = 0; n < numSamples; ++n)
+        {
+            const float m = master.getNextValue(), c = ceiling.next (ceilingOn);
+            if (! hasMain)
+                continue;
+            for (float* side : { left + n, right + n })
+            {
+                *side *= m;
+                if (c > 0.0f)
+                {
+                    const float under = omega::softClip (*side);
+                    held = held || std::abs (*side) > 1.06f * std::abs (under); // by half a decibel or more
+                    *side += (under - *side) * c;
+                }
+            }
+            peakLeft = std::max (peakLeft, std::abs (left[n]));
+            peakRight = std::max (peakRight, std::abs (right[n]));
+        }
+        masterPeak.raise (peakLeft, peakRight);
+        if (held)
+            ceilingHeld.store (true, std::memory_order_relaxed);
     }
 
-private:
     static float toGain (float db) noexcept { return db <= kSilentDb ? 0.0f : juce::Decibels::decibelsToGain (db); }
 
     std::array<std::array<juce::SmoothedValue<float>, 2>, numSlots> gains;
     std::array<juce::SmoothedValue<float>, numSlots> levels; // a channel's level without its pan (a mono own output)
     std::array<juce::SmoothedValue<float>, numSlots> toMain; // 1 in the master, 0 on its own output
     juce::SmoothedValue<float> master;
+    std::array<std::array<omega::Smoother, RackReturns::numReturns>, numSlots> sends;
+    omega::SwitchFade ceiling;
+    std::atomic<bool> ceilingHeld { false };
+    bool ceilingOn = false;
+    int maxBlock = 512;
     bool routesGiven = false;
 };
 } // namespace omega::rack

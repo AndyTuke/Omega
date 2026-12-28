@@ -42,6 +42,15 @@ target_link_libraries(omega-core INTERFACE
     juce::juce_audio_utils
     juce::juce_dsp)
 
+# The effects a mixer or an effect plugin uses (Audio/Effects). A target of its own, so a device without effects compiles
+# neither them nor the reverb library. Only Reverb.cpp includes that library.
+add_library(omega-effects INTERFACE)
+target_sources(omega-effects INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/Audio/Effects/Reverb.cpp")
+target_include_directories(omega-effects INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_include_directories(omega-effects SYSTEM INTERFACE
+    "${CMAKE_SOURCE_DIR}/ThirdParty/signalsmith-basics/include" "${CMAKE_SOURCE_DIR}/ThirdParty/signalsmith-dsp/include")
+target_compile_definitions(omega-effects INTERFACE _USE_MATH_DEFINES)
+
 # Unit tests for the JUCE-free parts of omega-core (patch bay, edge detector); run with ctest.
 add_executable(omega-core-tests Tests/PatchBayTests.cpp)
 target_compile_features(omega-core-tests PRIVATE cxx_std_20)
@@ -68,4 +77,11 @@ add_executable(omega-audio-tests Tests/AudioBlocksTests.cpp)
 target_compile_features(omega-audio-tests PRIVATE cxx_std_20)
 target_include_directories(omega-audio-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 add_test(NAME omega-audio-tests COMMAND omega-audio-tests)
+
+# Unit tests for the effects.
+add_executable(omega-effects-tests Tests/EffectsTests.cpp)
+target_compile_features(omega-effects-tests PRIVATE cxx_std_20)
+target_link_libraries(omega-effects-tests PRIVATE omega-effects)
+add_test(NAME omega-effects-tests COMMAND omega-effects-tests)
+set_tests_properties(omega-effects-tests PROPERTIES TIMEOUT 300)
 set_tests_properties(omega-audio-tests PROPERTIES TIMEOUT 300) # a Debug assertion dialog must not hang ctest

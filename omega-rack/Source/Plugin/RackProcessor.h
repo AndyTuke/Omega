@@ -97,6 +97,8 @@ public:
     // Channel OWN OUT buttons are for a plugin, which has an aux output per channel; the Standalone
     // has only the main out.
     bool hasOwnOutputs() const noexcept { return wrapperType != wrapperType_Standalone; }
+    // For the mixer page's meters; it is their one reader.
+    RackMixer& mixerForMeters() noexcept { return mixer; }
     // Whether the host has aux output `slot + 1` on (message thread; a host changes its layout there).
     bool ownOutputOn (int slot) const
     {
@@ -204,8 +206,15 @@ private:
     juce::AudioBuffer<float> silence, outs, rightOuts;
     RackMixer mixer;
 
-    struct MixerParameters { std::atomic<float>*level, *pan, *mute, *solo, *ownOut; };
+    struct MixerParameters { std::atomic<float>*level, *pan, *mute, *solo, *ownOut; std::array<std::atomic<float>*, RackReturns::numReturns> sends; };
+    struct ReturnParameters { std::atomic<float>*level, *pan, *mute; };
     std::array<MixerParameters, numSlots> mixerParameters {};
+    std::array<ReturnParameters, RackReturns::numReturns> returnStrips {};
+    std::array<std::atomic<float>*, 10> modParameters {}; // in the order they are filled in the constructor
+    std::array<std::atomic<float>*, 9> delayParameters {};
+    std::array<std::atomic<float>*, 8> reverbParameters {};
     std::atomic<float>* masterLevel = nullptr;
+    std::atomic<float>* masterCeiling = nullptr;
+    double tempo = 0.0; // the host's in this block; 0: it gives none
 };
 } // namespace omega::rack
