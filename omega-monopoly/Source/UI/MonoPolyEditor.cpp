@@ -4,6 +4,8 @@
 #include <UI/PanelArt.h>
 #include <UI/PanelPrinter.h>
 
+#include <omega_monopoly_art.h>
+
 namespace omega::monopoly
 {
 using namespace omega::ui;
@@ -235,7 +237,7 @@ void printPanel (juce::Graphics& g, const juce::String& title)
 MonoPolyEditor::MonoPolyEditor (MonoPolyProcessor& p) : PanelEditor (p), synth (p)
 {
     hideTitle();
-    setFace ("monopoly");
+    setFace ({ omega_monopoly_art::facemonopoly_jpg, omega_monopoly_art::facemonopoly_jpgSize });
     paintExtras ([title = juce::String (p.getProductInfo().panelTitle)] (juce::Graphics& g) { printPanel (g, title); });
     addKnobs();
     addSwitches();

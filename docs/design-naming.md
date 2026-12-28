@@ -42,10 +42,12 @@ Every product's `Source/` has the same eight folders, empty ones kept with a `.g
 
 - The host entry point is `Source/Plugin/PluginEntry.cpp` in every product, holding only `createPluginFilter()`; it is the one file left out of an instrument's library.
 - No two products (nor a product and omega-core) have the same path under `Source/`: the rack compiles them all with every `Source/` on the include path. Product files carry the product prefix (`DfamEngine.h`, `RackProcessor.h`).
+- `Source/UI/Art/` holds the pictures only that product shows, mirroring `omega-core/UI/Art/`; it exists only when there is one. A whole face is `face-<type id>.jpg` (`face-rd9.jpg`). Pictures only, no code.
 
 ## Targets
 
 - Plugin target: the folder name (`omega-dfam`). An instrument's library: `<folder>-instrument` (`omega-dfam-instrument`), INTERFACE. Test executables: `<folder>-tests`, `<folder>-<area>-tests`; panel previews `<folder>-preview`.
+- A product's pictures: library `<folder>-art` (`omega-rd9-art`). Its generated header and namespace are the same words with underscores: `#include <omega_rd9_art.h>`, `omega_rd9_art::facerd9_jpg` and `facerd9_jpgSize` (JUCE drops the hyphen). The shared parts are `omega-panel-art`, `PanelArtData.h`, `omega_panel_art`.
 
 ## Code
 

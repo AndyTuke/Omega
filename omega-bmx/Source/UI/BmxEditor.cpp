@@ -2,6 +2,8 @@
 #include "Plugin/BmxProcessor.h"
 #include "UI/BmxPrint.h"
 
+#include <omega_bmx_art.h>
+
 namespace omega::bmx
 {
 using namespace omega::ui;
@@ -62,7 +64,7 @@ BmxEditor::BmxEditor (BmxProcessor& p)
         .pads = padPlaces(), .channelKeys = cardRow (print::assignKeyRow) })
 {
     setInk (print::white, print::panel, print::white);
-    setFace ("bmx");
+    setFace ({ omega_bmx_art::facebmx_jpg, omega_bmx_art::facebmx_jpgSize });
     hideTitle();
     const auto& product = p.getProductInfo();
     paintExtras ([title = juce::String (product.panelTitle), subtitle = juce::String (product.panelLine1)] (juce::Graphics& g) { print::paint (g, title, subtitle); });

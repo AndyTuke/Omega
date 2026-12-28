@@ -4,6 +4,8 @@
 #include <UI/PanelArt.h>
 #include <UI/PanelPrinter.h>
 
+#include <omega_rs9_art.h>
+
 namespace omega::rs9
 {
 using namespace omega::ui;
@@ -217,7 +219,7 @@ Rs9Editor::Rs9Editor (Rs9Processor& p)
         .cap = dark, .capLine = orange, .namesOverKeys = true, .displayScale = 1.72f, .dataSize = 56, .accent = Place { 115, 586 } })
 {
     setInk (ink, cream, ink);
-    setFace ("rs9");
+    setFace ({ omega_rs9_art::facers9_jpg, omega_rs9_art::facers9_jpgSize });
     hideTitle();
     paintExtras ([product = p.getProductInfo()] (juce::Graphics& g) { printPanel (g, product); });
     build();

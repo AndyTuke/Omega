@@ -2,6 +2,7 @@
 
 #include <optional>
 
+#include "UI/PanelArt.h"
 #include "UI/Theme.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -64,7 +65,7 @@ public:
     static void drawRail (juce::Graphics&, juce::Rectangle<float>);
     static void drawPanelBackdrop (juce::Graphics& g, int width, int height, int cheek, bool withScrews = true);
     // The same with a photographed face (art::face) in place of the plain black one; its screws are in the picture.
-    static void drawPanelFace (juce::Graphics& g, const juce::String& face, int width, int height, int cheek);
+    static void drawPanelFace (juce::Graphics& g, const art::Face& face, int width, int height, int cheek);
     // The title, its rule and two subtitle lines from titleTopLeft, and the mark centred on markX
     // (its box from markY - 8, 46 high).
     static void drawPanelTitle (juce::Graphics& g, const juce::String& title, const juce::String& subTop,

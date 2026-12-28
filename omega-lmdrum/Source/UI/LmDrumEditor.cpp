@@ -2,6 +2,8 @@
 #include "Plugin/LmDrumProcessor.h"
 #include "UI/LmDrumPrint.h"
 
+#include <omega_lmdrum_art.h>
+
 namespace omega::lmdrum
 {
 using namespace omega::ui;
@@ -68,7 +70,7 @@ LmDrumEditor::LmDrumEditor (LmDrumProcessor& p)
         .pads = padPlaces(), .channelKeys = keyPlaces() })
 {
     setInk (print::orange, print::panel, print::orange);
-    setFace ("lmdrum");
+    setFace ({ omega_lmdrum_art::facelmdrum_jpg, omega_lmdrum_art::facelmdrum_jpgSize });
     hideTitle();
     const auto& product = p.getProductInfo();
     paintExtras ([title = juce::String (product.panelTitle), subtitle = juce::String (product.panelLine1)] (juce::Graphics& g) { print::paint (g, title, subtitle); });

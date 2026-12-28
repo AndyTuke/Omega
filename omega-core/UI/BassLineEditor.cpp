@@ -12,10 +12,10 @@ const juce::Colour red { 0xffff3040 }, orange { 0xffff5a1e }, amber { 0xffffc21a
 constexpr int sourceOfKey[] = { 0, 2, 1, 3 }; // INT, MIDI, USB, TRIG as clockSource has them
 } // namespace
 
-BassLineEditor::BassLineEditor (BassLineProcessor& p) : PanelEditor (p), processor (p), model (p.model())
+BassLineEditor::BassLineEditor (BassLineProcessor& p, const art::Face& face) : PanelEditor (p), processor (p), model (p.model())
 {
     setInk (print::ink, print::paper, print::ink);
-    setFace (model == plain ? "td3" : "td3mo", true);
+    setFace (face, true);
     hideTitle();
     const auto& product = p.getProductInfo();
     paintExtras ([m = model, title = juce::String (product.panelTitle), line = juce::String (product.panelLine1), side = juce::String (product.panelLine2)] (juce::Graphics& g)

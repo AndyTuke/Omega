@@ -2,6 +2,8 @@
 #include "Plugin/Rd9Processor.h"
 #include "UI/Rd9Print.h"
 
+#include <omega_rd9_art.h>
+
 namespace omega::rd9
 {
 using namespace omega::ui;
@@ -42,7 +44,7 @@ Rd9Editor::Rd9Editor (Rd9Processor& p)
         .cap = juce::Colour (0xff17181a), .capLine = juce::Colour (0xffe9e7e0), .drums = true })
 {
     setInk (print::ink, print::cream, print::ink);
-    setFace ("rd9", true);
+    setFace ({ omega_rd9_art::facerd9_jpg, omega_rd9_art::facerd9_jpgSize }, true);
     hideTitle();
     const auto& product = p.getProductInfo();
     paintExtras ([title = juce::String (product.panelTitle), line = juce::String (product.panelLine1).toUpperCase()] (juce::Graphics& g) { print::paint (g, title, line); });

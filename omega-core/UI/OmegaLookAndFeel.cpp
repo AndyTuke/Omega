@@ -243,7 +243,7 @@ void drawWalnutEnds (juce::Graphics& g, int width, int height, int cheek)
 }
 } // namespace
 
-void OmegaLookAndFeel::drawPanelFace (juce::Graphics& g, const juce::String& face, int width, int height, int cheek)
+void OmegaLookAndFeel::drawPanelFace (juce::Graphics& g, const art::Face& face, int width, int height, int cheek)
 {
     art::face (g, face, { (float) cheek, 0.0f, (float) (width - 2 * cheek), (float) height });
     drawWalnutEnds (g, width, height, cheek);

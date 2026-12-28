@@ -69,9 +69,9 @@ protected:
     void setPointer (juce::Colour); // the line on the knobs
     void printColoured (const juce::String& text, int x, int y, float size, juce::Colour, bool bold = true);
     void addCustom (std::unique_ptr<juce::Component>, juce::Rectangle<int> bounds); // a product's own control, under those added later
-    // A photographed face (art::face) instead of plain black. Whole: it is the instrument's own case, so
+    // A photographed face, the product's own (art::Face), instead of plain black. Whole: it is the instrument's own case, so
     // its own window shows it without the walnut ends; the rack still puts its boards either side.
-    void setFace (const juce::String& name, bool whole = false);
+    void setFace (const art::Face&, bool whole = false);
     void hideTitle();                                                     // the product prints its own name and mark
     void setRoundJacks();                                                 // after patchBay: plain black jacks, their names printed by the product
 

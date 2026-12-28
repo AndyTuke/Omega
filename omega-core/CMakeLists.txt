@@ -34,8 +34,8 @@ target_sources(omega-core INTERFACE
 
 target_include_directories(omega-core INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}" "${OMEGA_STAMP_DIR}")
 
-# The panels' pictures, rendered by tools/panel-art. A library of its own, so they compile once.
-file(GLOB OMEGA_PANEL_ART CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/UI/Art/*.png" "${CMAKE_CURRENT_SOURCE_DIR}/UI/Art/*.jpg")
+# The pictures of the panels' parts, rendered by tools/panel-art; a product's own face is in its Source/UI/Art. A library of its own, so they compile once.
+file(GLOB OMEGA_PANEL_ART CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/UI/Art/*.webp")
 juce_add_binary_data(omega-panel-art HEADER_NAME PanelArtData.h NAMESPACE omega_panel_art SOURCES ${OMEGA_PANEL_ART})
 
 target_link_libraries(omega-core INTERFACE

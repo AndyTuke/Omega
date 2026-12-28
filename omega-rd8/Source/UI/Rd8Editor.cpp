@@ -2,6 +2,8 @@
 #include "Plugin/Rd8Processor.h"
 #include "UI/Rd8Print.h"
 
+#include <omega_rd8_art.h>
+
 namespace omega::rd8
 {
 using namespace omega::ui;
@@ -45,7 +47,7 @@ Rd8Editor::Rd8Editor (Rd8Processor& p)
         .cap = juce::Colour (0xff101112), .capLine = colour::pointer })
 {
     setInk (print::ink, print::dark, print::ink);
-    setFace ("rd8", true);
+    setFace ({ omega_rd8_art::facerd8_jpg, omega_rd8_art::facerd8_jpgSize }, true);
     hideTitle();
     const auto& product = p.getProductInfo();
     paintExtras ([title = juce::String (product.panelTitle), line = juce::String (product.panelLine1), side = juce::String (product.panelLine2)] (juce::Graphics& g) { print::paint (g, title, line, side); });

@@ -2,6 +2,8 @@
 #include "Plugin/Rd78Processor.h"
 #include "UI/Rd78Print.h"
 
+#include <omega_rd78_art.h>
+
 namespace omega::rd78
 {
 using namespace omega::ui;
@@ -47,7 +49,7 @@ Rd78Editor::Rd78Editor (Rd78Processor& p) : StepKeyPanel (p, keysLayout()), proc
 {
     setInk (print::ink, print::paper, print::red);
     setPointer (juce::Colour (0xffffc62e));
-    setFace ("rd78", true);
+    setFace ({ omega_rd78_art::facerd78_jpg, omega_rd78_art::facerd78_jpgSize }, true);
     hideTitle();
     const auto& product = p.getProductInfo();
     paintExtras ([title = juce::String (product.panelTitle), line = juce::String (product.panelLine1), side = juce::String (product.panelLine2)] (juce::Graphics& g) { print::paint (g, title, line, side); });

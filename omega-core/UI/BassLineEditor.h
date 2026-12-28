@@ -10,7 +10,7 @@ namespace omega::bassline
 class BassLineEditor : public omega::ui::PanelEditor
 {
 public:
-    explicit BassLineEditor (BassLineProcessor&);
+    BassLineEditor (BassLineProcessor&, const omega::ui::art::Face&);
 
 private:
     using LedButton = omega::ui::LedButton;

@@ -60,14 +60,15 @@ public:
     std::vector<juce::Rectangle<int>> boxes;
     std::vector<std::pair<juce::String, juce::Point<int>>> hostJacks;
     std::function<void (juce::Graphics&)> extras;
-    juce::String face, title, subtitleTop, subtitleBottom;
+    art::Face face;
+    juce::String title, subtitleTop, subtitleBottom;
     int titleX = 165, titleY = 584, markX = 650, markY = 584;
     bool wholeFace = false, showTitle = true;
 
     void paint (juce::Graphics& g) override
     {
         g.fillAll (colour::window);
-        if (face.isNotEmpty())
+        if (face.data != nullptr)
             OmegaLookAndFeel::drawPanelFace (g, face, referenceWidth, panelHeight, cheek);
         else
             OmegaLookAndFeel::drawPanelBackdrop (g, referenceWidth, panelHeight, cheek);
@@ -199,9 +200,9 @@ void PanelEditor::addCustom (std::unique_ptr<juce::Component> component, juce::R
     customs.push_back (std::move (component));
 }
 
-void PanelEditor::setFace (const juce::String& name, bool whole)
+void PanelEditor::setFace (const art::Face& face, bool whole)
 {
-    content->face = name;
+    content->face = face;
     content->wholeFace = whole;
 }
 

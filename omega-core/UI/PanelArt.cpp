@@ -94,18 +94,31 @@ public:
         return p;
     }
 
-private:
-    static juce::Image load (const juce::String& name)
+    // A product's own; its data stay where they are for as long as the program runs, so where that is tells them apart.
+    const Picture& whole (const Face& f)
     {
-        int size = 0;
-        // Parts are PNGs; a whole face, which has nothing to see through, is a JPEG.
-        const auto resource = name.removeCharacters ("-") + (name.startsWith ("face-") ? "_jpg" : "_png");
-        const auto* data = omega_panel_art::getNamedResource (resource.toRawUTF8(), size);
-        jassert (data != nullptr);
+        auto& p = faces[f.data];
+        if (p.sizes.empty())
+            p = withSizes (decoded (f.data, f.size));
+        return p;
+    }
+
+private:
+    static juce::Image decoded (const char* data, int size)
+    {
         return juce::ImageFileFormat::loadFrom (data, (size_t) size).convertedToFormat (juce::Image::ARGB);
     }
 
+    static juce::Image load (const juce::String& name)
+    {
+        int size = 0;
+        const auto* data = omega_panel_art::getNamedResource ((name.removeCharacters ("-") + "_webp").toRawUTF8(), size);
+        jassert (data != nullptr);
+        return decoded (data, size);
+    }
+
     std::map<juce::String, Picture> pictures;
+    std::map<const char*, Picture> faces;
 };
 
 // Draws a picture made at `pixels` per reference pixel, `scale` times its natural size, turned a little.
@@ -427,9 +440,9 @@ void wood (juce::Graphics& g, juce::Rectangle<float> r, bool leftSide, float yOr
     }
 }
 
-void face (juce::Graphics& g, const juce::String& name, juce::Rectangle<float> r)
+void face (juce::Graphics& g, const Face& f, juce::Rectangle<float> r)
 {
-    const auto& picture = Store::getInstance()->plain ("face-" + name);
+    const auto& picture = Store::getInstance()->whole (f);
     place (g, picture, (float) picture.sizes.front().getWidth() / r.getWidth(), r.getCentre(), 1.0f);
 }
 

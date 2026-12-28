@@ -1,9 +1,12 @@
-# Renders the panel artwork into omega-core/UI/Art (needs Blender 2.83 or later and Python with Pillow
-# and numpy). Samples: 48 for a quick look, 300 for the pictures that ship. Only: name prefixes, comma separated.
-param([int] $Samples = 300, [string] $Only = '', [string] $Out = "$PSScriptRoot/../../omega-core/UI/Art",
+# Renders the panel artwork: the parts into omega-core/UI/Art, a whole face into its product's Source/UI/Art (needs Blender
+# 2.83 or later and Python with Pillow and numpy). Samples: 48 for a quick look, 300 for the pictures that ship. Only: name
+# prefixes, comma separated. Out: one folder for everything, to try things out.
+param([int] $Samples = 300, [string] $Only = '', [string] $Out = '',
       [string] $Blender = 'C:/Program Files/Blender Foundation/Blender 2.83/blender.exe')
 
-New-Item -ItemType Directory -Force $Out | Out-Null
+$root = (Resolve-Path "$PSScriptRoot/../..").Path
+$parts = $Out ? $Out : "$root/omega-core/UI/Art"
+New-Item -ItemType Directory -Force $parts | Out-Null
 (Get-Process -Id $PID).PriorityClass = 'Idle' # Blender inherits it; the PC stays usable
 $work = Join-Path ([IO.Path]::GetTempPath()) "panel-art-$PID"
 New-Item -ItemType Directory $work | Out-Null
@@ -32,14 +35,19 @@ try
     if ($LASTEXITCODE -ne 0) { exit 1 }
 
     Remove-Item "$work/unfinished.png" -ErrorAction Ignore
-    if (-not $Only) { Remove-Item "$Out/*.png" } # a part that is no longer made leaves no picture behind
+    if (-not $Only) { Remove-Item "$parts/*.webp" } # a part that is no longer made leaves no picture behind
     # A whole front panel is a photograph with no see-through parts: a tenth of the size as a JPEG.
     foreach ($face in Get-ChildItem "$work/face-*.png")
     {
-        python -c "import sys; from PIL import Image; Image.open(sys.argv[1]).convert('RGB').save(sys.argv[2], quality=92, subsampling=0, optimize=True)" $face.FullName (Join-Path $Out "$($face.BaseName).jpg")
+        $id = $face.BaseName -replace '^face-'
+        if (-not $Out -and -not (Test-Path "$root/omega-$id")) { Write-Host "No product omega-$id for $($face.Name)."; exit 1 }
+        $folder = $Out ? $Out : (New-Item -ItemType Directory -Force "$root/omega-$id/Source/UI/Art").FullName
+        python -c "import sys; from PIL import Image; Image.open(sys.argv[1]).convert('RGB').save(sys.argv[2], quality=92, subsampling=0, optimize=True)" $face.FullName (Join-Path $folder "$($face.BaseName).jpg")
         if ($LASTEXITCODE -ne 0) { exit 1 }
     }
-    Copy-Item "$work/*.png" $Out -Exclude 'face-*'
+    # The parts, to the last pixel, in half the size of a PNG.
+    python -c "import glob, os, sys; from PIL import Image; [Image.open(f).convert('RGBA').save(os.path.join(sys.argv[2], os.path.basename(f)[:-4] + '.webp'), lossless=True, quality=100, method=6) for f in glob.glob(sys.argv[1] + '/*.png') if not os.path.basename(f).startswith('face-')]" $work $parts
+    if ($LASTEXITCODE -ne 0) { exit 1 }
     Write-Host "$((Get-ChildItem "$work/*.png").Count) pictures rendered."
 }
 finally { Remove-Item -Recurse -Force $work }

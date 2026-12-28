@@ -2,6 +2,8 @@
 #include "Plugin/Rd6Processor.h"
 #include "UI/Rd6Print.h"
 
+#include <omega_rd6_art.h>
+
 namespace omega::rd6
 {
 using namespace omega::ui;
@@ -9,7 +11,7 @@ using namespace omega::ui;
 Rd6Editor::Rd6Editor (Rd6Processor& p) : StepBoxPanel (p, keysLayout (print::keys, print::keys, print::paintBarWord))
 {
     setInk (print::ink, print::paper, print::ink);
-    setFace ("rd6", true);
+    setFace ({ omega_rd6_art::facerd6_jpg, omega_rd6_art::facerd6_jpgSize }, true);
     hideTitle();
     const auto& product = p.getProductInfo();
     paintExtras ([title = juce::String (product.panelTitle), line = juce::String (product.panelLine1), side = juce::String (product.panelLine2)] (juce::Graphics& g) { print::paint (g, title, line, side); });

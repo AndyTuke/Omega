@@ -1,7 +1,7 @@
 # Renders the panel's parts as photographs: every knob, jack, switch, button and screw is a 3D model
 # lit by one studio set-up, seen straight on. A part's shadow on the panel is a picture of its own
 # (shadow-*), which the panel draws, as a control can only draw inside its own bounds. Run by
-# render.ps1; the pictures go to omega-core/UI/Art and are built into the plugins.
+# render.ps1; the parts go to omega-core/UI/Art, a whole face to its product's Source/UI/Art, and they are built into the plugins.
 # One Blender unit is one reference pixel. Light comes from the top left, as everywhere on the panels.
 import bpy, math, random, sys, os
 from mathutils import Vector

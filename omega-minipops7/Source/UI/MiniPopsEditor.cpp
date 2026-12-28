@@ -2,6 +2,8 @@
 #include "Plugin/MiniPopsProcessor.h"
 #include "UI/MiniPopsPrint.h"
 
+#include <omega_minipops7_art.h>
+
 namespace omega::minipops7
 {
 using namespace omega::ui;
@@ -9,7 +11,7 @@ using namespace omega::ui;
 MiniPopsEditor::MiniPopsEditor (MiniPopsProcessor& p) : StepBoxPanel (p, keysLayout (juce::Colour (0xfffffcf8), juce::Colour (0xff505052), print::paintBarWord))
 {
     setInk (print::ink, print::paper, print::orange);
-    setFace ("minipops7", true);
+    setFace ({ omega_minipops7_art::faceminipops7_jpg, omega_minipops7_art::faceminipops7_jpgSize }, true);
     hideTitle();
     const auto& product = p.getProductInfo();
     paintExtras ([title = juce::String (product.panelTitle), lip = juce::String (product.panelLine1)] (juce::Graphics& g) { print::paint (g, title, lip); });

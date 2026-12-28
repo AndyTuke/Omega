@@ -44,4 +44,4 @@ Nothing of a genuine TB-303 we could be sure of was found to measure. A pack of 
 
 ## Panel
 
-`UI/BassLineEditor` with `BassLinePrint` over `face-td3` and `face-td3mo`. The case is the RD-6's, so its knobs, collars and keys are the same parts; the TD-3's knobs are in silver, the TD-3-MO's black with a red block.
+`UI/BassLineEditor` with `BassLinePrint` over the face each product hands it (`face-td3`, `face-td3mo` in its own `Source/UI/Art`). The case is the RD-6's, so its knobs, collars and keys are the same parts; the TD-3's knobs are in silver, the TD-3-MO's black with a red block.

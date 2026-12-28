@@ -83,8 +83,14 @@ void plug (juce::Graphics&, juce::Point<float> centre, juce::Colour);
 // A walnut board down the left or right of r. yOrigin is r's height on the window above this
 // component's top, so boards drawn by different components one under another join up.
 void wood (juce::Graphics&, juce::Rectangle<float> r, bool leftSide, float yOrigin);
-// A whole front panel, photographed without its controls (face-<name>), filling r.
-void face (juce::Graphics&, const juce::String& name, juce::Rectangle<float> r);
+// A whole front panel, photographed without its controls: a picture built into the product (its Source/UI/Art), whose data
+// stay for as long as the program runs. It is drawn filling r.
+struct Face
+{
+    const char* data = nullptr;
+    int size = 0;
+};
+void face (juce::Graphics&, const Face&, juce::Rectangle<float> r);
 // The fine grain of the panel's satin black paint, over whatever colour is already in r.
 void paintTexture (juce::Graphics&, juce::Rectangle<float> r);
 

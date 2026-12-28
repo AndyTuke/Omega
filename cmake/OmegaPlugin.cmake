@@ -9,6 +9,8 @@
 #
 # The product's name comes from its entry in product-names.json (ProductNames.cmake).
 #
+# Pictures in Source/UI/Art (*.jpg, *.webp) are built in as <target>-art: header omega_foo_art.h, namespace omega_foo_art.
+#
 # INSTRUMENT: the product is an instrument Omega Rack can hold. Everything under Source/ except
 # Source/Tests/ and Source/Plugin/PluginEntry.cpp goes into an INTERFACE library <target>-instrument
 # (Source/ as its include root, omega-core linked), which the plugin and omega-rack both link. CMake
@@ -55,6 +57,16 @@ function(omega_add_plugin target)
         "${CMAKE_CURRENT_SOURCE_DIR}/Source/*.h")
     list(FILTER _sources EXCLUDE REGEX "/Source/Tests/")
 
+    # The product's own pictures, a library of their own so they compile once.
+    file(GLOB _pictures CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/Source/UI/Art/*.jpg" "${CMAKE_CURRENT_SOURCE_DIR}/Source/UI/Art/*.webp")
+    set(_art_library "")
+    if(_pictures)
+        set(_art_library ${target}-art)
+        string(REPLACE "-" "_" _art ${_art_library})
+        juce_add_binary_data(${_art_library} HEADER_NAME ${_art}.h NAMESPACE ${_art} SOURCES ${_pictures})
+    endif()
+
     if(P_INSTRUMENT)
         set(_entry "${CMAKE_CURRENT_SOURCE_DIR}/Source/Plugin/PluginEntry.cpp")
         if(NOT EXISTS "${_entry}")
@@ -64,12 +76,13 @@ function(omega_add_plugin target)
         add_library(${target}-instrument INTERFACE)
         target_sources(${target}-instrument INTERFACE ${_sources})
         target_include_directories(${target}-instrument INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/Source")
-        target_link_libraries(${target}-instrument INTERFACE omega-core)
+        target_link_libraries(${target}-instrument INTERFACE omega-core ${_art_library})
         target_sources(${target} PRIVATE "${_entry}")
         target_link_libraries(${target} PRIVATE ${target}-instrument)
     else()
         target_sources(${target} PRIVATE ${_sources})
         target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source")
+        target_link_libraries(${target} PRIVATE ${_art_library})
     endif()
 
     # The generated names, for the preview and test programs that link the plugin.

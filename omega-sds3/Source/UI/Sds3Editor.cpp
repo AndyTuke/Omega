@@ -2,6 +2,8 @@
 #include "Audio/Sds3Engine.h"
 #include "Plugin/Sds3Processor.h"
 
+#include <omega_sds3_art.h>
+
 namespace omega::sds3
 {
 using namespace omega::ui;
@@ -29,7 +31,7 @@ constexpr int drumLeft (int drum) { return size::cheek + drum * drumWidth; }
 Sds3Editor::Sds3Editor (Sds3Processor& p) : PanelEditor (p), processor (p)
 {
     setTitlePosition (masterX + 52, 480, masterX + 82, 446);
-    setFace ("sds3");
+    setFace ({ omega_sds3_art::facesds3_jpg, omega_sds3_art::facesds3_jpgSize });
     for (int d = 0; d < numDrums; ++d)
         addDrum (d);
     addMaster();
