@@ -46,6 +46,10 @@ void steelLever (juce::Graphics&, juce::Point<float> centre, bool across, int pl
 // A fader's cap with its shadow and the light it gives; upright: it travels up and down. Its slot is
 // part of the panel's face.
 void faderCap (juce::Graphics&, juce::Point<float> centre, bool upright);
+// For a panel without a picture of its own: the slot a metal cap runs in, for a travel from top to bottom; and the smoked
+// window a level meter shines through.
+void faderSlot (juce::Graphics&, float centreX, float top, float bottom);
+void meterWindow (juce::Graphics&, juce::Rectangle<float>);
 void metalFaderCap (juce::Graphics&, juce::Point<float> centre, bool wide); // a drum machine's, upright, no light: a narrow black lever, or a wide metal bar
 
 // A screw with its shadow.

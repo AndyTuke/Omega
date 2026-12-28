@@ -136,6 +136,35 @@ void part (juce::Graphics& g, const juce::String& name, juce::Point<float> centr
     place (g, Store::getInstance()->plain (name), partScale, centre, scale, turn);
 }
 
+// A picture whose outer `border` (across, down) stays as it is while its middle is stretched to fill r.
+void stretched (juce::Graphics& g, const juce::String& name, juce::Rectangle<float> r, juce::Point<float> border)
+{
+    const auto& picture = Store::getInstance()->plain (name);
+    const float screenPixels = g.getInternalContext().getPhysicalPixelScaleFactor();
+    size_t level = 0;
+    float pixels = partScale;
+    for (; level + 1 < picture.sizes.size() && pixels * 0.5f >= screenPixels * 0.98f; ++level)
+        pixels *= 0.5f;
+    const auto& image = picture.sizes[level];
+    const int edgeX = juce::roundToInt (border.x * pixels), edgeY = juce::roundToInt (border.y * pixels);
+    const int from[2][4] = { { 0, edgeX, image.getWidth() - edgeX, image.getWidth() }, { 0, edgeY, image.getHeight() - edgeY, image.getHeight() } };
+    const float to[2][4] = { { r.getX(), r.getX() + border.x, r.getRight() - border.x, r.getRight() }, { r.getY(), r.getY() + border.y, r.getBottom() - border.y, r.getBottom() } };
+
+    juce::Graphics::ScopedSaveState saved (g);
+    g.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+    g.setOpacity (1.0f);
+    for (int y = 0; y < 3; ++y)
+        for (int x = 0; x < 3; ++x)
+        {
+            const juce::Rectangle<int> source (from[0][x], from[1][y], from[0][x + 1] - from[0][x], from[1][y + 1] - from[1][y]);
+            const juce::Rectangle<float> target (to[0][x], to[1][y], to[0][x + 1] - to[0][x], to[1][y + 1] - to[1][y]);
+            if (source.isEmpty() || target.isEmpty())
+                continue;
+            g.drawImageTransformed (image.getClippedImage (source), juce::AffineTransform::scale (target.getWidth() / (float) source.getWidth(), target.getHeight() / (float) source.getHeight())
+                                                                        .translated (target.getX(), target.getY()));
+        }
+}
+
 void shadow (juce::Graphics& g, const juce::String& name, juce::Point<float> centre, float scale)
 {
     place (g, Store::getInstance()->plain ("shadow-" + name), shadowScale, centre, scale);
@@ -218,11 +247,16 @@ void addShadows (juce::Graphics& g, const juce::Component& parent)
         if (! child->isVisible() || child->getAlpha() <= 0.0f)
             continue;
         juce::Graphics::ScopedSaveState saved (g);
+        const bool dimmed = child->getAlpha() < 1.0f; // its shadow goes with it
+        if (dimmed)
+            g.beginTransparencyLayer (child->getAlpha());
         g.setOrigin (child->getPosition());
         if (const auto* caster = dynamic_cast<const ShadowCaster*> (child))
             if (g.clipRegionIntersects (child->getLocalBounds().expanded (shadowReach)))
                 caster->paintShadow (g);
         addShadows (g, *child);
+        if (dimmed)
+            g.endTransparencyLayer();
     }
 }
 } // namespace
@@ -276,6 +310,14 @@ void steelLever (juce::Graphics& g, juce::Point<float> c, bool across, int place
 
 void toggle (juce::Graphics& g, juce::Point<float> c, Bat bat) { part (g, batName (bat), c, switchScale); }
 void toggleShadow (juce::Graphics& g, juce::Point<float> c, Bat bat) { shadow (g, batName (bat), c, switchScale); }
+
+void faderSlot (juce::Graphics& g, float x, float top, float bottom)
+{
+    // The picture is 14 x 60: the slot in the middle, and bare panel round it.
+    const float over = size::faderSlotOver + 1.3f;
+    stretched (g, "fader-slot", { x - 7.0f, top - over, 14.0f, bottom - top + 2.0f * over }, { 6.0f, 20.0f });
+}
+void meterWindow (juce::Graphics& g, juce::Rectangle<float> r) { stretched (g, "meter-window", r.expanded (1.0f), { 6.0f, 6.0f }); }
 
 void faderCap (juce::Graphics& g, juce::Point<float> c, bool upright)
 {

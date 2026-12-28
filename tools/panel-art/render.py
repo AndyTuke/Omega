@@ -708,6 +708,26 @@ def midi_socket():  # radius 27: a polished shell round a black face with five p
         move(before, 14.5 * math.cos(a), 14.5 * math.sin(a))
     prism('key', capsule(0, 21.5, 7.0, 5.0), -4.0, -3.6, dark_hole())
 
+def recess(outline, depth, edge, floor):  # a hole in the panel: its edge turned in and catching the light, its walls, and what lies at the bottom
+    # outline (inset): the hole's edge that much further in.
+    rings = [outline(inset) for inset, z in ((0.0, 0.0), (0.35, 0.0), (0.75, -0.4), (0.9, -1.0), (0.9, -depth))]
+    n, zs = len(rings[0]), (0.0, 0.0, -0.4, -1.0, -depth)
+    v = [(x, y, z) for ring, z in zip(rings, zs) for x, y in ring]
+    mesh('edge', v, [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(len(rings) - 1) for i in range(n)], edge, angle=50)
+    prism('floor', rings[-1], -depth - 1.0, -depth, floor)
+
+def fader_slot():  # 5 wide; its middle is stretched, so nothing changes along it (UI/PanelArt.cpp, faderSlot)
+    recess(lambda q: capsule(0, 0, 6.4 - 2 * q, 57.4 - 2 * q), 14.0, material('edge', (0.030, 0.030, 0.032), 0.0, 0.30, 0.6), dark_hole())
+    prism('rail', capsule(0, 0, 2.2, 52), -11.0, -8.0, material('rail', (0.10, 0.10, 0.105), 1.0, 0.45))
+
+def meter_window():  # 20 x 60: smoked glass let into the panel; its corners stay and its sides are stretched (meterWindow)
+    def rounded(q, w=20.0, h=60.0, r=2.6):
+        r, pts = r - q, []
+        for cx, cy, a0 in ((w / 2 - q - r, h / 2 - q - r, 0), (-w / 2 + q + r, h / 2 - q - r, 1), (-w / 2 + q + r, -h / 2 + q + r, 2), (w / 2 - q - r, -h / 2 + q + r, 3)):
+            pts += [(cx + r * math.cos((a0 + i / 8) * PI / 2), cy + r * math.sin((a0 + i / 8) * PI / 2)) for i in range(9)]
+        return pts
+    recess(rounded, 1.8, material('edge', (0.035, 0.035, 0.037), 0.0, 0.28, 0.6), material('glass', (0.0025, 0.0027, 0.003), 0.0, 0.25, 0.12))
+
 FACE_SCREWS = [(x, y) for y in (17, 623) for x in (76, 568, 960, 1454)]
 def front(ink, slots=(), sockets=(), screws=FACE_SCREWS, metallic=0.0, rough=0.42, gold=None, fixtures=(), rails=True, leather=False):
     # slots: outlines cut through, each with a fader's rail behind it. sockets: (model, x, y, radius). fixtures: (model, x, y),
@@ -1005,6 +1025,7 @@ parts += [('knob-silver-%d' % i, lambda i=i: facet_knob(math.radians(10 * i), Tr
 parts += [('knob-slab-%d' % i, lambda i=i: bar_knob(math.radians(15 * i), True), 42, 42) for i in range(24)]
 parts += [('lever-up', lambda: lever(1), 12, 46), ('lever-down', lambda: lever(-1), 12, 46), ('slide-cap', slide_cap, 12, 14), ('jack-round', round_jack, 18, 18)]
 parts += [('lever-steel-' + way, lambda q=q: steel_lever(*q), 13 + abs(q[0]), 13 + abs(q[1])) for way, q in STEEL.items()]
+parts += [('fader-slot', fader_slot, 7, 30), ('meter-window', meter_window, 11, 31)]
 parts += [('plug-collar', plug_collar, 11, 11),
           ('wood-left', lambda: wood(True), 11, WOOD_LENGTH / 2), ('wood-right', lambda: wood(False), 11, WOOD_LENGTH / 2),
           ('face-sds3', sds3_face, FACE_W / 2, FACE_H / 2),
