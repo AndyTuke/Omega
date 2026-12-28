@@ -122,9 +122,41 @@ How an instrument's panel appears inside the Omega Rack (and any future host win
 
 ## Bar buttons
 
-Buttons on the window's chrome (the preset bar's arrows and SAVE, the rack bar's zoom, the slot header rails) are one shared bar button, the preset bar's look: a rounded rectangle (radius 3) filled `colour::barButton`, `colour::barButtonHover` under the pointer, a 1 px `colour::knobRim` outline, centred text 11.5 in `colour::text`. Height 22 on rails, 26 on bars; a preset selector is 26 on both. On a panel's face a button is always an `LedButton`, never a bar button. The rack's empty plate is the one exception: it is a blank cover, not an instrument's face, and its CHOOSE A DEVICE button opens a list, so it takes the preset selector's place, size and amber lettering, with a `v` at its right end. A bar button reports to the status bar on hover and after a click, `NAME:  value  |  what a click does`; the value is the current state (a zoom of `80%`, not the word "smaller"). Every bar button does something when clicked; a readout that only shows a value is printed text, or is given a menu of its values.
+Buttons on the window's chrome (the preset bar's arrows and SAVE, the rack bar's zoom, the slot header rails) are one shared bar button, the preset bar's look: a rounded rectangle (radius 3) filled `colour::barButton`, `colour::barButtonHover` under the pointer, a 1 px `colour::knobRim` outline, centred text 11.5 in `colour::text`. Height 22 on rails, 26 on bars; a preset selector is 26 on both. On a panel's face a button is always an `LedButton`, never a bar button. The mixer page's insert choosers (M2, a list of fifteen) are an exception, and so is the rack's empty plate: it is a blank cover, not an instrument's face, and its CHOOSE A DEVICE button opens a list, so it takes the preset selector's place, size and amber lettering, with a `v` at its right end. A bar button reports to the status bar on hover and after a click, `NAME:  value  |  what a click does`; the value is the current state (a zoom of `80%`, not the word "smaller"). Every bar button does something when clicked; a readout that only shows a value is printed text, or is given a menu of its values. A bar button that opens a page is lit while the page shows: its text turns `colour::accent` (`BarButton::setLit`).
 
 **LED buttons report after a click too.** An `LedButton` that switches a value (MUTE, SOLO, any on/off) reports `Name:  value  |  what a click does` on hover and again straight after each click, built from the parameter at that moment, never a fixed string; the shared `LedButton` takes its hint as a function, as `BarButton` does, so no window writes its own refresh.
+
+## Fader slot
+
+For a fader on a panel with no rendered face of its own (first: Omega Rack's mixer page). The fader is the family's own (`PanelKnob::Kind::faderUp`, `Body::chrome`, as `PanelEditor::chromeFader` places it); only its slot is new.
+
+- `art::faderSlot (g, centreX, top, bottom)`, called by the panel before its printing: a slot cut through the panel, round at both ends, `size::faderSlotWidth` wide and `size::faderSlotOver` longer than the travel at each end, with the dark case and a steel rail catching a little light behind it.
+- **A picture, not a drawing:** `fader-slot.png`, modelled in `tools/panel-art` with the existing `capsule` cut and rail, 14 x 60 at three times size. The top and bottom 20 are drawn as they are and the middle is stretched, so one picture serves any length.
+- A panel with a rendered face keeps its slots in the face, as now.
+
+## Level meter
+
+`omega::ui::LevelMeter`, shared: an upright stereo meter made of small lights behind a smoked window let into the panel. No other meter is ever drawn.
+
+- **Window:** `meter-window.png`, rendered: a recess with a thin bevelled edge, lit from the top left, and dark glass; its corners are drawn as they are and its sides stretched. It ends 4 beyond the travel at top and bottom.
+- **Lights:** two columns, left and right. Slim: columns `size::meterBar` 7 wide, 2 apart, window 20. Wide (a main out): `size::meterBarWide` 17, 4 apart, window 44. Each light is `size::meterLight` high with `size::meterLightGap` between; the count follows the height. Unlit ones are just visible through the glass (their colour at `strength::meterUnlit`); lit ones have a brighter middle and the usual glow (`strength::glow`), kept inside the window.
+- **Colours by level:** `colour::meterLow` up to -12 dB, `colour::meterMid` up to -3 dB, `colour::meterHigh` above. The colour belongs to the light's place, not to the whole column.
+- **Law:** the owner gives a function from dB to a place from 0 to 1, so a meter beside a fader follows the fader's law and one printed scale serves both.
+- **Movement:** shows the highest sample peak since the last frame, so nothing is missed; rises at once, falls `timing::meterFallDb` a second. The peak hold is one light that stays `timing::meterHoldMs`, then falls at the same rate. A click on the meter clears the hold; so does playback starting. Drawn at 30 frames a second, only while showing, and only the lights that changed.
+- **Status bar:** `<name> Meter:  peak -4.2 dB  |  click to clear the peak` (the highest since it was last cleared); `silent` when there has been nothing. It ignores the wheel, which goes to what is under it.
+- Mono shows the same level in both columns.
+
+| Token (`omega-core/UI/Theme.h`) | Value |
+|---|---|
+| `colour::meterLow`, `meterMid`, `meterHigh` | `0xff5fdc8a`, `0xffe8a33d`, `0xffe5534b` (the family's green, amber and red) |
+| `size::meterBar`, `meterBarWide` | 7, 17 |
+| `size::meterWindow`, `meterWindowWide` | 20, 44 |
+| `size::meterLight`, `meterLightGap` | 4.5, 1.5 |
+| `size::faderSlotWidth`, `faderSlotOver` | 5, 6 |
+| `strength::meterUnlit` | 0.16 |
+| `strength::emptyStrip` | 0.35: a mixer strip with nothing on it, or a choice that does nothing at the moment |
+| `timing::meterHoldMs`, `ceilingLampMs` | 1500, 300 |
+| `timing::meterFallDb` | 24 (dB a second) |
 
 ## Omega Rack tokens
 
@@ -179,3 +211,4 @@ One line per ruling: date, question, answer, section changed.
 - 2026-12-27. **Panels look photographed, not drawn** (Andy, of the RD-9's first panel: "too cartoony"). What made the difference: tall parts show their side, as in a photograph taken a little from the front (`drum_knob` leans its cap up and left of its foot); a part on a pale case is lit from below by the case (`table`); surfaces have the original's grain (`front (leather=True)`), smooth under ink; frames and keys are rounded, sloped shapes with no black outline drawn round them; lamps that are off are pale windows; small print is semi-bold, not bold; and names in squared letters are drawn as such (`PanelPrinter::squared`), not a stretched font. Lay the panel beside the original's picture at the same size before calling it done.
 - 2026-12-28. Where do the preset selector and version text go (owner: "MonoPoly preset browser overlaps the panel a bit, check the others", "standardise the position of the preset browser and the build version info")? In one top bar above the panel, in the same places in every window; in the rack each slot's selector is on its rail. Replaces a selector on the panel's face. Sections "Top bar", "Panels inside another window".
 - 2026-12-28. How does the rack offer more devices than fit on a plate (owner: "I think it needs a drop down selector")? One CHOOSE A DEVICE button opens a list in three columns, drum machines, synths and sequencers; CHANGE opens the same list. Replaces one LED button per instrument. Section "Bar buttons"; [rack/design-ui.md](rack/design-ui.md) "Slots".
+- 2026-12-28. What does the rack's mixer page look like (owner: "Rack needs a mixer page")? It takes the place of the slots and the rack panel, opened by MIXER on the rack bar or Ctrl and M; eight channels, three returns and the master over the three effects, all on screen at Fit; spare height goes to the faders. Faders use the existing metal cap (replaces "mixer uses knobs, no faders" of 2026-12-23 for this page; the small rack panel keeps its knobs). New shared parts: the fader slot and the level meter, both rendered. Sections "Fader slot", "Level meter", "Bar buttons"; [rack/design-ui.md](rack/design-ui.md) "The mixer page".

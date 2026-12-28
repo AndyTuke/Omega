@@ -36,7 +36,7 @@ The family's top bar ([../design-ui-family.md](../design-ui-family.md), "Top bar
 | 1010 | `-` (26), then the readout at 1042 (70), `+` at 1118 (26), `FIT` at 1150 (40) |
 | 1200 to 1448 | the version text, as on every top bar |
 
-The left of the bar stays empty (the host's window title names the plugin).
+At the left, x 52, is `MIXER` (90 wide; see "The mixer page"). The rest of the left stays empty (the host's window title names the plugin).
 
 **Status bar:** `-` `ZOOM:  80%  |  click to zoom out (Ctrl and -, or Ctrl and the wheel)`; `+` `ZOOM:  80%  |  click to zoom in (Ctrl and =, or Ctrl and the wheel)`; readout `ZOOM:  fit, 80%  |  click to choose a size, scroll to step`; `FIT` `ZOOM:  fit, 80%  |  click for the largest size that shows one whole panel; it follows the window (Ctrl and 0)`. The value is always the current zoom (`fit, 80%` while fitting); "Ctrl" reads "Cmd" on a Mac.
 
@@ -54,7 +54,7 @@ Every slot starts with a header rail, 32 high and 1500 wide (cheeks included), d
 | 450 | `REMOVE` (loaded slots only) | bar button 80 wide |
 | 600 | the instrument's own preset selector, 340 wide (loaded slots only; hidden while folded) | the shared `PresetBar`, 26 high |
 
-x is a part's left edge; bar buttons are 22 high. **On a folded slot the rail from x 600 to the right-hand screw is kept clear:** its plugs are drawn on the rail in the panel's order, its whole width squeezed into x 610 to 1450 (some devices have sockets further left, where the buttons are), so the preset selector is hidden until the panel is shown again. Nothing else is ever put on that part of the rail. (R3 first put the buttons at 1110 to 1380, under the folded plugs; moved 2026-12-23.) Mute and solo are not repeated on the rail: the pinned mixer always shows them, and one parameter has one control on screen.
+x is a part's left edge; bar buttons are 22 high. **On a folded slot the rail from x 600 to the right-hand screw is kept clear:** its plugs are drawn on the rail in the panel's order, its whole width squeezed into x 610 to 1450 (some devices have sockets further left, where the buttons are), so the preset selector is hidden until the panel is shown again. Nothing else is ever put on that part of the rail. (R3 first put the buttons at 1110 to 1380, under the folded plugs; moved 2026-12-23.) Mute and solo are not repeated on the rail: the pinned mixer (or the mixer page) always shows them, and one parameter has one control on screen.
 
 **Status bar** (every part reports): fold `SLOT 3:  shown  |  click to fold the DFAM panel away; its cables to other slots stay` (folded: `click to show the DFAM panel`); MIDI `SLOT 3 MIDI:  channel 3  |  click to choose the channel this slot plays, scroll to step` (`all channels`); CHANGE `SLOT 3:  DFAM  |  click to put another instrument here (asks first)`; REMOVE `SLOT 3:  DFAM  |  click to empty the slot (asks first)`.
 
@@ -78,6 +78,8 @@ x is a part's left edge; bar buttons are 22 high. **On a folded slot the rail fr
 
 ## The rack panel
 
+Shown with the slots; the mixer page takes its place while that is open.
+
 The rack's own panel, 1500 x 200, drawn by the shared panel backdrop exactly as an instrument's (black panel, walnut cheeks 22 wide, four screws 14 from the top and bottom edges), so it reads as one more Omega instrument. Column centres x and centres y below are its reference pixels.
 
 **Eight channel strips**, centres x = 100 + 120 (n - 1) for n = 1 to 8 (100 to 940):
@@ -100,9 +102,146 @@ Each strip has two columns, x - 28 and x + 28: OUT jack, LEVEL, MUTE on the left
 
 **Status bar:** the knobs report the parameter's name and value exactly as every instrument knob does (`Channel 3 Level:  -6.0 dB`, `Channel 3 Pan:  L30`, `Master Level:  0.0 dB`). MUTE and SOLO report name, value and what a click does, on hover and again straight after every click, so the new value shows at once: `Channel 3 Mute:  On  |  click to switch`, `Channel 3 Solo:  Off  |  click to switch`. OWN OUT adds what the setting does: `Channel 3 Own Out:  Off, plays in the main out  |  click to switch`; `On, plays on output 3 only, not in the main out`; and when the host has output 3 off, `On, but output 3 is off in the host, so channel 3 plays in the main out`. The OUT jacks report as patch-bay jacks, with the rack's own wording for an unpatched OUT (family doc, "Across panels").
 
+## The mixer page
+
+Owner, 2026-12-28: "Rack needs a mixer page". Built in two stages: **M1** everything below except the inserts; **M2** the inserts. Every x and y is a centre in the page's own reference pixels (page x 0 is the window content's left edge, page y 0 is just under the rack bar) unless a row says otherwise.
+
+### Opening, closing and what it covers
+
+- **`MIXER` button** on the rack bar, bar button at left edge x 52, y 7, 90 x 26, in the empty left end. While the page is open its text is `colour::accent` (new `BarButton::setLit`). It opens and closes the page. **Keys:** Ctrl and `M` the same (Cmd on a Mac); Esc closes. Neither does anything while a cable is being dragged.
+- **It takes the place of the slot stack and the rack panel together** (everything between the rack bar and the status bar). The rack panel's OUT jacks, small mixer and all the cables are hidden with it, so a parameter still has one control on screen. The small rack panel stays exactly as it is in the slots view, for a quick level change while patching; both work the same parameters.
+- Presets, zoom, FIT and the version text work as before. The instruments play on, and the slots view comes back exactly as it was: scroll and folds are not touched.
+- **Always whole at FIT.** The page is 1500 x 888 at least, which is what FIT leaves between the two bars (954 - 40 - 26). At the default 1200 x 900 window (80%) and at the 750 x 600 minimum it is all on screen. At a larger manual zoom it scrolls vertically with the same `ScrollArea` as the slots (wheel on the panel, never on a control; Ctrl and wheel zooms).
+- **Kept with the rack** (window settings, not parameters): which page is shown (`page`), the page's own scroll (`mixerScroll`).
+
+### How it looks
+
+One more Omega panel, not a software mixer: the shared backdrop (satin black, walnut, four screws) at the page's height, white Bahnschrift lettering, the family's small gloss knobs, small black LED buttons, **brushed metal fader caps** (`Body::chrome`, the BMX's) running in slots cut in the panel, and **meters that are rows of small lights behind a smoked window let into the panel**. No coloured strips, no boxes round sections, no pictures of text fields. New shared parts and their pictures: family doc, "Fader slot" and "Level meter".
+
+### Three numbers the layout is worked out from
+
+| Name | Value |
+|---|---|
+| **E**, extra height | page height available (content height - 66) less 888, held from 0 to 240. All of it goes into the faders and meters. 171 at the default window. Beyond 240 the rest of the window under the page is `colour::window` |
+| **I**, insert band | 0 in M1, 120 in M2. The faders give up the 120 |
+| **O**, own-out row | 38 in the plugin, 0 in the Standalone (which has no OWN OUT) |
+
+Page height = 888 + E. Fader and meter travel: top `T = 196 + I`, bottom `B = 634 - O + E` (M1 plugin: 400 + E long; M2: 280 + E). Bounds as `PanelEditor::chromeFader`: 44 wide, travel plus the cap's room at each end.
+
+### Strip centres
+
+| Strip | Centre x |
+|---|---|
+| Channels 1 to 8 | 88, 192, 296, 400, 504, 608, 712, 816 (88 + 104 (n - 1)) |
+| MOD return, DELAY return, REVERB return | 936, 1040, 1144 |
+| Master: fader column; large meter column | 1264; 1390 |
+
+A strip is 104 wide. Printed lines, `size::dividerWidth`: thin ones between neighbours in `colour::knobRim` at x 140, 244, 348, 452, 556, 660, 764, 988, 1092, from y 56 to 692 + E; section lines in `colour::text` at x 876 and 1204, from y 30 to 692 + E.
+
+### Inside a strip (x is from the strip's centre)
+
+| x | y | Channel 1 to 8 | MOD return | DELAY return | REVERB return | Control and size |
+|---|---|---|---|---|---|---|
+| -46 (left edge) | 40 | slot number | - | - | - | printed, `size::railNumberFont` bold |
+| -32 (left edge), 78 wide | 40 | device name, squeezed to no less than 0.8 before it is cut with an ellipsis | - | - | - | printed, `size::mixerLabelFont` bold, `colour::text` |
+| 0 | 40 | - | `MOD RETURN` | `DELAY RETURN` | `REVERB RETURN` | printed, `size::mixerLabelFont` bold |
+| -26 | label 62 + I, knob 90 + I | `MOD` send | - | - | - | `PanelKnob` 40 |
+| +26 | label 62 + I, knob 90 + I | `DELAY` send | `DELAY` send | - | - | `PanelKnob` 40 |
+| -26 | label 120 + I, knob 148 + I | `REVERB` send | `REVERB` send | `REVERB` send | - | `PanelKnob` 40 |
+| +26 | label 120 + I, knob 148 + I | `PAN` | `PAN` | `PAN` | `PAN` | `PanelKnob` 40, middle mark |
+| -4 | T to B | level | level | level | level | fader, chrome cap |
+| -34 to -27 | on the scale | ticks | ticks | ticks | ticks | printed, `size::scaleFine`; 0 is `size::scaleMark` |
+| -36 (right edge) | on the scale | `+6 0 5 10 20 30 40` and an infinity sign | same | same | same | printed, `size::mixerCaptionFont`, `colour::textDim`; `0` in `colour::text` |
+| +22 to +42 | T to B | stereo meter | stereo meter | stereo meter | stereo meter | `LevelMeter`, window 20 wide |
+| -26 | 680 - O + E | `MUTE` | - | - | - | `LedButton` black, 16, width 50, `colour::muteLit` |
+| +26 | 680 - O + E | `SOLO` | - | - | - | the same, `colour::soloLit` |
+| 0 | 680 - O + E | - | `MUTE` | `MUTE` | `MUTE` | the same, `colour::muteLit` |
+| 0 | 680 + E | `OWN OUT` (plugin only) | - | - | - | the same, `colour::ownOutLit` |
+
+- The same thing is always in the same cell, so the send a return does not have is simply an empty place in the panel, never a dead knob.
+- **The scale serves fader and meter alike.** A mark's height is the level parameter's own law (`convertTo0to1`), T at 1 and B at 0, and the meter uses the same law, so 0 on the fader is 0 on the meter.
+- **Returns have no solo.** A channel's SOLO leaves the returns playing, so a soloed channel is heard with its effects.
+- **Labels are printed by the panel** as on the rack panel; `y` of a label is its middle.
+- **An empty strip** (slot empty and nothing patched into its OUT jack) stays in place, everything on it (controls, scale, meter) at `strength::emptyStrip`, its name `-`. The controls still work, so a mix can be set up before a device is loaded. Slot empty but its OUT jack patched: full strength, named `PATCHED`.
+
+### Master
+
+| x | y | Part |
+|---|---|---|
+| 1327 | 40 | `MASTER`, printed, `size::titleFont` bold |
+| 1327 | mark's top at 68 + I | the `omega` mark, the shared mark drawing |
+| 1327 | 142 + I | `EIGHT-CHANNEL MIXER`, `size::panelSubtitleFont` bold |
+| 1260 | T to B | master level, fader, chrome cap |
+| ticks 1230 to 1237, numbers' right edge 1228 | on the scale | the fader's scale, as on a strip |
+| 1368 to 1412 | T to B | the main out's stereo meter, `LevelMeter` wide, window 44 |
+| ticks 1355 to 1362, numbers' right edge 1353 | on the scale | the meter's scale, the same marks |
+| 1372 | 680 - O + E | `CEILING`, on or off: `LedButton` black, 16, width 50, `colour::accent` (off by default) |
+| 1412 | 680 - O + E | the ceiling's lamp, `IndicatorLight` 10, `colour::meterHigh`, no lettering: lit while the ceiling is holding a peak down, and for `timing::ceilingLampMs` after; never lit with CEILING off |
+
+No mute on the master (the fader's bottom is silence).
+
+### Effects
+
+A printed line across the panel at y 704 + E, x 36 to 1464, `colour::text`; short lines at x 376 and x 916 from y 716 + E to y 862 + E. Every y below adds E.
+
+| y (+ E) | Row |
+|---|---|
+| 722 | headings `MOD` at x 206, `DELAY` at x 646, `REVERB` at x 1190, `size::titleFont` bold |
+| 764 | choices: `LedButton` black, 16, lit `colour::accent`, label above |
+| 796 | knob labels, `size::mixerLabelFont` |
+| 830 | knobs: `PanelKnob` 48 |
+
+| Effect | Choices: name at x (width 50 unless given) | Knobs: name at x |
+|---|---|---|
+| MOD | `CHORUS` 116, `FLANGER` 176, `PHASER` 236, `ECHO` 296 | four places at 98, 170, 242, 314, taken in this order. Chorus: `RATE DEPTH VOICES SPREAD`. Flanger: `RATE DEPTH FEEDBACK`. Phaser: `RATE DEPTH STAGES FEEDBACK`. Echo: `TIME FEEDBACK SPREAD`. A place not used is bare panel |
+| DELAY | time: `FREE` 410, `1/32` 454, `1/16` 498, `1/8` 542, `1/4` 586, `1/2` 630, `1/1` 674 (width 42 each); feel: `DOTTED` 730, `TRIPLET` 784; `PING-PONG` 856 (width 64) | `TIME` 478, `FEEDBACK` 562, `SPREAD` 646, `TONE` 730, `DIRT` 814 |
+| REVERB | `ROOM` 1100, `HALL` 1160, `PLATE` 1220, `SPRING` 1280 | `SIZE` 974, `DECAY` 1046, `PRE-DELAY` 1118, `DIFFUSION` 1190, `DAMP` 1262, `MOD` 1334, `DIRT` 1406 |
+
+- **One of a set is always lit** (type, delay time). Clicking the lit one does nothing. The wheel over any of a set steps through the set, stopping at the ends.
+- **Picking a MOD type** also sets the knobs to that type's starting settings (the type's parameters are shared between types: [../design-plugin-family.md](../design-plugin-family.md)).
+- **DELAY time** is two parameters, sync and division, on one row. `FREE` is sync off: the `TIME` knob sets milliseconds. A division turns sync on; `TIME` is then drawn at `strength::emptyStrip` but still turns, since it is used where there is no tempo (the Standalone). `DOTTED` and `TRIPLET` are on or off, put each other out, and pick the dotted or triplet entry of the division; with `FREE`, `1/32` and `1/1`, which have neither, they are drawn at `strength::emptyStrip` and do nothing. Going to a division that has the feel keeps it; otherwise it goes straight.
+- **No on/off for an effect:** its return's MUTE is that.
+
+### Room kept for the inserts (M2)
+
+The band from y 56 to 172, opened by I = 120. One block, 104 wide, centred on each channel strip, and two on the master at x 1264 and 1390 (`INSERT 1`, `INSERT 2` by their status text). The returns have none; their band is bare.
+
+| x from the block's centre | y | Part |
+|---|---|---|
+| 0 | 70 | the effect's name, `INSERT` when none: `BarButton` 92 x 22, opens the list of effects in columns by kind, `None` first (fifteen is too many for buttons) |
+| -32, 0, +32 | label 92, knob 112 | knobs 1, 2, 3: `PanelKnob` 26, labels `size::mixerCaptionFont`, six letters at most |
+| -32 | label 134, knob 154 | knob 4 (the place beside it, x 0, stays free for a fifth) |
+| +32 | 154 | `ON`: `LedButton` black, 16, width 30, `colour::accent` |
+
+With `None` the knobs and ON are not there. Nothing is drawn in this band, and I stays 0, until M2.
+
+### Working the controls
+
+- **Fader:** drag the cap (a click elsewhere in the slot does nothing); wheel moves it as it does every Omega fader; double-click: 0 dB. **Knobs:** drag, wheel, double-click for the default (sends off, pan centre).
+- **Meter:** click clears its peak hold. The wheel passes on to the page.
+- **Wheel over a MUTE, SOLO, OWN OUT or a printed part** scrolls the page. A scroll under way is never caught by a control (`wheelScroll`, as in the slots view).
+
+### Status bar
+
+| Control | Text |
+|---|---|
+| `MIXER` | `MIXER:  closed  \|  click for the mixer and effects (Ctrl and M)`; open: `MIXER:  open  \|  click to go back to the devices (Ctrl and M, or Esc)` |
+| Faders and knobs | the parameter's name and value, as every knob: `Channel 3 Level:  -6.0 dB`, `Channel 3 Pan:  L30`, `Channel 3 Send Reverb:  -12.0 dB`, `Mod Return Level:  0.0 dB`, `Mod Send Delay:  -inf dB`, `Reverb Decay:  2.5 s` |
+| MUTE, SOLO, OWN OUT | exactly as on the rack panel; returns `Delay Return Mute:  Off  \|  click to switch` |
+| MOD, REVERB type | `Mod Type:  Chorus  \|  click for Phaser`; on the lit one just `Mod Type:  Chorus` |
+| Delay time buttons | `Delay Time:  free, 350 ms  \|  click for 1/16 notes`; `Delay Time:  1/8 dotted  \|  click to set it in milliseconds` |
+| TIME while synced | `Delay Time:  350 ms  \|  used when there is no tempo; the delay is at 1/8 dotted` |
+| DOTTED, TRIPLET, PING-PONG | `Delay Dotted:  Off  \|  click to switch`; where it does nothing: `Delay Dotted:  only for 1/16 to 1/2` |
+| Meter | `Channel 3 Meter:  peak -4.2 dB  \|  click to clear the peak` |
+| CEILING and its lamp | `Master Ceiling:  Off  \|  click to stop loud peaks going over`; `Master Ceiling:  On  \|  click to switch`; while the lamp is lit `Master Ceiling:  On, holding peaks down  \|  turn the master down if the lamp stays lit` |
+
+### Checks
+
+Overlap check over the page's faces at E 0, 171 and 240, plugin and Standalone, I 0 and 120. Pictures at 1200 x 900 and 750 x 600: page whole, no scroll bar. Compare the picture side by side with a photograph of a real black console before it is shown to the owner.
+
 ## Order of building
 
-R3 builds the rack bar, the slot stack, the header rails, the empty plates, zoom, folding, the one status bar, the cable layer across panels and the rack panel with its knobs and buttons wired (it came forward from R4). R5 adds the macros.
+R3 builds the rack bar, the slot stack, the header rails, the empty plates, zoom, folding, the one status bar, the cable layer across panels and the rack panel with its knobs and buttons wired (it came forward from R4). R5 adds the macros. The mixer page comes in M1 (strips, effects, master) and M2 (inserts).
 
 ## Owner's taste: defaults taken (2026-12-23)
 
@@ -110,4 +249,4 @@ Andy was away; these were decided so work could go on, and are Andy's to overtur
 
 ## Not in R3
 
-Moving an instrument to another slot, per-slot level meters and MIDI activity lights. Each would be judged against this layout when asked for.
+Moving an instrument to another slot and MIDI activity lights. (Level meters came with the mixer page.) Each would be judged against this layout when asked for.
