@@ -6,7 +6,7 @@
 #include <UI/OmegaLookAndFeel.h>
 #include <UI/PanelControls.h>
 #include <UI/PatchPanel.h>
-#include <UI/PresetBar.h>
+#include <UI/TopBar.h>
 #include <UI/Theme.h>
 #include <UI/Theme.h>
 
@@ -21,7 +21,7 @@ namespace
 {
 // Reference pixels (docs/rack/design-ui.md).
 constexpr int width = size::panelWidth, cheek = size::cheek;
-constexpr int barHeight = 40, statusHeight = size::statusHeight, rackPanelHeight = 200;
+constexpr int barHeight = size::topBarHeight, statusHeight = size::statusHeight, rackPanelHeight = 200;
 constexpr int railHeight = 32, panelHeight = size::panelHeight, plateHeight = 64, bottomRailHeight = 16;
 constexpr int editorHeight = size::editorHeight; // an instrument editor's whole height, status strip included
 constexpr int pinnedHeight = barHeight + rackPanelHeight + statusHeight;
@@ -53,15 +53,27 @@ juce::String theName (const omega::ProductInfo& info)
     return "the " + juce::String (omega::shortName (info));
 }
 
-void drawRail (juce::Graphics& g, juce::Rectangle<float> r)
+void drawRail (juce::Graphics& g, juce::Rectangle<float> r) { OmegaLookAndFeel::drawRail (g, r); }
+
+// Every instrument there is, in a column for each kind; an item's number is its place in instrumentTypes(), from 1.
+juce::PopupMenu deviceMenu (const juce::String& currentTypeId = {})
 {
-    g.setGradientFill (juce::ColourGradient (colour::railTop, 0.0f, r.getY(), colour::railBottom, 0.0f, r.getBottom(), false));
-    g.fillRect (r);
-    g.setColour (colour::railEdge);
-    g.drawHorizontalLine ((int) r.getY(), r.getX(), r.getRight());
-    if (r.getHeight() >= 20.0f)
-        for (const float x : { r.getX() + size::railScrewInset, r.getRight() - size::railScrewInset })
-            art::screw (g, { x, r.getCentreY() }, size::railScrewRadius);
+    juce::PopupMenu menu;
+    const auto& types = instrumentTypes();
+    const char* headings[InstrumentType::numKinds] = { "Drum machines", "Synths", "Sequencers" };
+    for (int kind = 0; kind < InstrumentType::numKinds; ++kind)
+    {
+        if (kind > 0)
+            menu.addColumnBreak();
+        menu.addSectionHeader (headings[kind]);
+        for (size_t i = 0; i < types.size(); ++i)
+            if (types[i].kind == kind)
+            {
+                const bool current = currentTypeId == types[i].info->typeId;
+                menu.addItem ((int) i + 1, juce::String (omega::shortName (*types[i].info)), ! current, current);
+            }
+    }
+    return menu;
 }
 
 void printText (juce::Graphics& g, const juce::String& text, int x, int y, float size, bool bold = true)
@@ -214,35 +226,20 @@ private:
 class EmptyPlate : public juce::Component
 {
 public:
-    EmptyPlate (RackProcessor& rack, int slot, StatusBar& status)
+    EmptyPlate (RackProcessor& r, int slotIndex, StatusBar& bar) : rack (r), slot (slotIndex), status (bar), choose ({}, bar)
     {
-        const auto& types = instrumentTypes();
-        for (size_t i = 0; i < types.size(); ++i)
+        choose.drawFace = [] (juce::Graphics& g, juce::Rectangle<float> r)
         {
-            const auto& type = types[i];
-            constexpr int diameter = 20, buttonWidth = 120, y = 39;
-            const int x = width / 2 + 80 * (2 * (int) i - ((int) types.size() - 1));
-            auto b = std::make_unique<LedButton> (panelName (*type.info), colour::accent, LedButton::Look::black, diameter);
-            b->setBounds (LedButton::boundsFor ({ x, y }, diameter, buttonWidth, false));
-            b->setHint ("ADD DEVICE:  click to load " + aName (*type.info) + " into slot " + juce::String (slot + 1), &status);
-            const juce::String typeId (type.info->typeId);
-            // After the click has finished: loading rebuilds the window.
-            const auto loaded = "Slot " + juce::String (slot + 1) + ": " + panelName (*type.info) + " loaded";
-            juce::Component::SafePointer<StatusBar> bar (&status);
-            b->onDown = [&rack, bar, slot, typeId, loaded] (bool)
-            {
-                juce::MessageManager::callAsync ([&rack, bar, slot, typeId, loaded]
-                {
-                    if (bar == nullptr)
-                        return; // the window has closed, and the plugin may have gone with it
-                    rack.setInstrument (slot, typeId);
-                    if (bar != nullptr) // loading rebuilds the window
-                        bar->show (loaded);
-                });
-            };
-            addAndMakeVisible (*b);
-            buttons.push_back (std::move (b));
-        }
+            g.setColour (colour::accent);
+            g.setFont (panelFont (size::titleFont));
+            g.drawText ("CHOOSE A DEVICE", r, juce::Justification::centred, false);
+            g.setColour (colour::textDim);
+            g.drawText ("v", r.removeFromRight (24.0f), juce::Justification::centred, false);
+        };
+        choose.setHint ([this] { return "ADD DEVICE:  click for the list of devices, and choose one for slot " + juce::String (slot + 1); });
+        choose.onClick = [this] { showList(); };
+        choose.setBounds (TopBar::selectorBounds (plateHeight));
+        addAndMakeVisible (choose);
     }
 
     void paint (juce::Graphics& g) override
@@ -252,7 +249,27 @@ public:
     }
 
 private:
-    std::vector<std::unique_ptr<LedButton>> buttons;
+    void showList()
+    {
+        juce::Component::SafePointer<EmptyPlate> safe (this); // the window can close while the list is open
+        deviceMenu().showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&choose), [safe] (int result)
+        {
+            const auto& all = instrumentTypes();
+            if (safe == nullptr || result <= 0 || result > (int) all.size() || safe->rack.instrument (safe->slot) != nullptr)
+                return;
+            const auto& info = *all[(size_t) result - 1].info;
+            juce::Component::SafePointer<StatusBar> bar (&safe->status);
+            const auto loaded = "Slot " + juce::String (safe->slot + 1) + ": " + panelName (info) + " loaded";
+            safe->rack.setInstrument (safe->slot, info.typeId);
+            if (bar != nullptr) // loading rebuilds the window
+                bar->show (loaded);
+        });
+    }
+
+    RackProcessor& rack;
+    const int slot;
+    StatusBar& status;
+    BarButton choose;
 };
 
 // ---------------------------------------------------------------- One slot: its header rail and its panel
@@ -328,7 +345,12 @@ public:
                 if (editor != nullptr)
                 {
                     if (auto* base = dynamic_cast<omega::EditorBase*> (editor.get()))
+                    {
                         base->showInside (status);
+                        selector = base->presetSelector(); // its preset selector goes on the rail, clear of the panel
+                        if (selector != nullptr)
+                            addChildComponent (*selector);
+                    }
                     editor->setBounds (0, 0, width, editorHeight);
                     holder.addAndMakeVisible (*editor);
                 }
@@ -380,6 +402,11 @@ public:
         midi.setBounds (260, 5, 90, 22);
         change.setBounds (360, 5, 80, 22);
         remove.setBounds (450, 5, 80, 22);
+        if (selector != nullptr)
+        {
+            selector->setBounds (TopBar::selectorBounds (railHeight));
+            selector->setVisible (! folded); // folded, the plugs of its cables are here
+        }
         holder.setBounds (0, railHeight, width, panelHeight);
         holder.setVisible (shownFor != nullptr && ! folded);
         plate.setBounds (0, railHeight, width, plateHeight);
@@ -423,14 +450,7 @@ private:
 
     void showChangeMenu()
     {
-        juce::PopupMenu menu;
-        menu.addSectionHeader ("Put in slot " + juce::String (slot + 1));
-        const auto& types = instrumentTypes();
-        for (size_t i = 0; i < types.size(); ++i)
-        {
-            const bool current = shownFor != nullptr && juce::String (shownFor->getProductInfo().typeId) == types[i].info->typeId;
-            menu.addItem ((int) i + 1, juce::String (omega::shortName (*types[i].info)), ! current, current);
-        }
+        auto menu = deviceMenu (shownFor != nullptr ? juce::String (shownFor->getProductInfo().typeId) : juce::String());
         juce::Component::SafePointer<SlotView> safe (this); // the window can close while the menu is open
         menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&change), [safe] (int result)
         {
@@ -483,6 +503,7 @@ private:
     BarButton fold, midi, change, remove;
     juce::Component holder; // shows the panel above its status strip
     std::unique_ptr<juce::AudioProcessorEditor> editor;
+    juce::Component::SafePointer<juce::Component> selector; // the editor's
     omega::SynthProcessor* shownFor = nullptr;
 
     // Deleting an editor does not tell its processor (JUCE leaves that to whoever hosts it), and a
@@ -645,7 +666,7 @@ public:
     void resized() override
     {
         const int h = getHeight();
-        presetBar.setBounds (600, 7, 340, 26);
+        presetBar.setBounds (TopBar::selectorBounds (barHeight));
         zoomOut.setBounds (1010, 7, 26, 26);
         zoomReadout.setBounds (1042, 7, 70, 26);
         zoomIn.setBounds (1118, 7, 26, 26);
@@ -662,10 +683,7 @@ public:
     void paint (juce::Graphics& g) override
     {
         g.fillAll (colour::window);
-        drawRail (g, { 0.0f, 0.0f, (float) width, (float) barHeight });
-        g.setColour (colour::textDim);
-        g.setFont (panelFont (size::versionFont, false));
-        g.drawText (omega::EditorBase::versionText(), 1200, 0, width - cheek - 30 - 1200, barHeight, juce::Justification::centredRight, false);
+        TopBar::paintBar (g, width);
     }
 
 private:

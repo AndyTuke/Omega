@@ -3,7 +3,7 @@
 #include <UI/EditorBase.h>
 #include <UI/OmegaLookAndFeel.h>
 #include <UI/PanelControls.h>
-#include <UI/PresetBar.h>
+#include <UI/TopBar.h>
 #include <UI/PatchPanel.h>
 #include <UI/Theme.h>
 
@@ -27,6 +27,7 @@ public:
     void resized() override;
     omega::ui::PatchPanel* patchPanel() noexcept override { return patchArea.get(); }
     void showInside (omega::ui::StatusBar& windowStatus) override;
+    juce::Component* presetSelector() noexcept override { return &topBar->presets; }
 
     static constexpr int referenceWidth = omega::ui::size::panelWidth;
     static constexpr int referenceHeight = omega::ui::size::editorHeight;
@@ -69,7 +70,8 @@ private:
     std::unique_ptr<omega::ui::PatchPanel> patchArea;
     omega::ui::LedButton* runPad = nullptr;
     std::unique_ptr<omega::ui::IndicatorLight> midiLight;
-    std::unique_ptr<omega::ui::PresetBar> presetBar;
+    std::unique_ptr<omega::ui::TopBar> topBar;
+    bool insideAnother = false;
     std::vector<std::shared_ptr<void>> keepAlive; // the BUFFER button's tap-or-hold timer
 };
 } // namespace omega::labyrinth

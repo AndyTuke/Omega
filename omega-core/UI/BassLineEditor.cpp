@@ -31,14 +31,7 @@ BassLineEditor::BassLineEditor (BassLineProcessor& p) : PanelEditor (p), process
     model == plain ? addPlain() : addModded();
     addSockets();
     addKeys();
-    // The modded model has sockets along its top: the preset bar stands between the name and the maker's mark.
-    if (model == plain)
-        finish();
-    else
-    {
-        stampOnFoot();
-        finish (300, 240);
-    }
+    finish();
 }
 
 PanelKnob& BassLineEditor::turning (const char* id, float px, float py, bool big)

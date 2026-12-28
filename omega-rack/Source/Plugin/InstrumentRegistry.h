@@ -12,6 +12,7 @@ namespace omega::rack
 // the rack, never in omega-core.
 struct InstrumentType
 {
+    enum Kind { drums, synths, sequencers, numKinds } kind; // the heading it is listed under
     const omega::ProductInfo* info;
     std::function<std::unique_ptr<omega::SynthProcessor>()> create;
 };

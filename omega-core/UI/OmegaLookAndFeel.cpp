@@ -249,6 +249,17 @@ void OmegaLookAndFeel::drawPanelFace (juce::Graphics& g, const juce::String& fac
     drawWalnutEnds (g, width, height, cheek);
 }
 
+void OmegaLookAndFeel::drawRail (juce::Graphics& g, juce::Rectangle<float> r)
+{
+    g.setGradientFill (juce::ColourGradient (colour::railTop, 0.0f, r.getY(), colour::railBottom, 0.0f, r.getBottom(), false));
+    g.fillRect (r);
+    g.setColour (colour::railEdge);
+    g.drawHorizontalLine ((int) r.getY(), r.getX(), r.getRight());
+    if (r.getHeight() >= 20.0f)
+        for (const float x : { r.getX() + size::railScrewInset, r.getRight() - size::railScrewInset })
+            art::screw (g, { x, r.getCentreY() }, size::railScrewRadius);
+}
+
 void OmegaLookAndFeel::drawPanelBackdrop (juce::Graphics& g, int width, int height, int cheek, bool withScrews)
 {
     const auto h = (float) height;

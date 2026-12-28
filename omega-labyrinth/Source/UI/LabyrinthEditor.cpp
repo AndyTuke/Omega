@@ -44,7 +44,6 @@ class LabyrinthEditor::Content : public juce::Component
 {
 public:
     std::vector<PrintedLabel> labels;
-    bool showVersion = true; // not inside another window, which shows its own
 
     void paint (juce::Graphics& g) override
     {
@@ -63,13 +62,6 @@ public:
         }
         paintTitle (g);
         art::paintShadows (g, *this);
-
-        // Top right: which build this is, so a test build can be told from the one before.
-        if (! showVersion)
-            return;
-        g.setColour (colour::textDim);
-        g.setFont (panelFont (size::versionFont, false));
-        g.drawText (omega::EditorBase::versionText(), referenceWidth - cheek - 460, 3, 410, 14, juce::Justification::centredRight, false);
     }
 
 private:
@@ -260,15 +252,13 @@ LabyrinthEditor::LabyrinthEditor (LabyrinthProcessor& p)
     status.setBounds (12, size::statusTop, referenceWidth - 24, size::statusHeight);
     content->addAndMakeVisible (status);
 
-    setResizable (true, false);
-    getConstrainer()->setFixedAspectRatio ((double) referenceWidth / (double) referenceHeight);
-    setResizeLimits (referenceWidth / 2, referenceHeight / 2, referenceWidth * 2, referenceHeight * 2);
-    setSize (referenceWidth * 4 / 5, referenceHeight * 4 / 5);
+    topBar = std::make_unique<TopBar> (processor.getPresets(), status);
+    addAndMakeVisible (*topBar);
 
-    // The preset selector, top centre between the screws.
-    presetBar = std::make_unique<PresetBar> (processor.getPresets(), status);
-    presetBar->setBounds (600, 7, 340, 26);
-    content->addAndMakeVisible (*presetBar);
+    setResizable (true, false);
+    getConstrainer()->setFixedAspectRatio ((double) referenceWidth / (double) size::windowHeight);
+    setResizeLimits (referenceWidth / 2, size::windowHeight / 2, referenceWidth * 2, size::windowHeight * 2);
+    setSize (referenceWidth * 4 / 5, size::windowHeight * 4 / 5);
 
     midiLight = std::make_unique<IndicatorLight> (colour::playHead);
     midiLight->setBounds (IndicatorLight::boundsFor ({ 1192, 511 }, 12));
@@ -293,8 +283,9 @@ void LabyrinthEditor::timerCallback()
 void LabyrinthEditor::showInside (omega::ui::StatusBar& windowStatus)
 {
     status.forwardTo (&windowStatus);
-    content->showVersion = false;
-    content->repaint();
+    insideAnother = true;
+    topBar->setVisible (false);
+    resized();
     patchArea->setJacksOnly (true);
 }
 
@@ -302,7 +293,12 @@ void LabyrinthEditor::resized()
 {
     const float scale = (float) getWidth() / (float) referenceWidth;
     content->setBounds (0, 0, referenceWidth, referenceHeight);
-    content->setTransform (juce::AffineTransform::scale (scale));
+    content->setTransform (juce::AffineTransform::translation (0.0f, insideAnother ? 0.0f : (float) size::topBarHeight).scaled (scale));
+    if (topBar != nullptr)
+    {
+        topBar->setBounds (0, 0, referenceWidth, size::topBarHeight);
+        topBar->setTransform (juce::AffineTransform::scale (scale));
+    }
 }
 
 juce::RangedAudioParameter* LabyrinthEditor::parameter (const juce::String& id) const

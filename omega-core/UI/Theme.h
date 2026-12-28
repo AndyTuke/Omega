@@ -72,11 +72,17 @@ inline constexpr int editorHeight = 668;  // the panel and its status strip, the
 inline constexpr int cheek = 22;          // each walnut end
 inline constexpr int statusTop = panelHeight + 2;
 
+// The bar above the panel, the same in every window (TopBar).
+inline constexpr int topBarHeight = 40;
+inline constexpr int windowHeight = topBarHeight + editorHeight; // a device's own window
+inline constexpr int presetBarX = 600, presetBarWidth = 340, presetBarHeight = 26;
+inline constexpr int versionLeft = 1200;
+
 // Panel printing and furniture (docs/design-ui-family.md, "Panel title", "Screws").
 inline constexpr float panelTitleFont = 24.0f;
 inline constexpr float panelSubtitleFont = 11.0f;
 inline constexpr float markFont = 40.0f;      // the "omega" maker's mark
-inline constexpr float versionFont = 10.5f;   // the build text, top right
+inline constexpr float versionFont = 10.5f;   // the build text, on the top bar
 inline constexpr float railNumberFont = 15.0f;
 inline constexpr float mixerLabelFont = 11.0f;
 inline constexpr float dividerWidth = 1.2f;

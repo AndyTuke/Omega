@@ -201,7 +201,7 @@ Sy1Editor::Sy1Editor (Sy1Processor& p) : PanelEditor (p), processor (p)
     slide ("midiNotes", picture.spot (notesX, notesRow), 2, true, notesPitch,
            "DRUMS: note C1 (36) strikes channel 1 and D1 (38) channel 2. PITCH: notes play tunes, MIDI channel 2 on channel 2 and the rest on 1");
     addJacks();
-    finish (538, 282);
+    finish();
 }
 
 void Sy1Editor::addChannel (int channel)

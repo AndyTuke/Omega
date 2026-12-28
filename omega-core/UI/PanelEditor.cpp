@@ -63,8 +63,6 @@ public:
     juce::String face, title, subtitleTop, subtitleBottom;
     int titleX = 165, titleY = 584, markX = 650, markY = 584;
     bool wholeFace = false, showTitle = true;
-    int stampY = 6;
-    bool showVersion = true; // not inside another window, which shows its own
 
     void paint (juce::Graphics& g) override
     {
@@ -99,13 +97,6 @@ public:
         art::paintShadows (g, *this);
         if (showTitle)
             OmegaLookAndFeel::drawPanelTitle (g, title, subtitleTop, subtitleBottom, { titleX, titleY }, markX, markY, ink);
-
-        // Top right: which build this is, so a test build can be told from the one before.
-        if (! showVersion)
-            return;
-        g.setColour (ink == colour::text ? colour::textDim : ink);
-        g.setFont (panelFont (size::versionFont, false));
-        g.drawText (omega::EditorBase::versionText(), referenceWidth - cheek - 460, stampY, 410, 14, juce::Justification::centredRight, false);
     }
 
 private:
@@ -145,7 +136,12 @@ void PanelEditor::resized()
     const int hidden = hiddenEnds();
     const float s = (float) getWidth() / (float) (referenceWidth - 2 * hidden);
     content->setBounds (0, 0, referenceWidth, referenceHeight);
-    content->setTransform (juce::AffineTransform::translation ((float) -hidden, 0.0f).scaled (s));
+    content->setTransform (juce::AffineTransform::translation ((float) -hidden, insideAnother ? 0.0f : (float) size::topBarHeight).scaled (s));
+    if (topBar != nullptr)
+    {
+        topBar->setBounds (0, 0, referenceWidth, size::topBarHeight);
+        topBar->setTransform (juce::AffineTransform::translation ((float) -hidden, 0.0f).scaled (s));
+    }
 }
 
 int PanelEditor::hiddenEnds() const noexcept { return content->wholeFace && ! insideAnother ? cheek : 0; }
@@ -210,7 +206,6 @@ void PanelEditor::setFace (const juce::String& name, bool whole)
 }
 
 void PanelEditor::hideTitle() { content->showTitle = false; }
-void PanelEditor::stampOnFoot() { content->stampY = 622; }
 void PanelEditor::setRoundJacks() { patchArea->setRoundJacks(); }
 
 void PanelEditor::printEnds (int x, int y, int diameter, const juce::String& left, const juce::String& right, bool top)
@@ -509,12 +504,12 @@ void PanelEditor::showInside (StatusBar& windowStatus)
 {
     insideAnother = true;
     status.forwardTo (&windowStatus);
-    content->showVersion = false;
-    content->repaint();
+    topBar->setVisible (false);
+    resized();
     if (patchArea != nullptr)
         patchArea->setJacksOnly (true);
 }
-void PanelEditor::finish (int presetBarX, int presetBarWidth)
+void PanelEditor::finish()
 {
     if (patchArea != nullptr)
         content->addAndMakeVisible (*patchArea);
@@ -523,15 +518,14 @@ void PanelEditor::finish (int presetBarX, int presetBarWidth)
     status.setBounds (statusInset, size::statusTop, referenceWidth - 2 * statusInset, size::statusHeight);
     content->addAndMakeVisible (status);
 
-    presetBar = std::make_unique<PresetBar> (base.getPresets(), status);
-    presetBar->setBounds (presetBarX, 7, presetBarWidth, 26);
-    content->addAndMakeVisible (*presetBar);
+    topBar = std::make_unique<TopBar> (base.getPresets(), status);
+    addAndMakeVisible (*topBar);
 
     setResizable (true, false);
     const int shown = referenceWidth - 2 * hiddenEnds();
-    getConstrainer()->setFixedAspectRatio ((double) shown / (double) referenceHeight);
-    setResizeLimits (shown / 2, referenceHeight / 2, shown * 2, referenceHeight * 2);
-    setSize (shown * 4 / 5, referenceHeight * 4 / 5);
+    getConstrainer()->setFixedAspectRatio ((double) shown / (double) size::windowHeight);
+    setResizeLimits (shown / 2, size::windowHeight / 2, shown * 2, size::windowHeight * 2);
+    setSize (shown * 4 / 5, size::windowHeight * 4 / 5);
 
     checkNothingOverlaps();
     startTimerHz (20);

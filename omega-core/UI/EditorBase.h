@@ -31,10 +31,12 @@ public:
     virtual omega::ui::PatchPanel* patchPanel() noexcept { return nullptr; }
 
     // Shown inside another window (docs/design-ui-family.md, "Panels inside another window"): the
-    // editor's status messages go to that window's one status bar, its version text is not drawn
-    // (the window shows its own), and its patch panel draws only its jacks (the window's cable layer
+    // editor's status messages go to that window's one status bar, its top bar is not shown
+    // (the window has its own), and its patch panel draws only its jacks (the window's cable layer
     // draws the cables). The window shows the panel above its status strip.
+    // presetSelector() is then the window's to place, above the panel.
     virtual void showInside (omega::ui::StatusBar& windowStatus) { juce::ignoreUnused (windowStatus); }
+    virtual juce::Component* presetSelector() noexcept { return nullptr; }
 
 private:
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (EditorBase)

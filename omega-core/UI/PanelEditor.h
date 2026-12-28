@@ -4,7 +4,7 @@
 #include "UI/OmegaLookAndFeel.h"
 #include "UI/PanelControls.h"
 #include "UI/PatchPanel.h"
-#include "UI/PresetBar.h"
+#include "UI/TopBar.h"
 #include "UI/Theme.h"
 
 #include <memory>
@@ -26,7 +26,7 @@ class PanelEditor : public omega::EditorBase, private juce::Timer
 {
 public:
     static constexpr int referenceWidth = size::panelWidth;
-    static constexpr int referenceHeight = size::editorHeight;
+    static constexpr int referenceHeight = size::editorHeight; // without the top bar
     static constexpr int cheek = size::cheek;
 
     PanelEditor (omega::ProcessorBase&);
@@ -39,6 +39,7 @@ public:
 
     PatchPanel* patchPanel() noexcept override { return patchArea.get(); }
     void showInside (StatusBar& windowStatus) override;
+    juce::Component* presetSelector() noexcept override { return &topBar->presets; }
     // The panel's height above its status strip: what a window showing it inside shows.
     static constexpr int panelHeight = size::panelHeight;
 
@@ -72,7 +73,6 @@ protected:
     // its own window shows it without the walnut ends; the rack still puts its boards either side.
     void setFace (const juce::String& name, bool whole = false);
     void hideTitle();                                                     // the product prints its own name and mark
-    void stampOnFoot();                                                   // the version goes at the bottom right, where the top right is full
     void setRoundJacks();                                                 // after patchBay: plain black jacks, their names printed by the product
 
     // --- Controls (x, y are the control's centre) ---
@@ -116,12 +116,12 @@ protected:
     void setChoice (const juce::String& id, int choice);
     void watch (const juce::String& id, std::function<void (float)> onChange);
 
-    void savePreset() { presetBar->askToSave(); }
+    void savePreset() { topBar->presets.askToSave(); }
 
     StatusBar status;
 
     // Call last in the product's constructor.
-    void finish (int presetBarX = 600, int presetBarWidth = 340);
+    void finish();
 
 private:
     class Content;
@@ -145,7 +145,7 @@ private:
     std::vector<std::function<bool()>> lampStates;
     std::vector<std::unique_ptr<juce::Component>> lightRows;
     std::unique_ptr<PatchPanel> patchArea;
-    std::unique_ptr<PresetBar> presetBar;
+    std::unique_ptr<TopBar> topBar;
     juce::StringArray overlapReport;
     juce::Rectangle<int> bayBounds;
     bool insideAnother = false;

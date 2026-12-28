@@ -60,6 +60,8 @@ public:
 
     // The black panel between its walnut cheeks (cheek wide each side), filling width x height from
     // the top left. Every Omega panel and plate, at any height.
+    // A dark metal rail with a screw at each end, any size: the top bar, and what divides the rack's slots.
+    static void drawRail (juce::Graphics&, juce::Rectangle<float>);
     static void drawPanelBackdrop (juce::Graphics& g, int width, int height, int cheek, bool withScrews = true);
     // The same with a photographed face (art::face) in place of the plain black one; its screws are in the picture.
     static void drawPanelFace (juce::Graphics& g, const juce::String& face, int width, int height, int cheek);
