@@ -97,6 +97,8 @@ public:
     // Channel OWN OUT buttons are for a plugin, which has an aux output per channel; the Standalone
     // has only the main out.
     bool hasOwnOutputs() const noexcept { return wrapperType != wrapperType_Standalone; }
+    // The Standalone has no tempo, so its delay is always in milliseconds.
+    bool canHaveTempo() const noexcept { return wrapperType != wrapperType_Standalone; }
     // For the mixer page's meters; it is their one reader.
     RackMixer& mixerForMeters() noexcept { return mixer; }
     // Whether the host has aux output `slot + 1` on (message thread; a host changes its layout there).

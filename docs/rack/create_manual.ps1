@@ -66,7 +66,7 @@ Br
 # -- 1. Introduction -----------------------------------------------------------------
 H1 "1. Introduction"
 P "Omega Rack holds up to eight Omega instruments in one window, in any mix: drum machines, synths and sequencers. You can load the same instrument more than once. Each instrument looks and works exactly as it does in its own plugin, and you can patch cables from one instrument to another, so a DFAM can clock a Mother-32 or one instrument can frequency-modulate another."
-P "Every instrument feeds a mixer channel on the rack's own panel. In a DAW you can also send any channel to its own output, so each instrument can have its own track."
+P "Every instrument feeds a mixer channel on the rack's own panel. A mixer page adds faders, level meters and three effects to share between them: modulation, delay and reverb. In a DAW you can also send any channel to its own output, so each instrument can have its own track."
 P "Omega Rack holds Omega instruments only. It cannot load other plugins."
 
 Pic "The Omega Rack window with two instruments loaded (the second one folded), the ADD DEVICE row and the rack panel at the bottom." "two-instruments.png"
@@ -82,19 +82,19 @@ P "The Standalone has only a main stereo output, to your sound card. Separate ou
 # -- 3. The Window ---------------------------------------------------------------------
 H1 "3. The Window"
 P "The window has four parts, top to bottom:"
-Bullet "Rack bar: the rack's preset selector in the middle, then the zoom controls, with the version and build at the right end."
+Bullet "Rack bar: MIXER, which opens the mixer page, at the left end; the rack's preset selector in the middle; then the zoom controls, with the version and build at the right end."
 Bullet "Slot stack: the loaded instruments, one under another, slot 1 at the top, then the ADD DEVICE row. Only this part scrolls."
-Bullet "Rack panel: the eight OUT jacks and the mixer. It always stays in view at the bottom."
+Bullet "Rack panel: the eight OUT jacks and a small mixer. It always stays in view under the slots."
 Bullet "Status bar: one line at the foot of the window. Point at any control, jack or button and it says what it is, its value and what a click does."
 
-Pic "The window's four parts: rack bar, slot stack, rack panel and status bar."
+Pic "The window's four parts: rack bar, slot stack, rack panel and status bar. The status bar, at the foot, is blank until you point at something." "window.png"
 
 H2 "Zoom and Scrolling"
 P "Use the controls in the rack bar to size the whole window's content: - makes it smaller, + makes it bigger, and FIT picks the largest size that fills the width and shows one whole instrument. FIT is the default and follows the window as you resize it; zooming by hand leaves FIT until you click it again. Click the readout for a menu of sizes, or scroll the wheel over it to step. The zoom runs from 50% up to the width of the window (at most 200%)."
 Bullet "Ctrl and = zooms in, Ctrl and - zooms out, Ctrl and 0 fits."
 Bullet "Ctrl and the mouse wheel zooms around the pointer, anywhere in the window."
 Bullet "The mouse wheel over a knob or switch turns it. Anywhere else it scrolls the slot stack. Once a scroll has started it keeps scrolling until the wheel has been still for a moment, so a knob passing under the pointer is never turned by accident."
-P "The window can be resized freely, from 750 x 600 up to 3000 x 2400. The rack remembers its zoom, scroll position, folded slots and window size with your project."
+P "The window can be resized freely, from 750 x 600 up to 3000 x 2400. The rack remembers its zoom, scroll position, folded slots, window size and whether the mixer page was open with your project."
 
 # -- 4. Slots --------------------------------------------------------------------------
 H1 "4. Slots"
@@ -139,7 +139,7 @@ Pic "A cable from the DFAM's trigger output to an input on the Mother-32 below i
 
 # -- 6. The Rack Panel and Mixer -----------------------------------------------------------
 H1 "6. The Rack Panel and Mixer"
-P "The rack panel at the bottom has eight channel strips, one per slot, and a master level. Under each strip the panel prints the name of the instrument in that slot (a dash when the slot is empty). Every mixer control can be automated from your DAW."
+P "The rack panel at the bottom has eight channel strips, one per slot, and a master level. It is for quick changes while you patch; the same channels have faders, meters and effects on the mixer page (see The Mixer Page). Under each strip the panel prints the name of the instrument in that slot (a dash when the slot is empty). Every mixer control can be automated from your DAW."
 
 Pic "The rack panel: eight channel strips, the master level and the OMEGA RACK title." "panel.png"
 
@@ -149,16 +149,16 @@ Bullet "OUT n (jack): what the channel plays. With no cable, it plays slot n's m
 Bullet "LEVEL: the channel's volume, from -inf dB (silent) up to +6 dB. Default 0 dB."
 Bullet "PAN: places the channel in the stereo field, from L100 (full left) through C (centre) to R100 (full right). Default C."
 Bullet "MUTE: silences the channel. Default off."
-Bullet "SOLO: while any channel's SOLO is on, you hear only the soloed channels. Default off."
+Bullet "SOLO: while any channel's SOLO is on, you hear only the soloed channels and the effects on the mixer page. Default off."
 Bullet "OWN OUT: sends the channel to its own output instead of the main out. See Separate Outputs below. Plugin only; it is not shown in the Standalone."
 
 H2 "Master"
 P "MASTER LEVEL sets the volume of the main stereo out, from -inf dB up to +6 dB. Default 0 dB. It does not affect channels playing on their own outputs."
 
 H2 "Separate Outputs (OWN OUT)"
-P "In the plugin, Omega Rack has a main stereo output and eight extra (aux) outputs, one per channel. A channel plays in the main out or on its own output, never both."
+P "In the plugin, Omega Rack has a main stereo output and eight extra (aux) outputs, one per channel. A channel plays in the main out or on its own output, never both. Any effects you send it to on the mixer page are always heard in the main out."
 Bullet "OWN OUT off (the default): the channel plays in the main out, and its own output is silent."
-Bullet "OWN OUT on: the channel leaves the main out and plays only on its own output. It still follows its LEVEL, PAN, MUTE and SOLO, but not MASTER LEVEL. If your DAW gives that output as mono, it takes the level but not the pan."
+Bullet "OWN OUT on: the channel leaves the main out and plays only on its own output. It still follows its LEVEL, PAN, MUTE and SOLO, but not MASTER LEVEL or CEILING. If your DAW gives that output as mono, it takes the level but not the pan."
 Bullet "If that output is switched off in your DAW, the channel stays in the main out whatever OWN OUT says, so it never goes silent. The status bar tells you, for example Channel 3 Own Out: On, but output 3 is off in the host, so channel 3 plays in the main out."
 P "Switching OWN OUT fades over 20 milliseconds, so it never clicks, even while playing. It can be automated as Channel n Own Out."
 P "The extra outputs are off by default, so a single Omega Rack on one track behaves like any other instrument."
@@ -169,29 +169,133 @@ Bullet "Switch OWN OUT on for each channel you want on its own track. Channels l
 
 # To add once captured in Bitwig: Pic "OWN OUT switched on for channels 1 and 2, with their own tracks in Bitwig."
 
-# -- 7. Clock and MIDI -----------------------------------------------------------------
-H1 "7. Clock and MIDI"
+# -- 7. The Mixer Page ---------------------------------------------------------------------
+H1 "7. The Mixer Page"
+P "The mixer page is a full-size mixer for the rack: a fader and a level meter for every channel, and three effects that the channels can share: MOD, DELAY and REVERB. The rack plays on while you open and close it."
+
+Pic "The mixer page: eight channels, three effect returns and the master, with the effects along the bottom." "mixer.png"
+
+H2 "Opening and Closing It"
+Bullet "Click MIXER at the left end of the rack bar, or press Ctrl and M. MIXER lights up while the page is open."
+Bullet "Click MIXER again, or press Ctrl and M or Esc, to go back to your instruments. They are scrolled and folded just as you left them."
+P "The page takes the place of the slots, the cables and the rack panel. LEVEL, PAN, MUTE, SOLO and OWN OUT are the same controls as on the rack panel, so a change in one place shows in the other. At FIT the whole page is in view, and a taller window gives longer faders."
+P "Drag a fader by its cap; a click elsewhere in its slot does nothing. Double-click a fader or a knob to put it back to its default. The mouse wheel turns the fader or knob it is over, and steps through the MOD types, the delay times and the REVERB types."
+
+H2 "A Channel Strip"
+P "There are eight strips, one per slot, with the slot number and the instrument's name at the top."
+Bullet "MOD, DELAY, REVERB: the sends. Each sets how much of the channel goes to that effect, from -inf dB (off) up to +6 dB. Default off."
+Bullet "PAN: from L100 (full left) through C (centre) to R100 (full right). Default C."
+Bullet "Fader: the channel's level, from -inf dB (silent) up to +6 dB. Default 0 dB."
+Bullet "Meter: how loud the channel is, left and right, after its fader, pan, MUTE and SOLO. See Meters below."
+Bullet "MUTE: silences the channel. Default off."
+Bullet "SOLO: while any channel's SOLO is on, you hear only the soloed channels and the effect returns. Default off."
+Bullet "OWN OUT: sends the channel to its own output instead of the main out. Plugin only. See Separate Outputs."
+P "A strip whose slot is empty is drawn faintly, with a dash for its name. Its controls still work, so you can set up a mix before you load anything. If the slot is empty but you have patched a cable into its OUT jack, the strip is drawn normally and is named PATCHED."
+P "Some jacks, such as an oscillator's own output, are far louder than an instrument's main output. Pull the fader down before you patch one into an OUT jack."
+
+Pic "Channels 2 to 5. Channel 4 has nothing in it, so it is drawn faintly." "mixer-strips.png"
+
+H2 "Sends and Returns"
+P "The three effects are shared by the whole rack. A send knob passes a copy of the channel to an effect, and the effect's sound comes back on a strip of its own, to the right of the channels: MOD RETURN, DELAY RETURN and REVERB RETURN. The channel's own sound carries on as before, so the send sets how much effect you add."
+P "Each return has a fader, PAN, a meter and MUTE, with the same ranges and defaults as a channel's. Use a return's MUTE to switch its effect off. A return has no SOLO."
+Bullet "A send follows the channel. It is taken after the fader, PAN, MUTE and SOLO, so turning a channel down turns its effects down too."
+Bullet "SOLO leaves the returns playing. You hear the soloed channel with its effects. The other channels stop feeding the effects, though echoes and reverb already sounding die away naturally."
+Bullet "A channel on its own output still feeds the effects, and they are heard in the main out. With OWN OUT on, the channel itself leaves the main out, but its reverb, echoes or modulation do not go with it. Turn its sends down if you do not want that."
+Bullet "One effect can feed another. MOD RETURN has DELAY and REVERB sends, and DELAY RETURN has a REVERB send, so echoes can have reverb. Default off. These sends are taken before the return's own fader and MUTE, so you can mute DELAY RETURN and still hear its echoes in the reverb."
+P "All the sends start off, so you hear no effects until you turn one up. A rack saved before the mixer page existed sounds just as it did."
+
+H3 "Example: Reverb on One Synth"
+Bullet "Add a synth, for example the MonoPoly in slot 3, and play it."
+Bullet "Click MIXER."
+Bullet "In the REVERB section at the bottom, click PLATE."
+Bullet "On strip 3, turn the REVERB knob up slowly until you hear the reverb, to about -12 dB. The status bar shows the value, and the REVERB RETURN meter moves. The other instruments stay dry."
+Bullet "Turn DECAY for a longer or shorter reverb."
+Bullet "Use the REVERB RETURN fader to set the level of the whole reverb, and its MUTE to compare the sound with and without it."
+P "To put a second instrument in the same space, turn up REVERB on its strip too."
+
+H2 "The Effects"
+P "The controls for the three effects run along the bottom of the page. An effect that nothing is sent to uses no processor time."
+P "Clicking a different MOD or REVERB type also sets that effect's knobs to a sound typical of the type, so choose the type first and then adjust it. Automating the type from your DAW changes only the type and leaves the knobs alone."
+
+Pic "The effects: MOD, DELAY and REVERB." "mixer-effects.png"
+
+H3 "MOD"
+P "MOD adds movement. Choose one of four types; the knobs change to suit it. The starting values are the ones you get when you click the type."
+Bullet "CHORUS: slightly late, swaying copies that make a sound thicker and wider. RATE is how fast they sway, DEPTH how far, VOICES how many copies (2 to 4), and SPREAD how different the left and right sides are. Starts at 0.50 Hz, 50%, 2 and 50%."
+Bullet "FLANGER: a sweeping, jet-like whoosh. RATE is the speed of the sweep and DEPTH its size. FEEDBACK makes it ring more, from -100% to 100%: 0% is the mildest, and values below 0% sound hollower. Starts at 0.25 Hz, 70% and 50%."
+Bullet "PHASER: a softer, swirling sweep. RATE and DEPTH set the speed and size of the sweep. STAGES runs from 2 to 12 in steps of two; more stages give a denser, deeper swirl. FEEDBACK makes it sharper; it does nothing below 0%. Starts at 0.50 Hz, 70%, 6 and 50%."
+Bullet "ECHO: a short echo of its own, separate from DELAY. TIME runs from 1 to 500 ms, FEEDBACK sets how many repeats you hear (it does nothing below 0%), and SPREAD makes the right side a little later than the left. Starts at 250 ms, 30% and 0%."
+P "RATE runs from 0.01 to 20 Hz; CHORUS and PHASER go no faster than 8 Hz. DEPTH and SPREAD run from 0 to 100%."
+P "FLANGER and PHASER make their sweep by mixing with the channel's own sound, so they are weaker in the main out when the channel is on its own output."
+
+H3 "DELAY"
+P "DELAY repeats the sound as echoes. The row of buttons sets the time between them, either in notes, in step with your DAW's tempo, or in milliseconds."
+Bullet "1/32, 1/16, 1/8, 1/4, 1/2, 1/1: a note length. Default 1/8 with DOTTED on."
+Bullet "DOTTED makes the note half as long again, and TRIPLET makes it two thirds as long. Only one can be on. Click the lit one to go back to the plain note. They work from 1/16 to 1/2; elsewhere they are drawn faintly and do nothing."
+Bullet "FREE: the TIME knob sets the time, from 1 to 2000 ms. Default 375 ms."
+Bullet "PING-PONG: the echoes bounce from left to right and back. Default off."
+P "While a note length is chosen, TIME is drawn faintly, because it is used only where there is no tempo to follow. The Standalone has no tempo, so there FREE is always lit, the notes are drawn faintly and do nothing, and TIME sets the delay."
+Bullet "FEEDBACK: how many repeats you hear, from 0% (one echo) to 98% (they go on for a very long time). Default 45%."
+Bullet "SPREAD: makes the right side's echoes later than the left's, by up to a tenth, for a wider sound. 0 to 100%, default 0%."
+Bullet "TONE: turn it down to make each repeat duller than the one before. 500 to 20000 Hz, default 20000 Hz (fully open)."
+Bullet "DIRT: makes each repeat rougher than the one before. 0 to 100%, default 0%."
+P "TONE and DIRT work on the repeats, so the first echo is always clean, and with FEEDBACK at 0% you do not hear them."
+
+H3 "REVERB"
+P "REVERB puts the sound in a space. Choose one of four types:"
+Bullet "ROOM: small and short. It starts with a DECAY of 0.6 s."
+Bullet "HALL: large and long. This is the default, with a DECAY of 2.5 s."
+Bullet "PLATE: smooth and dense, good on snares and lead sounds. It starts with a DECAY of 1.8 s."
+Bullet "SPRING: the twang of a spring tank, as in a guitar amplifier. It starts with a DECAY of 2.0 s."
+P "The knobs are the same for every type. The defaults are the HALL's."
+Bullet "SIZE: how big the space is, or how long the spring is. 0 to 100%, default 75%."
+Bullet "DECAY: how long the reverb takes to die away. 0.1 to 10 s, default 2.5 s. SPRING keeps within 0.3 to 6 s."
+Bullet "PRE-DELAY: the gap before the reverb starts, which helps keep a sound clear. 0 to 100 ms, default 25 ms."
+Bullet "DIFFUSION: how strong the early reflections are at the start of the reverb. With SPRING, it sets how much the spring chirps. 0 to 100%, default 80%."
+Bullet "DAMP: takes away the high notes, for a darker reverb. 0 to 100%, default 30%."
+Bullet "MOD: a slow drift in the reverb, which makes it richer. 0 to 100%, default 15%. It does nothing with SPRING."
+Bullet "DIRT: roughens the sound going into the reverb. 0 to 100%, default 0%."
+
+H2 "Meters"
+P "Each meter shows the left and right sides, on the same scale as the fader beside it. The lights are green up to -12 dB, amber up to -3 dB and red above that. One light stays at the highest peak for a second and a half, then falls."
+P "Point at a meter and the status bar gives the highest peak so far, for example Channel 3 Meter: peak -4.2 dB. Click the meter to clear it and start again. Opening the page also starts every meter afresh."
+
+H2 "Master and CEILING"
+P "The MASTER fader is the MASTER LEVEL on the rack panel, from -inf dB up to +6 dB, default 0 dB. The large meter beside it shows the main out just as it leaves the rack."
+P "CEILING stops loud peaks in the main out from going over full scale (0 dB). It leaves the sound alone up to about -2.5 dB and gently rounds off anything louder, so the harder you push it, the more it colours the sound. Default off."
+P "The small red lamp beside CEILING lights while it is holding peaks down. A flicker now and then is fine; if the lamp stays lit, turn MASTER down. CEILING does not affect channels playing on their own outputs."
+
+# -- 8. Clock and MIDI -----------------------------------------------------------------
+H1 "8. Clock and MIDI"
 P "In a DAW, every instrument in the rack follows the DAW's transport and tempo. In the Standalone, each instrument runs on its own clock, as in its own Standalone. You can also clock one instrument's sequencer from another instrument's clock or trigger output with a cable."
 P "The rack has one MIDI input. Each slot plays the notes on its own MIDI channel, set on its rail (see The Slot Rail), or on all channels."
 
-# -- 8. Presets and Saving -------------------------------------------------------------
-H1 "8. Presets and Saving"
-P "Your DAW project, or a rack preset, saves the whole rack: the instrument in each slot with all its settings, the cables between instruments and the mixer. A project also reopens the window as you left it."
+# -- 9. Presets and Saving -------------------------------------------------------------
+H1 "9. Presets and Saving"
+P "Your DAW project, or a rack preset, saves the whole rack: the instrument in each slot with all its settings, the cables between instruments, and the mixer with its effects. A project also reopens the window as you left it."
 P "The rack bar and every slot rail have the same preset selector, in the same place:"
 Bullet "The < and > arrows step to the previous or next preset."
 Bullet "The preset's name: click it for the list of presets, and to save as new or delete."
 Bullet "SAVE: saves the current settings as a preset, and asks for a name."
 P "The selector in the rack bar works on whole-rack presets, kept in Documents\Omega\Presets\Omega Rack. The selector on a slot's rail works on that instrument's presets, which live in its own folder and are shared with its own plugin."
 
-# -- 9. Automation Reference -------------------------------------------------------------
-H1 "9. Automation Reference"
+# -- 10. Automation Reference -------------------------------------------------------------
+H1 "10. Automation Reference"
 P "Omega Rack shows the same list of parameters to your DAW whatever is loaded in the slots. For each channel n from 1 to 8:"
 Bullet "Channel n Level: -inf dB to +6 dB, default 0 dB."
 Bullet "Channel n Pan: L100 to R100, default C."
 Bullet "Channel n Mute: Off or On, default Off."
 Bullet "Channel n Solo: Off or On, default Off."
 Bullet "Channel n Own Out: Off or On, default Off (has an effect in the plugin only)."
-P "Then Master Level (-inf dB to +6 dB, default 0 dB) and Macro 1 to Macro 16. The macros are planned and do nothing yet. The instruments' own knobs are not in the DAW's list in this version."
+P "Then Master Level (-inf dB to +6 dB, default 0 dB) and Macro 1 to Macro 16. The macros are planned and do nothing yet."
+P "The mixer page adds these. The ranges and defaults are in The Mixer Page."
+Bullet "Channel n Send Mod, Channel n Send Delay and Channel n Send Reverb, for each channel n."
+Bullet "Mod Return, Delay Return and Reverb Return: each has a Level, a Pan and a Mute."
+Bullet "Mod Type, Mod Rate, Mod Depth, Mod Feedback, Mod Spread, Mod Voices, Mod Stages, Mod Time, Mod Send Delay and Mod Send Reverb."
+Bullet "Delay Sync (On for a note length, Off for FREE), Delay Division (the note length; D is dotted and T is triplet, so 1/8D is a dotted 1/8), Delay Time, Delay Feedback, Delay Spread, Delay Dirt, Delay Tone, Delay Ping-Pong and Delay Send Reverb."
+Bullet "Reverb Type, Reverb Size, Reverb Decay, Reverb Pre-Delay, Reverb Diffusion, Reverb Damp, Reverb Mod and Reverb Dirt."
+Bullet "Master Ceiling: Off or On, default Off."
+P "The instruments' own knobs are not in the DAW's list in this version."
 
 # -- Save --------------------------------------------------------------------------------
 $out = [string](Join-Path $PSScriptRoot "Omega Rack User Manual.docx")
