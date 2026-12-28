@@ -77,7 +77,7 @@ void BarButton::paint (juce::Graphics& g)
         drawFace (g, r);
         return;
     }
-    g.setColour (colour::text);
+    g.setColour (lit ? colour::accent : colour::text);
     g.setFont (panelFont (11.5f));
     g.drawFittedText (text, getLocalBounds().reduced (4, 0), juce::Justification::centred, 1, 0.7f);
 }
@@ -193,7 +193,8 @@ void PanelKnob::setScale (OmegaLookAndFeel::Scale scale)
 
 void PanelKnob::announce()
 {
-    status.show (parameter->getName (60) + ":  " + parameter->getCurrentValueAsText());
+    const auto more = note ? note() : juce::String();
+    status.show (parameter->getName (60) + ":  " + parameter->getCurrentValueAsText() + (more.isEmpty() ? more : "  |  " + more));
 }
 
 void PanelKnob::mouseExit (const juce::MouseEvent&)

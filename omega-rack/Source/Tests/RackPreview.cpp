@@ -1,13 +1,15 @@
 // Renders the Omega Rack window to a PNG so its layout can be looked at without a host.
 // Usage: omega-rack-preview <output.png> [size W H] [slot N type] [cable fromSlot fromJack toSlot toJack]
-//        [fold N] [scroll Y] [hit x y]
+//        [fold N] [scroll Y] [hit x y] [mixer] [set parameter value]
 //   Slots are numbered from 1; a cable's toSlot 9 means the rack's OUT jacks ("out1".."out8").
 //   "hit" reports which component is under a point of the window (window pixels).
 #include "Plugin/RackProcessor.h"
+#include "UI/RackMixerPage.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include <cstdio>
+#include <functional>
 #include <typeinfo>
 
 int main (int argc, char** argv)
@@ -40,12 +42,40 @@ int main (int argc, char** argv)
             rack.setWindowSetting (juce::Identifier ("fold" + next (1)), true);
         else if (arg == "scroll" && i + 1 < argc)
             rack.setWindowSetting ("scroll", next (1).getIntValue());
+        else if (arg == "mixer")
+            rack.setWindowSetting ("page", "mixer");
+        else if (arg == "set" && i + 2 < argc)
+        {
+            if (auto* p = rack.getState().getParameter (next (1)))
+                p->setValueNotifyingHost (p->convertTo0to1 (next (2).getFloatValue()));
+            else
+                std::printf ("no parameter %s\n", argv[i + 1]);
+        }
     }
     rack.setWindowSetting ("width", w);
     rack.setWindowSetting ("height", h);
 
     std::unique_ptr<juce::AudioProcessorEditor> editor (rack.createEditorAndMakeActive());
     editor->setVisible (true);
+
+    // The page's controls at every height it can have.
+    std::function<void (juce::Component&)> check = [&check] (juce::Component& c)
+    {
+        if (auto* page = dynamic_cast<omega::rack::RackMixerPage*> (&c))
+        {
+            const auto was = page->getHeight();
+            for (const int height : { 888, 1059, 1128 })
+            {
+                page->setRoom (height);
+                const auto found = page->overlaps();
+                std::printf ("mixer page %d high: %s\n", height, found.isEmpty() ? "no overlaps" : found.joinIntoString ("\n").toRawUTF8());
+            }
+            page->setRoom (was);
+        }
+        for (auto* child : c.getChildren())
+            check (*child);
+    };
+    check (*editor);
 
     // Let the cables settle: run the message loop for a moment, then stop it from a timer.
     struct Stopper : juce::Timer { void timerCallback() override { juce::MessageManager::getInstance()->stopDispatchLoop(); } } stopper;

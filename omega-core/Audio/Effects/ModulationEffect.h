@@ -28,6 +28,18 @@ public:
         float timeMs = 250.0f; // echo
     };
 
+    // Where a type sounds like its name. The window gives these to the parameters when someone picks the type.
+    static Settings startingSettings (int type) noexcept
+    {
+        switch (type)
+        {
+            case flanger: return { flanger, 0.25f, 0.7f, 0.5f };
+            case phaser: return { phaser, 0.5f, 0.7f, 0.5f };
+            case echo: return { echo, 0.5f, 0.5f, 0.3f, 0.0f };
+            default: return { chorus, 0.5f, 0.5f, 0.0f, 0.5f };
+        }
+    }
+
     void prepare (double newSampleRate)
     {
         sampleRate = newSampleRate;

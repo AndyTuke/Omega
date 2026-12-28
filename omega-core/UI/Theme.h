@@ -53,6 +53,11 @@ inline const juce::Colour railEdge       { 0xff3c3d42 };
 inline const juce::Colour muteLit { 0xffe5534b };
 inline const juce::Colour soloLit { 0xffe8a33d };
 inline const juce::Colour ownOutLit { 0xff4fb3c8 }; // a rack channel on its own output
+
+// A level meter's lights: up to -12 dB, up to -3 dB, and above.
+inline const juce::Colour meterLow { 0xff5fdc8a };
+inline const juce::Colour meterMid { 0xffe8a33d };
+inline const juce::Colour meterHigh { 0xffe5534b };
 } // namespace colour
 
 namespace size
@@ -116,6 +121,13 @@ inline constexpr float chromeFaderCapAlong = 13.0f;
 inline constexpr int chromeFaderWidth = 44;
 inline constexpr int faderWidth = 44;            // its bounds across the travel
 
+// The slot of a fader on a panel without a picture of its own, and how far it goes on past the travel; and a level meter
+// (docs/design-ui-family.md, "Fader slot", "Level meter").
+inline constexpr float faderSlotWidth = 5.0f, faderSlotOver = 6.0f;
+inline constexpr float meterBar = 7.0f, meterBarWide = 17.0f;
+inline constexpr int meterWindow = 20, meterWindowWide = 44;
+inline constexpr float meterLight = 4.5f, meterLightGap = 1.5f;
+
 // The parts' sizes on the panel (docs/design-ui-family.md, "Photographic parts").
 inline constexpr float jackNutRadius = 15.5f;    // centre to a corner
 inline constexpr float switchNutRadius = 13.0f;
@@ -141,6 +153,9 @@ namespace timing
 {
 inline constexpr int wheelLatchMs = 300;  // after a wheel scroll, controls pass the wheel on this long
 inline constexpr int dragUnfoldMs = 600;  // a dragged cable resting this long on a folded rail unfolds it
+inline constexpr int meterHoldMs = 1500;     // a meter's highest light stays this long
+inline constexpr float meterFallDb = 24.0f;  // and it falls this far a second
+inline constexpr int ceilingLampMs = 300;    // the ceiling's lamp stays lit after the last peak it held
 } // namespace timing
 
 // How strongly an effect is drawn (an alpha).
@@ -156,6 +171,8 @@ inline constexpr float litGain = 1.45f;
 inline constexpr float frameGain = 0.95f;      // a framed key's frame, not lit
 inline constexpr float lampOff = 0.72f;       // how far an unlit lamp's colour goes to grey
 inline constexpr float litCore = 0.6f;
+inline constexpr float meterUnlit = 0.16f;     // a meter's light that is off, behind its glass
+inline constexpr float emptyStrip = 0.35f;     // a mixer strip with nothing on it, or a choice that does nothing now
 inline constexpr float glow = 0.42f;
 
 // Patch cables (design doc, "Patch cables"): alphas, and how a cable's own colour is shaded round it.

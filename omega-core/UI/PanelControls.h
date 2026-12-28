@@ -51,6 +51,7 @@ public:
     std::function<void (int direction)> onWheel; // +1 up, -1 down
     std::function<void (juce::Graphics&, juce::Rectangle<float>)> drawFace; // in place of the text
     void setText (const juce::String&);
+    void setLit (bool on) { if (on != lit) { lit = on; repaint(); } } // what it opens is open
     void setHint (std::function<juce::String()> f) { hint = std::move (f); }
 
     // The box every bar button and the preset bar's buttons draw.
@@ -66,7 +67,7 @@ private:
     juce::String text;
     std::function<juce::String()> hint;
     StatusBar& status;
-    bool hover = false;
+    bool hover = false, lit = false;
 };
 
 // A knob or a fader wired to one parameter. Its printed name is drawn by the panel, not by the knob, so the
@@ -87,6 +88,7 @@ public:
 
     static juce::Rectangle<int> boundsFor (juce::Point<int> knobCentre, int diameter);
     void setBody (OmegaLookAndFeel::Body);
+    void setNote (std::function<juce::String()> f) { note = std::move (f); } // said after the value in the status bar, when not empty
     void setCap (juce::Colour cap, juce::Colour line); // a flat cap of this colour, with a line on it
     void setDrum (juce::Colour mark, bool black);      // a tall drum, grey or black, with a mark at its edge
     void setLight (juce::Colour, bool lit);            // a slim fader's cap has a window with this light behind it
@@ -128,6 +130,7 @@ private:
 
     juce::RangedAudioParameter* parameter = nullptr;
     StatusBar& status;
+    std::function<juce::String()> note;
     KnobSlider slider;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> attachment;
 };

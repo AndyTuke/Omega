@@ -1,13 +1,14 @@
 #include "UI/RackEditor.h"
 #include "Plugin/InstrumentRegistry.h"
 #include "UI/RackCableModel.h"
+#include "UI/RackControls.h"
+#include "UI/RackMixerPage.h"
 
 #include <UI/EditorBase.h>
 #include <UI/OmegaLookAndFeel.h>
 #include <UI/PanelControls.h>
 #include <UI/PatchPanel.h>
 #include <UI/TopBar.h>
-#include <UI/Theme.h>
 #include <UI/Theme.h>
 
 #include <array>
@@ -29,15 +30,9 @@ constexpr int fitHeight = pinnedHeight + railHeight + panelHeight + bottomRailHe
 constexpr double minZoom = 0.5, maxZoom = 2.0;
 constexpr int zoomSteps[] = { 50, 60, 70, 80, 90, 100, 110, 125, 150, 175, 200 };
 
-const juce::Identifier zoomProperty { "zoom" }, fitProperty { "fit" }, scrollProperty { "scroll" },
+const juce::Identifier zoomProperty { "zoom" }, fitProperty { "fit" }, scrollProperty { "scroll" }, pageProperty { "page" }, mixerScrollProperty { "mixerScroll" },
     widthProperty { "width" }, heightProperty { "height" };
 juce::Identifier foldProperty (int slot) { return juce::Identifier ("fold" + juce::String (slot + 1)); }
-
-// "DFAM", "MOTHER-32": the product's panel title.
-juce::String panelName (const omega::ProductInfo& info)
-{
-    return juce::String (omega::shortName (info)).toUpperCase();
-}
 
 // "a DFAM", "a Mother-32": for sentences.
 juce::String aName (const omega::ProductInfo& info)
@@ -74,12 +69,6 @@ juce::PopupMenu deviceMenu (const juce::String& currentTypeId = {})
             }
     }
     return menu;
-}
-
-void printText (juce::Graphics& g, const juce::String& text, int x, int y, float size, bool bold = true)
-{
-    g.setFont (panelFont (size, bold));
-    g.drawText (text, x - 90, y - 8, 180, 16, juce::Justification::centred, false);
 }
 
 // The rack's own jacks for the rack panel to draw: OUT 1 to 8, inputs only. Their cables are the cable
@@ -127,18 +116,11 @@ public:
             const auto prefix = "mix." + juce::String (n + 1) + ".";
             knob (prefix + "level", stripX (n) - column, 112, 40);
             knob (prefix + "pan", stripX (n) + column, 112, 40);
-            toggle (prefix + "mute", "MUTE", colour::muteLit, stripX (n) - column, 160);
-            toggle (prefix + "solo", "SOLO", colour::soloLit, stripX (n) + column, 160);
+            RackControls::place (controls.toggle (prefix + "mute", "MUTE", colour::muteLit), stripX (n) - column, 160);
+            RackControls::place (controls.toggle (prefix + "solo", "SOLO", colour::soloLit), stripX (n) + column, 160);
             // Over PAN, beside its OUT jack.
             if (rack.hasOwnOutputs())
-                toggle (prefix + "ownOut", "OWN OUT", colour::ownOutLit, stripX (n) + column, 56, [this, n] (bool on) -> juce::String
-                {
-                    const auto c = juce::String (n + 1);
-                    if (! on)
-                        return juce::String ("plays in the main out");
-                    return rack.ownOutputOn (n) ? "plays on output " + c + " only, not in the main out"
-                                                : "but output " + c + " is off in the host, so channel " + c + " plays in the main out";
-                });
+                RackControls::place (controls.ownOut (n), stripX (n) + column, 56);
         }
         knob ("master.level", masterX, 100, 56);
     }
@@ -176,49 +158,13 @@ public:
 private:
     static constexpr int masterX = 1060;
 
-    void knob (const juce::String& id, int x, int y, int diameter)
-    {
-        auto k = std::make_unique<PanelKnob> (rack.getState(), id, status);
-        k->setBounds (PanelKnob::boundsFor ({ x, y }, diameter));
-        addAndMakeVisible (*k);
-        knobs.push_back (std::move (k));
-    }
-
-    // `means` adds what the current value does to the status text.
-    void toggle (const juce::String& id, const juce::String& label, juce::Colour lit, int x, int y,
-                 std::function<juce::String (bool on)> means = {})
-    {
-        constexpr int diameter = 16, buttonWidth = 50;
-        auto b = std::make_unique<LedButton> (label, lit, LedButton::Look::black, diameter);
-        b->setBounds (LedButton::boundsFor ({ x, y }, diameter, buttonWidth, false));
-        auto* p = rack.getState().getParameter (id);
-        jassert (p != nullptr);
-        b->setHint ([p, means] {
-            auto text = p->getName (60) + ":  " + p->getCurrentValueAsText();
-            if (means)
-                text << ", " << means (p->getValue() > 0.5f);
-            return text + "  |  click to switch";
-        }, &status);
-        b->onDown = [p] (bool)
-        {
-            p->beginChangeGesture();
-            p->setValueNotifyingHost (p->getValue() > 0.5f ? 0.0f : 1.0f);
-            p->endChangeGesture();
-        };
-        auto* raw = b.get();
-        watchers.push_back (std::make_unique<juce::ParameterAttachment> (*p, [raw] (float v) { raw->setLit (v > 0.5f); }));
-        watchers.back()->sendInitialUpdate();
-        addAndMakeVisible (*b);
-        buttons.push_back (std::move (b));
-    }
+    void knob (const juce::String& id, int x, int y, int diameter) { controls.knob (id).setBounds (PanelKnob::boundsFor ({ x, y }, diameter)); }
 
     RackProcessor& rack;
     StatusBar& status;
     RackJacks jackModel;
     PatchPanel jacks;
-    std::vector<std::unique_ptr<PanelKnob>> knobs;
-    std::vector<std::unique_ptr<LedButton>> buttons;
-    std::vector<std::unique_ptr<juce::ParameterAttachment>> watchers;
+    RackControls controls { *this, rack, status };
 };
 
 // ---------------------------------------------------------------- An empty slot's plate
@@ -572,8 +518,8 @@ class RackEditor::Content : public juce::Component, private juce::Timer
 {
 public:
     explicit Content (RackProcessor& r)
-        : rack (r), presetBar (r.getPresets(), status), zoomOut ("-", status), zoomReadout ({}, status),
-          zoomIn ("+", status), zoomFit ("FIT", status), rackPanel (r, status), cableModel (r), layer (cableModel, status)
+        : rack (r), mixerButton ("MIXER", status), presetBar (r.getPresets(), status), zoomOut ("-", status), zoomReadout ({}, status),
+          zoomIn ("+", status), zoomFit ("FIT", status), rackPanel (r, status), cableModel (r), layer (cableModel, status), mixerPage (r, status)
     {
         const auto settings = rack.getWindowSettings();
         for (int s = 0; s < numSlots; ++s)
@@ -611,6 +557,15 @@ public:
         };
         addAndMakeVisible (layer);
 
+        mixerArea.setViewedComponent (&mixerPage, false);
+        mixerArea.setScrollBarsShown (false, false, true, false);
+        mixerArea.onScrolled = [this] (int y) { if (ready) rack.setWindowSetting (mixerScrollProperty, y); };
+        addChildComponent (mixerArea);
+        mixerButton.onClick = [this] { showMixer (! mixerShown); };
+        mixerButton.setHint ([this] { return mixerShown ? juce::String ("MIXER:  open  |  click to go back to the devices (Ctrl and M, or Esc)")
+                                                        : juce::String ("MIXER:  closed  |  click for the mixer and effects (Ctrl and M)"); });
+        addAndMakeVisible (mixerButton);
+
         addAndMakeVisible (presetBar);
         for (auto* b : { &zoomOut, &zoomReadout, &zoomIn, &zoomFit })
             addAndMakeVisible (*b);
@@ -623,6 +578,22 @@ public:
 
         layoutStack();
         viewport.setViewPosition (0, (int) settings.getProperty (scrollProperty, 0));
+        showMixer (settings.getProperty (pageProperty, juce::String()).toString() == mixerPageName);
+    }
+
+    // The mixer page in place of the slots, the rack panel and the cables, or those again. Not while a cable is dragged.
+    bool isMixerShown() const noexcept { return mixerShown; }
+    void showMixer (bool show)
+    {
+        if (isTimerRunning())
+            return;
+        mixerShown = show;
+        for (auto* c : std::initializer_list<juce::Component*> { &viewport, &rackPanel, &layer })
+            c->setVisible (! show);
+        mixerArea.setVisible (show);
+        mixerPage.setRunning (show);
+        mixerButton.setLit (show);
+        rack.setWindowSetting (pageProperty, show ? juce::String (mixerPageName) : juce::String());
     }
 
     ~Content() override
@@ -635,12 +606,16 @@ public:
         layer.plugArea = nullptr;
     }
 
-    std::function<void (int direction, juce::Point<int> screenPosition)>& zoomWheel() { return viewport.onZoomWheel; }
+    void setZoomWheel (std::function<void (int direction, juce::Point<int> screenPosition)> f)
+    {
+        viewport.onZoomWheel = f;
+        mixerArea.onZoomWheel = std::move (f);
+    }
 
-    // Where the slots are scrolled to, and the slots' top in this component.
-    int scrollY() const { return viewport.getViewPositionY(); }
-    void scrollTo (int y) { viewport.setViewPosition (0, juce::jmax (0, y)); }
-    juce::Rectangle<int> slotsBounds() const { return viewport.getBounds(); }
+    // Where the slots, or the mixer page if it is open, are scrolled to; and where they are in this component.
+    int scrollY() const { return shownArea().getViewPositionY(); }
+    void scrollTo (int y) { shownArea().setViewPosition (0, juce::jmax (0, y)); }
+    juce::Rectangle<int> shownBounds() const { return shownArea().getBounds(); }
 
     void setZoomText (bool fit, double zoom)
     {
@@ -660,12 +635,14 @@ public:
                 s->refresh();
         layoutStack();
         rackPanel.repaint();
+        mixerPage.refresh();
         rack.windowCaughtUp (seen);
     }
 
     void resized() override
     {
         const int h = getHeight();
+        mixerButton.setBounds (52, 7, 90, 26);
         presetBar.setBounds (TopBar::selectorBounds (barHeight));
         zoomOut.setBounds (1010, 7, 26, 26);
         zoomReadout.setBounds (1042, 7, 70, 26);
@@ -678,6 +655,15 @@ public:
         status.setBounds (12, h - statusHeight, width - 24, statusHeight);
         layer.setBounds (0, barHeight, width, stackHeight + rackPanelHeight);
         placeJacks();
+
+        const int pageRoom = juce::jmax (0, h - barHeight - statusHeight);
+        mixerPage.setRoom (pageRoom);
+        mixerArea.setBounds (0, barHeight, width, pageRoom);
+        if (! ready)
+        {
+            mixerArea.setViewPosition (0, (int) rack.getWindowSettings().getProperty (mixerScrollProperty, 0));
+            ready = true;
+        }
     }
 
     void paint (juce::Graphics& g) override
@@ -835,10 +821,15 @@ private:
         layer.jacksMoved (delta, [this] (int lead) { return inSlots (lead); });
     }
 
+    static constexpr const char* mixerPageName = "mixer"; // in the window's settings
+    ScrollArea& shownArea() { return mixerShown ? mixerArea : viewport; }
+    const ScrollArea& shownArea() const { return mixerShown ? mixerArea : viewport; }
+
     RackProcessor& rack;
 
 public:
     StatusBar status;
+    BarButton mixerButton;
 
 private:
     PresetBar presetBar;
@@ -853,6 +844,9 @@ private:
     RackPanel rackPanel;
     RackCableModel cableModel;
     PatchPanel layer;
+    RackMixerPage mixerPage;
+    ScrollArea mixerArea; // shows it
+    bool mixerShown = false, ready = false; // ready: laid out once, its scroll put back
     int lastScroll = 0;
     juce::Point<int> dragAt;     // the dragged plug, in the layer
     int restingOn = -1;          // the folded slot whose rail the dragged plug rests on
@@ -887,7 +881,7 @@ RackEditor::RackEditor (RackProcessor& p)
 
     content->zoomOut.onClick = [this] { stepZoom (-1); };
     content->zoomIn.onClick = [this] { stepZoom (1); };
-    content->zoomWheel() = [this] (int direction, juce::Point<int> screen) { stepZoom (direction, getLocalPoint (nullptr, screen)); };
+    content->setZoomWheel ([this] (int direction, juce::Point<int> screen) { stepZoom (direction, getLocalPoint (nullptr, screen)); });
     content->zoomFit.onClick = [this] { fit(); };
     content->zoomReadout.onClick = [this] { showZoomMenu(); };
     content->zoomReadout.onWheel = [this] (int direction) { stepZoom (direction); };
@@ -919,8 +913,8 @@ void RackEditor::stepZoom (int direction, juce::Point<int> anchor)
 {
     // The place in the slots under the anchor, in the slots' own pixels, to keep under it.
     const auto before = content->getLocalPoint (this, anchor);
-    const bool anchored = anchor.x >= 0 && content->slotsBounds().contains (before);
-    const int stackY = content->scrollY() + before.y - content->slotsBounds().getY();
+    const bool anchored = anchor.x >= 0 && content->shownBounds().contains (before);
+    const int stackY = content->scrollY() + before.y - content->shownBounds().getY();
 
     // The next step up or down from where the zoom is now, never wider than the window.
     const int now = juce::roundToInt (currentZoom() * 100.0);
@@ -940,7 +934,7 @@ void RackEditor::stepZoom (int direction, juce::Point<int> anchor)
     if (anchored)
     {
         const auto after = content->getLocalPoint (this, anchor);
-        content->scrollTo (stackY - (after.y - content->slotsBounds().getY()));
+        content->scrollTo (stackY - (after.y - content->shownBounds().getY()));
     }
 }
 
@@ -993,7 +987,7 @@ void RackEditor::resized()
     if (content == nullptr || getWidth() <= 0)
         return;
     const double zoom = currentZoom();
-    const int contentHeight = (int) std::floor (getHeight() / zoom);
+    const int contentHeight = (int) std::floor (getHeight() / zoom + 1.0e-6); // or a FIT that is limited by the height comes out one short
     content->setBounds (0, 0, width, contentHeight);
     content->setTransform (juce::AffineTransform::scale ((float) zoom).translated ((float) (getWidth() - width * zoom) * 0.5f, 0.0f));
     content->setZoomText (zoomFits, zoom);
@@ -1003,6 +997,11 @@ void RackEditor::resized()
 
 bool RackEditor::keyPressed (const juce::KeyPress& key)
 {
+    if (key == juce::KeyPress::escapeKey && content->isMixerShown())
+    {
+        content->showMixer (false);
+        return true;
+    }
     if (! key.getModifiers().isCommandDown())
         return false;
     const auto c = key.getTextCharacter();
@@ -1013,6 +1012,8 @@ bool RackEditor::keyPressed (const juce::KeyPress& key)
         content->zoomOut.onClick();
     else if (c == '0' || code == '0')
         content->zoomFit.onClick();
+    else if (code == 'M' || code == 'm')
+        content->mixerButton.onClick();
     else
         return false;
     return true;
