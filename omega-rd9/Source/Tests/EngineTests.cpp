@@ -168,12 +168,12 @@ void everyVoiceIsAsTheCircuitSays()
 }
 
 // What recordings of the original show, and its circuit's figures alone did not: the bass drum falls from far above its note
-// over a tenth of a second, and the snare drum is mostly drum.
+// in 15 ms with TUNE in the middle, and the snare drum is mostly drum.
 void theDrumsFallAndRingAsRecorded()
 {
     const auto bass = struck (bassDrum, plain, 1.0);
     struct Moment { double from, to, hertz; };
-    for (const auto& m : { Moment { 0.015, 0.045, 145.0 }, Moment { 0.040, 0.075, 95.0 }, Moment { 0.075, 0.130, 65.0 } })
+    for (const auto& m : { Moment { 0.015, 0.045, 86.0 }, Moment { 0.040, 0.080, 53.0 }, Moment { 0.075, 0.130, 49.0 } })
     {
         const double note = noteOf (bass, m.from, m.to, rate);
         std::printf ("  Bass Drum %3.0f to %3.0f ms: %.0f Hz (%.0f)\n", 1000.0 * m.from, 1000.0 * m.to, note, m.hertz);
@@ -198,9 +198,9 @@ void theTopFadesAsRecorded()
 {
     struct Fade { int sound; double ms; std::array<double, 5> decibels; };
     constexpr Fade recorded[] = {
-        { bassDrum, 50.0, { -34, -46, -56, -62, -68 } }, { lowTom, 50.0, { -25, -36, -44, -50, -54 } }, { midTom, 50.0, { -22, -34, -45, -52, -57 } }, { hiTom, 50.0, { -22, -37, -48, -54, -59 } },
-        { snare, 50.0, { -31, -26, -21, -17, -18 } }, { snare, 160.0, { -49, -41, -36, -30, -31 } }, { closedHat, 50.0, { -32, -26, -21, -12, -15 } },
-        { openHat, 200.0, { -32, -27, -23, -14, -14 } }, { crash, 400.0, { -22, -24, -16, -9, -12 } }, { ride, 400.0, { -29, -22, -18, -15, -17 } } };
+        { bassDrum, 50.0, { -41, -54, -65, -68, -73 } }, { lowTom, 50.0, { -25, -34, -41, -44, -48 } }, { midTom, 50.0, { -25, -36, -42, -45, -49 } }, { hiTom, 50.0, { -24, -35, -45, -50, -55 } },
+        { snare, 50.0, { -30, -28, -21, -16, -15 } }, { snare, 160.0, { -48, -43, -37, -33, -29 } }, { closedHat, 50.0, { -24, -24, -17, -10, -9 } },
+        { openHat, 200.0, { -32, -30, -28, -19, -19 } }, { crash, 400.0, { -31, -27, -22, -12, -13 } }, { ride, 400.0, { -30, -26, -23, -16, -16 } } };
     for (const auto& want : recorded)
     {
         const auto s = struck (want.sound, plain, 1.2);
@@ -231,8 +231,38 @@ void theTopFadesAsRecorded()
             off += std::fabs (db - want.decibels[i]) / (double) want.decibels.size();
         }
         std::printf ("  off by %.1f dB\n", off);
-        CHECK (off < 8.0);
+        CHECK (off < 6.0);
     }
+}
+
+// How far each DECAY knob reaches on the original: until a hundredth of the power is left, in thousandths of a second, at both ends.
+void theDecaysReachAsRecorded()
+{
+    struct Reach { int sound, knob; double shortest, longest; };
+    for (const auto& r : { Reach { bassDrum, bassDecay, 80, 270 }, Reach { lowTom, lowDecay, 146, 320 }, Reach { midTom, midDecay, 95, 210 }, Reach { hiTom, hiDecay, 98, 212 },
+                           Reach { closedHat, closedDecay, 22, 107 }, Reach { openHat, openDecay, 126, 258 } })
+        for (const bool longest : { false, true })
+        {
+            auto s = still();
+            s.knobs[(size_t) r.knob] = longest ? 1.0f : 0.0f;
+            const auto hit = struck (r.sound, plain, 1.5, rate, s);
+            std::vector<double> power (hit.size());
+            double sum = 0.0, top = 0.0;
+            size_t peakAt = 0, last = 0;
+            constexpr size_t span = 960; // 10 ms
+            for (size_t i = 0; i < hit.size(); ++i)
+            {
+                sum += (double) hit[i] * hit[i] - (i >= span ? (double) hit[i - span] * hit[i - span] : 0.0);
+                power[i] = sum;
+                if (sum > top) { top = sum; peakAt = i; }
+            }
+            for (size_t i = peakAt; i < power.size(); ++i)
+                if (power[i] > 0.01 * top)
+                    last = i;
+            const double ms = (double) (last - peakAt) / 96.0, want = longest ? r.longest : r.shortest;
+            std::printf ("  %-18s %s %4.0f ms (%4.0f)\n", knobSpecs[r.knob].name, longest ? "longest " : "shortest", ms, want);
+            CHECK (ms > want / 1.35 && ms < want * 1.35);
+        }
 }
 
 void theKnobsReachAsFar()
@@ -716,7 +746,7 @@ void write (const std::string& folder, const std::string& name, const std::vecto
 int main (int argc, char** argv)
 {
     std::vector<std::thread> tests;
-    for (auto* test : { everyVoiceIsAsTheCircuitSays, theDrumsFallAndRingAsRecorded, theTopFadesAsRecorded, theKnobsReachAsFar, everyVoiceSoundsAndStops, loudnessDoesNotDependOnTheRate, hitsOverASoundingDrumDoNotClick,
+    for (auto* test : { everyVoiceIsAsTheCircuitSays, theDrumsFallAndRingAsRecorded, theTopFadesAsRecorded, theDecaysReachAsRecorded, theKnobsReachAsFar, everyVoiceSoundsAndStops, loudnessDoesNotDependOnTheRate, hitsOverASoundingDrumDoNotClick,
                         nothingClicksWhenMoved, safeAtEverySetting, everyKnobIsHeard, aClosedHatShutsTheOpenOne, playsItsOwnClock, followsTheHost,
                         accentsAreForTheWholeStep, someHitsHaveTheirOwnAccent, swingGoesBothWays, theFilterIsAGentleOne, stepsRepeatAndFlam, theFillComesAndGoes, playedByHandAndRecorded, startingPatternsAreUsable })
         tests.emplace_back (test);

@@ -16,7 +16,7 @@ float lineVolts (float strength, float hardness) noexcept
 }
 
 // What brings each voice to the volts the original's circuit gives.
-constexpr float output[numVoices] = { 0.0f, 6.491f, 2.420f, 1.632f, 1.594f, 1.620f, 4.310f, 0.536f, 0.352f, 0.479f, 0.513f, 0.385f };
+constexpr float output[numVoices] = { 0.0f, 6.491f, 2.330f, 1.500f, 1.540f, 1.510f, 1.835f, 0.494f, 0.394f, 0.486f, 0.467f, 0.446f };
 
 constexpr DesignerSpec<numVoices> parts {
     .accent = accent,
