@@ -151,6 +151,8 @@ std::unique_ptr<RackProcessor> makeRack (std::initializer_list<const char*> type
     auto rack = std::make_unique<RackProcessor>();
     rack->setCanSyncToHost (false);
     rack->enableAllBuses();
+    rack->transport().expectDaw (false);
+    rack->transport().setSwitchedOn (true);
     int slot = 0;
     for (const auto* type : types)
         putPlaying (*rack, slot++, type);
@@ -1092,6 +1094,8 @@ void checkDfamClocksMother32()
         setParameter (m32, "tempo", 0.0f);                // 40 BPM, 2.7 steps a second
         setPlainValue (*rack->instrument (0), "tempo", 10.0f); // DFAM: 10 steps a second
         setParameter (m32, "tempoInput", 1.0f); // Clock
+        for (int s = 0; s < 2; ++s)
+            setParameter (*rack->instrument (s), "hostSync", 0.0f); // each at its own tempo, not the rack's
         if (clocked)
             CHECK (rack->addCable ({ 0, "trigger", 1, "tempo", {} }));
         CHECK (rack->addCable ({ 0, "trigger", rackJacks, "out3", {} })); // an output feeds any number of inputs
@@ -1170,10 +1174,14 @@ void checkSequencersPlaySynthsByCable()
             {
                 auto rack = std::make_unique<RackProcessor>();
                 rack->setCanSyncToHost (false);
+                rack->transport().expectDaw (false);
+                rack->transport().setSwitchedOn (true);
                 rack->enableAllBuses();
                 putPlaying (*rack, 0, from.type);
                 rack->setInstrument (1, synth.type);
                 steady (*rack, 1);
+                if (rack->instrument (1)->getState().getParameter ("clockSource") != nullptr)
+                    setParameter (*rack->instrument (1), "clockSource", 1.0f); // its own pattern waits for SYNC IN, so only the cables play it
                 const bool is1601 = juce::String (from.type) == "seq1601";
                 for (int i = 1; i <= 16; ++i) // a volt from every step: an octave over the low C
                     if (const auto id = is1601 ? "step" + juce::String (i) : "a" + juce::String (i); rack->instrument (0)->getState().getParameter (id) != nullptr)
@@ -1192,6 +1200,7 @@ void checkSequencersPlaySynthsByCable()
             // The pitch is measured on one long note: the slowest clock, so a step lasts half a second.
             auto held = patched();
             setPlainValue (*held->instrument (0), "clockRate", 30.0f);
+            setParameter (*held->instrument (0), "syncSource", 0.0f);
             const auto tone = render (*held, 2.0);
             size_t at = 0; // just after a note has begun
             const auto& sound = tone[mainLeft];
@@ -1564,6 +1573,163 @@ void checkPlayStateIsTheDaws()
             next->startSequencer();
             CHECK (plays ({ next.get() }));
         }
+    }
+}
+
+// PLAY, STOP and the tempo on the rack bar: they lead every device where there is no DAW, and follow the DAW's where there is.
+void checkRackLeadsItsDevices()
+{
+    using omega::rack::RackTransport;
+    const auto fresh = [] (bool inDaw)
+    {
+        auto rack = std::make_unique<RackProcessor>();
+        rack->setCanSyncToHost (inDaw);
+        rack->setInstrument (0, "td3");
+        rack->setInstrument (1, "td3");
+        rack->setInstrument (2, "rd9");
+        prepare (*rack, defaultRate, defaultBlock);
+        return rack;
+    };
+    const auto places = [] (RackProcessor& rack)
+    {
+        std::vector<std::uint32_t> all;
+        for (int s = 0; s < 3; ++s)
+            all.push_back (placeOf (*rack.instrument (s))[0]);
+        return all;
+    };
+    // How often the first and the third device step in so many blocks.
+    const auto steps = [&] (RackProcessor& rack, int blocks, const MidiSource& midi = {})
+    {
+        std::array<int, 2> count {};
+        Channels out;
+        for (int b = 0; b < blocks; ++b)
+        {
+            const auto before = places (rack);
+            process (rack, defaultBlock, 1, out, [&] (int, juce::MidiBuffer& m) { if (midi) midi (b, m); });
+            const auto after = places (rack);
+            count[0] += before[0] != after[0];
+            count[1] += before[2] != after[2];
+        }
+        return count;
+    };
+    const auto near = [] (int a, int b) { return std::abs (a - b) <= 1; };
+    constexpr int twoSeconds = 188;
+
+    { // ---- No DAW
+        auto rack = fresh (false);
+        CHECK (steps (*rack, twoSeconds) == (std::array<int, 2> {}));
+        CHECK (! rack->transport().isRunning());
+
+        rack->transport().setSwitchedOn (true);
+        auto count = steps (*rack, twoSeconds);
+        CHECK (near (count[0], 16) && near (count[1], 16)); // sixteenths at 120
+        CHECK (places (*rack)[0] == places (*rack)[1]);
+        CHECK (places (*rack)[0] == places (*rack)[2]);
+
+        auto* tempo = rack->getState().getParameter (RackProcessor::tempoId);
+        tempo->setValueNotifyingHost (tempo->convertTo0to1 (180.0f));
+        count = steps (*rack, twoSeconds);
+        CHECK (near (count[0], 24) && near (count[1], 24));
+        CHECK (places (*rack)[0] == places (*rack)[2]);
+        CHECK (std::abs (rack->transport().tempoShown() - 180.0) < 1.0e-3);
+
+        rack->transport().setSwitchedOn (false);
+        steps (*rack, 4);
+        CHECK (steps (*rack, twoSeconds) == (std::array<int, 2> {}));
+
+        // Saved while it plays: the tempo comes back, the playing does not.
+        rack->transport().setSwitchedOn (true);
+        steps (*rack, 40);
+        juce::MemoryBlock saved;
+        rack->getStateInformation (saved);
+        auto again = fresh (false);
+        again->setStateInformation (saved.getData(), (int) saved.getSize());
+        steps (*again, 20); // the loaded devices come in
+        CHECK (steps (*again, twoSeconds) == (std::array<int, 2> {}));
+        CHECK (std::abs (again->transport().tempoShown() - 180.0) < 1.0e-3);
+        again->transport().setSwitchedOn (true);
+        CHECK (near (steps (*again, twoSeconds)[0], 24));
+        CHECK (places (*again)[0] == places (*again)[2]);
+
+        // A MIDI clock at 90, always running, as most gear sends it: STOP keeps it out and PLAY lets it in.
+        double due = 0.0;
+        const auto clock = [&due] (int, juce::MidiBuffer& m)
+        {
+            for (; due < defaultBlock; due += defaultRate * 60.0 / 90.0 / 24.0)
+                m.addEvent (juce::MidiMessage::midiClock(), (int) due);
+            due -= defaultBlock;
+        };
+        auto slave = fresh (false);
+        CHECK (steps (*slave, twoSeconds, clock) == (std::array<int, 2> {}));
+        slave->transport().setSwitchedOn (true);
+        count = steps (*slave, twoSeconds, clock);
+        CHECK (near (count[0], 12) && near (count[1], 12));
+        slave->transport().setSwitchedOn (false);
+        steps (*slave, 4, clock);
+        CHECK (steps (*slave, twoSeconds, clock) == (std::array<int, 2> {}));
+        // The sender's own start and stop work PLAY and STOP.
+        const auto withFirst = [&clock] (const juce::MidiMessage& first)
+        {
+            return [&clock, first] (int b, juce::MidiBuffer& m) { if (b == 0) m.addEvent (first, 0); clock (b, m); };
+        };
+        count = steps (*slave, twoSeconds, withFirst (juce::MidiMessage::midiStart()));
+        CHECK (slave->transport().isSwitchedOn());
+        CHECK (near (count[0], 12) && near (count[1], 12));
+        CHECK (places (*slave)[0] == places (*slave)[2]);
+        steps (*slave, 4, withFirst (juce::MidiMessage::midiStop()));
+        CHECK (! slave->transport().isSwitchedOn());
+        CHECK (steps (*slave, twoSeconds, clock) == (std::array<int, 2> {}));
+        // A start with no pulses after it: the rack's own clock.
+        auto alone = fresh (false);
+        count = steps (*alone, twoSeconds, [] (int b, juce::MidiBuffer& m) { if (b == 0) m.addEvent (juce::MidiMessage::midiStart(), 0); });
+        CHECK (count[0] >= 14 && count[0] <= 17);
+    }
+
+    { // ---- In a DAW
+        struct Song : juce::AudioPlayHead
+        {
+            bool playing = false;
+            double ppq = 0.0;
+            juce::Optional<PositionInfo> getPosition() const override
+            {
+                PositionInfo p;
+                p.setPpqPosition (ppq);
+                p.setBpm (90.0);
+                p.setIsPlaying (playing);
+                return p;
+            }
+        } song;
+        auto rack = fresh (true), always = fresh (true);
+        for (auto* r : { rack.get(), always.get() })
+            r->setPlayHead (&song);
+        // Both at once, in step with the song: how often the first one's first device steps.
+        const auto run = [&] (int blocks)
+        {
+            int count = 0;
+            for (int b = 0; b < blocks; ++b)
+            {
+                count += steps (*rack, 1)[0];
+                steps (*always, 1);
+                if (song.playing)
+                    song.ppq += defaultBlock / defaultRate * 1.5;
+            }
+            return count;
+        };
+        CHECK (run (twoSeconds) == 0);
+        CHECK (rack->transport().isLedByDaw() && rack->transport().isSwitchedOn() && ! rack->transport().isRunning());
+        song.playing = true;
+        CHECK (near (run (twoSeconds), 12));
+        CHECK (std::abs (rack->transport().tempoShown() - 90.0) < 1.0e-6); // whatever its own TEMPO says
+        rack->transport().setSwitchedOn (false);
+        run (4);
+        CHECK (run (100) == 0);
+        rack->transport().setSwitchedOn (true);
+        run (30); // back where the song is
+        CHECK (places (*rack) == places (*always));
+        CHECK (near (run (twoSeconds), 12));
+        song.playing = false;
+        run (4);
+        CHECK (run (100) == 0);
     }
 }
 
@@ -3694,6 +3860,7 @@ int main (int argc, char** argv)
         { "MIDI clock reaches every slot", checkMidiClockReachesEverySlot },
         { "save and load render identically", checkSaveLoadRendersIdentically },
         { "the play state is the DAW's", checkPlayStateIsTheDaws },
+        { "the rack leads its devices", checkRackLeadsItsDevices },
         { "instrument state round trip", checkInstrumentStateRoundTrip },
         { "slot changes while playing", checkSlotChangesWhilePlaying },
         { "swaps and preset loads while playing do not click", checkSwapsAndLoadsWhilePlayingDoNotClick },

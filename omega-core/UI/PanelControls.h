@@ -48,6 +48,7 @@ public:
     BarButton (const juce::String& text, StatusBar&);
 
     std::function<void()> onClick;
+    std::function<void()> onDown; // on the press, for what is played in time
     std::function<void (int direction)> onWheel; // +1 up, -1 down
     std::function<void (juce::Graphics&, juce::Rectangle<float>)> drawFace; // in place of the text
     void setText (const juce::String&);
@@ -56,8 +57,10 @@ public:
 
     // The box every bar button and the preset bar's buttons draw.
     static void drawBox (juce::Graphics&, juce::Rectangle<float>, bool hover);
+    static void drawDisplay (juce::Graphics&, juce::Rectangle<float>); // the black box a name or a number stands in
 
     void paint (juce::Graphics&) override;
+    void mouseDown (const juce::MouseEvent&) override;
     void mouseUp (const juce::MouseEvent&) override;
     void mouseEnter (const juce::MouseEvent&) override;
     void mouseExit (const juce::MouseEvent&) override;

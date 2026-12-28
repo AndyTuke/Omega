@@ -91,6 +91,7 @@ Br
 H1 "1. Introduction"
 P "Omega Rack holds up to eight Omega instruments in one window, in any mix: drum machines, synths and sequencers. You can load the same instrument more than once. Each instrument looks and works exactly as it does in its own plugin, and you can patch cables from one instrument to another, so a DFAM can clock a Mother-32 or one instrument can frequency-modulate another."
 P "Every instrument feeds a mixer channel on the rack's own panel. A mixer page adds faders, level meters and three effects to share between them: modulation, delay and reverb. Each channel can also have an effect of its own, such as a compressor or a filter, and the master can have two. In a DAW you can also send any channel to its own output, so each instrument can have its own track."
+P "One play button and one tempo at the top of the window lead every instrument at once, so they start together and stay in time. In a DAW they follow your song."
 P "Omega Rack holds Omega instruments only. It cannot load other plugins."
 
 Pic "The Omega Rack window with two instruments loaded (the second one folded), the ADD DEVICE row and the rack panel at the bottom." "two-instruments.png"
@@ -106,7 +107,7 @@ P "The Standalone has only a main stereo output, to your sound card. Separate ou
 # -- 3. The Window ---------------------------------------------------------------------
 H1 "3. The Window"
 P "The window has four parts, top to bottom:"
-Bullet "Rack bar: MIXER, which opens the mixer page, at the left end; the rack's preset selector in the middle; then the zoom controls, with the version and build at the right end."
+Bullet "Rack bar: MIXER, which opens the mixer page, at the left end; then the play button, the tempo and TAP; the rack's preset selector in the middle; then the zoom controls, with the version and build at the right end."
 Bullet "Slot stack: the loaded instruments, one under another, slot 1 at the top, then the ADD DEVICE row. Only this part scrolls."
 Bullet "Rack panel: the eight OUT jacks and a small mixer. It always stays in view under the slots."
 Bullet "Status bar: one line at the foot of the window. Point at any control, jack or button and it says what it is, its value and what a click does."
@@ -287,12 +288,12 @@ P "RATE runs from 0.01 to 20 Hz; CHORUS and PHASER go no faster than 8 Hz. DEPTH
 P "FLANGER and PHASER make their sweep by mixing with the channel's own sound, so they are weaker in the main out when the channel is on its own output."
 
 H3 "DELAY"
-P "DELAY repeats the sound as echoes. The row of buttons sets the time between them, either in notes, in step with your DAW's tempo, or in milliseconds."
+P "DELAY repeats the sound as echoes. The row of buttons sets the time between them, either in notes, in time with the tempo on the rack bar, or in milliseconds. In a DAW, the tempo on the rack bar is the DAW's (see Play, Stop and Tempo)."
 Bullet "1/32, 1/16, 1/8, 1/4, 1/2, 1/1: a note length. Default 1/8 with DOTTED on."
 Bullet "DOTTED makes the note half as long again, and TRIPLET makes it two thirds as long. Only one can be on. Click the lit one to go back to the plain note. They work from 1/16 to 1/2; elsewhere they are drawn faintly and do nothing."
 Bullet "FREE: the TIME knob sets the time, from 1 to 2000 ms. Default 375 ms."
 Bullet "PING-PONG: the echoes bounce from left to right and back. Default off."
-P "While a note length is chosen, TIME is drawn faintly, because it is used only where there is no tempo to follow. The Standalone has no tempo, so there FREE is always lit, the notes are drawn faintly and do nothing, and TIME sets the delay."
+P "While a note length is chosen, TIME is drawn faintly, because it is used only at FREE. (If your DAW gives no tempo, TIME sets the delay whatever is chosen.) The notes work in the Standalone too, whether the rack is playing or stopped."
 Bullet "FEEDBACK: how many repeats you hear, from 0% (one echo) to 98% (they go on for a very long time). Default 45%."
 Bullet "SPREAD: makes the right side's echoes later than the left's, by up to a tenth, for a wider sound. 0 to 100%, default 0%."
 Bullet "TONE: turn it down to make each repeat duller than the one before. 500 to 20000 Hz, default 20000 Hz (fully open)."
@@ -326,12 +327,36 @@ P "The small red lamp beside CEILING lights while it is holding peaks down. A fl
 
 # -- 8. Clock and MIDI -----------------------------------------------------------------
 H1 "8. Clock and MIDI"
-P "In a DAW, every instrument in the rack follows the DAW's transport and tempo. In the Standalone, each instrument runs on its own clock, as in its own Standalone. You can also clock one instrument's sequencer from another instrument's clock or trigger output with a cable."
+H2 "Play, Stop and Tempo"
+P "The play button, the tempo and TAP are at the left of the rack bar, next to MIXER. They work for every instrument in the rack at once, and they are there on the mixer page too."
+
+Pic "The play button, the tempo and TAP on the rack bar, in the Standalone with the rack stopped." "tempo.png"
+
+H3 "In the Standalone"
+P "The rack sets the time for every instrument."
+Bullet "Play button: a triangle while the rack is stopped. Click it to start every instrument together, from the beginning. It turns into a lit square; click that to stop them all. The Space bar does the same, unless you are typing. The rack always opens stopped."
+Bullet "Tempo: from 30.0 to 300.0 BPM, default 120.0. Drag up or down, or scroll the wheel over it, to change it by 1 BPM at a time; hold Shift for steps of 0.1. Double-click to type a tempo, then press Enter, or Esc to leave it as it was. The tempo is saved with the rack."
+Bullet "TAP: click three times or more, in time with the music, to set the tempo. It averages your last eight clicks. If you wait more than three seconds, it starts again."
+
+H3 "In a DAW"
+P "The instruments play when your DAW plays, at its tempo and at its place in the song."
+Bullet "Play button: a square means the instruments play with the DAW; it is lit while the DAW is playing. Click it to stop every instrument's sequencer while the song goes on. It turns into a triangle; click that to bring them back in time, at the place the song has reached. This is not saved, so a project always opens ready to play."
+Bullet "Tempo: shows the DAW's tempo. Change it in the DAW. It shows --- BPM if the DAW gives no tempo."
+Bullet "TAP is drawn faintly and does nothing, and the Space bar is left to the DAW."
+P "Stopping the rack stops the sequencers. You can still play the instruments from a MIDI keyboard."
+
+H3 "One Instrument on Its Own"
+Bullet "An instrument's own RUN or STOP button takes just that instrument out while the others play on. Press it again, or press its START, and it comes back in time. While the rack is stopped, these buttons do not start an instrument on its own."
+Bullet "To give an instrument its own tempo, find HOST SYNC, SYNC or USB on its panel: switch HOST SYNC or USB off, or set SYNC to INT. It then keeps to its own tempo control, but still starts and stops with the rack. In the rack, HOST SYNC and USB mean the rack's tempo, in the Standalone too."
+Bullet "You can also clock one instrument's sequencer from another instrument's clock or trigger output with a cable."
+
+H2 "MIDI"
 P "The rack has one MIDI input. Each slot plays the notes on its own MIDI channel, set on its rail (see The Slot Rail), or on all channels."
+P "If MIDI clock comes in, the instruments follow it instead of the tempo on the rack bar, but only while the rack is switched on with the play button. In the Standalone, start and stop messages from the sender work the play button for you. The tempo on the rack bar does not show the MIDI clock's tempo, and the mixer's DELAY does not follow it."
 
 # -- 9. Presets and Saving -------------------------------------------------------------
 H1 "9. Presets and Saving"
-P "Your DAW project, or a rack preset, saves the whole rack: the instrument in each slot with all its settings, the cables between instruments, and the mixer with its effects. A project also reopens the window as you left it."
+P "Your DAW project, or a rack preset, saves the whole rack: the instrument in each slot with all its settings, the cables between instruments, the mixer with its effects, and the Standalone's tempo. A project also reopens the window as you left it."
 P "The rack bar and every slot rail have the same preset selector, in the same place:"
 Bullet "The < and > arrows step to the previous or next preset."
 Bullet "The preset's name: click it for the list of presets, and to save as new or delete."
@@ -356,6 +381,7 @@ Bullet "Mod Type, Mod Rate, Mod Depth, Mod Feedback, Mod Spread, Mod Voices, Mod
 Bullet "Delay Sync (On for a note length, Off for FREE), Delay Division (the note length; D is dotted and T is triplet, so 1/8D is a dotted 1/8), Delay Time, Delay Feedback, Delay Spread, Delay Dirt, Delay Tone, Delay Ping-Pong and Delay Send Reverb."
 Bullet "Reverb Type, Reverb Size, Reverb Decay, Reverb Pre-Delay, Reverb Diffusion, Reverb Damp, Reverb Mod and Reverb Dirt."
 Bullet "Master Ceiling: Off or On, default Off."
+P "Tempo (30.0 to 300.0 BPM, default 120.0 BPM) is the tempo on the rack bar. It is used in the Standalone; in a DAW the rack follows the DAW's tempo, so changing it there does nothing."
 P "What an insert's four knobs do depends on the effect, so your DAW shows them as 0 to 1 (default 0.5). The rack's window shows the real values. The knobs are numbered in the order the table in The Insert Effects lists them; numbers the effect has no knob for do nothing. Automating the effect itself leaves the knobs where they are, so set them too."
 P "The instruments' own knobs are not in the DAW's list in this version."
 

@@ -203,6 +203,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout RackProcessor::createLayout(
         for (int k = 1; k <= omega::InsertEffect::numKnobs; ++k)
             zeroToOne (id + "Knob" + juce::String (k), name + " Knob " + juce::String (k), 0.5f);
     }
+
+    // Followed while no DAW gives one.
+    layout.add (std::make_unique<juce::AudioParameterFloat> (
+        juce::ParameterID { tempoId, 1 }, "Tempo", juce::NormalisableRange<float> (30.0f, 300.0f, 0.1f), 120.0f,
+        juce::AudioParameterFloatAttributes().withLabel ("BPM").withStringFromValueFunction ([] (float v, int) { return juce::String (v, 1) + " BPM"; })));
     return layout;
 }
 
@@ -238,6 +243,8 @@ RackProcessor::RackProcessor()
                                         parameterPointer (slotParameter (s, "ownOut")) };
     masterLevel = parameterPointer ("master.level");
     masterCeiling = parameterPointer ("master.ceiling");
+    ownTempo = parameterPointer (tempoId);
+    rackTransport.expectDaw (canSyncToHost());
     for (int s = 0; s < numSlots; ++s)
         mixerParameters[(size_t) s].sends = { parameterPointer (slotParameter (s, "sendMod")), parameterPointer (slotParameter (s, "sendDelay")),
                                               parameterPointer (slotParameter (s, "sendReverb")) };
@@ -286,8 +293,7 @@ juce::String RackProcessor::instrumentType (int slot) const
 
 void RackProcessor::prepareInstance (omega::SynthProcessor& p) const
 {
-    // Host sync follows the rack's own wrapper: off in the Standalone, where there is no transport.
-    p.setCanSyncToHost (canSyncToHost());
+    p.setCanSyncToHost (true); // its host is the rack, which always has a transport
     p.prepareLockstep (hostRate, maxBlock);
 }
 
@@ -594,6 +600,7 @@ void RackProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
     rightOuts.clear();
     mixer.prepare (sampleRate, maxBlockSize);
     outJacks.clear();
+    rackTransport.prepare();
     prepareBypass (sampleRate);
 
     readMixer();
@@ -716,7 +723,8 @@ void RackProcessor::readMixer() noexcept
     e.modulationToDelayDb = m[8]->load();
     e.modulationToReverbDb = m[9]->load();
     const auto& d = delayParameters;
-    // Synced, it follows the host's tempo; with no tempo (the Standalone) it keeps to the TIME knob.
+    // Synced, it follows the rack's tempo; in a DAW that gives none it keeps to the TIME knob.
+    const double tempo = rackTransport.tempoNow();
     const auto& division = divisions[(size_t) juce::jlimit (0, (int) std::size (divisions) - 1, juce::roundToInt (d[1]->load()))];
     const bool synced = d[0]->load() > 0.5f && tempo > 0.0;
     e.delay = { synced ? (float) (division.beats * 60000.0 / tempo) : d[2]->load(), share (d[3]), share (d[4]), share (d[5]), d[6]->load(), d[7]->load() > 0.5f };
@@ -755,8 +763,26 @@ void RackProcessor::tickAll (int i) noexcept
         highRate[(size_t) out][i] = outJacks.read (out);
 }
 
+void RackProcessor::sendToAll (const juce::MidiMessage& message) noexcept
+{
+    for (auto* p : current->slots)
+        if (p != nullptr)
+            p->handleMidi (message);
+}
+
 void RackProcessor::sendMidi (const juce::MidiMessage& message) noexcept
 {
+    const bool forClocks = message.isMidiClock() || message.isMidiStart() || message.isMidiContinue() || message.isMidiStop();
+    if (forClocks)
+    {
+        const auto pass = rackTransport.takeClockMessage (message, hostRate);
+        if (pass == RackTransport::Pass::no)
+            return;
+        if (pass == RackTransport::Pass::afterStarting)
+            for (auto* p : current->slots)
+                if (p != nullptr)
+                    p->beginBlock (0);
+    }
     // Channel messages go to the slots listening on that channel; clock, start and stop go to every slot.
     const int channel = message.getChannel();
     for (int slot = 0; slot < numSlots; ++slot)
@@ -781,22 +807,20 @@ void RackProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBu
         return;
     }
 
-    // Once per host block, so each instrument reads the host's transport for this block's start.
-    auto* head = getPlayHead();
+    // Once per host block, so each instrument reads the transport for this block's start.
+    rackTransport.beginBlock (canSyncToHost() ? getPlayHead() : nullptr, ownTempo->load(), numSamples, hostRate);
+    using Tell = RackTransport::Tell;
+    if (const auto tell = rackTransport.takeSwitch (hostRate); tell != Tell::nothing)
+        sendToAll (tell == Tell::stop ? juce::MidiMessage::midiStop() : tell == Tell::start ? juce::MidiMessage::midiStart() : juce::MidiMessage::midiContinue());
     for (auto* p : current->slots)
         if (p != nullptr)
         {
-            p->setPlayHead (head);
+            p->setPlayHead (&rackTransport);
             p->beginBlock (numSamples);
         }
 
     // A host may send more samples than it promised at prepare (offline renders, some hosts): play
     // them in pieces no longer than the buffers, rather than dropping the block and its MIDI.
-    tempo = 0.0;
-    if (head != nullptr && wrapperType != wrapperType_Standalone)
-        if (const auto position = head->getPosition())
-            if (const auto bpm = position->getBpm(); bpm.hasValue() && std::isfinite (*bpm) && *bpm >= 10.0 && *bpm <= 1000.0)
-                tempo = *bpm;
     readMixer();
     if (numSamples == 0) // a host flushing MIDI: a note-off here must still arrive
         for (const auto metadata : midi)

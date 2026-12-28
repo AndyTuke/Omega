@@ -110,7 +110,7 @@ The patchable synths (DFAM, Subharmonicon, Mother-32) share `Plugin/SynthProcess
 - `patchBay()` (new, pure virtual, public): the engine's patch bay, so a driver can read any output and write external inputs.
 - `kEngineOversampling = 2`: **one engine rate for the whole family.** Lockstep needs every instrument at the same rate; a product that wanted more would have to raise it for all.
 - **Mono and stereo** (owner, 2026-12-26): `nextSample()` gives a `StereoSample`, one value for each ear. An instrument whose sides can differ says so with `isStereo()`, a fixed answer; the others return a plain float, sound exactly as before and are decimated once, not twice. A mono host output gets half of both sides added, so a sound in the middle keeps its level. Jacks stay mono: a stereo instrument has a left and a right mix jack.
-- Host transport: the driver forwards its play head with `setPlayHead()` each block (as `juce::AudioProcessorGraph` does), so `getHostTransport` works unchanged. `canSyncToHost()` reads a flag the driver can set (`setCanSyncToHost`), not the instance's own `wrapperType`, which is meaningless for an instance the rack creates.
+- Host transport: the driver gives each instance a play head with `setPlayHead()` each block (as `juce::AudioProcessorGraph` does), so `getHostTransport` works unchanged. The rack's is its own `RackTransport`: the DAW's position while there is one, else the rack's tempo and PLAY / STOP, so to an instance in the rack there is always a host, in the Standalone too. `canSyncToHost()` reads a flag the driver can set (`setCanSyncToHost`), not the instance's own `wrapperType`, which is meaningless for an instance the rack creates.
 
 **The play state is the DAW's** (owner, 2026-12-27: "All plugin versions take their play state from the DAW. Loading a plugin into a running DAW project will load playing, in time and position too"). The shell keeps the rule, so a new instrument gets it by calling one function.
 
@@ -119,7 +119,7 @@ The patchable synths (DFAM, Subharmonicon, Mother-32) share `Plugin/SynthProcess
 - RUN or STOP on the panel takes one instrument out while the song plays; pressed again it comes back in place. It stays out until then, also when the DAW stops and starts.
 - A preset, Init included, never starts or stops the sequencer: `restorePreset` keeps the running state there was.
 - A preset loaded while the song plays is on the song's step too. An engine that counts its own way through the song overrides `rejoinHost()` with its clock's `rejoin()`, which waits until the pulse now sounding is over, so that no step is played twice.
-- The standalone apps have no DAW: they open stopped, whatever was saved, and wait for RUN or a MIDI clock.
+- The standalone apps have no DAW (the rack's Standalone leads its devices itself: docs/rack/design.md, "Tempo and play"): they open stopped, whatever was saved, and wait for RUN or a MIDI clock.
 - An instrument with a "run" parameter (on by default) passes it through `mayRun()` in `readPanel()`, and its panel uses `runIsOn()`, `toggleRun()`, `startSequencer()` and `stopSequencer()`. One that keeps its running state in the engine (Mother-32, Subharmonicon) uses `runningAfterLoad()`, `transportPlays()`, `publishRunning()`, `writeRunning()` and `readRunning()`.
 - Checked for every instrument by omega-rack-tests, "the play state is the DAW's".
 
@@ -208,7 +208,9 @@ Owner, 2026-12-28: "Rack needs a mixer page. We can use a lot of the code from t
 | `return.reverb.preDelay` | 0 to 100 ms, 25 |
 | `master.ceiling` | off |
 
-Host names say it in full: `Channel 1 Send Delay`, `Reverb Decay`, `Master Ceiling`. With SYNC on and no host tempo (the Standalone) the delay uses its TIME, and its hint says so.
+Host names say it in full: `Channel 1 Send Delay`, `Reverb Decay`, `Master Ceiling`. With SYNC on the delay follows the rack's tempo; only in a DAW that gives no tempo does it use its TIME.
+
+`tempo`, last in the list: the rack's own tempo, 30 to 300 BPM, 120; it does nothing while a DAW gives one.
 
 **An unused effect costs nothing.** A return sleeps when nothing goes in and what comes out has stayed under -100 dB for longer than the effect's longest silent gap (the delay's own time, the reverb's pre-delay). It is asleep after `prepare`, wakes on the first sample sent to it, and starts at its settings without a glide. Only the chosen type runs. A channel whose send is off skips the send bus.
 

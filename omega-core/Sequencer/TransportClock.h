@@ -22,13 +22,14 @@ public:
         sampleRate = newSampleRate;
         internal.prepare (sampleRate);
         silenceAfter = (int) (0.25 * sampleRate);
+        forgottenAfter = silenceAfter + (int) (0.25 * sampleRate);
         reset();
     }
 
     void reset() noexcept
     {
         internal.reset();
-        samplesSincePulse = silenceAfter;
+        samplesSincePulse = forgottenAfter;
         midiCount = 0;
         highSamplesLeft = 0;
         midiStopped = false;
@@ -84,11 +85,13 @@ public:
     bool takeTimelineLock (std::int64_t& lastPulse) noexcept { return timeline.take (lastPulse); }
 
     bool isMidiClockActive() const noexcept { return samplesSincePulse < silenceAfter; }
-    bool isMidiStopped() const noexcept { return midiStopped && isMidiClockActive(); }
+    // Lasts longer than the clock itself: whether the instrument may play without a MIDI clock is worked out once a block,
+    // and until then it would start again.
+    bool isMidiStopped() const noexcept { return midiStopped && samplesSincePulse < forgottenAfter; }
 
     float next() noexcept
     {
-        if (samplesSincePulse < silenceAfter)
+        if (samplesSincePulse < forgottenAfter)
             ++samplesSincePulse;
 
         if (isMidiClockActive())
@@ -115,6 +118,6 @@ private:
     InternalClock internal;
     HostClock hostClock;
     TimelineLock timeline;
-    int samplesSincePulse = 1 << 30, silenceAfter = 12000, midiCount = 0, highSamplesLeft = 0, lastPulseInterval = 1000;
+    int samplesSincePulse = 1 << 30, silenceAfter = 12000, forgottenAfter = 24000, midiCount = 0, highSamplesLeft = 0, lastPulseInterval = 1000;
 };
 } // namespace omega

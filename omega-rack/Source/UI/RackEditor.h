@@ -24,6 +24,7 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
     bool keyPressed (const juce::KeyPress&) override;
+    bool keyStateChanged (bool isKeyDown) override;
 
     class Content;
 
@@ -37,6 +38,7 @@ private:
     void fit();
 
     RackProcessor& rack;
+    bool spaceHeld = false;
     omega::ui::OmegaLookAndFeel lookAndFeel;
     std::unique_ptr<Content> content;
     bool zoomFits = true;    // Fit: follows the window

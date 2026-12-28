@@ -77,7 +77,6 @@ private:
     omega::ui::StatusBar& status;
     RackControls controls { *this, rack, status };
     const int ownOutRow; // the height the OWN OUT buttons take
-    const bool hasTempo; // or the delay is always in milliseconds
     int extra = 0;
     std::vector<std::function<void()>> placers;
 

@@ -66,6 +66,8 @@ inline constexpr float labelFont = 11.5f;
 inline constexpr float frameFont = 11.4f; // ... on a framed one
 inline constexpr float keyFont = 11.0f;  // a name printed on a key
 inline constexpr float titleFont = 13.0f;
+inline constexpr float transportIcon = 10.0f; // the play triangle and stop square on a bar button
+inline constexpr int numberDragStep = 4;       // a number box moves one step per this many pixels
 inline constexpr int labelHeight = 15;
 inline constexpr int statusHeight = 26;
 

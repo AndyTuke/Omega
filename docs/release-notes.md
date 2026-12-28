@@ -439,6 +439,7 @@ First version.
 
 ### Next release · In testing
 
+- **New:** one tempo and one PLAY / STOP for the whole rack, at the top left, with TAP beside them. In the Standalone every device now starts together and keeps the same tempo, and the mixer's delay can be in time with them; the Space bar plays and stops. In a DAW they follow the DAW, and STOP stops every device until you press PLAY.
 - **New:** a mixer page: click MIXER at the top left, or press Ctrl and M. It has a fader and a level meter for every channel, and three effects to send them to: modulation (chorus, flanger, phaser or echo), a delay that follows the tempo, and a reverb (room, hall, plate or spring).
 - **New:** an insert effect on every mixer channel, and two on the master. Choose from fourteen: EQ, compressor, gate, overdrive, tape, wavefolder, bit crusher, tremolo, ring modulator, frequency shifter, comb, vowel, filter, and a limiter for the master.
 - **New:** CEILING on the mixer page stops loud peaks going over. It is off until you switch it on.

@@ -20,6 +20,7 @@ int main (int argc, char** argv)
 
     omega::rack::RackProcessor rack;
     rack.setCanSyncToHost (false);
+    rack.transport().expectDaw (false);
     int w = 1200, h = 900;
 
     for (int i = 2; i < argc; ++i)
@@ -104,6 +105,7 @@ int main (int argc, char** argv)
     if (juce::StringArray (argv, argc).contains ("play"))
     {
         rack.prepareToPlay (48000.0, 480);
+        rack.transport().setSwitchedOn (true);
         player.startTimer (30);
     }
     stopper.startTimer (1500);

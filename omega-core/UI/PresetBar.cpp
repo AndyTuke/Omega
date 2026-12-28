@@ -32,11 +32,7 @@ void PresetBar::timerCallback()
 void PresetBar::paint (juce::Graphics& g)
 {
     // A recessed display for the name, small black buttons either side.
-    const auto display = areas[name].toFloat();
-    g.setColour (juce::Colours::black);
-    g.fillRoundedRectangle (display, 3.0f);
-    g.setColour (colour::knobRim);
-    g.drawRoundedRectangle (display.reduced (0.5f), 3.0f, 1.0f);
+    BarButton::drawDisplay (g, areas[name].toFloat());
     g.setColour (hover == name ? colour::text : colour::accent);
     g.setFont (panelFont (13.0f));
     g.drawFittedText (shownName, areas[name].reduced (8, 0), juce::Justification::centred, 1, 0.7f);

@@ -6,7 +6,7 @@ Owner: the `ux-steward` (Sid). The rack window built in stage R3 (the mixer's co
 
 | Part | Height | Scrolls? | What it holds |
 |---|---|---|---|
-| Rack bar | 40 | no, pinned top | the rack's preset selector, zoom, the build's version text |
+| Rack bar | 40 | no, pinned top | MIXER, play / stop and tempo, the rack's preset selector, zoom, the build's version text |
 | Slot stack | the rest | yes, vertically | slot 1 to slot 8, each a header rail and its panel |
 | Rack panel | 200 | no, pinned above the status bar | OUT 1 to 8, the mixer, (later) the macros |
 | Status bar | 26 | no, pinned bottom | one status bar for the whole window |
@@ -32,13 +32,37 @@ The family's top bar ([../design-ui-family.md](../design-ui-family.md), "Top bar
 
 | x | Part |
 |---|---|
+| 52 | `MIXER` (90; see "The mixer page") |
+| 158 | play / stop (64; see "Play, stop and tempo") |
+| 228 | tempo (110) |
+| 344 | `TAP` (48), ending at 392 |
 | 600 | the rack's preset selector, 340 wide: the same x and width as the one on every slot's rail, so they line up in one column down the window |
 | 1010 | `-` (26), then the readout at 1042 (70), `+` at 1118 (26), `FIT` at 1150 (40) |
 | 1200 to 1448 | the version text, as on every top bar |
 
-At the left, x 52, is `MIXER` (90 wide; see "The mixer page"). The rest of the left stays empty (the host's window title names the plugin).
+x 392 to 600 stays empty (the host's window title names the plugin). The transport is 16 clear of `MIXER`, and its own parts are 6 apart.
 
 **Status bar:** `-` `ZOOM:  80%  |  click to zoom out (Ctrl and -, or Ctrl and the wheel)`; `+` `ZOOM:  80%  |  click to zoom in (Ctrl and =, or Ctrl and the wheel)`; readout `ZOOM:  fit, 80%  |  click to choose a size, scroll to step`; `FIT` `ZOOM:  fit, 80%  |  click for the largest size that shows one whole panel; it follows the window (Ctrl and 0)`. The value is always the current zoom (`fit, 80%` while fitting); "Ctrl" reads "Cmd" on a Mac.
+
+### Play, stop and tempo
+
+One clock for every device in the rack (owner, 2026-12-28: "we need a common tempo set on the Rack header. With a master Play/Stop control there too"). Always on the bar, over the slots and the mixer page alike.
+
+- **Play / stop:** a bar button whose face is drawn, no words: a triangle pointing right (click to play) or a square (click to stop), `size::transportIcon` 10 high and centred.
+  - **Standalone:** always opens stopped. Play starts every device from the start of the song. Stopped: triangle in `colour::text`. Playing: square in `colour::accent`, the lit bar button's colour.
+  - **In a DAW** it lets the devices play with the DAW, or stops them. It always opens letting them play and is not saved, so a project never opens stopped. Devices on, DAW playing: square in `colour::accent`; on, DAW stopped: square in `colour::text`; silenced: triangle in `colour::text`.
+- **Tempo:** the shared `NumberBox` (family doc, "Number box"), 30.0 to 300.0, one decimal, `120.0 BPM`, 120.0 in a new rack, saved with the rack. In a DAW it shows the DAW's tempo and is locked; `--- BPM` if the DAW gives none.
+- **`TAP`:** a bar button that acts on the press, not the release. Three taps or more in time, the last eight averaged, a gap of over 3 seconds starts again: the same as every device's own TAP. In a DAW it is drawn at `strength::emptyStrip` and does nothing, but still reports.
+- **Space** plays and stops in the Standalone, when the window has the keyboard and nothing is being typed. In a DAW the window leaves Space alone, so it stays the DAW's own play key. Holding it down does not repeat.
+- **A device on its own internal clock** keeps its own tempo but starts and stops with the rack.
+
+| Control | Status bar |
+|---|---|
+| Play / stop, Standalone | `PLAY:  stopped  \|  click to start every device together from the beginning (Space)`; `PLAY:  playing  \|  click to stop every device (Space)` |
+| Play / stop, in a DAW | `PLAY:  with the DAW  \|  click to stop every device`; DAW stopped: `PLAY:  waiting for the DAW to play  \|  click to keep every device stopped`; silenced: `PLAY:  stopped  \|  click to bring every device back in time with the DAW` |
+| Tempo, Standalone | `TEMPO:  120.0 BPM  \|  drag up or down, or scroll, to change it (Shift: fine); double-click to type it` |
+| Tempo, in a DAW | `TEMPO:  120.0 BPM  \|  set by the DAW; change it there`; none given: `TEMPO:  the DAW gives none` |
+| `TAP` | `TAP:  120.0 BPM  \|  click three times or more in time to set the tempo`; in a DAW: `TAP:  120.0 BPM  \|  the tempo is set by the DAW` |
 
 ## Slot header rail
 
@@ -199,7 +223,7 @@ A printed line across the panel at y 704 + E, x 36 to 1464, `colour::text`; shor
 
 - **One of a set is always lit** (type, delay time). Clicking the lit one does nothing. The wheel over any of a set steps through the set, stopping at the ends.
 - **Picking a MOD type** also sets the knobs to that type's starting settings (the type's parameters are shared between types: [../design-plugin-family.md](../design-plugin-family.md)).
-- **DELAY time** is two parameters, sync and division, on one row. In the Standalone, which has no tempo, `FREE` is always lit and the notes, `DOTTED` and `TRIPLET` are drawn at `strength::emptyStrip` and do nothing. `FREE` is sync off: the `TIME` knob sets milliseconds. A division turns sync on; `TIME` is then drawn at `strength::emptyStrip` but still turns, since it is used in a host that gives no tempo. `DOTTED` and `TRIPLET` are on or off, put each other out, and pick the dotted or triplet entry of the division; with `FREE`, `1/32` and `1/1`, which have neither, they are drawn at `strength::emptyStrip` and do nothing. Going to a division that has the feel keeps it; otherwise it goes straight.
+- **DELAY time** is two parameters, sync and division, on one row. It works the same in the Standalone, at the rack's own tempo, stopped or playing. `FREE` is sync off: the `TIME` knob sets milliseconds. A division turns sync on; `TIME` is then drawn at `strength::emptyStrip` but still turns, since it is used in a host that gives no tempo. `DOTTED` and `TRIPLET` are on or off, put each other out, and pick the dotted or triplet entry of the division; with `FREE`, `1/32` and `1/1`, which have neither, they are drawn at `strength::emptyStrip` and do nothing. Going to a division that has the feel keeps it; otherwise it goes straight.
 - **No on/off for an effect:** its return's MUTE is that.
 
 ### Inserts (M2, built 2026-12-28)
@@ -230,7 +254,7 @@ With `None` the knobs and ON are not there. Status bar: `Channel 1 Insert:  Comp
 | MUTE, SOLO, OWN OUT | exactly as on the rack panel; returns `Delay Return Mute:  Off  \|  click to switch` |
 | MOD, REVERB type | `Mod Type:  Chorus  \|  click for Phaser`; on the lit one just `Mod Type:  Chorus` |
 | Delay time buttons | `Delay Time:  free, 350 ms  \|  click for 1/16 notes`; `Delay Time:  1/8 dotted  \|  click to set it in milliseconds` |
-| TIME while synced | `Delay Time:  350 ms  \|  used when there is no tempo; the delay is at 1/8 dotted` |
+| TIME while synced | `Delay Time:  350 ms  \|  used at FREE; the delay is at 1/8 dotted` |
 | DOTTED, TRIPLET, PING-PONG | `Delay Dotted:  Off  \|  click to switch`; where it does nothing: `Delay Dotted:  only for 1/16 to 1/2` |
 | Meter | `Channel 3 Meter:  peak -4.2 dB  \|  click to clear the peak` |
 | CEILING and its lamp | `Master Ceiling:  Off  \|  click to stop loud peaks going over`; `Master Ceiling:  On  \|  click to switch`; while the lamp is lit `Master Ceiling:  On, holding peaks down  \|  turn the master down if the lamp stays lit` |

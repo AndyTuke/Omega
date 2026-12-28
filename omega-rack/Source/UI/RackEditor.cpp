@@ -3,6 +3,7 @@
 #include "UI/RackCableModel.h"
 #include "UI/RackControls.h"
 #include "UI/RackMixerPage.h"
+#include "UI/RackTransportControls.h"
 
 #include <UI/EditorBase.h>
 #include <UI/OmegaLookAndFeel.h>
@@ -13,6 +14,7 @@
 
 #include <array>
 #include <cmath>
+#include <utility>
 
 namespace omega::rack
 {
@@ -518,7 +520,7 @@ class RackEditor::Content : public juce::Component, private juce::Timer
 {
 public:
     explicit Content (RackProcessor& r)
-        : rack (r), mixerButton ("MIXER", status), presetBar (r.getPresets(), status), zoomOut ("-", status), zoomReadout ({}, status),
+        : rack (r), mixerButton ("MIXER", status), transportControls (r, status), presetBar (r.getPresets(), status), zoomOut ("-", status), zoomReadout ({}, status),
           zoomIn ("+", status), zoomFit ("FIT", status), rackPanel (r, status), cableModel (r), layer (cableModel, status), mixerPage (r, status)
     {
         const auto settings = rack.getWindowSettings();
@@ -566,6 +568,7 @@ public:
                                                         : juce::String ("MIXER:  closed  |  click for the mixer and effects (Ctrl and M)"); });
         addAndMakeVisible (mixerButton);
 
+        addAndMakeVisible (transportControls);
         addAndMakeVisible (presetBar);
         for (auto* b : { &zoomOut, &zoomReadout, &zoomIn, &zoomFit })
             addAndMakeVisible (*b);
@@ -643,6 +646,7 @@ public:
     {
         const int h = getHeight();
         mixerButton.setBounds (52, 7, 90, 26);
+        transportControls.setBounds (158, 7, RackTransportControls::wantedWidth, RackTransportControls::wantedHeight);
         presetBar.setBounds (TopBar::selectorBounds (barHeight));
         zoomOut.setBounds (1010, 7, 26, 26);
         zoomReadout.setBounds (1042, 7, 70, 26);
@@ -830,6 +834,7 @@ private:
 public:
     StatusBar status;
     BarButton mixerButton;
+    RackTransportControls transportControls;
 
 private:
     PresetBar presetBar;
@@ -1002,6 +1007,13 @@ bool RackEditor::keyPressed (const juce::KeyPress& key)
         content->showMixer (false);
         return true;
     }
+    // In a DAW the Space bar is the DAW's own play key.
+    if (key == juce::KeyPress::spaceKey && juce::JUCEApplicationBase::isStandaloneApp())
+    {
+        if (! std::exchange (spaceHeld, true)) // held down, it repeats
+            content->transportControls.toggle();
+        return true;
+    }
     if (! key.getModifiers().isCommandDown())
         return false;
     const auto c = key.getTextCharacter();
@@ -1017,6 +1029,13 @@ bool RackEditor::keyPressed (const juce::KeyPress& key)
     else
         return false;
     return true;
+}
+
+bool RackEditor::keyStateChanged (bool)
+{
+    if (! juce::KeyPress::isKeyCurrentlyDown (juce::KeyPress::spaceKey))
+        spaceHeld = false;
+    return false;
 }
 
 void RackEditor::changeListenerCallback (juce::ChangeBroadcaster*)

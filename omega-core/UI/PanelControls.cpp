@@ -68,6 +68,14 @@ void BarButton::drawBox (juce::Graphics& g, juce::Rectangle<float> r, bool isHov
     g.drawRoundedRectangle (r, 3.0f, 1.0f);
 }
 
+void BarButton::drawDisplay (juce::Graphics& g, juce::Rectangle<float> r)
+{
+    g.setColour (juce::Colours::black);
+    g.fillRoundedRectangle (r, 3.0f);
+    g.setColour (colour::knobRim);
+    g.drawRoundedRectangle (r.reduced (0.5f), 3.0f, 1.0f);
+}
+
 void BarButton::paint (juce::Graphics& g)
 {
     const auto r = getLocalBounds().toFloat().reduced (0.5f);
@@ -80,6 +88,16 @@ void BarButton::paint (juce::Graphics& g)
     g.setColour (lit ? colour::accent : colour::text);
     g.setFont (panelFont (11.5f));
     g.drawFittedText (text, getLocalBounds().reduced (4, 0), juce::Justification::centred, 1, 0.7f);
+}
+
+void BarButton::mouseDown (const juce::MouseEvent& e)
+{
+    if (onDown && ! e.mods.isPopupMenu())
+    {
+        onDown();
+        if (hint)
+            status.show (hint());
+    }
 }
 
 void BarButton::mouseUp (const juce::MouseEvent& e)

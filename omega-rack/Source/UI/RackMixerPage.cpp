@@ -33,7 +33,7 @@ int stripX (int i) { return firstStrip + stripPitch * i + (i >= numSlots ? 16 : 
 } // namespace
 
 RackMixerPage::RackMixerPage (RackProcessor& r, StatusBar& s)
-    : rack (r), status (s), ownOutRow (r.hasOwnOutputs() ? 38 : 0), hasTempo (r.canHaveTempo()), ceilingLamp (colour::meterHigh)
+    : rack (r), status (s), ownOutRow (r.hasOwnOutputs() ? 38 : 0), ceilingLamp (colour::meterHigh)
 {
     auto& mixer = rack.mixerForMeters();
     for (int n = 0; n < numSlots; ++n)
@@ -297,15 +297,12 @@ void RackMixerPage::addEffects()
     addSet (delayTimes, juce::StringArray (timeNames, numTimes), { 410, 454, 498, 542, 586, 630, 674 }, 42,
             [this] { return delayTime(); }, [this] (int i) { pickDelayTime (i); },
             [this] (int i) { return "Delay Time:  " + delayText() + (i == delayTime() ? juce::String()
-                                       : ! hasTempo ? juce::String ("  |  notes need a tempo, which only a DAW gives")
                                        : i == 0 ? juce::String ("  |  click to set it in milliseconds") : "  |  click for " + juce::String (timeNames[i]) + " notes"); });
     const auto feelButton = [this] (Feel feel, const char* label, const char* name, int x)
     {
         auto& b = controls.button (label, colour::accent);
         b.setHint ([this, feel, name] {
             const auto start = "Delay " + juce::String (name) + ":  ";
-            if (! hasTempo)
-                return start + "needs a tempo, which only a DAW gives";
             if (divisionOf[feel][delayTime()] < 0)
                 return start + "only for 1/16 to 1/2";
             return start + (delayFeel() == feel ? "On" : "Off") + "  |  click to switch";
@@ -319,7 +316,7 @@ void RackMixerPage::addEffects()
     auto& pingPong = controls.toggle ("return.delay.pingPong", "PING-PONG", colour::accent);
     placeLater ([this, &pingPong] { RackControls::place (pingPong, 856, choiceRow + extra, 64); });
     delayTimeKnob = &effectKnobAt ("return.delay.time", timeKnobX);
-    delayTimeKnob->setNote ([this] { return delayTime() == 0 ? juce::String() : "used when there is no tempo; the delay is at " + delayText(); });
+    delayTimeKnob->setNote ([this] { return delayTime() == 0 ? juce::String() : "used at FREE; the delay is at " + delayText(); });
     effectKnobAt ("return.delay.feedback", 562);
     effectKnobAt ("return.delay.spread", 646);
     effectKnobAt ("return.delay.tone", 730);
@@ -402,7 +399,7 @@ void RackMixerPage::pickReverbType (int type)
 
 int RackMixerPage::delayTime() const
 {
-    if (! hasTempo || controls.value ("return.delay.sync") < 0.5f)
+    if (controls.value ("return.delay.sync") < 0.5f)
         return 0;
     const int division = juce::roundToInt (controls.value ("return.delay.division"));
     for (const auto& feel : divisionOf)
@@ -424,8 +421,6 @@ RackMixerPage::Feel RackMixerPage::delayFeel() const
 
 void RackMixerPage::pickDelayTime (int i)
 {
-    if (! hasTempo)
-        return;
     if (i > 0)
     {
         const int kept = divisionOf[delayFeel()][i];
@@ -447,7 +442,6 @@ void RackMixerPage::showDelay()
     for (size_t i = 0; i < delayTimes.size(); ++i)
     {
         delayTimes[i]->setLit ((int) i == time);
-        delayTimes[i]->setAlpha (hasTempo || i == 0 ? 1.0f : strength::emptyStrip);
     }
     for (const auto& [feel, button] : { std::pair { dotted, dottedButton }, { triplet, tripletButton } })
     {

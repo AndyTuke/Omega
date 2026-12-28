@@ -3,6 +3,7 @@
 #include <optional>
 #include "Audio/RackMixer.h"
 #include "Modulation/RackCables.h"
+#include "Sequencer/RackTransport.h"
 
 #include <Modulation/PatchBay.h>
 #include <Plugin/ProcessorBase.h>
@@ -97,8 +98,9 @@ public:
     // Channel OWN OUT buttons are for a plugin, which has an aux output per channel; the Standalone
     // has only the main out.
     bool hasOwnOutputs() const noexcept { return wrapperType != wrapperType_Standalone; }
-    // The Standalone has no tempo, so its delay is always in milliseconds.
-    bool canHaveTempo() const noexcept { return wrapperType != wrapperType_Standalone; }
+    // The rack bar's PLAY, STOP and tempo. Its own tempo is the parameter tempoId; the play state is never saved.
+    static constexpr const char* tempoId = "tempo";
+    RackTransport& transport() noexcept { return rackTransport; }
     static juce::String insertPrefix (int insert);
     static juce::String insertName (int insert);
     // For the mixer page's meters; it is their one reader.
@@ -173,6 +175,7 @@ private:
     void playSnapshot (Snapshot&) noexcept;
     void tickAll (int highIndex) noexcept;
     void sendMidi (const juce::MidiMessage&) noexcept;
+    void sendToAll (const juce::MidiMessage&) noexcept;
     void readMixer() noexcept;
     void processChunk (juce::AudioBuffer<float>&, int start, int numSamples, const juce::MidiBuffer&) noexcept;
 
@@ -221,6 +224,7 @@ private:
     std::array<std::atomic<float>*, 8> reverbParameters {};
     std::atomic<float>* masterLevel = nullptr;
     std::atomic<float>* masterCeiling = nullptr;
-    double tempo = 0.0; // the host's in this block; 0: it gives none
+    std::atomic<float>* ownTempo = nullptr;
+    RackTransport rackTransport;
 };
 } // namespace omega::rack
