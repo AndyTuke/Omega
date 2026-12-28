@@ -180,6 +180,10 @@ First release.
 
 Nothing yet.
 
+### v1.0.0.127 · released 28 December 2026
+
+No change you will notice.
+
 ### v1.0.0.126 · released 27 December 2026
 
 Nothing yet.
@@ -210,6 +214,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.128 · released 28 December 2026
+
 - **Improved:** the drums were compared with recordings of the original and put right: pitch, length and brightness, toms and congas above all.
 - **Improved:** the bass drum, side stick and toms have more of the rattle and air that follow the blow, as recordings of the original do.
 
@@ -226,6 +234,10 @@ First version.
 ## Omega BMX
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.128 · released 28 December 2026
 
 - **Improved:** the drums were compared with recordings of the original and put right: length, pitch and brightness.
 - **Fixed:** a tom cut short by the next hit no longer ends in a click.
@@ -276,6 +288,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.4 · released 28 December 2026
+
 - **Improved:** the hand clap's last clap rings on as long as the original's.
 
 ### v1.0.0.3 · released 27 December 2026
@@ -310,6 +326,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.4 · released 28 December 2026
+
 First version.
 
 - **New:** a one-voice synth after the Behringer Pro-1 and the 1981 Sequential Circuits Pro-One: two oscillators with hard sync, noise, a filter that whistles, two envelopes, and modulation from three sources to five places.
@@ -321,6 +341,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.2 · released 28 December 2026
+
 First version.
 
 - **New:** a sixteen-step sequencer after the Behringer 1601 and the 1976 ARP 1601, as one row of sixteen or two of eight. It makes no sound: it plays other instruments, by notes from the plugin or by cable in Omega Rack.
@@ -330,6 +354,10 @@ First version.
 ## Omega BQ-10
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.1 · released 28 December 2026
 
 First version.
 
@@ -341,6 +369,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.2 · released 28 December 2026
+
 - **New:** a two-channel percussion synthesizer after the Behringer Syncussion SY-1 and the 1979 Pearl Syncussion, held against recordings of the original: falling toms, zaps, bells, noise and random notes, in the original's six oscillator modes.
 - **New:** play it as drums (C1 strikes channel 1, D1 channel 2) or, with MIDI NOTES at PITCH, as a tuned instrument with a MIDI channel for each half.
 - **New:** all eight sockets of the front panel, which also work across Omega Rack: a gate at TRIG strikes a channel, and SENSE sets how small a signal will.
@@ -348,6 +380,10 @@ First version.
 ## Omega RS-9
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.1 · released 28 December 2026
 
 - **New:** the RD-9's sequencer on its own, after the Behringer RS-9: ten tracks with up to 64 steps, accents, probability, flams, repeats, tracks of their own length, fills and 32 patterns. It makes no sound: it plays other instruments, by notes from the plugin or by cable in Omega Rack.
 - **New:** 24 sockets: a trigger and an accent for each track, sync in and out, reset, and a control voltage that is recorded into the pattern as you turn LEVEL.
@@ -357,11 +393,19 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.2 · released 28 December 2026
+
 - **New:** a four-oscillator synthesizer after the Behringer MonoPoly: all four oscillators on one key, shared out among up to four, or taking turns; sync and cross-modulation between them; chord memory; and an arpeggiator that gives each note to the next oscillator. Twelve presets.
 
 ## Omega TD-3
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.4 · released 28 December 2026
 
 - **New:** a bass line synthesizer after the Behringer TD-3: one oscillator into a filter that rings, accents that build on each other, slides, and a distortion pedal.
 - **New:** its own sequencer with 64 patterns, chains and 7 tracks, written with the panel's keys as on the original. It follows the DAW's tempo and place.
@@ -370,6 +414,10 @@ First version.
 ## Omega TD-3-MO
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.4 · released 28 December 2026
 
 - **New:** the TD-3 with a sub oscillator, separate decays for ordinary and accented notes, longer slides, softer attacks, filter tracking and shaking, overdrive, three accent sweeps and a muffler.
 - **New:** thirteen sockets, so other instruments can play its notes, accents and slides.
