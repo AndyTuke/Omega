@@ -46,7 +46,7 @@ target_link_libraries(omega-core INTERFACE
 # The effects a mixer or an effect plugin uses (Audio/Effects). A target of its own, so a device without effects compiles
 # neither them nor the reverb library. Only Reverb.cpp includes that library.
 add_library(omega-effects INTERFACE)
-target_sources(omega-effects INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/Audio/Effects/Reverb.cpp")
+target_sources(omega-effects INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/Audio/Effects/Reverb.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/Audio/Effects/InsertTypes.cpp")
 target_include_directories(omega-effects INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_include_directories(omega-effects SYSTEM INTERFACE
     "${CMAKE_SOURCE_DIR}/ThirdParty/signalsmith-basics/include" "${CMAKE_SOURCE_DIR}/ThirdParty/signalsmith-dsp/include")
