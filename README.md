@@ -1,6 +1,6 @@
 # Omega
 
-Twelve Windows plugins modelled on hardware instruments, and **Omega Rack** to play them together: Moog's four semi-modulars, a drum synth and seven drum machines. All but the SDS-3 have a sequencer that follows your DAW's transport (play that one from MIDI, or from another instrument's triggers in the rack). The semi-modulars have a full patch bay you can drag cables around.
+Twenty Windows plugins modelled on hardware instruments, and **Omega Rack** to play them together: Moog's four semi-modulars, four more synths, two drum synths, seven drum machines and three sequencers. Most have a sequencer that follows your DAW's transport (play the others from MIDI, or from another instrument's triggers in the rack). The semi-modulars have a full patch bay you can drag cables around.
 
 | Plugin | Modelled on | What it is |
 |---|---|---|
@@ -28,7 +28,7 @@ Twelve Windows plugins modelled on hardware instruments, and **Omega Rack** to p
 
 Each one comes as a **VST3**, a **CLAP** and a **Standalone** app (no DAW needed).
 
-> Omega is an unofficial fan project. It is not made by, endorsed by or connected with Moog Music Inc., Behringer, Sequential, Simmons, Korg, Roland, Linn or Oberheim. DFAM, Mother-32, Subharmonicon, Labyrinth and Moog are trademarks of Moog Music Inc.; the other names belong to their owners. All are used here only to say which instrument each plugin is modelled on.
+> Omega is an unofficial fan project. It is not made by, endorsed by or connected with Moog Music Inc., Behringer, Sequential, ARP, Pearl, Simmons, Korg, Roland, Linn or Oberheim. DFAM, Mother-32, Subharmonicon, Labyrinth and Moog are trademarks of Moog Music Inc.; the other names belong to their owners. All are used here only to say which instrument each plugin is modelled on.
 
 ## Download and install
 

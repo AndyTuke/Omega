@@ -5,8 +5,9 @@ name: Release
 # Release named by the day is created or added to. Each device has its own version, from the committed versions.json.
 # Push that before dispatching:
 #   gh workflow run release.yml --ref main                       every device
-#   gh workflow run release.yml --ref main -f devices="rd8 rd9"  only these; the day's release keeps its other zips
-# The README's download link goes to the newest release, so the first run of a day should build them all.
+#   gh workflow run release.yml --ref main -f devices="rd8 rd9"  only these; the other zips stay as they are
+# The README's download link goes to the newest release, so one that builds only some devices takes the others' zips over from
+# the release before.
 # MANUAL ONLY: never add push or pull_request triggers.
 on:
   workflow_dispatch:
@@ -107,12 +108,31 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/*.zip --clobber
           else
+            mkdir carried
+            before=$(gh release view --json tagName --jq .tagName || true)
+            if [ -n "$before" ]; then
+              gh release download "$before" --pattern '*.zip' --dir carried
+              gh release view "$before" --json body --jq .body | tr -d '\r' > before.md
+              for z in dist/*.zip; do rm -f "carried/$(basename "$z")"; done
+            fi
             {
               echo "Windows 64-bit. One zip per plugin, each with the VST3, CLAP and Standalone app; installation is in the README and in each zip's Read me.txt. What changed: docs/release-notes.md."
               echo
               jq -r --argjson d "$DEVICES" --slurpfile v versions.json '. as $n | $d[] | "- \($n[.].name) v\($v[0][.])"' product-names.json
+              if compgen -G 'carried/*.zip' > /dev/null; then
+                echo
+                echo "The same as in $before:"
+                echo
+                for z in carried/*.zip; do
+                  name=$(basename "$z" -Windows.zip)
+                  while read -r line; do
+                    title=${line#- }; title=${title% v*}
+                    if [ "${title// /-}" = "$name" ]; then echo "$line"; fi
+                  done < <(grep -E '^- Omega .* v[0-9.]+$' before.md)
+                done
+              fi
               echo
-              echo "Unofficial fan project, not made by or connected with Moog Music, Behringer, Simmons, Korg, Roland, Linn or Oberheim."
+              echo "Unofficial fan project, not made by or connected with Moog Music, Behringer, Sequential, ARP, Pearl, Simmons, Korg, Roland, Linn or Oberheim."
             } > notes.md
-            gh release create "$TAG" --target "$GITHUB_SHA" --title "Omega $TAG" --notes-file notes.md dist/*.zip
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "Omega $TAG" --notes-file notes.md $(ls dist/*.zip carried/*.zip 2>/dev/null)
           fi
