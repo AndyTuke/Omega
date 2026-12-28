@@ -49,6 +49,7 @@ DfamEngine::DfamEngine() : bay (makePatchBay())
 void DfamEngine::prepare (double engineSampleRate)
 {
     sampleRate = engineSampleRate;
+    noise.prepare (sampleRate);
     smoothedKnobs.prepare (sampleRate, settings.knobs);
     osc1.prepare (sampleRate);
     osc2.prepare (sampleRate);

@@ -14,7 +14,32 @@ public:
     explicit WhiteNoise (std::uint32_t seed = 0x9E3779B9u) noexcept { setSeed (seed); }
     void setSeed (std::uint32_t seed) noexcept { state = seed != 0 ? seed : 0x9E3779B9u; }
 
+    // One value a sample spreads the noise thinner over what we hear the higher the rate. After this each value is held for
+    // as many samples as the rate is times 96 kHz, so it is as loud, and as big, at every rate. An engine that makes up for
+    // the rate itself leaves this out.
+    void prepare (double sampleRate) noexcept
+    {
+        every = std::max (1, (int) std::lround (sampleRate / 96000.0));
+        left = 0;
+    }
+
     float next() noexcept
+    {
+        if (every > 1)
+        {
+            if (left == 0)
+            {
+                left = every;
+                held = fresh();
+            }
+            --left;
+            return held;
+        }
+        return fresh();
+    }
+
+private:
+    float fresh() noexcept
     {
         state ^= state << 13;
         state ^= state >> 17;
@@ -22,8 +47,9 @@ public:
         return (float) ((double) state / 2147483648.0 - 1.0);
     }
 
-private:
     std::uint32_t state = 0x9E3779B9u;
+    int every = 1, left = 0;
+    float held = 0.0f;
 };
 
 // White noise with a tone control: 0 is dark (low frequencies), 0.5 is plain white, 1 is
@@ -34,6 +60,7 @@ public:
     void prepare (double newSampleRate) noexcept
     {
         smoothing = (float) (1.0 - std::exp (-6.283185307179586 * 800.0 / newSampleRate));
+        source.prepare (newSampleRate);
         reset();
     }
 

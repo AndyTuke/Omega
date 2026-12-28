@@ -62,7 +62,8 @@ foreach(part 1 2 3) # side by side: the slowest tests in Omega
 endforeach()
 foreach(type dfam mother32 subharmonicon labyrinth sds3 minipops7 bmx lmdrum rd78 rd6 rd8 rd9 pro1 sy1 monopoly td3 td3mo)
     add_test(NAME omega-levels-${type} COMMAND omega-rack-tests levels ${type}) # every preset as loud as the next
-    set_tests_properties(omega-levels-${type} PROPERTIES TIMEOUT 600)
+    add_test(NAME omega-rates-${type} COMMAND omega-rack-tests rates ${type}) # and as loud at a low sample rate as at a high one
+    set_tests_properties(omega-levels-${type} omega-rates-${type} PROPERTIES TIMEOUT 600)
 endforeach()
 set_tests_properties(omega-rack-tests-1 omega-rack-tests-2 omega-rack-tests-3 PROPERTIES TIMEOUT 300) # a Debug assertion dialog must not hang ctest
 

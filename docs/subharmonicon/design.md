@@ -65,6 +65,7 @@ Normalling: the VCO 1 input also drives VCO 2 until a cable is in VCO 2's. Every
 | 2026-12-24 | All Notes Off and All Sound Off release every held key, and so does the host stopping and restarting audio | A note-off lost on the way left the note hanging |
 | 2026-12-24 | Each envelope's corners are rounded by two 0.2 ms stages (`CornerRounder`), as the capacitors on an analogue synth's control lines do; SMOOTH on the panel switches it off, for comparing | A note over a sounding one clicked at -30 dB, now -47 dB. The envelope is rounded rather than the VCA, so audio patched into its jack is untouched. The switch goes once Andy has chosen |
 | 2026-12-24 | The panel follows the real one's look: the buttons are grey keys with their names on them, step knobs have plain marks, and the frequency, rhythm, tempo, attack and decay knobs have ringed scales | Owner asked for photographic panels and sent a photo (docs/design-ui-family.md, "Photographic parts") |
+| 2026-12-28 | The ladder's cutoff stops at 20 kHz, and its high-pass lets the top through at full strength | Measured: opened past hearing it got up to 6 dB louder, and the high-pass was 3 to 8 dB short of highs, both more so at low sample rates |
 
 ## Not modelled
 

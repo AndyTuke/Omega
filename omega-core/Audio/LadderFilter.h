@@ -35,7 +35,8 @@ public:
 
     void setCutoff (double hz) noexcept
     {
-        cutoffHz = std::clamp (hz, 5.0, sampleRate * 0.4);
+        // No higher than we hear: past that the fit below goes wrong, sooner at a low rate, and the whole sound got louder.
+        cutoffHz = std::clamp (hz, 5.0, std::min (highestCutoff, sampleRate * 0.4));
         const double wc = 2.0 * 3.141592653589793 * cutoffHz / sampleRate;
 
         // Fitted polynomials from the paper: the stage coefficient that gives the wanted cutoff,
@@ -51,6 +52,12 @@ public:
             const double past = wc - fitLimit;
             feedbackScale /= 1.0 + 0.742 * past + 0.808 * past * past;
         }
+
+        // Each stage lets a little of the highest sound through, so what the high-pass takes away from it is made up for,
+        // or its top would be several dB too quiet at an ordinary rate. With a limit: above some 5 kHz a loud sound's distortion,
+        // which does not cancel in the sum of the stages, would grow with it.
+        const double kept = std::max (0.85, (1.0 - g) / (1.0 - 0.5 * g));
+        highPassGain = 1.0 / (kept * kept * kept * kept);
     }
 
     // 0 to about 1.1; 1 is the edge of self-oscillation.
@@ -89,12 +96,13 @@ public:
     float highPass() const noexcept
     {
         const double hp = tapIn - 4.0 * stage[0] + 6.0 * stage[1] - 4.0 * stage[2] + stage[3];
-        return (float) (hp / drive);
+        return (float) (hp * highPassGain / drive);
     }
 
 private:
+    static constexpr double highestCutoff = 20000.0;
     double sampleRate = 48000.0, cutoffHz = 1000.0;
-    double g = 0.1, feedbackScale = 1.0, resonance = 0.0, drive = 1.0;
+    double g = 0.1, feedbackScale = 1.0, resonance = 0.0, drive = 1.0, highPassGain = 1.0;
     std::array<double, 4> stage {}, stageTanh {};
     double delayed = 0.0, lastOutput = 0.0, tapIn = 0.0;
 };

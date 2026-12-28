@@ -27,6 +27,7 @@ public:
     {
         sampleRate = newSampleRate;
         noise.setSeed (seed);
+        noise.prepare (sampleRate);
         ladder.prepare (sampleRate);
         direction.prepare (sampleRate);
         decay.prepare (sampleRate, 0.005);  // as fast as the original's op-amp can fill its 10 uF

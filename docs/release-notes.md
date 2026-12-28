@@ -7,6 +7,9 @@ User-facing changes per plugin. `/notes` adds lines to each product's **Next rel
 ### Next release · In testing
 
 - **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
+- **Fixed:** the filter set to high-pass keeps its highs, so hats and snares are brighter; they were 3 to 8 dB too quiet up there.
+- **Fixed:** a filter opened right up no longer makes the sound louder at 44.1 and 48 kHz.
+- **Fixed:** noise is as loud in a 96 or 192 kHz project as in a 44.1 or 48 kHz one.
 
 ### v1.0.0.126 · released 27 December 2026
 
@@ -49,6 +52,9 @@ First release.
 ### Next release · In testing
 
 - **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
+- **Fixed:** the filter set to high-pass keeps its highs, so hats and snares are brighter; they were 3 to 8 dB too quiet up there.
+- **Fixed:** a filter opened right up no longer makes the sound louder at 44.1 and 48 kHz.
+- **Fixed:** noise is as loud in a 96 or 192 kHz project as in a 44.1 or 48 kHz one.
 
 ### v1.0.0.126 · released 27 December 2026
 
@@ -92,6 +98,7 @@ First release.
 ### Next release · In testing
 
 - **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
+- **Fixed:** a filter opened right up no longer makes the sound louder at 44.1 and 48 kHz.
 
 ### v1.0.0.126 · released 27 December 2026
 
@@ -136,6 +143,7 @@ First release.
 ### Next release · In testing
 
 - **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
+- **Fixed:** noise is as loud in a 96 or 192 kHz project as in a 44.1 or 48 kHz one.
 
 ### v1.0.0.126 · released 27 December 2026
 
@@ -179,6 +187,7 @@ First release.
 ### Next release · In testing
 
 - **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
+- **Fixed:** noise is as loud in a 96 or 192 kHz project as in a 44.1 or 48 kHz one.
 
 ### v1.0.0.127 · released 28 December 2026
 
@@ -329,6 +338,7 @@ First version.
 ### Next release · In testing
 
 - **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
+- **Fixed:** noise is as loud in a 96 or 192 kHz project as in a 44.1 or 48 kHz one.
 
 ### v1.0.0.4 · released 28 December 2026
 
@@ -396,6 +406,7 @@ First version.
 ### Next release · In testing
 
 - **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
+- **Fixed:** noise is as loud in a 96 or 192 kHz project as in a 44.1 or 48 kHz one.
 
 ### v1.0.0.2 · released 28 December 2026
 

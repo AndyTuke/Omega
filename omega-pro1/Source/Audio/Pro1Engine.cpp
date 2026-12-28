@@ -48,6 +48,7 @@ Pro1Engine::Pro1Engine() : bay (makePatchBay())
 void Pro1Engine::prepare (double engineSampleRate)
 {
     sampleRate = engineSampleRate;
+    noise.prepare (sampleRate);
     smoothedKnobs.prepare (sampleRate, settings.knobs);
     oscA.prepare (sampleRate);
     oscB.prepare (sampleRate);

@@ -28,6 +28,7 @@ A one-voice synthesizer after the Behringer Pro-1, itself after the Sequential C
 | Pitch bend | Two semitones each way |
 | OSC CV | A cable replaces the keyboard's pitch, as its socket's switch does on the original. 0 V is the low C (note 36), as the 1601 and the BQ-10 mean it |
 | GATE/CLK | A cable plays the envelopes whether or not REPEAT/EXT is on; the original wants it on. Two cables from a sequencer are then enough |
+| Noise is as loud at every sample rate | Each random value is held longer at high rates (28 December 2026) |
 
 ## Panel
 

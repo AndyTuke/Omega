@@ -45,6 +45,7 @@ Built to the shared lessons from the first version: phases run on through a hit,
 | 2026-12-25 | Voice rebuilt on the original circuit, replacing a tone oscillator blended with filtered noise | Owner: use circuit diagrams to get the sound right |
 | 2026-12-25 | Its own ladder filter, not the Moog instruments' `LadderFilter` | Played as an oscillator that one drifts up to 18% out of tune and does not ring at some pitches |
 | 2026-12-25 | HIT buttons added | With no sequencer it could not be tried without a keyboard or a cable |
+| 2026-12-28 | Noise is as loud at every sample rate | One new value per sample spread it 3.4 dB thinner at 96 kHz than at 44.1; each value is now held longer at high rates. Nothing changes at 44.1 or 48 kHz |
 
 ## Not modelled
 

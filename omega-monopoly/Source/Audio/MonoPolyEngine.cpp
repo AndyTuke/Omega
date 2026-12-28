@@ -44,6 +44,7 @@ MonoPolyEngine::MonoPolyEngine() : bay (makePatchBay())
 void MonoPolyEngine::prepare (double engineSampleRate)
 {
     sampleRate = engineSampleRate;
+    noise.prepare (sampleRate);
     smoothedKnobs.prepare (sampleRate, settings.knobs);
     for (size_t v = 0; v < vcos.size(); ++v)
     {

@@ -729,6 +729,59 @@ void ladderFilterHighPassRemovesTheBass()
     CHECK (high > 0.5);
 }
 
+// The high-pass lets the top through whole, and the low-pass opened past hearing is as loud, at a slow engine rate and a fast one.
+void ladderFilterIsTheSameAtEveryRate()
+{
+    const auto level = [] (double rate, double cutoff, float resonance, double hz, bool highPass)
+    {
+        omega::LadderFilter filter;
+        filter.prepare (rate);
+        filter.setCutoff (cutoff);
+        filter.setResonance (resonance);
+        double sum = 0.0;
+        const int n = (int) (rate * 0.2);
+        for (int i = 0; i < 2 * n; ++i)
+        {
+            float out = filter.process (0.1f * (float) std::sin (6.283185307179586 * hz * i / rate));
+            if (highPass)
+                out = filter.highPass();
+            if (i >= n)
+                sum += (double) out * out;
+        }
+        return 10.0 * std::log10 (2.0 * sum / n / 0.01);
+    };
+    for (const double rate : { 88200.0, 96000.0, 192000.0 })
+        for (const double cutoff : { 500.0, 2200.0 })
+            CHECK (std::fabs (level (rate, cutoff, 0.2f, 16000.0, true)) < 0.5);
+    for (const double cutoff : { 2200.0, 4000.0 })
+        CHECK (std::fabs (level (192000.0, cutoff, 0.3f, 10000.0, true) - level (88200.0, cutoff, 0.3f, 10000.0, true)) < 0.6);
+    for (const double cutoff : { 5000.0, 60000.0 })
+        CHECK (std::fabs (level (192000.0, cutoff, 0.3f, 500.0, false) - level (88200.0, cutoff, 0.3f, 500.0, false)) < 1.3);
+}
+
+// Noise is as loud to the ear, and as big, at every rate.
+void noiseIsTheSameAtEveryRate()
+{
+    const auto heard = [] (double rate)
+    {
+        omega::WhiteNoise noise;
+        noise.prepare (rate);
+        const double step = 1.0 - std::exp (-6.283185307179586 * 3000.0 / rate);
+        double low = 0.0, lower = 0.0, sum = 0.0;
+        const int n = (int) (4.0 * rate);
+        for (int i = 0; i < n; ++i)
+        {
+            low += step * ((double) noise.next() - low);
+            lower += step * (low - lower);
+            sum += lower * lower;
+        }
+        return 10.0 * std::log10 (sum / n);
+    };
+    CHECK (std::fabs (heard (88200.0) - heard (96000.0)) < 0.7);
+    CHECK (std::fabs (heard (192000.0) - heard (96000.0)) < 0.5);
+    CHECK (std::fabs (heard (384000.0) - heard (96000.0)) < 0.5);
+}
+
 // --- DC blocker and switch fade ---
 
 void dcBlockerTakesTheOffsetAndLeavesTheBass()
@@ -1048,6 +1101,8 @@ int main()
     ladderFilterResonancePeaksAndSelfOscillates();
     ladderFilterFallsSilentAtEveryCutoff();
     ladderFilterHighPassRemovesTheBass();
+    ladderFilterIsTheSameAtEveryRate();
+    noiseIsTheSameAtEveryRate();
     ringingLadderStaysInTune();
     ringingLadderFallsSilentBelowTheEdgeAndStaysBounded();
     dcBlockerTakesTheOffsetAndLeavesTheBass();

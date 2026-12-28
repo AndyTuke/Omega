@@ -29,7 +29,7 @@ inline const std::vector<omega::FactoryPreset>& factoryPresets()
             { "pitch1", -1.5f }, { "pitch2", -3.0f }, { "pitch3", 0.0f }, { "pitch4", -3.0f }, { "pitch5", -1.5f },
             { "pitch6", -3.0f }, { "pitch7", 1.5f }, { "pitch8", -3.0f },
             { "velocity1", 5.0f }, { "velocity2", 3.5f }, { "velocity3", 4.5f }, { "velocity4", 3.0f }, { "velocity5", 5.0f },
-            { "velocity6", 3.5f }, { "velocity7", 5.0f }, { "velocity8", 4.0f }, { "volume", 1.00f } },
+            { "velocity6", 3.5f }, { "velocity7", 5.0f }, { "velocity8", 4.0f }, { "volume", 0.58f } },
           { { "vcaDecay", "PITCH" } } },
         { "FM Toys",
           { { "tempo", 5.0f }, { "vco1Level", 0.6f }, { "vco2Level", 0.0f }, { "vco2Freq", 220.0f }, { "noiseVcfMod", 0.6f },

@@ -51,6 +51,7 @@ Mother32Engine::Mother32Engine() : bay (makePatchBay()), state (makeDefaultState
 void Mother32Engine::prepare (double engineSampleRate)
 {
     sampleRate = engineSampleRate;
+    noise.prepare (sampleRate);
     smoothedKnobs.prepare (sampleRate, settings.knobs);
     sawOsc.prepare (sampleRate);
     pulseOsc.prepare (sampleRate);

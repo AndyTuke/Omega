@@ -3519,10 +3519,11 @@ void printCpuLoad()
     }
 }
 
-// How loud a preset is, played for six seconds; volume under 0 leaves its own.
-struct Loudness { double lufs; float peak, volume; };
+// How loud a preset is, played for six seconds; volume under 0 leaves its own. In LUFS (at 48 kHz only), and as plain power
+// in dB, leaving out what is too high to hear: all of it, and what lies above 4 kHz.
+struct Loudness { double lufs; float peak, volume; double whole, high; };
 
-Loudness measure (const omega::rack::InstrumentType& type, int preset, float volume = -1.0f)
+Loudness measure (const omega::rack::InstrumentType& type, int preset, float volume = -1.0f, double rate = 48000.0)
 {
     struct Song : juce::AudioPlayHead
     {
@@ -3555,23 +3556,66 @@ Loudness measure (const omega::rack::InstrumentType& type, int preset, float vol
         knob->setValueNotifyingHost (volume);
     p->setCanSyncToHost (true);
     p->setPlayHead (&song);
-    prepare (*p, 48000.0, 480);
+    const int block = (int) (rate / 100.0);
+    prepare (*p, rate, block);
     // Instruments that wait for notes get them; a drum machine's own pattern is its sound.
     const bool notes = dynamic_cast<omega::DrumMachineProcessor*> (p.get()) == nullptr && dynamic_cast<omega::RhythmBoxProcessor*> (p.get()) == nullptr;
     omega::test::LoudnessMeter meter;
+    juce::IIRFilter above[2], below[2][3];
+    for (auto& f : above)
+        f.setCoefficients (juce::IIRCoefficients::makeHighPass (rate, 4000.0));
+    for (auto& side : below)
+        for (auto& f : side)
+            f.setCoefficients (juce::IIRCoefficients::makeLowPass (rate, 11000.0));
+    const auto heard = [&below] (int side, float v)
+    {
+        for (auto& f : below[side])
+            v = f.processSingleSampleRaw (v);
+        return v;
+    };
+    double whole = 0.0, high = 0.0;
     float highest = 0.0f;
     for (int b = 0; b < 600; ++b)
     {
         Channels out;
-        process (*p, 480, 1, out, [b, notes] (int, juce::MidiBuffer& midi) { if (notes && b % 50 == 0) midi.addEvent (juce::MidiMessage::noteOn (1, 36 + b / 50 % 8 * 2, 1.0f), 0); });
+        process (*p, block, 1, out, [b, notes] (int, juce::MidiBuffer& midi) { if (notes && b % 50 == 0) midi.addEvent (juce::MidiMessage::noteOn (1, 36 + b / 50 % 8 * 2, 1.0f), 0); });
         const auto& left = out[0];
         const auto& right = out.size() > 1 ? out[1] : out[0];
         for (size_t n = 0; n < left.size(); ++n)
+        {
             meter.add (left[n], right[n]);
+            const float leftHeard = heard (0, left[n]), rightHeard = heard (1, right[n]);
+            const double l = above[0].processSingleSampleRaw (leftHeard), r = above[1].processSingleSampleRaw (rightHeard);
+            whole += (double) leftHeard * leftHeard + (double) rightHeard * rightHeard;
+            high += l * l + r * r;
+        }
         highest = std::max ({ highest, peak (left), peak (right) });
         song.ppq += 0.02;
     }
-    return { meter.lufs(), highest, knob->getValue() };
+    const auto inDb = [rate] (double sum) { return 10.0 * std::log10 (sum / rate + 1.0e-12); };
+    return { meter.lufs(), highest, knob->getValue(), inDb (whole), inDb (high) };
+}
+
+// omega-rack-tests rates <type>: every factory preset is as loud, and as bright, at a host's lowest rate as at a high one
+// (the engines run at twice the host's: 88.2 and 192 kHz).
+void checkRates (const char* wanted)
+{
+    for (const auto& type : omega::rack::instrumentTypes())
+    {
+        if (std::strcmp (type.info->typeId, wanted) != 0)
+            continue;
+        const auto names = type.create()->getPresets().factoryNames();
+        CHECK (names.size() > 0);
+        for (int i = 0; i < names.size(); ++i)
+        {
+            const auto low = measure (type, i, -1.0f, 44100.0), high = measure (type, i, -1.0f, 96000.0);
+            const double whole = high.whole - low.whole, top = high.high - low.high;
+            // Noise and chance give a few hits a decibel or two; noise spread thinner by the rate is 3.4. Little up there says nothing.
+            const bool right = std::fabs (whole) < 2.0 && (std::fabs (top) < 3.5 || std::max (low.high - low.whole, high.high - high.whole) < -25.0);
+            std::printf ("%-14s %-30s %+5.1f dB, above 4 kHz %+5.1f dB (%.0f under the whole)%s\n", wanted, names[i].toRawUTF8(), whole, top, low.whole - low.high, right ? "" : "  WRONG");
+            CHECK (right);
+        }
+    }
 }
 
 // omega-rack-tests levels <type> [tune]: every factory preset of one instrument is as loud as the family's, -20 LUFS within
@@ -3616,6 +3660,11 @@ int main (int argc, char** argv)
     if (argc > 2 && std::strcmp (argv[1], "levels") == 0)
     {
         checkLevels (argv[2], argc > 3);
+        return failures == 0 ? 0 : 1;
+    }
+    if (argc > 2 && std::strcmp (argv[1], "rates") == 0)
+    {
+        checkRates (argv[2]);
         return failures == 0 ? 0 : 1;
     }
 

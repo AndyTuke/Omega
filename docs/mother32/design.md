@@ -63,6 +63,8 @@ Normalling: EXT AUDIO is fed by NOISE; VCA CV by EG; VCO 1V/OCT by KB; VCO MOD b
 | 2026-12-24 | All Notes Off and All Sound Off release every held key, and so does the host stopping and restarting audio | A note-off lost on the way left the note hanging |
 | 2026-12-24 | Each envelope's corners are rounded by two 0.2 ms stages (`CornerRounder`), as the capacitors on an analogue synth's control lines do; SMOOTH on the panel switches it off, for comparing | A note over a sounding one clicked at -30 dB, now -47 dB. The envelope is rounded rather than the VCA, so audio patched into its jack is untouched. The switch goes once Andy has chosen |
 | 2026-12-24 | The panel follows the real one's look: the buttons are grey rubber keys, KB and STEP shaped as arrows, and FREQUENCY, PULSE WIDTH, TEMPO and LFO RATE have ringed scales | Owner asked for photographic panels and sent a photo (docs/design-ui-family.md, "Photographic parts") |
+| 2026-12-28 | The ladder's cutoff stops at 20 kHz, and its high-pass lets the top through at full strength | Measured: opened past hearing it got up to 6 dB louder, and the high-pass was 3 to 8 dB short of highs, both more so at low sample rates |
+| 2026-12-28 | Noise is as loud at every sample rate | One new value per sample spread it 3.4 dB thinner at 96 kHz than at 44.1; each value is now held longer at high rates. Nothing changes at 44.1 or 48 kHz |
 
 ## Not modelled
 

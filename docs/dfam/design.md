@@ -63,6 +63,8 @@ Normalling: TRIGGER from the sequencer clock, VELOCITY from the step's velocity,
 | 2026-12-24 | Loading a preset fades the old sound out, changes everything at once, and fades the new one in, about 5 ms each way | The new settings landed one by one on a sounding note, which clicked |
 | 2026-12-24 | Each envelope's corners are rounded by two 0.2 ms stages (`CornerRounder`), as the capacitors on an analogue synth's control lines do; SMOOTH on the panel switches it off, for comparing | A note over a sounding one clicked at -31 dB, now -48 dB. The envelope is rounded rather than the VCA, so audio patched into its jack is untouched. The switch goes once Andy has chosen |
 | 2026-12-24 | The panel follows the real one's look: FREQUENCY and TEMPO knobs have ringed scales, small knobs none, and ADVANCE is a big black button | Owner asked for photographic panels and sent a photo (docs/design-ui-family.md, "Photographic parts") |
+| 2026-12-28 | The ladder's cutoff stops at 20 kHz, and its high-pass lets the top through at full strength | Measured: opened past hearing it got up to 6 dB louder, and the high-pass was 3 to 8 dB short of highs, both more so at low sample rates |
+| 2026-12-28 | Noise is as loud at every sample rate | One new value per sample spread it 3.4 dB thinner at 96 kHz than at 44.1; each value is now held longer at high rates. Nothing changes at 44.1 or 48 kHz |
 
 ## Not modelled
 
