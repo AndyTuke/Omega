@@ -128,7 +128,7 @@ def main():
         if "-v" in sys.argv:
             print(f"{k[0]:6} {'hard' if k[1] else 'soft'} {dict(k[2])}: off {off:.1f} dB; 10/20/40 dB down {o[1]} ms, should be {t[1]}; note {o[2]}, should be {t[2]}")
     for v, r in totals.items():
-        print(f"\n{v}: {len(r)} settings, off by {np.mean([x[0] for x in r]):.1f} dB (worst {max(x[0] for x in r):.1f}); lasts x{np.exp(np.mean([np.log((x[2][1] + 5) / (x[3][1] + 5)) for x in r], 0)).round(2)} at 10/20/40 dB down")
+        print(f"\n{v}: {len(r)} settings, off by {np.mean([x[0] for x in r]):.1f} dB (worst {max(x[0] for x in r):.1f}); lasts {(100 * np.exp(np.mean([np.log((x[2][1] + 5) / (x[3][1] + 5)) for x in r], 0))).astype(int)}% at 10/20/40 dB down")
         print("  ours less theirs, octaves", BANDS, "down, ms", MOMENTS, "across")
         print(np.mean([x[1] for x in r], 0))
 

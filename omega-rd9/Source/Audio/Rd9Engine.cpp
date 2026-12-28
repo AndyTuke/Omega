@@ -90,10 +90,10 @@ void Rd9Engine::strike (int voice, float strength, float hardness) noexcept
         case lowTom:   case midTom: case hiTom: toms[(size_t) (voice - lowTom)].strike (volts); break;
         case rimShot:  rim.strike (volts); break;
         case handClap: hands.strike (volts); break;
-        case closedHat: metal[1].stop(); metal[0].strike (chips.closedHat, std::pow (loud, 0.55f)); break; // one counter reads both, so one ends the other
-        case openHat:   metal[0].stop(); metal[1].strike (chips.openHat, std::pow (loud, 0.55f)); break;
-        case crash:     metal[2].strike (chips.crash, loud); break;
-        case ride:      metal[3].strike (chips.ride, loud); break;
+        case closedHat: metal[1].stop(); metal[0].strike (chips.closedHat, closedHatFade, std::pow (loud, 0.55f)); break; // one counter reads both, so one ends the other
+        case openHat:   metal[0].stop(); metal[1].strike (chips.openHat, openHatFade, std::pow (loud, 0.55f)); break;
+        case crash:     metal[2].strike (chips.crash, crashFade, loud); break;
+        case ride:      metal[3].strike (chips.ride, rideFade, loud); break;
         default: break;
     }
 }
@@ -111,10 +111,13 @@ float Rd9Engine::tick() noexcept
     out[rimShot] = rim.next();
     out[handClap] = hands.next (hiss);
     const double hats = across (k[hatTune], hatClock / 1.6, hatClock * 1.6);
-    out[closedHat] = metal[0].nextHat (hats, (float) across (k[closedDecay], 0.032, 0.340));
-    out[openHat] = metal[1].nextHat (hats, (float) across (k[openDecay], 0.140, 1.200));
-    out[crash] = metal[2].nextCymbal (across (k[crashTune], cymbalClock / 1.576, cymbalClock * 1.576));
-    out[ride] = metal[3].nextCymbal (across (k[rideTune], cymbalClock / 1.576, cymbalClock * 1.576));
+    // At the top of its travel a DECAY knob adds nothing to the hat's own fade; the curves are measured ones.
+    const auto faster = [] (float knob, float most, float bend) { return most * (std::exp (-bend * knob) - std::exp (-bend)) / (1.0f - std::exp (-bend)); };
+    const auto cymbal = [] (float knob) { const double turn = 2.0 * knob - 1.0; return cymbalClock * std::exp2 (0.49 * turn + 0.1 * turn * turn); };
+    out[closedHat] = metal[0].next (hats, faster (k[closedDecay], 600.0f, 4.6f));
+    out[openHat] = metal[1].next (hats, faster (k[openDecay], 80.0f, 3.2f));
+    out[crash] = metal[2].next (cymbal (k[crashTune]), 0.0f);
+    out[ride] = metal[3].next (cymbal (k[rideTune]), 0.0f);
     for (int v = bassDrum; v < numVoices; ++v)
         out[(size_t) v] *= output[v];
     return endTick();
