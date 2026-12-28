@@ -60,6 +60,7 @@ private:
     void showModulationType (int);
     void pickModulationType (int);
     void pickReverbType (int);
+    static std::array<std::pair<const char*, float>, 7> reverbStart (int type);
     int delayTime() const;  // which of the row is lit
     Feel delayFeel() const; // of the division, even while the time is free
     void pickDelayTime (int);
@@ -91,6 +92,7 @@ private:
 
     struct ModulationKnob { juce::String id, label; omega::ui::PanelKnob* knob; int place; };
     std::vector<ModulationKnob> modulationKnobs;
+    std::vector<omega::ui::PanelKnob*> reverbKnobs;
     std::vector<omega::ui::LedButton*> modulationTypes, delayTimes, reverbTypes;
     omega::ui::LedButton* dottedButton = nullptr;
     omega::ui::LedButton* tripletButton = nullptr;

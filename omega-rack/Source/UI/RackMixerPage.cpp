@@ -331,16 +331,21 @@ void RackMixerPage::addEffects()
     addSet (reverbTypes, { "ROOM", "HALL", "PLATE", "SPRING" }, { 1100, 1160, 1220, 1280 }, 50,
             [this] { return juce::roundToInt (controls.value ("return.reverb.type")); }, [this] (int i) { pickReverbType (i); },
             typeHint ("return.reverb.type", "Reverb Type", { "Room", "Hall", "Plate", "Spring" }));
-    controls.watch ("return.reverb.type", [this] (float v) {
-        for (size_t i = 0; i < reverbTypes.size(); ++i)
-            reverbTypes[i]->setLit ((int) i == juce::roundToInt (v));
-    });
     int x = 974;
-    for (const auto* id : { "size", "decay", "preDelay", "diffusion", "damp", "mod", "dirt" })
+    for (const auto& [id, value] : reverbStart (0))
     {
-        effectKnobAt ("return.reverb." + juce::String (id), x);
+        reverbKnobs.push_back (&effectKnobAt (id, x));
         x += 72;
     }
+    controls.watch ("return.reverb.type", [this] (float v) {
+        const int type = juce::roundToInt (v);
+        for (size_t i = 0; i < reverbTypes.size(); ++i)
+            reverbTypes[i]->setLit ((int) i == type);
+        // A double-click goes to where this type starts.
+        const auto start = reverbStart (type);
+        for (size_t i = 0; i < reverbKnobs.size(); ++i)
+            reverbKnobs[i]->setStandard (start[i].second);
+    });
 }
 
 void RackMixerPage::showModulationType (int type)
@@ -379,17 +384,20 @@ void RackMixerPage::pickModulationType (int type)
     controls.set ("return.mod.time", s.timeMs);
 }
 
-void RackMixerPage::pickReverbType (int type)
+// Where a reverb type's knobs start, in the order they stand on the page.
+std::array<std::pair<const char*, float>, 7> RackMixerPage::reverbStart (int type)
 {
     const auto s = omega::Reverb::startingSettings (type);
+    return { { { "return.reverb.size", s.size * 100.0f }, { "return.reverb.decay", s.decay }, { "return.reverb.preDelay", s.preDelayMs },
+               { "return.reverb.diffusion", s.diffusion * 100.0f }, { "return.reverb.damp", s.damp * 100.0f },
+               { "return.reverb.mod", s.mod * 100.0f }, { "return.reverb.dirt", s.dirt * 100.0f } } };
+}
+
+void RackMixerPage::pickReverbType (int type)
+{
     controls.set ("return.reverb.type", (float) type);
-    controls.set ("return.reverb.size", s.size * 100.0f);
-    controls.set ("return.reverb.decay", s.decay);
-    controls.set ("return.reverb.preDelay", s.preDelayMs);
-    controls.set ("return.reverb.diffusion", s.diffusion * 100.0f);
-    controls.set ("return.reverb.damp", s.damp * 100.0f);
-    controls.set ("return.reverb.mod", s.mod * 100.0f);
-    controls.set ("return.reverb.dirt", s.dirt * 100.0f);
+    for (const auto& [id, value] : reverbStart (type))
+        controls.set (id, value);
 }
 
 int RackMixerPage::delayTime() const
