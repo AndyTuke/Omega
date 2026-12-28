@@ -127,7 +127,7 @@ P "The rack has eight slots. It shows only the slots that hold an instrument, in
 
 H2 "Adding an Instrument"
 P "The ADD DEVICE row has one button, CHOOSE A DEVICE. Click it for a list of every instrument, in three groups:"
-Bullet "Drum machines: DFAM, SDS-3, Tea Dance, LmDrum, BMX, RD-78, RD-6, RD-8 and RD-9."
+Bullet "Drum machines: DFAM, SDS-3, Mini Pops 7, LmDrum, BMX, RD-78, RD-6, RD-8 and RD-9."
 Bullet "Synths: Mother-32, Subharmonicon, Labyrinth, Pro-1, SY-1, MonoPoly, TD-3 and TD-3-MO."
 Bullet "Sequencers: 1601, BQ-10 and RS-9."
 P "Pick one to load it, at its starting settings, into the lowest empty slot. The status bar confirms it, for example Slot 3: DFAM loaded. When all eight slots are full, the ADD DEVICE row is gone."

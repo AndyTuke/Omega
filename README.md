@@ -17,7 +17,7 @@ Twenty Windows plugins modelled on hardware instruments, and **Omega Rack** to p
 | **Omega TD-3** | Behringer TD-3, after the Roland TB-303 | A one-oscillator bass line synthesizer with a ringing filter, accents and slides, its own sequencer of 64 patterns and 7 tracks, and a distortion pedal |
 | **Omega TD-3-MO** | Behringer TD-3-MO | The TD-3 with a sub oscillator, separate decays, longer slides, filter shaking, accent sweeps and thirteen sockets |
 | **Omega SDS-3** | Behringer SDS-3, after the Simmons SDS-3 | Four-channel analogue drum synth: tone, noise, pitch bend and impact click per channel, with a shared LFO and drum runs that step down in pitch |
-| **Omega Tea Dance** | Korg Mini Pops 7 (1966), with Behringer's sequencer and distortion | Early rhythm box: coils that ring and a noise source, with its preset rhythms and your own patterns |
+| **Omega Mini Pops 7** | Korg Mini Pops 7 (1966), with Behringer's sequencer and distortion | Early rhythm box: coils that ring and a noise source, with its preset rhythms and your own patterns |
 | **Omega RD-78** | Behringer RD-78, after the Roland CR-78 | Analogue rhythm box with programmable patterns |
 | **Omega RD-6** | Behringer RD-6, after the Roland TR-606 | Small, bright analogue drum machine with distortion |
 | **Omega RD-8** | Behringer RD-8, after the Roland TR-808 | Analogue drum machine: 32 patterns of up to 64 steps, a wave designer and a filter |
