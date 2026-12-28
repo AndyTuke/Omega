@@ -784,6 +784,14 @@ void checkEffectChangesInSmallBlocks()
 
 void checkInserts()
 {
+    // No parameter from 0 to 1 moves in coarse steps.
+    {
+        auto rack = makeRack();
+        for (auto* param : rack->getParameters())
+            if (auto* f = dynamic_cast<juce::AudioParameterFloat*> (param); f != nullptr && f->range.start == 0.0f && f->range.end == 1.0f)
+                CHECK (std::abs (f->convertFrom0to1 (0.16667f) - 0.16667f) < 0.0001f);
+    }
+
     // An insert changes its own channel and no other, before the level and the sends; the master's change the main out alone.
     const auto make = [] (std::function<void (RackProcessor&)> settings, bool own)
     {
@@ -811,7 +819,7 @@ void checkInserts()
         setPlainValue (r, "master.2.insertKnob2", knobs[1].placeOf (-20.0f));
     }, false);
     std::printf ("  the master limited to 0.100: %.3f\n", (double) peak (main[mainLeft]));
-    CHECK (peak (main[mainLeft]) < 0.1005f && peak (main[mainLeft]) > 0.05f);
+    CHECK (peak (main[mainLeft]) < 0.1001f && peak (main[mainLeft]) > 0.05f);
 }
 
 void checkEffectsOffIsTheOldRack()

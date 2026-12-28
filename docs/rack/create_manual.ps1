@@ -45,6 +45,30 @@ function Pic($caption, $image = "") {
     $sel.TypeParagraph()
 }
 
+# A compact table the width of the text: small type, a bold heading row that repeats on each page, and no row
+# split across two pages. $widths are in points and add up to 432.
+function Table($headings, $rows, $widths) {
+    $sel.Style = $doc.Styles("Normal")
+    $t = $doc.Tables.Add($sel.Range, $rows.Count + 1, $headings.Count)
+    $t.Borders.Enable = 1
+    $t.AllowAutoFit = $false
+    $t.Range.Font.Size = 9
+    $t.Range.ParagraphFormat.SpaceAfter = 0
+    $t.Range.ParagraphFormat.SpaceBefore = 0
+    $t.TopPadding = 2
+    $t.BottomPadding = 2
+    $t.Rows.AllowBreakAcrossPages = 0
+    for ($c = 0; $c -lt $headings.Count; $c++) {
+        $t.Columns.Item($c + 1).Width = $widths[$c]
+        $t.Cell(1, $c + 1).Range.Text = $headings[$c]
+        for ($r = 0; $r -lt $rows.Count; $r++) { $t.Cell($r + 2, $c + 1).Range.Text = $rows[$r][$c] -replace "(?<=\s)-(?=\d)", [string][char]30 }   # 30: a minus that stays with its number
+    }
+    $t.Rows.Item(1).Range.Font.Bold = 1
+    $t.Rows.Item(1).HeadingFormat = -1
+    $sel.EndKey(6) | Out-Null   # wdStory: move below the table
+    $sel.TypeParagraph()
+}
+
 # The rack's own version, major and minor only: the build number changes too often to print.
 $versions = Get-Content (Join-Path $PSScriptRoot "..\..\versions.json") -Raw | ConvertFrom-Json
 $version = ($versions.rack -split "\.")[0..1] -join "."
@@ -66,7 +90,7 @@ Br
 # -- 1. Introduction -----------------------------------------------------------------
 H1 "1. Introduction"
 P "Omega Rack holds up to eight Omega instruments in one window, in any mix: drum machines, synths and sequencers. You can load the same instrument more than once. Each instrument looks and works exactly as it does in its own plugin, and you can patch cables from one instrument to another, so a DFAM can clock a Mother-32 or one instrument can frequency-modulate another."
-P "Every instrument feeds a mixer channel on the rack's own panel. A mixer page adds faders, level meters and three effects to share between them: modulation, delay and reverb. In a DAW you can also send any channel to its own output, so each instrument can have its own track."
+P "Every instrument feeds a mixer channel on the rack's own panel. A mixer page adds faders, level meters and three effects to share between them: modulation, delay and reverb. Each channel can also have an effect of its own, such as a compressor or a filter, and the master can have two. In a DAW you can also send any channel to its own output, so each instrument can have its own track."
 P "Omega Rack holds Omega instruments only. It cannot load other plugins."
 
 Pic "The Omega Rack window with two instruments loaded (the second one folded), the ADD DEVICE row and the rack panel at the bottom." "two-instruments.png"
@@ -171,9 +195,9 @@ Bullet "Switch OWN OUT on for each channel you want on its own track. Channels l
 
 # -- 7. The Mixer Page ---------------------------------------------------------------------
 H1 "7. The Mixer Page"
-P "The mixer page is a full-size mixer for the rack: a fader and a level meter for every channel, and three effects that the channels can share: MOD, DELAY and REVERB. The rack plays on while you open and close it."
+P "The mixer page is a full-size mixer for the rack: a fader and a level meter for every channel, and three effects that the channels can share: MOD, DELAY and REVERB. Each channel also has a place for an effect of its own, called an insert, and the master has two. The rack plays on while you open and close it."
 
-Pic "The mixer page: eight channels, three effect returns and the master, with the effects along the bottom." "mixer.png"
+Pic "The mixer page: eight channels, three effect returns and the master, with the inserts near the top and the shared effects along the bottom." "mixer.png"
 
 H2 "Opening and Closing It"
 Bullet "Click MIXER at the left end of the rack bar, or press Ctrl and M. MIXER lights up while the page is open."
@@ -183,6 +207,7 @@ P "Drag a fader by its cap; a click elsewhere in its slot does nothing. Double-c
 
 H2 "A Channel Strip"
 P "There are eight strips, one per slot, with the slot number and the instrument's name at the top."
+Bullet "INSERT: the channel's own effect. See Inserts below. Default none."
 Bullet "MOD, DELAY, REVERB: the sends. Each sets how much of the channel goes to that effect, from -inf dB (off) up to +6 dB. Default off."
 Bullet "PAN: from L100 (full left) through C (centre) to R100 (full right). Default C."
 Bullet "Fader: the channel's level, from -inf dB (silent) up to +6 dB. Default 0 dB."
@@ -193,12 +218,45 @@ Bullet "OWN OUT: sends the channel to its own output instead of the main out. Pl
 P "A strip whose slot is empty is drawn faintly, with a dash for its name. Its controls still work, so you can set up a mix before you load anything. If the slot is empty but you have patched a cable into its OUT jack, the strip is drawn normally and is named PATCHED."
 P "Some jacks, such as an oscillator's own output, are far louder than an instrument's main output. Pull the fader down before you patch one into an OUT jack."
 
-Pic "Channels 2 to 5. Channel 4 has nothing in it, so it is drawn faintly." "mixer-strips.png"
+Pic "Channels 2 to 5, with inserts on channels 2 and 3. Channel 4 has nothing in it, so it is drawn faintly." "mixer-strips.png"
+
+H2 "Inserts"
+P "An insert is an effect that a channel's whole sound passes through. Use one to shape a single instrument: an equaliser on a synth, a compressor on a drum machine. To blend one effect with several channels, use the sends instead (see Sends and Returns)."
+P "Each channel has one insert, before its fader, PAN and sends, so everything the channel sends on has the effect in it. This includes its own output when OWN OUT is on. The master has two inserts, one after the other. They come after the MASTER fader and before CEILING, and do not affect channels playing on their own outputs."
+Bullet "Choosing an effect: click the INSERT button at the top of the strip and pick from the list. The button then shows the effect's name, and its knobs appear below it, set to a good starting point. To take the effect away, pick None."
+Bullet "Knobs: point at one and the status bar gives its full name and value, for example Channel 1 Compressor Threshold: -18.0 dB. Double-click a knob to put it back to the effect's starting value."
+Bullet "ON: switches the effect off and on without losing its settings, so you can compare the sound with and without it. It comes on when you choose an effect."
+P "Choosing another effect replaces the settings of the last one. Changing effects, and switching ON, never clicks. With no effect, or with ON off, the insert leaves the sound exactly as it was. Racks saved before inserts existed open with none."
+
+H3 "The Insert Effects"
+P "There are thirteen effects for a channel, and one more, the Limiter, for the master. Three knobs do the same job wherever they appear:"
+Bullet "TONE: turn it down for a darker effect. 200 to 20000 Hz, starts at 20000 Hz (fully open)."
+Bullet "LEVEL: how loud the effect comes out. -24 to +12 dB, starts at 0 dB (Wavefolder: -6 dB)."
+Bullet "MIX: how much of the effect you hear against the untouched sound. 0 to 100%. The table gives where it starts."
+P "In the table, the name on the button is in brackets where it differs from the list. Each knob is given with its range and starting value."
+$insertEffects = @(
+    @("Equaliser (EQ)", "Makes the lows, middle or highs louder or quieter. It does nothing until you turn a knob.", "LOW, below about 200 Hz, MID and HIGH, above about 8000 Hz: -18 to +18 dB, starts at 0. FREQ, where MID works: 200 to 8000 Hz, starts at 1200."),
+    @("Compressor", "Turns loud moments down, for a more even or punchier sound.", "THR, the level above which it works: -40 to 0 dB, starts at -18. ATT, how fast it turns down: 0.1 to 100 ms, starts at 10. REL, how fast it lets go: 20 to 2000 ms, starts at 150. GAIN, to make up the loudness: -12 to +24 dB, starts at 0."),
+    @("Gate", "Turns the sound down when it is quiet, to cut hum or shorten the tails of drums.", "THR, the level that opens it: -80 to 0 dB, starts at -40. RANGE, how far it turns down: -80 (silence) to 0 dB, starts at -60. ATT, how fast it opens: 0.3 to 50 ms, starts at 1. REL, how fast it closes: 5 to 2000 ms, starts at 150."),
+    @("Limiter (master only)", "Makes the mix louder without letting any peak past a level you set.", "GAIN, how hard you push it: 0 to 24 dB, starts at 0. CEIL, the level nothing passes: -24 to 0 dB, starts at -0.3. REL, how fast it lets go: 20 to 2000 ms, starts at 100."),
+    @("Overdrive", "Warm, valve-like distortion.", "DRIVE, how much: 0 to 100, starts at 35. BIAS, makes it uneven and warmer: 0 to 100%, starts at 30. TONE. LEVEL."),
+    @("Tape", "The thick, rounded sound of a tape machine pushed hard. Loud highs soften first.", "DRIVE, how hard: 0 to 100, starts at 30. BUMP, a lift in the deep bass: 0 to 100%, starts at 30. TONE. LEVEL."),
+    @("Wavefolder (FOLDER)", "Folds loud peaks back on themselves, for a bright, metallic edge that changes with loudness.", "DRIVE, how many folds: 0 to 100, starts at 30. TONE. LEVEL. MIX starts at 100."),
+    @("Bit Crusher (CRUSHER)", "The gritty sound of an early sampler.", "BITS, fewer are rougher: 1 to 16, starts at 8. RATE, lower is harsher and duller: 200 to 48000 Hz, starts at 12000. TONE. MIX starts at 100."),
+    @("Tremolo", "Makes the volume rise and fall.", "RATE, how fast: 0.05 to 20 Hz, starts at 4. DEPTH, how far: 0 to 100%, starts at 60. PHASE, at 180 the sound swings from side to side: 0 to 180 degrees, starts at 0. SHAPE, from a smooth wave to on and off: 0 to 100%, starts at 0."),
+    @("Vowel Filter (VOWEL)", "Makes the sound speak, like a talk box.", "VOWEL, moves through ah, eh, ee, oh and oo: 0 to 100%, starts at 0. SIZE, down for a larger mouth and up for a smaller one: -12 to +12 semitones, starts at 0. SHARP, how clear the vowel is: 0 to 100%, starts at 40. MIX starts at 100."),
+    @("Filter", "One filter for the whole sound, good for sweeps.", "FREQ, where it cuts: 20 to 20000 Hz, starts at 2000. RESO, an emphasis at that point: 0 to 100%, starts at 20. KIND: low-pass (keeps the lows), band-pass (keeps the middle) or high-pass (keeps the highs), starts at low-pass."),
+    @("Ring Modulator (RING MOD)", "Bell-like and robotic tones.", "FREQ, the tone it is multiplied by: 1 to 5000 Hz, starts at 220. MIX starts at 50."),
+    @("Frequency Shifter (SHIFTER)", "Moves every part of the sound up or down by the same amount, so notes turn into clangs. A few Hz give a slow, endless sweep.", "SHIFT: -1000 to +1000 Hz, starts at 60. FINE, for small amounts: -20 to +20 Hz, starts at 0. FEEDB, passes the sound round again: 0 to 80%, starts at 0. MIX starts at 50."),
+    @("Comb Filter (COMB)", "Makes everything ring at one pitch, like a plucked string or a pipe.", "FREQ, the pitch: 20 to 5000 Hz, starts at 220. FEEDB, how long it rings; below 0% it is hollow and an octave lower: -95 to +95%, starts at 70. DAMP, makes the ringing duller: 0 to 100%, starts at 30. MIX starts at 50.")
+)
+Table @("Effect", "What it does", "Knobs") $insertEffects @(88, 132, 212)
+P "The Limiter is on the master's list only because it makes the sound 1.5 ms late. On one channel, that would put the instrument out of step with the others. On the master it puts the main out that little behind any channels playing on their own outputs."
 
 H2 "Sends and Returns"
-P "The three effects are shared by the whole rack. A send knob passes a copy of the channel to an effect, and the effect's sound comes back on a strip of its own, to the right of the channels: MOD RETURN, DELAY RETURN and REVERB RETURN. The channel's own sound carries on as before, so the send sets how much effect you add."
+P "MOD, DELAY and REVERB are shared by the whole rack. A send knob passes a copy of the channel to an effect, and the effect's sound comes back on a strip of its own, to the right of the channels: MOD RETURN, DELAY RETURN and REVERB RETURN. The channel's own sound carries on as before, so the send sets how much effect you add."
 P "Each return has a fader, PAN, a meter and MUTE, with the same ranges and defaults as a channel's. Use a return's MUTE to switch its effect off. A return has no SOLO."
-Bullet "A send follows the channel. It is taken after the fader, PAN, MUTE and SOLO, so turning a channel down turns its effects down too."
+Bullet "A send follows the channel. It is taken after the insert, fader, PAN, MUTE and SOLO, so turning a channel down turns its effects down too."
 Bullet "SOLO leaves the returns playing. You hear the soloed channel with its effects. The other channels stop feeding the effects, though echoes and reverb already sounding die away naturally."
 Bullet "A channel on its own output still feeds the effects, and they are heard in the main out. With OWN OUT on, the channel itself leaves the main out, but its reverb, echoes or modulation do not go with it. Turn its sends down if you do not want that."
 Bullet "One effect can feed another. MOD RETURN has DELAY and REVERB sends, and DELAY RETURN has a REVERB send, so echoes can have reverb. Default off. These sends are taken before the return's own fader and MUTE, so you can mute DELAY RETURN and still hear its echoes in the reverb."
@@ -213,14 +271,14 @@ Bullet "Turn DECAY for a longer or shorter reverb."
 Bullet "Use the REVERB RETURN fader to set the level of the whole reverb, and its MUTE to compare the sound with and without it."
 P "To put a second instrument in the same space, turn up REVERB on its strip too."
 
-H2 "The Effects"
-P "The controls for the three effects run along the bottom of the page. An effect that nothing is sent to uses no processor time."
+H2 "The Shared Effects"
+P "The controls for MOD, DELAY and REVERB run along the bottom of the page. An effect that nothing is sent to uses no processor time."
 P "Clicking a different MOD or REVERB type also sets that effect's knobs to a sound typical of the type, so choose the type first and then adjust it. Automating the type from your DAW changes only the type and leaves the knobs alone."
 
-Pic "The effects: MOD, DELAY and REVERB." "mixer-effects.png"
+Pic "The shared effects: MOD, DELAY and REVERB." "mixer-effects.png"
 
 H3 "MOD"
-P "MOD adds movement. Choose one of four types; the knobs change to suit it. The starting values are the ones you get when you click the type."
+P "MOD adds movement. Choose one of four types; the knobs change to suit it. The starting values below are the ones you get when you click the type. Double-click a knob to go back to the starting value for the type you have chosen."
 Bullet "CHORUS: slightly late, swaying copies that make a sound thicker and wider. RATE is how fast they sway, DEPTH how far, VOICES how many copies (2 to 4), and SPREAD how different the left and right sides are. Starts at 0.50 Hz, 50%, 2 and 50%."
 Bullet "FLANGER: a sweeping, jet-like whoosh. RATE is the speed of the sweep and DEPTH its size. FEEDBACK makes it ring more, from -100% to 100%: 0% is the mildest, and values below 0% sound hollower. Starts at 0.25 Hz, 70% and 50%."
 Bullet "PHASER: a softer, swirling sweep. RATE and DEPTH set the speed and size of the sweep. STAGES runs from 2 to 12 in steps of two; more stages give a denser, deeper swirl. FEEDBACK makes it sharper; it does nothing below 0%. Starts at 0.50 Hz, 70%, 6 and 50%."
@@ -247,7 +305,7 @@ Bullet "ROOM: small and short. It starts with a DECAY of 0.6 s."
 Bullet "HALL: large and long. This is the default, with a DECAY of 2.5 s."
 Bullet "PLATE: smooth and dense, good on snares and lead sounds. It starts with a DECAY of 1.8 s."
 Bullet "SPRING: the twang of a spring tank, as in a guitar amplifier. It starts with a DECAY of 2.0 s."
-P "The knobs are the same for every type. The defaults are the HALL's."
+P "The knobs are the same for every type. The defaults are the HALL's, and a double-click takes a knob back to them whichever type you have chosen."
 Bullet "SIZE: how big the space is, or how long the spring is. 0 to 100%, default 75%."
 Bullet "DECAY: how long the reverb takes to die away. 0.1 to 10 s, default 2.5 s. SPRING keeps within 0.3 to 6 s."
 Bullet "PRE-DELAY: the gap before the reverb starts, which helps keep a sound clear. 0 to 100 ms, default 25 ms."
@@ -262,6 +320,7 @@ P "Point at a meter and the status bar gives the highest peak so far, for exampl
 
 H2 "Master and CEILING"
 P "The MASTER fader is the MASTER LEVEL on the rack panel, from -inf dB up to +6 dB, default 0 dB. The large meter beside it shows the main out just as it leaves the rack."
+P "The master's two inserts sit above its fader and meter (see Inserts). Because they come after the fader, moving it changes how hard you drive a Compressor or Limiter there."
 P "CEILING stops loud peaks in the main out from going over full scale (0 dB). It leaves the sound alone up to about -2.5 dB and gently rounds off anything louder, so the harder you push it, the more it colours the sound. Default off."
 P "The small red lamp beside CEILING lights while it is holding peaks down. A flicker now and then is fine; if the lamp stays lit, turn MASTER down. CEILING does not affect channels playing on their own outputs."
 
@@ -290,11 +349,14 @@ Bullet "Channel n Own Out: Off or On, default Off (has an effect in the plugin o
 P "Then Master Level (-inf dB to +6 dB, default 0 dB) and Macro 1 to Macro 16. The macros are planned and do nothing yet."
 P "The mixer page adds these. The ranges and defaults are in The Mixer Page."
 Bullet "Channel n Send Mod, Channel n Send Delay and Channel n Send Reverb, for each channel n."
+Bullet "Channel n Insert (the effect, default None), Channel n Insert On (Off or On, default On) and Channel n Insert Knob 1 to Channel n Insert Knob 4, for each channel n."
+Bullet "Master Insert 1 and Master Insert 2: each has the same On and Knob 1 to Knob 4, for example Master Insert 1 Knob 3."
 Bullet "Mod Return, Delay Return and Reverb Return: each has a Level, a Pan and a Mute."
 Bullet "Mod Type, Mod Rate, Mod Depth, Mod Feedback, Mod Spread, Mod Voices, Mod Stages, Mod Time, Mod Send Delay and Mod Send Reverb."
 Bullet "Delay Sync (On for a note length, Off for FREE), Delay Division (the note length; D is dotted and T is triplet, so 1/8D is a dotted 1/8), Delay Time, Delay Feedback, Delay Spread, Delay Dirt, Delay Tone, Delay Ping-Pong and Delay Send Reverb."
 Bullet "Reverb Type, Reverb Size, Reverb Decay, Reverb Pre-Delay, Reverb Diffusion, Reverb Damp, Reverb Mod and Reverb Dirt."
 Bullet "Master Ceiling: Off or On, default Off."
+P "What an insert's four knobs do depends on the effect, so your DAW shows them as 0 to 1 (default 0.5). The rack's window shows the real values. The knobs are numbered in the order the table in The Insert Effects lists them; numbers the effect has no knob for do nothing. Automating the effect itself leaves the knobs where they are, so set them too."
 P "The instruments' own knobs are not in the DAW's list in this version."
 
 # -- Save --------------------------------------------------------------------------------

@@ -99,11 +99,17 @@ juce::AudioProcessorValueTreeState::ParameterLayout RackProcessor::createLayout(
     }
     level ("master.level", "Master Level");
 
+    // A knob from 0 to 1 without steps. (Given only its two ends, JUCE's parameter moves in steps of 0.01.)
+    const auto zeroToOne = [&layout] (const juce::String& id, const juce::String& name, float standard)
+    {
+        layout.add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { id, 1 }, name, juce::NormalisableRange<float> (0.0f, 1.0f), standard,
+            juce::AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return juce::String (v, 3); })));
+    };
+
     // Declared from the first build so a saved project never sees the list change; they do nothing
     // until macros are built (docs/rack/design.md, "Later").
     for (int m = 1; m <= numMacros; ++m)
-        layout.add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "macro." + juce::String (m), 1 },
-                                                                 "Macro " + juce::String (m), 0.0f, 1.0f, 0.0f));
+        zeroToOne ("macro." + juce::String (m), "Macro " + juce::String (m), 0.0f);
 
     // The mixer page (docs/design-plugin-family.md, "Effects, and the rack's mixer page"). New parameters only ever go at
     // the end, and every default here does nothing, so a rack saved before them sounds as it did.
@@ -195,7 +201,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout RackProcessor::createLayout(
                 })));
         layout.add (std::make_unique<omega::ToggleParameter> (juce::ParameterID { id + "On", 1 }, name + " On", true));
         for (int k = 1; k <= omega::InsertEffect::numKnobs; ++k)
-            layout.add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { id + "Knob" + juce::String (k), 1 }, name + " Knob " + juce::String (k), 0.0f, 1.0f, 0.5f));
+            zeroToOne (id + "Knob" + juce::String (k), name + " Knob " + juce::String (k), 0.5f);
     }
     return layout;
 }

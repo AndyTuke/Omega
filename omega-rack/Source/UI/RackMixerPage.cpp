@@ -187,7 +187,8 @@ void RackMixerPage::addInsert (int number, int x, Strip* strip)
 
 void RackMixerPage::showInsert (InsertBlock& b, int type)
 {
-    b.type = type > 0 && type < omega::numInsertTypes ? type : 0;
+    // A host can ask for a type a channel does not take; it does nothing there, so it shows as none.
+    b.type = type > 0 && type < omega::numInsertTypes && (b.strip == nullptr || ! omega::insertType (type).mainOnly) ? type : 0;
     const auto& is = omega::insertType (b.type);
     b.choose->setText (is.shown);
     for (size_t k = 0; k < b.knobs.size(); ++k)
