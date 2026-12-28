@@ -6,6 +6,10 @@ User-facing changes per plugin. `/notes` adds lines to each product's **Next rel
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.129 · released 28 December 2026
+
 - **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 - **Fixed:** the filter set to high-pass keeps its highs, so hats and snares are brighter; they were 3 to 8 dB too quiet up there.
 - **Fixed:** a filter opened right up no longer makes the sound louder at 44.1 and 48 kHz.
@@ -50,6 +54,10 @@ First release.
 ## Omega Mother-32
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.129 · released 28 December 2026
 
 - **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 - **Fixed:** the filter set to high-pass keeps its highs, so hats and snares are brighter; they were 3 to 8 dB too quiet up there.
@@ -97,6 +105,10 @@ First release.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.129 · released 28 December 2026
+
 - **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 - **Fixed:** a filter opened right up no longer makes the sound louder at 44.1 and 48 kHz.
 
@@ -142,6 +154,10 @@ First release.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.128 · released 28 December 2026
+
 - **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 - **Fixed:** noise is as loud in a 96 or 192 kHz project as in a 44.1 or 48 kHz one.
 
@@ -186,6 +202,10 @@ First release.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.129 · released 28 December 2026
+
 - **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 - **Fixed:** noise is as loud in a 96 or 192 kHz project as in a 44.1 or 48 kHz one.
 
@@ -209,6 +229,10 @@ A provisional name for the clone of the Mini Pops 7.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.128 · released 28 December 2026
+
 - **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 
 ### v1.0.0.126 · released 27 December 2026
@@ -222,6 +246,10 @@ First version.
 ## Omega LmDrum
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.130 · released 28 December 2026
 
 - **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 
@@ -243,6 +271,10 @@ First version.
 ## Omega BMX
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.130 · released 28 December 2026
 
 - **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 
@@ -266,6 +298,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.128 · released 28 December 2026
+
 - **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 
 ### v1.0.0.126 · released 27 December 2026
@@ -282,6 +318,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.128 · released 28 December 2026
+
 - **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 
 ### v1.0.0.126 · released 27 December 2026
@@ -296,6 +336,10 @@ First version.
 ## Omega RD-8
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.6 · released 28 December 2026
 
 - **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 
@@ -315,6 +359,10 @@ First version.
 ## Omega RD-9
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.10 · released 28 December 2026
 
 - **Improved:** the bass drum, snare, rim shot, clap, hats and cymbals were compared with recordings of the original and put right: they now fall, ring and die away as it does.
 - **Improved:** every voice again, this time held to recordings moment by moment. The bass drum, snare and toms were far too bright and stopped dead; they now fade as the original's do. The hi-hats, crash and ride are new recordings, still our own; the claps come at the original's spacing and the rim shot has its crack back.
@@ -337,6 +385,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.6 · released 28 December 2026
+
 - **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 - **Fixed:** noise is as loud in a 96 or 192 kHz project as in a 44.1 or 48 kHz one.
 
@@ -353,6 +405,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.5 · released 28 December 2026
+
 - **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 
 ### v1.0.0.2 · released 28 December 2026
@@ -366,6 +422,10 @@ First version.
 ## Omega BQ-10
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.4 · released 28 December 2026
 
 - **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 
@@ -381,6 +441,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.4 · released 28 December 2026
+
 - **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 
 ### v1.0.0.2 · released 28 December 2026
@@ -392,6 +456,10 @@ First version.
 ## Omega RS-9
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.3 · released 28 December 2026
 
 - **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 
@@ -405,6 +473,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.4 · released 28 December 2026
+
 - **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 - **Fixed:** noise is as loud in a 96 or 192 kHz project as in a 44.1 or 48 kHz one.
 
@@ -415,6 +487,10 @@ First version.
 ## Omega TD-3
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.6 · released 28 December 2026
 
 - **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 
@@ -428,6 +504,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.6 · released 28 December 2026
+
 - **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 
 ### v1.0.0.4 · released 28 December 2026
@@ -438,6 +518,10 @@ First version.
 ## Omega Rack
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.143 · released 28 December 2026
 
 - **New:** one tempo and one PLAY / STOP for the whole rack, at the top left, with TAP beside them. In the Standalone every device now starts together and keeps the same tempo, and the mixer's delay can be in time with them; the Space bar plays and stops. In a DAW they follow the DAW, and STOP stops every device until you press PLAY.
 - **New:** a mixer page: click MIXER at the top left, or press Ctrl and M. It has a fader and a level meter for every channel, and three effects to send them to: modulation (chorus, flanger, phaser or echo), a delay that follows the tempo, and a reverb (room, hall, plate or spring).

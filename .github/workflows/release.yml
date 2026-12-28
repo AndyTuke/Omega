@@ -27,13 +27,17 @@ jobs:
       - id: list
         env:
           WANTED: ${{ inputs.devices }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           all=$(jq -c 'keys_unsorted' versions.json)
           chosen=$(jq -cn --arg w "$WANTED" --argjson all "$all" '($w | gsub(","; " ") | split(" ") | map(select(. != ""))) as $d | if $d == [] then $all else $d end')
           unknown=$(jq -cn --argjson c "$chosen" --argjson all "$all" '$c - $all')
           if [ "$unknown" != "[]" ]; then echo "Not in versions.json: $unknown"; exit 1; fi
           echo "devices=$chosen" >> "$GITHUB_OUTPUT"
-          echo "tag=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+          # A second release on one day is one of its own, 2026-12-28.2, so that its text and its source are its own too.
+          day=$(date -u +%Y-%m-%d); tag=$day; n=1
+          while gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; do n=$((n + 1)); tag=$day.$n; done
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
   build:
     needs: choose
