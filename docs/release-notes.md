@@ -223,13 +223,15 @@ Nothing yet.
 - **New:** play it from MIDI (C, C#, D and D# in any octave are channels 1 to 4), with its HIT buttons, or by patching another instrument's trigger into a MIC jack. (39)
 - **New:** eight factory presets, from disco toms to thunder. (39)
 
-## Omega Tea Dance
-
-A provisional name for the clone of the Mini Pops 7.
+## Omega Mini Pops 7
 
 ### Next release · In testing
 
 Nothing yet.
+
+### v1.0.0.129 · released 28 December 2026
+
+- **Improved:** this device is now called Omega Mini Pops 7. Its old name is gone, and presets saved under it are carried over.
 
 ### v1.0.0.128 · released 28 December 2026
 
@@ -521,6 +523,10 @@ Nothing yet.
 
 Nothing yet.
 
+### v1.0.0.144 · released 28 December 2026
+
+- **Improved:** the Mini Pops 7 is listed under its own name.
+
 ### v1.0.0.143 · released 28 December 2026
 
 - **New:** one tempo and one PLAY / STOP for the whole rack, at the top left, with TAP beside them. In the Standalone every device now starts together and keeps the same tempo, and the mixer's delay can be in time with them; the Space bar plays and stops. In a DAW they follow the DAW, and STOP stops every device until you press PLAY.
@@ -540,7 +546,7 @@ Nothing yet.
 
 ### v1.0.0.127 · released 27 December 2026
 
-- **New:** the Tea Dance rhythm box can be loaded into any slot.
+- **New:** the Mini Pops 7 rhythm box can be loaded into any slot.
 - **New:** the LmDrum drum machine can be loaded into any slot, and plays there in stereo.
 - **New:** the BMX drum machine can be loaded into any slot, and plays there in stereo.
 - **New:** the RD-78 rhythm box can be loaded into any slot.

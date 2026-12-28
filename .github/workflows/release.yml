@@ -118,6 +118,11 @@ jobs:
               gh release download "$before" --pattern '*.zip' --dir carried
               gh release view "$before" --json body --jq .body | tr -d '\r' > before.md
               for z in dist/*.zip; do rm -f "carried/$(basename "$z")"; done
+              # A device that has been given another name is not carried over under its old one.
+              for z in carried/*.zip; do
+                name=$(basename "$z" -Windows.zip)
+                jq -e --arg n "$name" 'any(.[]; (.name | gsub(" "; "-")) == $n)' product-names.json > /dev/null || rm -f "$z"
+              done
             fi
             {
               echo "Windows 64-bit. One zip per plugin, each with the VST3, CLAP and Standalone app; installation is in the README and in each zip's Read me.txt. What changed: docs/release-notes.md."

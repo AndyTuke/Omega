@@ -11,7 +11,7 @@ Owner: the `architecture-steward` (Ted). Read before naming a class, file, folde
 | Moog Subharmonicon | Omega Subharmonicon | `omega-subharmonicon` | `omega::subharmonicon` | `subharmonicon` | `Osub` | `com.transwarp.omega-subharmonicon` | `docs/subharmonicon/` |
 | Moog Labyrinth | Omega Labyrinth | `omega-labyrinth` | `omega::labyrinth` | `labyrinth` | `Olab` | `com.transwarp.omega-labyrinth` | `docs/labyrinth/` |
 | Behringer / Simmons SDS-3 | Omega SDS-3 | `omega-sds3` | `omega::sds3` | `sds3` | `Osd3` | `com.transwarp.omega-sds3` | `docs/sds3/` |
-| Behringer / Korg Mini Pops 7 | Omega Tea Dance (provisional) | `omega-minipops7` | `omega::minipops7` | `minipops7` | `Omp7` | `com.transwarp.omega-minipops7` | `docs/minipops7/` |
+| Behringer / Korg Mini Pops 7 | Omega Mini Pops 7 | `omega-minipops7` | `omega::minipops7` | `minipops7` | `Omp7` | `com.transwarp.omega-minipops7` | `docs/minipops7/` |
 | Behringer LM DRUM / Linn LM-2 LinnDrum | Omega LmDrum (provisional) | `omega-lmdrum` | `omega::lmdrum` | `lmdrum` | `Olmd` | `com.transwarp.omega-lmdrum` | `docs/lmdrum/` |
 | Behringer BMX / Oberheim DMX | Omega BMX (provisional) | `omega-bmx` | `omega::bmx` | `bmx` | `Obmx` | `com.transwarp.omega-bmx` | `docs/bmx/` |
 | Behringer RD-78 / Roland CR-78 | Omega RD-78 (provisional) | `omega-rd78` | `omega::rd78` | `rd78` | `Or78` | `com.transwarp.omega-rd78` | `docs/rd78/` |
