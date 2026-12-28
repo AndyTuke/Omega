@@ -6,6 +6,7 @@ Closed rows, highest number first. Moved here from [backlog.md](backlog.md) by t
 
 | # | Description | Status | Closed Build |
 |---|---|---|---|
+| 62 | **[omega-core/UI] Every plugin carried the panel art of all instruments.** Logged by: Claude · Each whole face is now built only into its own product, and the shared parts are lossless WebP (10.2 MB to 5.8 MB) (0840fc5). Panels look identical on three devices; full GitHub check passed (run 52308601396). | ✅ Closed | rack 1.0.0.142 |
 | 45 | **[omega-core/Plugin] Saved values drifted on every save and reload.** Logged by: Claude · Parameter values changed in the last decimal place each time a project was saved and loaded. The saved values are now kept, so save, load, save is byte for byte identical; tested over random settings (e8c3123). | ✅ Closed | 50 |
 | 44 | **[omega-core/Plugin] Host bypass cut the sound and could leave a note hanging.** Logged by: Claude · Bypass now fades out and back in, and no held key hangs across it; tested on an instrument alone and in the rack (e8c3123). | ✅ Closed | 50 |
 | 43 | **[omega-core/UI] Closing a window with a menu open crashed the plugin host.** Logged by: Andy (2026-12-25, "Plug ins just crashed in Bitwig") · P1. Closing the window or removing the plugin with a menu open took the other plugins in the process down too. Menu callbacks are now guarded (e8c3123); tests/crash-host passes on all six Release CLAPs. Fixed by test; not yet confirmed by Andy in Bitwig. | ✅ Closed | 50 |
