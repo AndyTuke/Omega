@@ -47,6 +47,8 @@ Each stage ends with something checked: a build and tests, or the owner trying i
 | **R2. Rack engine** | `omega-rack` product; slots, instrument registry, lockstep processing, cross-instrument cables, MIDI routing, save and load. No real window yet. | Tests in code: a DFAM clock patched into the Mother-32 steps its sequencer; a feedback loop between two slots stays stable; a saved rack loads back identically. |
 | **R3. Rack window** | Stacked panels, scroll and zoom, load, change and remove a slot, the cable layer across panels, and the rack panel's OUT jacks and mixer (brought forward from R4). | The owner can build a patch across two instruments in the Standalone, and the mixer works there. |
 | **R4. Outputs** | The eight aux outputs. | In Bitwig (VST3 and CLAP) each aux output can feed its own track. |
+| **M1. Mixer page** (owner, 2026-12-28) | A page with every channel's fader, three sends, and returns for modulation, delay and reverb; meters; a master ceiling. Structure and parameters: [../design-plugin-family.md](../design-plugin-family.md), "Effects, and the rack's mixer page". | An old rack gives the same samples as before; each effect is heard on its return. |
+| **M2. Inserts** | One insert effect per channel, two on the master. | Each type is heard and switches without a click. |
 | **R5. Finish** | Rack presets, the macros' place in the panel (if built by then), CPU check with eight slots, manual, release notes. | Release. |
 
 ## Not yet proven

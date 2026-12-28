@@ -129,12 +129,12 @@ Owner decisions 2026-12-23: product "Omega Rack"; eight slots, each holding any 
 
 - **The rack compiles the instruments in; it does not host plugins.** It is not built on `juce::AudioProcessorGraph`, which runs nodes a block at a time (a block of delay on every cable between instruments) and forbids cycles; Omega patches need feedback.
 - **Lockstep.** Each slot holds that product's own `SynthProcessor`, not connected to a host: the rack uses its APVTS, state, presets and editor, and drives it through the engine interface above, never `processBlock`. Every engine sample the rack copies each cross-instrument cable's source (the previous engine sample of that output) into its destination's external input, then ticks the slots in order. Every cable between instruments therefore costs exactly one engine sample, whatever the slot order, the same feedback rule as inside one patch bay; moving an instrument to another slot never changes its sound. MIDI is split at its exact sample as in `SynthProcessor::processBlock`.
-- **Placement.** Everything that exists only because there is a rack lives in `omega-rack/` under `omega::rack`: the slots, the instrument registry, the cross-instrument cables, the rack's own jacks, the mixer, the rack processor and editor. omega-core gains only what lets an instrument be driven from outside (product identity, the public engine interface, external inputs, transport forwarding). The registry names the products, so it can never be in omega-core. If a second product ever needs the mixer or slot model, it moves to omega-core then.
+- **Placement.** Everything that exists only because there is a rack lives in `omega-rack/` under `omega::rack`: the slots, the instrument registry, the cross-instrument cables, the rack's own jacks, the mixer, the rack processor and editor. omega-core gains only what lets an instrument be driven from outside (product identity, the public engine interface, external inputs, transport forwarding). The registry names the products, so it can never be in omega-core. If a second product ever needs the mixer or slot model, it moves to omega-core then. The effects themselves are generic and live in omega-core from the start.
 - **Instrument type ids** are the product namespace names: `dfam`, `mother32`, `subharmonicon`, `labyrinth`, `sds3` (`ProductInfo::typeId`). Stable once released; a saved rack names its instruments by these.
 - **Cables between instruments are rack state, not host parameters.** A cable is `{ source slot, output jack id } -> { destination slot, input jack id }`, by the jacks' stable string ids. The set of possible cables depends on which instruments are loaded, so it cannot be a fixed parameter list (the host's list is fixed when the plugin loads); they are saved as extra state, like a sequencer's pattern. Plugging one into an input that already holds an internal cable clears that internal cable parameter. A cable whose jack no longer exists (the slot's instrument changed, an old save) is dropped.
 - **The rack's own jacks** are a `PatchBay` like any instrument's: eight inputs OUT 1 to 8, each normalled to its slot's main output, which feed both the mixer channel and the plugin's aux output of the same number. Panel labels are the `ux-steward`'s call.
 - **Outputs.** Main stereo out is the mixer. Eight aux outputs, one per mixer channel: a channel plays in the main out or, with its OWN OUT on, on its own aux output after its level, pan, mute and solo, never both; back in the main out if the host has that output off (docs/rack/design.md, "Outputs"). Decimation from the engine rate is the rack's, one per output in use, two for a stereo instrument. Its OUT jack carries both sides while it plays its own slot; a cable plugged into that jack replaces them with one signal. The mixer's PAN is a balance on a stereo channel. Standalone uses the main out.
-- **Host parameters are a fixed list that never depends on what is in the slots.** Mixer: `mix.<n>.level`, `mix.<n>.pan`, `mix.<n>.mute`, `mix.<n>.solo` for n = 1 to 8, and `master.level`. Macros: a bank of 16, `macro.1` to `macro.16`, declared from the rack's first build and doing nothing until macros are built, so no saved project ever sees the list change. A macro's mapping (which slot, which parameter, what range) will be rack state, not a parameter. Instrument parameters are never host parameters of the rack; macros are the only way the host reaches them.
+- **Host parameters are a fixed list that never depends on what is in the slots.** Mixer: `mix.<n>.level`, `mix.<n>.pan`, `mix.<n>.mute`, `mix.<n>.solo`, `mix.<n>.ownOut` for n = 1 to 8, and `master.level`; the mixer page's follow the macros ("The rack's mixer page"). A new version may add parameters, only at the end of the list; none is ever removed, moved or given another range. Macros: a bank of 16, `macro.1` to `macro.16`, declared from the rack's first build and doing nothing until macros are built, so no saved project ever sees the list change. A macro's mapping (which slot, which parameter, what range) will be rack state, not a parameter. Instrument parameters are never host parameters of the rack; macros are the only way the host reaches them.
 - **Rack state** = the rack's APVTS (mixer, macros) plus, as extra state, per slot the type id, MIDI channel (1 to 16 or omni) and that instrument's own `stateAsXml()`, and the cable list. Rack presets use the shared `PresetManager` (folder `Omega Rack`); each slot's own preset bar still reads and writes that product's preset folder, so presets are shared between a product plugin and the rack.
 - **Cable layer** (ruling 2026-12-23, stage R3; the look is in [design-ui-family.md](design-ui-family.md), "Across panels"). The editor's view of cables is an abstract `omega::ui::CableModel` (`omega-core/UI/CableModel.h`), and `PatchPanel` works only through it, so the one shared component draws one patch bay or a whole rack.
   - *What a model is.* The jacks of one or more patch bays numbered as one flat list (inputs and outputs, each knowing its bay and its bay-local index), and per lead (a place for a cable in an input): its choice in the `PatchBay` encoding (0 normalled, 1 the 0 V rail, 2 the +5 V rail, 3 + flat output), colour, stack link (the flat input it is stacked on, or none), stack order, label, `canPatch (output, input)`, and one change callback. Message thread only. Flat numbers are rebuilt whenever a bay is added or removed and are never saved; what is saved stays jack string ids.
@@ -143,9 +143,78 @@ Owner decisions 2026-12-23: product "Omega Rack"; eight slots, each holding any 
   - *Stacks that cross stores.* An instrument's tree only ever names its own inputs. A same-slot cable stacked on an input in another slot keeps its parameter in the instrument but its link in the rack's cable list (a rack-side entry that carries a link and no source). Stack order on a jack mixes both kinds, so inside the rack every new cable takes its `order` from one rack-wide counter, in whichever store it lands. A link whose input disappears (the slot's instrument changed) is dropped and the rope draws from its output again; a link is only drawing.
   - *Jacks-only panels.* `PatchPanel` has a jacks-only mode: it draws its jacks but no cables, takes no mouse events, and reports each jack's centre. `EditorBase` gains `virtual PatchPanel* patchPanel()` (null by default; `PanelEditor` and the Labyrinth's editor return theirs), so the rack switches a slot's panel to jacks-only and maps its jack centres into the layer without naming any product's editor class. The rack window owns one `PatchPanel` over the slot stack and rack panel, built on its `RackCableModel`.
   - *Boundary.* omega-core gains `CableModel`, `ParameterCableModel`, the jacks-only mode and `EditorBase::patchPanel()`, all generic; nothing in omega-core says rack, slot or a product. "Says" means code: a symbol, a parameter or jack id, or behaviour that only makes sense in the rack. A comment may name the rack as the user a shared hook was made for, and the rack window's colour, size and timing tokens live in `omega-core/UI/Theme.h` like every other token (the shared-LookAndFeel rule); neither is a breach. Instruments still depend only on omega-core. A second kind of multi-bay owner (a host audio input jack, another instance) would be another `CableModel`, not a change to `PatchPanel`.
-- **Panel geometry** (ruling 2026-12-23). The reference sizes every instrument editor is laid out in and the rack window is built from (1500 wide, the panel 640 high above a 28-high status strip, 668 in all, cheeks 22 wide; the look is in [design-ui-family.md](design-ui-family.md), "Panels inside another window") are one set of tokens in `omega-core/UI/Theme.h`. `PanelEditor`, the Labyrinth's editor and the rack read them; no editor keeps its own copy of the numbers, and the rack never reads them from `PanelEditor` (a slot may hold an editor that is not one).
+- **Panel geometry** (ruling 2026-12-23). The reference sizes every instrument editor is laid out in and the rack window is built from (1500 wide, the panel 640 high above a 28-high status strip, 668 in all, cheeks 22 wide; a device's own window adds the 40-high top bar, 708 in all; the look is in [design-ui-family.md](design-ui-family.md), "Panels inside another window") are one set of tokens in `omega-core/UI/Theme.h`. `PanelEditor`, the Labyrinth's editor and the rack read them; no editor keeps its own copy of the numbers, and the rack never reads them from `PanelEditor` (a slot may hold an editor that is not one).
 - **Reading the rack's contents** (ruling 2026-12-23). A host may load, save or prepare on its own thread, so every `RackProcessor` reader takes `contentsLock` and returns a copy (`getCables`, `findCable`, `findStackLink`, `getWindowSettings`), never a reference into the lists. The one exception is `instrument (slot)`, a pointer that stays valid on the message thread until the window has caught up with the change that removed it (`windowCaughtUp`). Readers are for the message thread and tests, never the audio thread, which sees the contents only through the snapshot.
 - **Changing a slot's instrument** happens on the message thread: the new instance is created and prepared there, handed to the audio thread without a lock or allocation, and the old one is destroyed back on the message thread. The cable list reaches the audio thread the same way, as a fixed-capacity table. Real-time details are the `dsp-steward`'s.
+
+## Effects, and the rack's mixer page
+
+Owner, 2026-12-28: "Rack needs a mixer page. We can use a lot of the code from the mu mixers I hope and the effects engines too". Rulings of the same day. Two stages: **M1** sends, three returns, meters, master ceiling; **M2** insert effects.
+
+**What is reused.** `omega::rack::RackMixer` is extended; mu's `MixerEngine` is not ported, since it is tied to mu's voices. The effects are copied from mu-core (Andy's own, GPL-3 like Omega; copied at mu `74f40827`) and rewritten to Omega's rules. The two repositories share no code at build time. Each ported file says in one line which mu file it came from. A fault found later in one copy is checked in the other.
+
+**Placement**
+
+- `omega-core/Audio/Effects/`, namespace `omega::`: one effect per file, named for what it is, with no rack, send or insert in it.
+- They are a CMake INTERFACE target of their own, `omega-effects` (in `omega-core/CMakeLists.txt`), so a device that uses no effect does not compile them or the reverb library. omega-rack links it.
+- The reverb network is Signalsmith's (MIT), vendored as in mu: `ThirdParty/signalsmith-basics` and `ThirdParty/signalsmith-dsp`, licences included and listed in THIRD_PARTY_NOTICES.txt. Only `Reverb.cpp` includes it.
+- Routing (sends, returns, which insert is where) is the rack's: `RackReturns` and, in M2, `RackInserts`, in `omega-rack/Source/Audio/`.
+- `SendSection` is not one of these: it is a drum machine's own wave designer and filter, and stays as it is.
+
+**Shape of an effect**
+
+- `prepare (sampleRate, ...)` allocates for every type and the longest time, `reset()`, `set (const Settings&)` once per block, `process (float* left, float* right, int numSamples)` in place. A returned effect gives only its wet sound.
+- `Settings` is a plain struct in real units. No parameter ids, strings, registry, virtual editor or state hooks, and no atomics: `RackProcessor` reads the cached parameter pointers and hands the values over on the audio thread, as it does for the mixer.
+- No JUCE window code, and no JUCE at all where the standard library will do.
+- Every value that is heard glides, and every fade has a length in milliseconds, never "one block" (mu fades over a block, which clicks at small ones). Use `Smoother`, `SwitchFade`, `DcBlocker` and `softClip`; mu's copies of these are not brought over.
+- Changing type fades the old one out, clears the new one and fades it in. The audio thread never writes a parameter: a type's starting settings are set by the window when the user picks that type, and automating the type changes the type alone.
+- A sample that is not a number is silenced before it can enter a feedback loop, and an effect that still gives one is cleared.
+
+**Signal path.** Channel: level, pan, mute and solo, then the sends (after the fader and pan, in stereo), then the main out or its own output. Returns run in the order modulation, delay, reverb, so each can feed a later one and never an earlier one; then return level, pan and mute, the sum, the master level, the ceiling. Everything runs at the host's rate, after decimation. A send from one return to another is taken before its level, pan and mute.
+
+- **An OWN OUT channel still feeds the sends.** Its own sound is never in the main out, which is what the owner's rule of 2026-12-23 is about; the effect it asked for is. Sends are off unless turned up. Returns play in the main out only.
+- **Solo** needs nothing on the returns: a silenced channel sends nothing, and the returns stay audible.
+- **Old racks sound exactly as they did**: every new parameter's default does nothing (sends off, return-to-return sends off, ceiling off), and with them the main and own outputs are the same samples as before.
+- **Ceiling**: `softClip` on the master, a switch that is off by default because it would change a loud old rack.
+
+**Parameters.** One host parameter per real setting, in its real unit; a setting several modulation types share is one parameter (`rate`, `depth`), and the page shows those the chosen type uses. Types whose list may grow are `AudioParameterInt` with spare numbers and names as text, never a choice parameter, whose automation would shift when a type is added. Appended in this order:
+
+| Ids | Range, default |
+|---|---|
+| `mix.<n>.sendMod`, `mix.<n>.sendDelay`, `mix.<n>.sendReverb`, n = 1 to 8, channel by channel | -60 (off) to +6 dB, off |
+| `return.mod.level`, `.pan`, `.mute` | as a channel's |
+| `return.mod.type` | 0 to 7: chorus, flanger, phaser, echo, the rest spare; chorus |
+| `return.mod.rate` | 0.01 to 20 Hz, 0.5 |
+| `return.mod.depth` | 0 to 100 %, 50 |
+| `return.mod.feedback` | -100 to 100 %, 0 (phaser and echo take below 0 as 0) |
+| `return.mod.spread` | 0 to 100 %, 50 |
+| `return.mod.voices` | 2 to 4, 2 (chorus) |
+| `return.mod.stages` | 2 to 12, even, 6 (phaser) |
+| `return.mod.time` | 1 to 500 ms, 250 (echo) |
+| `return.mod.sendDelay`, `return.mod.sendReverb` | as a channel's sends |
+| `return.delay.level`, `.pan`, `.mute` | as a channel's |
+| `return.delay.sync` | on |
+| `return.delay.division` | a choice, fixed for good: 1/32, 1/16T, 1/16, 1/8T, 1/16D, 1/8, 1/4T, 1/8D, 1/4, 1/2T, 1/4D, 1/2, 1/2D, 1/1; 1/8D |
+| `return.delay.time` | 1 to 2000 ms, 375 |
+| `return.delay.feedback` | 0 to 98 %, 45 |
+| `return.delay.spread`, `return.delay.dirt` | 0 to 100 %, 0 |
+| `return.delay.tone` | 500 to 20000 Hz, 20000 (open) |
+| `return.delay.pingPong` | off |
+| `return.delay.sendReverb` | as a channel's sends |
+| `return.reverb.level`, `.pan`, `.mute` | as a channel's |
+| `return.reverb.type` | 0 to 7: room, hall, plate, spring, the rest spare; hall |
+| `return.reverb.size`, `.diffusion`, `.damp`, `.mod`, `.dirt` | 0 to 100 %; 75, 80, 30, 15, 0 |
+| `return.reverb.decay` | 0.1 to 10 s, 2.5 |
+| `return.reverb.preDelay` | 0 to 100 ms, 25 |
+| `master.ceiling` | off |
+
+Host names say it in full: `Channel 1 Send Delay`, `Reverb Decay`, `Master Ceiling`. With SYNC on and no host tempo (the Standalone) the delay uses its TIME, and its hint says so.
+
+**An unused effect costs nothing.** A return sleeps when nothing goes in and what comes out has stayed under -100 dB for longer than the effect's longest silent gap (the delay's own time, the reverb's pre-delay). It is asleep after `prepare`, wakes on the first sample sent to it, and starts at its settings without a glide. Only the chosen type runs. A channel whose send is off skips the send bus.
+
+**Inserts (M2).** One per channel, before its level; two on the master, after its level and before the ceiling. An effect used as an insert derives from `omega::InsertEffect` (`Audio/Effects/InsertEffect.h`) and gets its four knobs as real values in an array, never a parameter id or a voice. The table of types (`Audio/Effects/InsertTypes.h`: name, and per knob its label, unit, range, middle and default) is the one place that turns a knob's 0 to 1 into a value, for the sound and the window alike. The parameters are a fixed set per place, since the settings differ by type: `mix.<n>.insertType` (`AudioParameterInt` 0 to 31, 0 off), `mix.<n>.insertOn`, `mix.<n>.insertKnob1` to `4` (0 to 1), and the same with `master.<m>.` for m = 1 and 2. They are declared when M2 is built. Type numbers are for good. Effects that delay the sound (the look-ahead limiter) are offered on the master only, so channels never drift apart; "off" and `insertOn` off are the untouched sound, crossfaded.
+
+**Window.** `RackMixerPage` (`omega-rack/Source/UI/`) is a second view inside the rack's window, in place of the slot stack, not a window of its own; which one is shown is a window setting (`page`), not a parameter. It works through parameters only and shares them with the pinned rack panel. Faders are the family's (`PanelKnob`, `Kind::faderUp`), type buttons `ChoiceLamps`. New and shared: `omega::ui::LevelMeter` (`omega-core/UI/LevelMeter.h`), which is given a function that returns two peaks and knows nothing of the rack. The peaks come from `omega::PeakHold` (`omega-core/Audio/PeakHold.h`), raised by the audio thread and taken by one reader only, the page. Code the rack panel and the page both need (a knob or lit button on a parameter) moves to `RackControls.h`, not copied. The look is the `ux-steward`'s.
 
 ## Build and packaging
 
