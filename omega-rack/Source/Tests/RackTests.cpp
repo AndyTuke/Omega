@@ -10,6 +10,9 @@
 //     input's own cable, replace an earlier rack cable in the same input; a feedback loop between two
 //     slots stays finite; a DFAM trigger clocks the Mother-32's sequencer;
 //   - the rack's OUT jacks: a cable into OUT n replaces slot n's output on channel n (it is not added);
+//   - the mixer's effects: with nothing sent they change nothing; each return arrives, rings out, sleeps and wakes; a
+//     channel on its own output still feeds them; types changed while playing in blocks of 16 give no step and ask for no
+//     memory; a project from before them loads with them at rest; the mixer page's controls lie clear of each other;
 //   - MIDI: a channel message reaches only the slots listening on its channel (or on All); MIDI
 //     clock reaches every slot;
 //   - save and load: slots, MIDI channels, cables, mixer and each instrument's whole state come back,
@@ -51,6 +54,7 @@
 #include "Plugin/InstrumentRegistry.h"
 #include "Plugin/RackProcessor.h"
 #include "UI/RackCableModel.h"
+#include "UI/RackMixerPage.h"
 #include "UI/PanelControls.h"
 #include "UI/PatchPanel.h"
 
@@ -78,10 +82,23 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <new>
 #include <optional>
 #include <string>
 #include <thread>
 #include <vector>
+
+// Memory asked for with new on this thread is counted: the sound must ask for none.
+static thread_local int allocationsHere = 0;
+void* operator new (std::size_t size)
+{
+    ++allocationsHere;
+    if (void* p = std::malloc (size > 0 ? size : 1))
+        return p;
+    throw std::bad_alloc();
+}
+void operator delete (void* p) noexcept { std::free (p); }
+void operator delete (void* p, std::size_t) noexcept { std::free (p); }
 
 namespace
 {
@@ -626,6 +643,208 @@ void checkStereoChannelsKeepTheirSides()
 }
 
 // ---------------------------------------------------------------- Cables
+
+// ---------------------------------------------------------------- The mixer's effects
+
+// A mixer on its own, one channel playing a tone or nothing; everything else at rest.
+struct MixerBench
+{
+    using Returns = omega::rack::RackReturns;
+    explicit MixerBench (int blockSize = 256) : block (blockSize), in ((size_t) blockSize), zero ((size_t) blockSize), left ((size_t) blockSize),
+                                                right ((size_t) blockSize), ownLeft ((size_t) blockSize), ownRight ((size_t) blockSize)
+    {
+        mixer.prepare (48000.0, block);
+        give();
+        mixer.setRoutes (routes);
+        mixer.skipGlides();
+    }
+    void give()
+    {
+        mixer.returns.set (effects);
+        mixer.setSettings (channels, 0.0f);
+    }
+    // Plays this long; the main out's left side.
+    std::vector<float> play (double seconds, bool tone)
+    {
+        std::vector<float> out;
+        for (int b = 0; b < (int) (seconds * 48000.0) / block; ++b)
+        {
+            for (int n = 0; n < block; ++n, ++time)
+                in[(size_t) n] = tone ? 0.25f * (float) std::sin (time * 2.0 * 3.14159265358979 * 220.0 / 48000.0) : 0.0f;
+            std::array<omega::rack::RackMixer::ChannelInput, numSlots> inputs {};
+            inputs.fill ({ zero.data(), zero.data() });
+            inputs[0] = { in.data(), in.data() };
+            std::array<omega::rack::RackMixer::OwnOutput, numSlots> own {};
+            own[0] = { ownLeft.data(), ownRight.data() };
+            give();
+            mixer.setRoutes (routes);
+            mixer.process (inputs, left.data(), right.data(), own, block);
+            out.insert (out.end(), left.begin(), left.end());
+        }
+        return out;
+    }
+
+    const int block;
+    omega::rack::RackMixer mixer;
+    std::array<omega::rack::RackMixer::ChannelSettings, numSlots> channels {};
+    std::array<bool, numSlots> routes {};
+    Returns::Settings effects;
+    std::vector<float> in, zero, left, right, ownLeft, ownRight;
+    int time = 0;
+};
+
+void checkReturnsArriveSleepAndWake()
+{
+    using Returns = omega::rack::RackReturns;
+    const char* const names[] = { "mod", "delay", "reverb" };
+    for (int e = 0; e < Returns::numReturns; ++e)
+    {
+        MixerBench dry, bench;
+        bench.effects.delay.feedback = 0.0f;
+        bench.effects.reverb.decay = 0.3f;
+        CHECK (maxDifference (dry.play (0.2, true), bench.play (0.2, true)) == 0.0f && bench.mixer.returns.isAsleep (e)); // nothing sent
+        bench.channels[0].sendDb[(size_t) e] = 0.0f;
+        CHECK (maxDifference (dry.play (1.0, true), bench.play (1.0, true)) > 0.02f && ! bench.mixer.returns.isAsleep (e));
+
+        // After the sound stops it rings out, then sleeps, silent; and wakes for the next.
+        bench.play (8.0, false);
+        CHECK (bench.mixer.returns.isAsleep (e));
+        CHECK (peak (bench.play (0.1, false)) == 0.0f);
+        bench.mixer.returns.peaks[(size_t) e].takeLeft();
+        bench.play (1.0, true);
+        const float woken = bench.mixer.returns.peaks[(size_t) e].takeLeft();
+        std::printf ("  %s return, woken: peak %.3f\n", names[e], (double) woken);
+        CHECK (woken > 0.02f && ! bench.mixer.returns.isAsleep (e));
+
+        // Its MUTE takes it away and leaves the channel.
+        bench.effects.strips[(size_t) e].mute = true;
+        bench.play (0.2, true);
+        dry.time = bench.time;
+        CHECK (maxDifference (dry.play (0.2, true), bench.play (0.2, true)) < 1.0e-5f);
+    }
+}
+
+void checkOwnOutStillFeedsTheEffects()
+{
+    // A channel on its own output: its own sound is there alone, its reverb in the main out.
+    MixerBench bench;
+    bench.routes[0] = true;
+    bench.play (0.2, true);
+    CHECK (peak (bench.play (0.2, true)) == 0.0f && peak (bench.ownLeft) > 0.1f);
+    bench.channels[0].sendDb[MixerBench::Returns::reverb] = 0.0f;
+    CHECK (peak (bench.play (1.0, true)) > 0.01f);
+}
+
+void checkEffectChangesInSmallBlocks()
+{
+    // Every type and setting changed while a tone plays, sixteen samples at a time: no step in what the effects add beyond
+    // what they make by themselves, nothing not a number, and no memory asked for.
+    MixerBench bench (16);
+    for (auto& send : bench.channels[0].sendDb)
+        send = 0.0f;
+    const auto steepest = [] (const std::vector<float>& s)
+    {
+        float most = 0.0f;
+        for (size_t i = 1; i < s.size(); ++i)
+            most = std::max (most, std::abs (s[i] - s[i - 1]));
+        return most;
+    };
+    bench.play (1.0, true);
+    float steady = 0.0f, changing = 0.0f;
+    for (int i = 0; i < 24; ++i)
+    {
+        bench.effects.modulation = omega::ModulationEffect::startingSettings (i % 4);
+        bench.effects.reverb = omega::Reverb::startingSettings ((i + 1) % 4);
+        std::vector<float> after, later;
+        after = bench.play (0.05, true);
+        bench.play (0.3, true);
+        later = bench.play (0.2, true);
+        CHECK (allFinite (after) && allFinite (later));
+        changing = std::max (changing, steepest (after));
+        steady = std::max (steady, steepest (later));
+    }
+    std::printf ("  steepest step: %.4f while changing, %.4f steady\n", (double) changing, (double) steady);
+    CHECK (changing < 1.5f * steady);
+
+    std::array<omega::rack::RackMixer::ChannelInput, numSlots> inputs {};
+    inputs.fill ({ bench.in.data(), bench.in.data() });
+    const int before = allocationsHere;
+    for (int i = 0; i < 4000; ++i)
+    {
+        bench.effects.modulation = omega::ModulationEffect::startingSettings (i / 100 % 4);
+        bench.effects.reverb = omega::Reverb::startingSettings (i / 130 % 4);
+        bench.effects.delay.timeMs = 100.0f + (float) (i % 700);
+        bench.give();
+        bench.mixer.process (inputs, bench.left.data(), bench.right.data(), {}, 16);
+    }
+    CHECK (allocationsHere == before);
+}
+
+void checkEffectsOffIsTheOldRack()
+{
+    // A project from before the mixer page has none of its parameters: they come back as they start, doing nothing.
+    const auto isNew = [] (const juce::String& id) { return id.startsWith ("return.") || id.contains (".send") || id == "master.ceiling"; };
+    auto old = makeRack ({ "dfam", "mother32" });
+    juce::MemoryBlock saved;
+    old->getStateInformation (saved);
+    std::unique_ptr<juce::XmlElement> xml (juce::AudioProcessor::getXmlFromBinary (saved.getData(), (int) saved.getSize()));
+    CHECK (xml != nullptr);
+    if (xml == nullptr)
+        return;
+    int removed = 0;
+    std::function<void (juce::XmlElement&)> strip = [&] (juce::XmlElement& e)
+    {
+        for (int i = e.getNumChildElements(); --i >= 0;)
+        {
+            auto* child = e.getChildElement (i);
+            if (isNew (child->getStringAttribute ("id")))
+            {
+                e.removeChildElement (child, true);
+                ++removed;
+            }
+            else
+                strip (*child);
+        }
+    };
+    strip (*xml);
+    std::printf ("  %d parameters taken out of the save\n", removed);
+    CHECK (removed > 0);
+    juce::AudioProcessor::copyXmlToBinary (*xml, saved);
+
+    auto rack = makeRack();
+    for (const auto* id : { "mix.1.sendReverb", "mix.2.sendMod", "return.mod.type", "return.delay.feedback", "master.ceiling" })
+        setParameter (*rack, id, 1.0f);
+    rack->setStateInformation (saved.getData(), (int) saved.getSize());
+    for (auto* param : rack->getParameters())
+        if (auto* p = dynamic_cast<juce::RangedAudioParameter*> (param); p != nullptr && isNew (p->paramID))
+            if (std::abs (p->getValue() - p->getDefaultValue()) > 1.0e-6f)
+            {
+                std::printf ("  %s is not back at its start\n", p->paramID.toRawUTF8());
+                ++failures;
+            }
+}
+
+void checkMixerPageLayout()
+{
+    // Its controls never lie over each other, at any height, whichever type the MOD effect has.
+    RackProcessor rack;
+    omega::ui::StatusBar status;
+    omega::ui::OmegaLookAndFeel look;
+    juce::LookAndFeel::setDefaultLookAndFeel (&look);
+    {
+        omega::rack::RackMixerPage page (rack, status);
+        for (int type = 0; type < 4; ++type)
+        {
+            setPlainValue (rack, "return.mod.type", (float) type);
+            for (const int height : { 700, 888, 1059, 1128, 2000 })
+            {
+                page.setRoom (height);
+                CHECK (page.overlaps().isEmpty());
+            }
+        }
+    }
+    juce::LookAndFeel::setDefaultLookAndFeel (nullptr);
+}
 
 void checkInstrumentsPlayBigHostBlocks()
 {
@@ -3364,6 +3583,11 @@ int main (int argc, char** argv)
         { "own outputs are after the fader", checkOwnOutputsAreAfterTheFader },
         { "OWN OUT switches with a crossfade", checkOwnOutSwitchCrossfades },
         { "a stereo channel in the mixer", checkStereoChannelsKeepTheirSides },
+        { "each effect's return arrives, sleeps and wakes", checkReturnsArriveSleepAndWake },
+        { "a channel on its own output still feeds the effects", checkOwnOutStillFeedsTheEffects },
+        { "effects changed while playing, in small blocks", checkEffectChangesInSmallBlocks },
+        { "a project from before the effects", checkEffectsOffIsTheOldRack },
+        { "the mixer page's controls lie clear of each other", checkMixerPageLayout },
         { "cables refused", checkCablesRefused },
         { "a cable changes only its destination", checkCableChangesOnlyItsDestination },
         { "a rack cable unplugs the input's own cable", checkCableUnplugsOwnCable },

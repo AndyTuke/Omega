@@ -428,6 +428,8 @@ First version.
 
 ### Next release · In testing
 
+- **New:** a mixer page: click MIXER at the top left, or press Ctrl and M. It has a fader and a level meter for every channel, and three effects to send them to: modulation (chorus, flanger, phaser or echo), a delay that follows the tempo, and a reverb (room, hall, plate or spring).
+- **New:** CEILING on the mixer page stops loud peaks going over. It is off until you switch it on.
 - **New:** the Pro-1 synth can be loaded into any slot.
 - **New:** the 1601 and BQ-10 sequencers can be loaded into any slot, and play the instruments beside them by notes or by cable.
 - **New:** the SY-1 percussion synthesizer can be loaded into any slot.

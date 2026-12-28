@@ -1,6 +1,6 @@
 // Renders the Omega Rack window to a PNG so its layout can be looked at without a host.
 // Usage: omega-rack-preview <output.png> [size W H] [slot N type] [cable fromSlot fromJack toSlot toJack]
-//        [fold N] [scroll Y] [hit x y] [mixer] [set parameter value]
+//        [fold N] [scroll Y] [hit x y] [mixer] [set parameter value] [play]
 //   Slots are numbered from 1; a cable's toSlot 9 means the rack's OUT jacks ("out1".."out8").
 //   "hit" reports which component is under a point of the window (window pixels).
 #include "Plugin/RackProcessor.h"
@@ -79,6 +79,33 @@ int main (int argc, char** argv)
 
     // Let the cables settle: run the message loop for a moment, then stop it from a timer.
     struct Stopper : juce::Timer { void timerCallback() override { juce::MessageManager::getInstance()->stopDispatchLoop(); } } stopper;
+    // With "play" the rack sounds meanwhile, a note a third of a second to every slot, so the meters have something to show.
+    struct Player : juce::Timer
+    {
+        explicit Player (omega::rack::RackProcessor& r) : rack (r) {}
+        void timerCallback() override
+        {
+            juce::AudioBuffer<float> audio (rack.getTotalNumOutputChannels(), 480);
+            for (int i = 0; i < 3; ++i, ++block)
+            {
+                juce::MidiBuffer midi;
+                if (block % 32 == 0)
+                    for (int channel = 1; channel <= 8; ++channel) // each slot has its own
+                        midi.addEvent (juce::MidiMessage::noteOn (channel, 36 + block / 32 % 5, (juce::uint8) 110), 0);
+                if (block % 32 == 24)
+                    for (int channel = 1; channel <= 8; ++channel) // each slot has its own
+                        midi.addEvent (juce::MidiMessage::noteOff (channel, 36 + block / 32 % 5), 0);
+                rack.processBlock (audio, midi);
+            }
+        }
+        omega::rack::RackProcessor& rack;
+        int block = 0;
+    } player (rack);
+    if (juce::StringArray (argv, argc).contains ("play"))
+    {
+        rack.prepareToPlay (48000.0, 480);
+        player.startTimer (30);
+    }
     stopper.startTimer (1500);
     juce::MessageManager::getInstance()->runDispatchLoop();
 
@@ -90,6 +117,7 @@ int main (int argc, char** argv)
             std::printf ("hit %d,%d -> %s\n", p.x, p.y, target == nullptr ? "nothing" : typeid (*target).name());
         }
 
+    player.stopTimer();
     const auto image = editor->createComponentSnapshot (editor->getLocalBounds(), true, 1.0f);
     juce::File (juce::String::fromUTF8 (argv[1])).deleteFile();
     juce::FileOutputStream out (juce::File (juce::String::fromUTF8 (argv[1])));
