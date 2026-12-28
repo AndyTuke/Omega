@@ -11,7 +11,7 @@ using namespace omega::ui;
 
 namespace
 {
-// Every place is in the pixels of the owner's picture, 2000 wide; the strip above it is the preset bar's.
+// Every place is in the pixels of the owner's picture, 2000 wide.
 constexpr PictureMap picture { 40.0f, -20.0f, 0.757f, 1.0f };
 const juce::Colour orange (0xfff26a21), ink (0xfff3f1ec), blue (0xff1f6bff), white (0xfff4f6ff), red (0xffff3b30), key (0xffeceae6);
 constexpr float label = 7.0f, tiny = 5.9f, wire = 1.9f, frameLine = 4.0f;

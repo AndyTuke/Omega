@@ -792,11 +792,12 @@ private:
             if (own == nullptr || p == nullptr)
                 continue;
             const auto& bay = p->patchBay();
+            constexpr int foldedLeft = 610, foldedRight = 1450; // docs/rack/design-ui.md
             const int railY = layer.getLocalPoint (&view, juce::Point<int> (0, railHeight / 2)).y;
             const auto place = [&] (juce::Point<int> c, bool isInput, int flat)
             {
                 if (view.isFolded())
-                    c.y = railY;
+                    c = { foldedLeft + c.x * (foldedRight - foldedLeft) / width, railY }; // clear of the rail's buttons, in the panel's order
                 const bool inView = c.y >= 0 && c.y < visibleHeight;
                 const bool grabbable = ! view.isFolded() && inView;
                 // Over a folded slot's rail the plugs say why they cannot be moved.

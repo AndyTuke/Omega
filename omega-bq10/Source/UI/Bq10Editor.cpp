@@ -11,7 +11,7 @@ using namespace omega::ui;
 
 namespace
 {
-// Every place is in the pixels of the owner's picture, 2000 wide; the strip above it is the preset bar's.
+// Every place is in the pixels of the owner's picture, 2000 wide.
 constexpr PictureMap picture { 40.0f, -20.0f, 0.757f, 1.0f };
 const juce::Colour ink (0xfff1f0ea), black (0xff0b0b0c), red (0xffff4a22), key (0xffeceae6);
 constexpr float heading = 8.2f, label = 7.4f, tiny = 6.0f, rule = 2.4f, thin = 1.4f;
@@ -263,8 +263,9 @@ void printPanel (juce::Graphics& g, const juce::String& title)
     for (const auto& s : slides)
         PanelPrinter::slot (g, picture.at (s.x, s.y), (float) (s.positions - 1) * s.pitch + slotEnds, slotWide, s.across);
 
-    for (const float x : { 796.0f, 1204.0f }) // the preset bar is over the two above
-        art::screw (g, { picture.x (x), (float) size::panelHeight - size::screwEdge }, size::screwRadius);
+    for (const float x : { 796.0f, 1204.0f })
+        for (const float y : { size::screwEdge, (float) size::panelHeight - size::screwEdge })
+            art::screw (g, { picture.x (x), y }, size::screwRadius);
 }
 } // namespace
 

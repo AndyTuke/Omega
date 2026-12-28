@@ -96,11 +96,21 @@ In the rack window every jack of every shown panel, and of the rack's own panel,
 - **Choose source** on an input lists the instrument's own outputs as today, then one submenu per other loaded slot (`2 DFAM`) with its outputs.
 - **The rack's OUT jacks** are inputs. Hover with no cable: `OUT 1 (input to mixer channel 1): plays slot 1's DFAM until a cable is patched. Drag to an output to patch` (`plays nothing` for an empty slot). With a cable, as any input.
 
+## Top bar
+
+Every window, a device's own or the rack's, has the same bar along its top (`omega-core/UI/TopBar`), so the preset selector and the version text are always in the same place. It is above the panel, never over it: a panel leaves no gap for it, and no editor places a preset selector or version text of its own.
+
+- **Bar:** the panel's full 1500 wide and `size::topBarHeight` 40 high, drawn as a rail (`OmegaLookAndFeel::drawRail`, with a screw `size::railScrewInset` 30 in from each end).
+- **Preset selector** (`PresetBar`): x `size::presetBarX` 600, `presetBarWidth` 340 wide, `presetBarHeight` 26 high, centred on the bar's height. `TopBar::selectorBounds` gives this place for a bar or rail of any height.
+- **Version text:** `size::versionFont` 10.5 plain, `colour::textDim`, from `size::versionLeft` 1200 to 1448, right-aligned so it ends clear of the screw.
+- **Panel coordinates do not include the bar.** A panel is still laid out from its own top edge at y 0; the window puts it 40 lower. A device whose walnut is hidden in its own window loses the same 22 from each end of its bar, so bar and panel stay in line.
+
 ## Panels inside another window
 
 How an instrument's panel appears inside the Omega Rack (and any future host window). The panel is the instrument's own editor, not a redrawing of it.
 
-- Shown at **1500 x 640** reference pixels: the panel itself, with its own preset bar. Its status strip (reference y 640 to 668) is not shown and its version text is not drawn; the host window shows both once.
+- Shown at **1500 x 640** reference pixels: the panel itself. Its top bar and its status strip (reference y 640 to 668) are not shown; the host window has one of each.
+- **Its preset selector is placed by the host window**, above the panel and never over it (`EditorBase::presetSelector`). In the rack it sits on the slot's header rail, at the top bar's x.
 - **Every status message goes to the host window's one status bar.** The panel's controls report exactly as in their own window; only where the text appears changes. Applies to every instrument editor (`PanelEditor` and `LabyrinthEditor` alike).
 - It is scaled only by the host window's zoom and is not resizable on its own. Nothing else changes: same controls, same gestures, same look.
 
@@ -112,7 +122,7 @@ How an instrument's panel appears inside the Omega Rack (and any future host win
 
 ## Bar buttons
 
-Buttons on the window's chrome (the preset bar's arrows and SAVE, the rack bar's zoom, the slot header rails) are one shared bar button, the preset bar's look: a rounded rectangle (radius 3) filled `colour::barButton`, `colour::barButtonHover` under the pointer, a 1 px `colour::knobRim` outline, centred text 11.5 in `colour::text`. Height 22 on rails, 26 on bars. On a panel's face a button is always an `LedButton`, never a bar button. A bar button reports to the status bar on hover and after a click, `NAME:  value  |  what a click does`; the value is the current state (a zoom of `80%`, not the word "smaller"). Every bar button does something when clicked; a readout that only shows a value is printed text, or is given a menu of its values.
+Buttons on the window's chrome (the preset bar's arrows and SAVE, the rack bar's zoom, the slot header rails) are one shared bar button, the preset bar's look: a rounded rectangle (radius 3) filled `colour::barButton`, `colour::barButtonHover` under the pointer, a 1 px `colour::knobRim` outline, centred text 11.5 in `colour::text`. Height 22 on rails, 26 on bars; a preset selector is 26 on both. On a panel's face a button is always an `LedButton`, never a bar button. The rack's empty plate is the one exception: it is a blank cover, not an instrument's face, and its CHOOSE A DEVICE button opens a list, so it takes the preset selector's place, size and amber lettering, with a `v` at its right end. A bar button reports to the status bar on hover and after a click, `NAME:  value  |  what a click does`; the value is the current state (a zoom of `80%`, not the word "smaller"). Every bar button does something when clicked; a readout that only shows a value is printed text, or is given a menu of its values.
 
 **LED buttons report after a click too.** An `LedButton` that switches a value (MUTE, SOLO, any on/off) reports `Name:  value  |  what a click does` on hover and again straight after each click, built from the parameter at that moment, never a fixed string; the shared `LedButton` takes its hint as a function, as `BarButton` does, so no window writes its own refresh.
 
@@ -137,7 +147,7 @@ Values live in `omega-core/UI/Theme.h`; a number that only places marks within o
 
 - **Palette.** One black panel and one warm white (`colour::text`) for the family. The accent is amber (`colour::accent`) everywhere: lit switches, SOLO, value lights. Green is a play head, red a write head or MUTE. There is no accent per product: an instrument is told apart by its own coloured buttons and pads (cyan, orange, teal, red), which follow the real panel. A product whose real panel is painted has a rendered face instead (SDS-3).
 - **Type.** Bahnschrift, condensed (`panelFont`), at these sizes: title 24, subtitle 11, labels 11.5, key names 11, section names 13, switch positions 9.5. Never below 9 at the reference size.
-- **Window.** One panel is 1500 x 640 reference pixels, 668 with its status strip. The instruments' windows scale freely, keeping that shape; the rack zooms from 50% to the width of its window, Fit by default.
+- **Window.** One panel is 1500 x 640 reference pixels, 668 with its status strip; a device's own window adds the 40 top bar, 708 in all (`size::windowHeight`). The instruments' windows scale freely, keeping that shape; the rack zooms from 50% to the width of its window, Fit by default.
 - **Knobs.** Three sizes in use: big (55 or more across, with a scale), small (no scale) and the mixer's. A panel uses the size the real instrument has.
 
 ## Design rulings
@@ -167,3 +177,5 @@ One line per ruling: date, question, answer, section changed.
 - 2026-12-27. The Mini Pops 7 and the RD-6 are one case in two colours: `UI/StepBoxPanel.h` prints what both have (headings, sockets, MODE, keys, marks round the knobs) and makes the controls. A product adds its colours, its switches and what is written round its INSTRUMENT knob.
 - 2026-12-27. The RD-8 and the RD-9 share their lower half: `UI/DesignerPanel.h` makes the output and filter section, the edit keys, the red number with its wheel, the sixteen step keys and what SETTINGS turns them into, in the places a product gives it. What it has in common with the BMX and the LmDrum (transport, copy and erase, fills, repeats, mixer keys) is `UI/DrumPanelBase.h`. New parts: the step key with a lamp in it (`Look::keyStep`), framed keys in two widths, and a knob with a coloured cap (`setCap`). For the RD-9: a square lamped key (`Look::keyLamped`), a tall drum knob with a short mark at its edge (`setDrum`), and a printed name that is itself the key (`Look::lettering`), for what the original does with two hands.
 - 2026-12-27. **Panels look photographed, not drawn** (Andy, of the RD-9's first panel: "too cartoony"). What made the difference: tall parts show their side, as in a photograph taken a little from the front (`drum_knob` leans its cap up and left of its foot); a part on a pale case is lit from below by the case (`table`); surfaces have the original's grain (`front (leather=True)`), smooth under ink; frames and keys are rounded, sloped shapes with no black outline drawn round them; lamps that are off are pale windows; small print is semi-bold, not bold; and names in squared letters are drawn as such (`PanelPrinter::squared`), not a stretched font. Lay the panel beside the original's picture at the same size before calling it done.
+- 2026-12-28. Where do the preset selector and version text go (owner: "MonoPoly preset browser overlaps the panel a bit, check the others", "standardise the position of the preset browser and the build version info")? In one top bar above the panel, in the same places in every window; in the rack each slot's selector is on its rail. Replaces a selector on the panel's face. Sections "Top bar", "Panels inside another window".
+- 2026-12-28. How does the rack offer more devices than fit on a plate (owner: "I think it needs a drop down selector")? One CHOOSE A DEVICE button opens a list in three columns, drum machines, synths and sequencers; CHANGE opens the same list. Replaces one LED button per instrument. Section "Bar buttons"; [rack/design-ui.md](rack/design-ui.md) "Slots".

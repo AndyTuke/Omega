@@ -6,7 +6,7 @@ User-facing changes per plugin. `/notes` adds lines to each product's **Next rel
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 
 ### v1.0.0.126 · released 27 December 2026
 
@@ -48,7 +48,7 @@ First release.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 
 ### v1.0.0.126 · released 27 December 2026
 
@@ -91,7 +91,7 @@ First release.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 
 ### v1.0.0.126 · released 27 December 2026
 
@@ -135,7 +135,7 @@ First release.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 
 ### v1.0.0.126 · released 27 December 2026
 
@@ -178,7 +178,7 @@ First release.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 
 ### v1.0.0.127 · released 28 December 2026
 
@@ -200,7 +200,7 @@ A provisional name for the clone of the Mini Pops 7.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 
 ### v1.0.0.126 · released 27 December 2026
 
@@ -214,7 +214,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 
 ### v1.0.0.128 · released 28 December 2026
 
@@ -235,7 +235,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 
 ### v1.0.0.128 · released 28 December 2026
 
@@ -257,7 +257,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 
 ### v1.0.0.126 · released 27 December 2026
 
@@ -273,7 +273,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 
 ### v1.0.0.126 · released 27 December 2026
 
@@ -288,7 +288,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 
 ### v1.0.0.4 · released 28 December 2026
 
@@ -310,6 +310,8 @@ First version.
 - **Improved:** the bass drum, snare, rim shot, clap, hats and cymbals were compared with recordings of the original and put right: they now fall, ring and die away as it does.
 - **Improved:** every voice again, this time held to recordings moment by moment. The bass drum, snare and toms were far too bright and stopped dead; they now fade as the original's do. The hi-hats, crash and ride are new recordings, still our own; the claps come at the original's spacing and the rim shot has its crack back.
 - **Improved:** the hats, crash and ride are recordings of real cymbals now, played in 6 bits as the original plays its own.
+- **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
+- **Improved:** every drum was measured against recordings of the original at each knob position and matched to them: pitch, length, brightness and how far the DECAY and TUNE knobs reach.
 
 ### v1.0.0.3 · released 27 December 2026
 
@@ -326,7 +328,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 
 ### v1.0.0.4 · released 28 December 2026
 
@@ -341,7 +343,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 
 ### v1.0.0.2 · released 28 December 2026
 
@@ -355,7 +357,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 
 ### v1.0.0.1 · released 28 December 2026
 
@@ -369,7 +371,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 
 ### v1.0.0.2 · released 28 December 2026
 
@@ -381,7 +383,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 
 ### v1.0.0.1 · released 28 December 2026
 
@@ -393,7 +395,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 
 ### v1.0.0.2 · released 28 December 2026
 
@@ -403,7 +405,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 
 ### v1.0.0.4 · released 28 December 2026
 
@@ -415,7 +417,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the preset browser and the version text sit in a bar of their own above the panel, in the same place on every Omega device, and no longer cover any of the panel.
 
 ### v1.0.0.4 · released 28 December 2026
 
@@ -433,6 +435,9 @@ Nothing yet.
 - **New:** the TD-3 and TD-3-MO bass line synthesizers can be loaded into any slot.
 - **Fixed:** following a MIDI clock, the sequenced instruments missed the second step after a silence.
 - **New:** the RS-9 rhythm sequencer can be loaded into any slot. Cable its triggers to the SDS-3 or the SY-1 to play them.
+- **Improved:** an empty slot has one button, CHOOSE A DEVICE, which opens a list of every device in three groups: drum machines, synths and sequencers. Before, the buttons no longer all fitted. CHANGE opens the same list.
+- **Improved:** each device's preset browser is on its slot's rail, always in the same place, and no longer covers any of the panel.
+- **Fixed:** on a folded slot the cables of some devices were drawn over the MIDI, CHANGE and REMOVE buttons.
 
 ### v1.0.0.127 · released 27 December 2026
 

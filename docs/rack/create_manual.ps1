@@ -45,7 +45,9 @@ function Pic($caption, $image = "") {
     $sel.TypeParagraph()
 }
 
-$version = [string](Get-Content (Join-Path $PSScriptRoot "..\..\version.txt") -Raw).Trim()
+# The rack's own version, major and minor only: the build number changes too often to print.
+$versions = Get-Content (Join-Path $PSScriptRoot "..\..\versions.json") -Raw | ConvertFrom-Json
+$version = ($versions.rack -split "\.")[0..1] -join "."
 
 # -- Title page ------------------------------------------------------------------
 $sel.Style = $doc.Styles("Title")
@@ -57,17 +59,17 @@ $sel.TypeParagraph()
 $sel.Style = $doc.Styles("Normal")
 $sel.TypeText("User Manual, version $version")
 $sel.TypeParagraph()
-$sel.TypeText("Omega is an unofficial fan project. It is not made, endorsed or supported by Moog Music, Simmons or Behringer.")
+$sel.TypeText("Omega is an unofficial fan project. It is not made, endorsed or supported by Moog Music, Simmons, Behringer or any other instrument maker.")
 $sel.TypeParagraph()
 Br
 
 # -- 1. Introduction -----------------------------------------------------------------
 H1 "1. Introduction"
-P "Omega Rack holds up to eight Omega instruments in one window: DFAM, Mother-32, Subharmonicon, Labyrinth and SDS-3, in any mix. You can load the same instrument more than once. Each instrument looks and works exactly as it does in its own plugin, and you can patch cables from one instrument to another, so a DFAM can clock a Mother-32 or one instrument can frequency-modulate another."
+P "Omega Rack holds up to eight Omega instruments in one window, in any mix: drum machines, synths and sequencers. You can load the same instrument more than once. Each instrument looks and works exactly as it does in its own plugin, and you can patch cables from one instrument to another, so a DFAM can clock a Mother-32 or one instrument can frequency-modulate another."
 P "Every instrument feeds a mixer channel on the rack's own panel. In a DAW you can also send any channel to its own output, so each instrument can have its own track."
 P "Omega Rack holds Omega instruments only. It cannot load other plugins."
 
-Pic "The Omega Rack window with two instruments loaded, the ADD DEVICE row and the rack panel at the bottom." "two-instruments.png"
+Pic "The Omega Rack window with two instruments loaded (the second one folded), the ADD DEVICE row and the rack panel at the bottom." "two-instruments.png"
 
 # -- 2. Installation -------------------------------------------------------------------
 H1 "2. Installation"
@@ -80,12 +82,12 @@ P "The Standalone has only a main stereo output, to your sound card. Separate ou
 # -- 3. The Window ---------------------------------------------------------------------
 H1 "3. The Window"
 P "The window has four parts, top to bottom:"
-Bullet "Rack bar: the rack's preset bar, the zoom controls and the version."
+Bullet "Rack bar: the rack's preset selector in the middle, then the zoom controls, with the version and build at the right end."
 Bullet "Slot stack: the loaded instruments, one under another, slot 1 at the top, then the ADD DEVICE row. Only this part scrolls."
 Bullet "Rack panel: the eight OUT jacks and the mixer. It always stays in view at the bottom."
 Bullet "Status bar: one line at the foot of the window. Point at any control, jack or button and it says what it is, its value and what a click does."
 
-Pic "The window's four parts: rack bar, slot stack, rack panel and status bar." "window.png"
+Pic "The window's four parts: rack bar, slot stack, rack panel and status bar."
 
 H2 "Zoom and Scrolling"
 P "Use the controls in the rack bar to size the whole window's content: - makes it smaller, + makes it bigger, and FIT picks the largest size that fills the width and shows one whole instrument. FIT is the default and follows the window as you resize it; zooming by hand leaves FIT until you click it again. Click the readout for a menu of sizes, or scroll the wheel over it to step. The zoom runs from 50% up to the width of the window (at most 200%)."
@@ -99,23 +101,28 @@ H1 "4. Slots"
 P "The rack has eight slots. It shows only the slots that hold an instrument, in slot order, then one ADD DEVICE row. Empty slots are not shown."
 
 H2 "Adding an Instrument"
-P "The ADD DEVICE row has a button for each instrument: DFAM, MOTHER-32, SUBHARMONICON, LABYRINTH and SDS-3. Click one to load that instrument, at its starting settings, into the lowest empty slot. The status bar confirms it, for example Slot 3: DFAM loaded. When all eight slots are full, the ADD DEVICE row is gone."
+P "The ADD DEVICE row has one button, CHOOSE A DEVICE. Click it for a list of every instrument, in three groups:"
+Bullet "Drum machines: DFAM, SDS-3, Tea Dance, LmDrum, BMX, RD-78, RD-6, RD-8 and RD-9."
+Bullet "Synths: Mother-32, Subharmonicon, Labyrinth, Pro-1, SY-1, MonoPoly, TD-3 and TD-3-MO."
+Bullet "Sequencers: 1601, BQ-10 and RS-9."
+P "Pick one to load it, at its starting settings, into the lowest empty slot. The status bar confirms it, for example Slot 3: DFAM loaded. When all eight slots are full, the ADD DEVICE row is gone."
 
-Pic "The ADD DEVICE row with its buttons." "add.png"
+Pic "The ADD DEVICE row with its CHOOSE A DEVICE button." "add.png"
 
 H2 "The Slot Rail"
 P "Each loaded slot starts with a rail that holds, left to right:"
 Bullet "The fold arrow: click to hide the instrument's panel and show only its rail; click again to show it. A folded instrument keeps playing and keeps its cables. While you drag a cable, resting it on a folded slot's rail for a moment opens that slot."
 Bullet "The slot number and the instrument's name."
 Bullet "MIDI: the MIDI channel this slot listens to. Click for a menu of All and 1 to 16, or scroll the wheel over it to step. Each slot starts on its own number, so slot 1 listens to channel 1."
-Bullet "CHANGE: puts a different instrument in this slot."
+Bullet "CHANGE: puts a different instrument in this slot. It opens the same list as CHOOSE A DEVICE, with the current instrument ticked."
 Bullet "REMOVE: empties the slot. The status bar then says, for example, Slot 3 emptied."
+Bullet "The preset selector: chooses and saves presets for this instrument only. It is hidden while the slot is folded. See Presets and Saving."
 P "CHANGE and REMOVE always ask first, because the instrument's settings and its cables to other slots are lost. Save a preset for that instrument first if you want to keep its settings. Adding an instrument does not ask, since nothing is lost."
 
-Pic "A slot rail: fold arrow, slot number, name, MIDI, CHANGE and REMOVE." "rail.png"
+Pic "A slot rail: fold arrow, slot number, name, MIDI, CHANGE, REMOVE and the preset selector." "rail.png"
 
 H2 "The Instruments' Own Panels"
-P "Each panel in the rack is the instrument's own panel, with its own preset bar. Its knobs, switches, sequencer and patch bay work exactly as in the instrument's own plugin, and its presets are the same ones: a preset saved in the rack can be loaded in the instrument's own plugin, and the other way round."
+P "Each panel in the rack is the instrument's own panel, with its preset selector on the rail above it. Its knobs, switches, sequencer and patch bay work exactly as in the instrument's own plugin, and its presets are the same ones: a preset saved in the rack can be loaded in the instrument's own plugin, and the other way round."
 
 # -- 5. Patch Cables -------------------------------------------------------------------
 H1 "5. Patch Cables"
@@ -170,7 +177,11 @@ P "The rack has one MIDI input. Each slot plays the notes on its own MIDI channe
 # -- 8. Presets and Saving -------------------------------------------------------------
 H1 "8. Presets and Saving"
 P "Your DAW project, or a rack preset, saves the whole rack: the instrument in each slot with all its settings, the cables between instruments and the mixer. A project also reopens the window as you left it."
-P "The rack's preset bar is in the rack bar at the top. Rack presets are kept in Documents\Omega\Presets\Omega Rack. Each instrument's own preset bar works on that instrument's presets, which live in its own folder and are shared with its own plugin."
+P "The rack bar and every slot rail have the same preset selector, in the same place:"
+Bullet "The < and > arrows step to the previous or next preset."
+Bullet "The preset's name: click it for the list of presets, and to save as new or delete."
+Bullet "SAVE: saves the current settings as a preset, and asks for a name."
+P "The selector in the rack bar works on whole-rack presets, kept in Documents\Omega\Presets\Omega Rack. The selector on a slot's rail works on that instrument's presets, which live in its own folder and are shared with its own plugin."
 
 # -- 9. Automation Reference -------------------------------------------------------------
 H1 "9. Automation Reference"
