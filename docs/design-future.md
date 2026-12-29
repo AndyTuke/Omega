@@ -42,6 +42,7 @@ The owner's queue (2026-12-25), each a close clone and each a rack instrument fr
 | 12 | [RS-9](rs9/design.md) | the RD-9's sequencer | 10 tracks, each with trigger and accent sockets, 16 step keys; no sound of its own. In the rack its cables play the SDS-3 and the Syncussion |
 | 13 | [MonoPoly](monopoly/design.md) | Korg Mono/Poly | four oscillators, knobs and slide switches |
 | 14 | [TD-3 and TD-3-MO](td3/design.md) | Roland TB-303 | one engine, sequencer and panel for two machines: one oscillator, a ringing filter, a pattern sequencer with accent and slide; 5 and 13 sockets |
+| 15 | Grind (docs/grind/design.md, to come) | Behringer Grind | a digital oscillator with twenty models, knobs and toggle switches, 34 sockets, the Mother-32's kind of sequencer with an arpeggiator |
 
 All the drum machines, and the SDS-3 sequencer still to come, need a drum sequencer with 16 step keys, patterns and songs. That sequencer is one shared part in omega-core with a panel layout per product, never one written per product. Its core is `omega-core/Sequencer/DrumSequencer.h`: 32 patterns (16 keys, A and B) of up to 64 steps and 24 voices, accents, a pattern change that waits for the bar line, and a place on the host's timeline. `omega-core/Sequencer/DrumPlayer.h` plays it: the host, MIDI clock, a sync jack or its own tempo, with swing and recording by hand. Still to come: songs.
 

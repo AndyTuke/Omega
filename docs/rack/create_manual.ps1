@@ -78,7 +78,7 @@ $sel.Style = $doc.Styles("Title")
 $sel.TypeText("Omega Rack")
 $sel.TypeParagraph()
 $sel.Style = $doc.Styles("Subtitle")
-$sel.TypeText("Eight-Slot Instrument Rack")
+$sel.TypeText("Eight-Channel Instrument Rack")
 $sel.TypeParagraph()
 $sel.Style = $doc.Styles("Normal")
 $sel.TypeText("User Manual, version $version")
@@ -89,12 +89,12 @@ Br
 
 # -- 1. Introduction -----------------------------------------------------------------
 H1 "1. Introduction"
-P "Omega Rack holds up to eight Omega instruments in one window, in any mix: drum machines, synths and sequencers. You can load the same instrument more than once. Each instrument looks and works exactly as it does in its own plugin, and you can patch cables from one instrument to another, so a DFAM can clock a Mother-32 or one instrument can frequency-modulate another."
-P "Every instrument feeds a mixer channel on the rack's own panel. A mixer page adds faders, level meters and three effects to share between them: modulation, delay and reverb. Each channel can also have an effect of its own, such as a compressor or a filter, and the master can have two. In a DAW you can also send any channel to its own output, so each instrument can have its own track."
+P "Omega Rack holds up to eight sound sources (drum machines and synths, in any mix) in one window, with up to eight sequencers beside them to play them. You can load the same instrument more than once. Each instrument looks and works exactly as it does in its own plugin, and you can patch cables from one instrument to another, so a sequencer can play a synth, a DFAM can clock a Mother-32 or one instrument can frequency-modulate another."
+P "Every drum machine and synth feeds its own mixer channel on the rack's own panel. A mixer page adds faders, level meters and three effects to share between them: modulation, delay and reverb. Each channel can also have an effect of its own, such as a compressor or a filter, and the master can have two. In a DAW you can also send any channel to its own output, so each sound source can have its own track."
 P "One play button and one tempo at the top of the window lead every instrument at once, so they start together and stay in time. In a DAW they follow your song."
 P "Omega Rack holds Omega instruments only. It cannot load other plugins."
 
-Pic "The Omega Rack window with two instruments loaded (the second one folded), the ADD DEVICE row and the rack panel at the bottom." "two-instruments.png"
+Pic "The Omega Rack window: a 1601 sequencer in slot A, cabled to a MonoPoly in slot 1 (folded), then the ADD DEVICE row and the rack panel at the bottom." "two-instruments.png"
 
 # -- 2. Installation -------------------------------------------------------------------
 H1 "2. Installation"
@@ -108,7 +108,7 @@ P "The Standalone has only a main stereo output, to your sound card. Separate ou
 H1 "3. The Window"
 P "The window has four parts, top to bottom:"
 Bullet "Rack bar: MIXER, which opens the mixer page, at the left end; then the play button, the tempo and TAP; the rack's preset selector in the middle; then the zoom controls, with the version and build at the right end."
-Bullet "Slot stack: the loaded instruments, one under another, slot 1 at the top, then the ADD DEVICE row. Only this part scrolls."
+Bullet "Slot stack: the loaded instruments, one under another: the sequencers at the top, then the drum machines and synths, then the ADD DEVICE row. Only this part scrolls."
 Bullet "Rack panel: the eight OUT jacks and a small mixer. It always stays in view under the slots."
 Bullet "Status bar: one line at the foot of the window. Point at any control, jack or button and it says what it is, its value and what a click does."
 
@@ -123,28 +123,33 @@ P "The window can be resized freely, from 750 x 600 up to 3000 x 2400. The rack 
 
 # -- 4. Slots --------------------------------------------------------------------------
 H1 "4. Slots"
-P "The rack has eight slots. It shows only the slots that hold an instrument, in slot order, then one ADD DEVICE row. Empty slots are not shown."
+P "The rack has two kinds of slot, eight of each:"
+Bullet "Slots 1 to 8 hold the sound sources: drum machines and synths. Each has its own mixer channel and OUT jack with the same number, so slot 3 plays through channel 3."
+Bullet "Slots A to H hold the sequencers: 1601, BQ-10 and RS-9. A sequencer makes no sound itself, so it has no mixer channel or OUT jack, and it does not use up one of the eight sound sources."
+P "The window shows only the slots that hold an instrument: the sequencers first, from A, then the sound sources, from 1, then one ADD DEVICE row. Empty slots are not shown."
+P "In a rack saved before sequencers had slots of their own, the sequencers move to slots A to H when you open it. They keep their settings, cables and MIDI channels. The drum machines and synths stay where they were."
 
 H2 "Adding an Instrument"
 P "The ADD DEVICE row has one button, CHOOSE A DEVICE. Click it for a list of every instrument, in three groups:"
 Bullet "Drum machines: DFAM, SDS-3, Mini Pops 7, LmDrum, BMX, RD-78, RD-6, RD-8 and RD-9."
 Bullet "Synths: Mother-32, Subharmonicon, Labyrinth, Pro-1, SY-1, MonoPoly, TD-3 and TD-3-MO."
 Bullet "Sequencers: 1601, BQ-10 and RS-9."
-P "Pick one to load it, at its starting settings, into the lowest empty slot. The status bar confirms it, for example Slot 3: DFAM loaded. When all eight slots are full, the ADD DEVICE row is gone."
+P "Pick one to load it, at its starting settings, into the first empty slot of its kind, and the window scrolls to it. The status bar confirms it, for example Slot 3: DFAM loaded or Slot A: BQ-10 loaded."
+P "Point at CHOOSE A DEVICE and the status bar counts what you have, for example ADD DEVICE: 3 of 8 sound sources, 1 of 8 sequencers. When all eight slots of a kind are full, its part of the list is greyed out and its heading says (all 8 slots full). The ADD DEVICE row goes only when both kinds are full."
 
 Pic "The ADD DEVICE row with its CHOOSE A DEVICE button." "add.png"
 
 H2 "The Slot Rail"
 P "Each loaded slot starts with a rail that holds, left to right:"
 Bullet "The fold arrow: click to hide the instrument's panel and show only its rail; click again to show it. A folded instrument keeps playing and keeps its cables. While you drag a cable, resting it on a folded slot's rail for a moment opens that slot."
-Bullet "The slot number and the instrument's name."
-Bullet "MIDI: the MIDI channel this slot listens to. Click for a menu of All and 1 to 16, or scroll the wheel over it to step. Each slot starts on its own number, so slot 1 listens to channel 1."
-Bullet "CHANGE: puts a different instrument in this slot. It opens the same list as CHOOSE A DEVICE, with the current instrument ticked."
+Bullet "The slot's number or letter, and the instrument's name."
+Bullet "MIDI: the MIDI channel this slot listens to. Click for a menu of All and 1 to 16, or scroll the wheel over it to step. Slots 1 to 8 start on channels 1 to 8, and sequencer slots A to H on channels 9 to 16."
+Bullet "CHANGE: puts a different instrument in this slot. The list offers only what can go there: drum machines and synths in slots 1 to 8, sequencers in slots A to H. The current instrument is ticked."
 Bullet "REMOVE: empties the slot. The status bar then says, for example, Slot 3 emptied."
 Bullet "The preset selector: chooses and saves presets for this instrument only. It is hidden while the slot is folded. See Presets and Saving."
 P "CHANGE and REMOVE always ask first, because the instrument's settings and its cables to other slots are lost. Save a preset for that instrument first if you want to keep its settings. Adding an instrument does not ask, since nothing is lost."
 
-Pic "A slot rail: fold arrow, slot number, name, MIDI, CHANGE, REMOVE and the preset selector." "rail.png"
+Pic "A slot rail: fold arrow, slot number (a letter for a sequencer), name, MIDI, CHANGE, REMOVE and the preset selector." "rail.png"
 
 H2 "The Instruments' Own Panels"
 P "Each panel in the rack is the instrument's own panel, with its preset selector on the rail above it. Its knobs, switches, sequencer and patch bay work exactly as in the instrument's own plugin, and its presets are the same ones: a preset saved in the rack can be loaded in the instrument's own plugin, and the other way round."
@@ -162,11 +167,22 @@ P "Every instrument in the rack runs in step with the others. A cable between tw
 
 Pic "A cable from the DFAM's trigger output to an input on the Mother-32 below it." "cable.png"
 
+H2 "Playing a Synth from a Sequencer"
+P "A few instruments, such as the MonoPoly, SY-1 and SDS-3, have no sequencer of their own. Play them with MIDI notes, or add a sequencer and patch its outputs to them. For a tune, a synth needs two cables: one for the pitch (CV) and one that says when to play (a gate or trigger)."
+Bullet "Add a MonoPoly and a 1601. The 1601 appears above it, in a sequencer slot."
+Bullet "Drag from QUANTIZED OUTPUT A on the 1601 to CV IN on the MonoPoly. This carries the pitch."
+Bullet "Drag from GATE BUS 1 on the 1601 to TRIG IN on the MonoPoly. This plays each note."
+Bullet "Click the play button on the rack bar, or press play in your DAW. The MonoPoly plays the 1601's steps; move the 1601's sliders to change the tune."
+P "For drums, one cable per sound is enough: for example, from TRIG 1 to 4 on the RS-9 to MIC 1 IN to MIC 4 IN on the SDS-3."
+P "Use cables for this, not MIDI: inside the rack, the MIDI notes a sequencer sends in its own plugin do not reach the other slots."
+
+Pic "A 1601 in slot A playing a MonoPoly in slot 1, with one cable for pitch and one for the gate." "sequencer.png"
+
 # -- 6. The Rack Panel and Mixer -----------------------------------------------------------
 H1 "6. The Rack Panel and Mixer"
-P "The rack panel at the bottom has eight channel strips, one per slot, and a master level. It is for quick changes while you patch; the same channels have faders, meters and effects on the mixer page (see The Mixer Page). Under each strip the panel prints the name of the instrument in that slot (a dash when the slot is empty). Every mixer control can be automated from your DAW."
+P "The rack panel at the bottom has eight channel strips, one for each of slots 1 to 8, and a master level. Sequencers have no strip, because they make no sound. The panel is for quick changes while you patch; the same channels have faders, meters and effects on the mixer page (see The Mixer Page). Under each strip the panel prints the name of the instrument in that slot (a dash when the slot is empty). Every mixer control can be automated from your DAW."
 
-Pic "The rack panel: eight channel strips, the master level and the OMEGA RACK title." "panel.png"
+Pic "The rack panel: eight channel strips, the master level and the title, OMEGA RACK, EIGHT-CHANNEL INSTRUMENT RACK." "panel.png"
 
 H2 "A Channel Strip"
 P "Each strip has two columns. On the left: the OUT jack, LEVEL and MUTE. On the right: OWN OUT (plugin only), PAN and SOLO."
@@ -207,7 +223,7 @@ P "The page takes the place of the slots, the cables and the rack panel. LEVEL, 
 P "Drag a fader by its cap; a click elsewhere in its slot does nothing. Double-click a fader or a knob to put it back to its default. The mouse wheel turns the fader or knob it is over, and steps through the MOD types, the delay times and the REVERB types."
 
 H2 "A Channel Strip"
-P "There are eight strips, one per slot, with the slot number and the instrument's name at the top."
+P "There are eight strips, one for each of slots 1 to 8, with the slot number and the instrument's name at the top."
 Bullet "INSERT: the channel's own effect. See Inserts below. Default none."
 Bullet "MOD, DELAY, REVERB: the sends. Each sets how much of the channel goes to that effect, from -inf dB (off) up to +6 dB. Default off."
 Bullet "PAN: from L100 (full left) through C (centre) to R100 (full right). Default C."
@@ -264,7 +280,7 @@ Bullet "One effect can feed another. MOD RETURN has DELAY and REVERB sends, and 
 P "All the sends start off, so you hear no effects until you turn one up. A rack saved before the mixer page existed sounds just as it did."
 
 H3 "Example: Reverb on One Synth"
-Bullet "Add a synth, for example the MonoPoly in slot 3, and play it."
+Bullet "Add a synth, for example a MonoPoly, and play it from a MIDI keyboard or a sequencer (see Playing a Synth from a Sequencer). The number on its rail is its mixer channel. Here it is in slot 3."
 Bullet "Click MIXER."
 Bullet "In the REVERB section at the bottom, click PLATE."
 Bullet "On strip 3, turn the REVERB knob up slowly until you hear the reverb, to about -12 dB. The status bar shows the value, and the REVERB RETURN meter moves. The other instruments stay dry."
@@ -351,7 +367,7 @@ Bullet "To give an instrument its own tempo, find HOST SYNC, SYNC or USB on its 
 Bullet "You can also clock one instrument's sequencer from another instrument's clock or trigger output with a cable."
 
 H2 "MIDI"
-P "The rack has one MIDI input. Each slot plays the notes on its own MIDI channel, set on its rail (see The Slot Rail), or on all channels."
+P "The rack has one MIDI input. Each slot plays the notes on its own MIDI channel, set on its rail (see The Slot Rail), or on all channels. To begin with, slots 1 to 8 listen to channels 1 to 8, and sequencer slots A to H to channels 9 to 16."
 P "If MIDI clock comes in, the instruments follow it instead of the tempo on the rack bar, but only while the rack is switched on with the play button. In the Standalone, start and stop messages from the sender work the play button for you. The tempo on the rack bar does not show the MIDI clock's tempo, and the mixer's DELAY does not follow it."
 
 # -- 9. Presets and Saving -------------------------------------------------------------

@@ -18,6 +18,7 @@ A family of Windows VST3 + CLAP synth and sequencer plugins, each modelled on a 
 | Drum machine | Behringer RD-6 (after the Roland TR-606) | Seven voices modelled part by part from the original's circuit and a clap, 32 patterns with accents, and a pedal distortion. |
 | Drum machine | Behringer RD-8 (after the Roland TR-808) | Sixteen drums modelled part by part from the original's circuit, 32 patterns with accents, flams, repeats and chance, a wave designer and a filter. |
 | Drum machine | Behringer RD-9 (after the Roland TR-909) | Seven drums modelled from the original's circuit and four cymbals of our own making played as its memory chips are, 32 patterns with two kinds of accent, flams, repeats and chance, a wave designer and a filter. |
+| Hybrid mono synth | Behringer Grind | Mono synth: a digital oscillator with twenty models in two banks (sixteen from Plaits' open source, four ours), a low-pass and high-pass filter, envelope, LFO, a low-pass gate, a 32-step sequencer, an arpeggiator and a patch bay. |
 | Omega Rack (owner name, 2026-12-23) | none (an Omega container) | Eight slots, each holding any Omega instrument or nothing, patched together with cables, with a basic mixer. Plugin and Standalone. See "Hosting instruments: Omega Rack" below and [rack/design.md](rack/design.md). |
 
 Product names, plugin codes and folder names are set by the owner and recorded in [design-naming.md](design-naming.md) before a product folder is created.
@@ -76,7 +77,7 @@ Each reference instrument is a fixed sound engine plus a sequencer, with a patch
 
 **What stays out of the patch bay.** Hard-wired panel behaviour that is not a jack (an amount knob summing with a CV input, an attenuverter, a switch that reorders the signal path) lives inside the engine and reads the jack's value like any other input.
 
-**Shared building blocks that follow from this** (all in omega-core, generic): the patch bay and jack model, edge detector, clock (internal, host-synced, MIDI-synced, with dividers), oscillators, noise, decay-only envelope, VCA, quantizer and scales. Anything used by only one instrument (the wavefolder, the state-variable filter, a sequencer's step store) stays in that product until a second product needs it.
+**Shared building blocks that follow from this** (all in omega-core, generic): the patch bay and jack model, edge detector, clock (internal, host-synced, MIDI-synced, with dividers), oscillators, noise, decay-only envelope, VCA, quantizer and scales. Anything used by only one instrument stays in that product until a second product needs it.
 
 ## Audio building blocks (omega-core/Audio)
 
@@ -122,6 +123,14 @@ The patchable synths (DFAM, Subharmonicon, Mother-32) share `Plugin/SynthProcess
 - The standalone apps have no DAW (the rack's Standalone leads its devices itself: docs/rack/design.md, "Tempo and play"): they open stopped, whatever was saved, and wait for RUN or a MIDI clock.
 - An instrument with a "run" parameter (on by default) passes it through `mayRun()` in `readPanel()`, and its panel uses `runIsOn()`, `toggleRun()`, `startSequencer()` and `stopSequencer()`. One that keeps its running state in the engine (Mother-32, Subharmonicon) uses `runningAfterLoad()`, `transportPlays()`, `publishRunning()`, `writeRunning()` and `readRunning()`.
 - Checked for every instrument by omega-rack-tests, "the play state is the DAW's".
+
+**Note sequencing** (ruling 2026-12-29). The Mother-32 and the Grind have the same kind of sequencer: 64 patterns of up to 32 steps, each with note, gate length, ratchet, rest, accent and glide. The parts are shared, taken out of the Mother-32 before the Grind's are written; its sound and saved state stay as they are.
+
+- `Sequencer/NotePatterns.h`: the pattern memory, byte for byte the Mother-32's (its saved states hold those bytes).
+- `Sequencer/NoteSequencer.h`: the play head. A clock pulse goes in; the step, its gate with ratchets and ties, swing, hold, reset and the place in the song come out. The clock stays the engine's `TransportClock`.
+- `Sequencer/Arpeggiator.h`: which held key is next, by order and octave range, over `HeldKeys`. Taken from the MonoPoly. The Pro-1 keeps its own: it turns round only at the ends, whatever keys come and go.
+- `Persistence/StateHandOff.h`: hands plain data between the audio thread and saving or loading; the audio thread only tries the lock.
+- What the panel's keys do stays in each product's `Source/Sequencer/`: the key layouts differ.
 
 ## Hosting instruments: Omega Rack
 
@@ -224,6 +233,11 @@ Host names say it in full: `Channel 1 Send Delay`, `Reverb Decay`, `Master Ceili
 - Each plugin is declared with `omega_add_plugin(...)` ([../cmake/OmegaPlugin.cmake](../cmake/OmegaPlugin.cmake)): VST3 + CLAP, sources from `<product>/Source/` except `Source/Tests/`.
 - **Instrument library** (ruling 2026-12-23). `omega_add_plugin (... INSTRUMENT)` makes two targets per instrument: `<folder>-instrument`, an INTERFACE library holding every source under `Source/` except `Source/Tests/` and `Source/Plugin/PluginEntry.cpp` (engine, parameters, presets, editor), with `Source/` as a public include root; and the plugin `<folder>` itself (VST3, CLAP, Standalone), which adds only `PluginEntry.cpp` and links the library. The rack calls `omega_add_plugin` without `INSTRUMENT` and links every `-instrument` library. Products never link each other or the rack.
 - **Source paths are unique across the family.** The rack sees every instrument's `Source/` as an include root, so a path like `Audio/Engine.h` in two products would resolve to the wrong one silently. Product files keep the product prefix (`DfamEngine.h`); a file without one (`GenerativeSequencer.h`) must still be unique family-wide, including against omega-core.
+- **Vendored code** (ruling 2026-12-29). A library is `ThirdParty/<name>/`: only the files used, in their own folder layout, with the licence text and the upstream commit (`UPSTREAM.txt`). Every changed line carries a comment beginning `Omega:`. Its licence goes into THIRD_PARTY_NOTICES.txt in the same commit.
+  - One with `.cc` files of its own is one STATIC target, which is safe because it uses no JUCE (the ruling against STATIC is about JUCE code). Its include folder is `SYSTEM INTERFACE`; its macros are `PRIVATE`, never `INTERFACE`, since the rack would pass them to every instrument.
+  - Exactly one `.cpp` of ours includes its headers and sets the same macros itself, before any include. Our header names none of its types. So `Reverb.cpp` for Signalsmith and `MacroOscillator.cpp` for Plaits.
+  - It keeps no state shared between instances: two instances can run on two threads, and a render must repeat exactly.
+  - Only the products that use it link it.
 - **Pictures** (ruling 2026-12-28). A plugin carries the shared parts and its own face, never another product's face (the rack, holding every instrument, carries them all).
   - *Parts* (knobs, jacks, keys, faders, shadows, paint) are the shared set: `omega-core/UI/Art/<part>.webp`, lossless, built once into `omega-panel-art`. A part stays there even when only one product uses it today.
   - *A whole face* is one product's: `<product>/Source/UI/Art/face-<type id>.jpg`. `omega_add_plugin` builds whatever is in `Source/UI/Art/` into a binary-data library `<folder>-art`, linked by `<folder>-instrument`, so the rack gets it too. A product without that folder gets no such library. It holds data only and compiles no JUCE code, so the ruling against STATIC libraries does not touch it.
