@@ -1,6 +1,6 @@
 # Omega
 
-Twenty Windows plugins modelled on hardware instruments, and **Omega Rack** to play them together: Moog's four semi-modulars, four more synths, two drum synths, seven drum machines and three sequencers. Most have a sequencer that follows your DAW's transport (play the others from MIDI, or from another instrument's triggers in the rack). The semi-modulars have a full patch bay you can drag cables around.
+Twenty-one Windows plugins modelled on hardware instruments, and **Omega Rack** to play them together: Moog's four semi-modulars, five more synths, two drum synths, seven drum machines and three sequencers. Most have a sequencer that follows your DAW's transport (play the others from MIDI, or from another instrument's triggers in the rack). The semi-modulars have a full patch bay you can drag cables around.
 
 | Plugin | Modelled on | What it is |
 |---|---|---|
@@ -16,6 +16,7 @@ Twenty Windows plugins modelled on hardware instruments, and **Omega Rack** to p
 | **Omega MonoPoly** | Behringer MonoPoly, after the Korg Mono/Poly | Four oscillators shared among the keys in four ways, with sync and cross-modulation between them, one filter, an arpeggiator that takes the oscillators in turn, and chord memory |
 | **Omega TD-3** | Behringer TD-3, after the Roland TB-303 | A one-oscillator bass line synthesizer with a ringing filter, accents and slides, its own sequencer of 64 patterns and 7 tracks, and a distortion pedal |
 | **Omega TD-3-MO** | Behringer TD-3-MO | The TD-3 with a sub oscillator, separate decays, longer slides, filter shaking, accent sweeps and thirteen sockets |
+| **Omega Grind** | Behringer Grind | One digital oscillator with 28 sounds, from waveshaping and FM to strings, speech and drums (it plays the open source code of Mutable Instruments' Plaits), an analogue-style filter, a low-pass gate, a 32-step sequencer and 34 sockets |
 | **Omega SDS-3** | Behringer SDS-3, after the Simmons SDS-3 | Four-channel analogue drum synth: tone, noise, pitch bend and impact click per channel, with a shared LFO and drum runs that step down in pitch |
 | **Omega Mini Pops 7** | Korg Mini Pops 7 (1966), with Behringer's sequencer and distortion | Early rhythm box: coils that ring and a noise source, with its preset rhythms and your own patterns |
 | **Omega RD-78** | Behringer RD-78, after the Roland CR-78 | Analogue rhythm box with programmable patterns |
@@ -52,31 +53,31 @@ Click one to see it larger.
 <td align="center" width="50%"><a href="docs/images/td3mo.jpg"><img src="docs/images/td3mo.jpg" alt="Omega TD-3-MO"></a><br><b>Omega TD-3-MO</b></td>
 </tr>
 <tr>
+<td align="center" width="50%"><a href="docs/images/grind.jpg"><img src="docs/images/grind.jpg" alt="Omega Grind"></a><br><b>Omega Grind</b></td>
 <td align="center" width="50%"><a href="docs/images/sy1.jpg"><img src="docs/images/sy1.jpg" alt="Omega SY-1"></a><br><b>Omega SY-1</b></td>
+</tr>
+<tr>
 <td align="center" width="50%"><a href="docs/images/sds3.jpg"><img src="docs/images/sds3.jpg" alt="Omega SDS-3"></a><br><b>Omega SDS-3</b></td>
-</tr>
-<tr>
 <td align="center" width="50%"><a href="docs/images/minipops7.jpg"><img src="docs/images/minipops7.jpg" alt="Omega Mini Pops 7"></a><br><b>Omega Mini Pops 7</b></td>
+</tr>
+<tr>
 <td align="center" width="50%"><a href="docs/images/rd78.jpg"><img src="docs/images/rd78.jpg" alt="Omega RD-78"></a><br><b>Omega RD-78</b></td>
-</tr>
-<tr>
 <td align="center" width="50%"><a href="docs/images/rd6.jpg"><img src="docs/images/rd6.jpg" alt="Omega RD-6"></a><br><b>Omega RD-6</b></td>
+</tr>
+<tr>
 <td align="center" width="50%"><a href="docs/images/rd8.jpg"><img src="docs/images/rd8.jpg" alt="Omega RD-8"></a><br><b>Omega RD-8</b></td>
-</tr>
-<tr>
 <td align="center" width="50%"><a href="docs/images/rd9.jpg"><img src="docs/images/rd9.jpg" alt="Omega RD-9"></a><br><b>Omega RD-9</b></td>
+</tr>
+<tr>
 <td align="center" width="50%"><a href="docs/images/bmx.jpg"><img src="docs/images/bmx.jpg" alt="Omega BMX"></a><br><b>Omega BMX</b></td>
-</tr>
-<tr>
 <td align="center" width="50%"><a href="docs/images/lmdrum.jpg"><img src="docs/images/lmdrum.jpg" alt="Omega LmDrum"></a><br><b>Omega LmDrum</b></td>
+</tr>
+<tr>
 <td align="center" width="50%"><a href="docs/images/seq1601.jpg"><img src="docs/images/seq1601.jpg" alt="Omega 1601"></a><br><b>Omega 1601</b></td>
-</tr>
-<tr>
 <td align="center" width="50%"><a href="docs/images/bq10.jpg"><img src="docs/images/bq10.jpg" alt="Omega BQ-10"></a><br><b>Omega BQ-10</b></td>
-<td align="center" width="50%"><a href="docs/images/rs9.jpg"><img src="docs/images/rs9.jpg" alt="Omega RS-9"></a><br><b>Omega RS-9</b></td>
 </tr>
 <tr>
-<td align="center" colspan="2"><a href="docs/rack/images/window.png"><img src="docs/rack/images/window.png" alt="Omega Rack"></a><br><b>Omega Rack</b></td>
+<td align="center" width="50%"><a href="docs/images/rs9.jpg"><img src="docs/images/rs9.jpg" alt="Omega RS-9"></a><br><b>Omega RS-9</b></td>
 </tr>
 </table>
 
