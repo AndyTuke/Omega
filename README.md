@@ -30,6 +30,56 @@ Each one comes as a **VST3**, a **CLAP** and a **Standalone** app (no DAW needed
 
 > Omega is an unofficial fan project. It is not made by, endorsed by or connected with Moog Music Inc., Behringer, Sequential, ARP, Pearl, Simmons, Korg, Roland, Linn or Oberheim. DFAM, Mother-32, Subharmonicon, Labyrinth and Moog are trademarks of Moog Music Inc.; the other names belong to their owners. All are used here only to say which instrument each plugin is modelled on.
 
+## The panels
+
+Click one to see it larger.
+
+<table>
+<tr>
+<td align="center" width="50%"><a href="docs/images/dfam.jpg"><img src="docs/images/dfam.jpg" alt="Omega DFAM"></a><br><b>Omega DFAM</b></td>
+<td align="center" width="50%"><a href="docs/images/mother32.jpg"><img src="docs/images/mother32.jpg" alt="Omega Mother-32"></a><br><b>Omega Mother-32</b></td>
+</tr>
+<tr>
+<td align="center" width="50%"><a href="docs/images/subharmonicon.jpg"><img src="docs/images/subharmonicon.jpg" alt="Omega Subharmonicon"></a><br><b>Omega Subharmonicon</b></td>
+<td align="center" width="50%"><a href="docs/images/labyrinth.jpg"><img src="docs/images/labyrinth.jpg" alt="Omega Labyrinth"></a><br><b>Omega Labyrinth</b></td>
+</tr>
+<tr>
+<td align="center" width="50%"><a href="docs/images/pro1.jpg"><img src="docs/images/pro1.jpg" alt="Omega Pro-1"></a><br><b>Omega Pro-1</b></td>
+<td align="center" width="50%"><a href="docs/images/monopoly.jpg"><img src="docs/images/monopoly.jpg" alt="Omega MonoPoly"></a><br><b>Omega MonoPoly</b></td>
+</tr>
+<tr>
+<td align="center" width="50%"><a href="docs/images/td3.jpg"><img src="docs/images/td3.jpg" alt="Omega TD-3"></a><br><b>Omega TD-3</b></td>
+<td align="center" width="50%"><a href="docs/images/td3mo.jpg"><img src="docs/images/td3mo.jpg" alt="Omega TD-3-MO"></a><br><b>Omega TD-3-MO</b></td>
+</tr>
+<tr>
+<td align="center" width="50%"><a href="docs/images/sy1.jpg"><img src="docs/images/sy1.jpg" alt="Omega SY-1"></a><br><b>Omega SY-1</b></td>
+<td align="center" width="50%"><a href="docs/images/sds3.jpg"><img src="docs/images/sds3.jpg" alt="Omega SDS-3"></a><br><b>Omega SDS-3</b></td>
+</tr>
+<tr>
+<td align="center" width="50%"><a href="docs/images/minipops7.jpg"><img src="docs/images/minipops7.jpg" alt="Omega Mini Pops 7"></a><br><b>Omega Mini Pops 7</b></td>
+<td align="center" width="50%"><a href="docs/images/rd78.jpg"><img src="docs/images/rd78.jpg" alt="Omega RD-78"></a><br><b>Omega RD-78</b></td>
+</tr>
+<tr>
+<td align="center" width="50%"><a href="docs/images/rd6.jpg"><img src="docs/images/rd6.jpg" alt="Omega RD-6"></a><br><b>Omega RD-6</b></td>
+<td align="center" width="50%"><a href="docs/images/rd8.jpg"><img src="docs/images/rd8.jpg" alt="Omega RD-8"></a><br><b>Omega RD-8</b></td>
+</tr>
+<tr>
+<td align="center" width="50%"><a href="docs/images/rd9.jpg"><img src="docs/images/rd9.jpg" alt="Omega RD-9"></a><br><b>Omega RD-9</b></td>
+<td align="center" width="50%"><a href="docs/images/bmx.jpg"><img src="docs/images/bmx.jpg" alt="Omega BMX"></a><br><b>Omega BMX</b></td>
+</tr>
+<tr>
+<td align="center" width="50%"><a href="docs/images/lmdrum.jpg"><img src="docs/images/lmdrum.jpg" alt="Omega LmDrum"></a><br><b>Omega LmDrum</b></td>
+<td align="center" width="50%"><a href="docs/images/seq1601.jpg"><img src="docs/images/seq1601.jpg" alt="Omega 1601"></a><br><b>Omega 1601</b></td>
+</tr>
+<tr>
+<td align="center" width="50%"><a href="docs/images/bq10.jpg"><img src="docs/images/bq10.jpg" alt="Omega BQ-10"></a><br><b>Omega BQ-10</b></td>
+<td align="center" width="50%"><a href="docs/images/rs9.jpg"><img src="docs/images/rs9.jpg" alt="Omega RS-9"></a><br><b>Omega RS-9</b></td>
+</tr>
+<tr>
+<td align="center" colspan="2"><a href="docs/rack/images/window.png"><img src="docs/rack/images/window.png" alt="Omega Rack"></a><br><b>Omega Rack</b></td>
+</tr>
+</table>
+
 ## Download and install
 
 1. Open the [latest release](https://github.com/AndyTuke/Omega/releases/latest) and download the zip for each plugin you want.
