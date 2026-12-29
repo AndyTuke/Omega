@@ -4,7 +4,7 @@ A synthesizer with one digital oscillator of many sounds, an analogue-style filt
 
 ## Status
 
-First version, 30 December 2026: sound, sequencer, arpeggiator, panel, 34 sockets, fifteen presets and its place in the rack. Waiting for the owner to look and listen.
+First version, 29 December 2026: sound, sequencer, arpeggiator, panel, 34 sockets, fifteen presets and its place in the rack. Waiting for the owner to look and listen.
 
 ## Behaviour
 
@@ -34,7 +34,7 @@ First version, 30 December 2026: sound, sequencer, arpeggiator, panel, 34 socket
 | 2026-12-29 | One `model` parameter of 28 | The bank follows from it, so a preset or a host cannot ask for a pair that does not exist |
 | 2026-12-29 | Shared sequencer | The parts it has in common with the Mother-32 and the MonoPoly moved to omega-core first, and those two play from them |
 | 2026-12-29 | Loudness between models | Plaits' own level for each model; ours for the four we added |
-| 2026-12-30 | On the case's edge | What the TEMPO socket takes, what ASSIGN carries, SONG SYNC and STEPS PER BEAT: settings the original has in its software, or that only a plugin needs |
+| 2026-12-29 | On the case's edge | What the TEMPO socket takes, what ASSIGN carries, SONG SYNC and STEPS PER BEAT: settings the original has in its software, or that only a plugin needs |
 
 ## Sound rules
 

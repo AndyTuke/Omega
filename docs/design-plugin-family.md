@@ -19,6 +19,7 @@ A family of Windows VST3 + CLAP synth and sequencer plugins, each modelled on a 
 | Drum machine | Behringer RD-8 (after the Roland TR-808) | Sixteen drums modelled part by part from the original's circuit, 32 patterns with accents, flams, repeats and chance, a wave designer and a filter. |
 | Drum machine | Behringer RD-9 (after the Roland TR-909) | Seven drums modelled from the original's circuit and four cymbals of our own making played as its memory chips are, 32 patterns with two kinds of accent, flams, repeats and chance, a wave designer and a filter. |
 | Hybrid mono synth | Behringer Grind | Mono synth: a digital oscillator with twenty models in two banks (sixteen from Plaits' open source, four ours), a low-pass and high-pass filter, envelope, LFO, a low-pass gate, a 32-step sequencer, an arpeggiator and a patch bay. |
+| Sample sequencer | Korg volca sample | Ten parts playing a hundred samples, the player's own among them, at the original's 31.25 kHz, with 16 steps, recorded knob movements, a reverb and a bass and treble isolator. |
 | Omega Rack (owner name, 2026-12-23) | none (an Omega container) | Eight slots, each holding any Omega instrument or nothing, patched together with cables, with a basic mixer. Plugin and Standalone. See "Hosting instruments: Omega Rack" below and [rack/design.md](rack/design.md). |
 
 Product names, plugin codes and folder names are set by the owner and recorded in [design-naming.md](design-naming.md) before a product folder is created.
@@ -131,6 +132,14 @@ The patchable synths (DFAM, Subharmonicon, Mother-32) share `Plugin/SynthProcess
 - `Sequencer/Arpeggiator.h`: which held key is next, by order and octave range, over `HeldKeys`. Taken from the MonoPoly. The Pro-1 keeps its own: it turns round only at the ends, whatever keys come and go.
 - `Persistence/StateHandOff.h`: hands plain data between the audio thread and saving or loading; the audio thread only tries the lock.
 - What the panel's keys do stays in each product's `Source/Sequencer/`: the key layouts differ.
+
+**Sample playing** (ruling 2026-12-29, for the V-Sample). Not yet written.
+
+- `Audio/RateConverter.h`: from an engine part with a fixed rate of its own to the engine's rate. Taken out of the Grind's `MacroOscillator` before the V-Sample is written; the Grind sounds as before.
+- `Persistence/SampleBank.h`: the player's own samples in numbered places. It reads the file, makes it mono at the machine's rate and 16 bits, and saves it, all off the audio thread. The audio thread takes a new one by an atomic pointer, lets go of the old one at once (`CutTail` hides the join), and hands it back to be freed on the message thread. In the state each is FLAC in base64, encoded once when it is loaded, with its name; the product sets the limit in bytes. The engine sees only a span of samples, never the bank.
+- Our own recordings are made in code with `StruckSound`. The tools are shared; each product's recipes stay in its `Source/Audio/<Prefix>Recordings`.
+- The V-Sample's steps are a `DrumSequencer` played by `DrumPlayer`, with `PulseSteps` for SYNC IN. Two things it needs go into `DrumSequencer` for every machine, off by default: steps left out of a pattern (it closes up over them), and songs (an order of patterns). `pulse()` and `place()` both follow them, so the host's timeline still says which step it is.
+- **A sound kept in the sequence.** Its parts' knobs belong to the sequence, as on the original. The sequence's memory is the truth: the audio thread plays from it, and changes sequence without waiting for the window. The parameters are the panel for the sequence now chosen: one that moves is written into it, and after a change of sequence the message thread sets them to match, which the audio thread does not take for an edit. The state also says which sequence the parameters were showing; on loading they are written into that one. The memory is plain data, saved through `StateHandOff`; the steps are saved by `DrumPatternState`.
 
 ## Hosting instruments: Omega Rack
 
