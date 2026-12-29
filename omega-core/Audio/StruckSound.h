@@ -10,7 +10,8 @@
 #include <vector>
 
 // Our own drum recordings, made in code: each drum is worked out from how the real one vibrates (its modes, its rattle, the
-// blow), then stored as 8-bit companded bytes, as an early sampled drum machine kept them. Slow: call it off the audio thread.
+// blow), then stored as 8-bit companded bytes, as an early sampled drum machine kept them, or as 16 bits. Slow: call it off the
+// audio thread.
 namespace omega
 {
 // One way a drum or a piece of metal vibrates.
@@ -71,6 +72,15 @@ public:
             noise (o.hz / 1.414, o.hz * 1.414, rise, o.seconds, std::pow (10.0, o.decibels / 20.0));
     }
 
+    // Anything else: what() gives the sound at so many seconds, asked in order from `from` on.
+    template <typename What>
+    void add (What&& what, double from = 0.0)
+    {
+        for (auto i = at (from); i < sound.size(); ++i)
+            sound[i] += what ((double) i / sampleRate - from);
+    }
+    double seconds() const { return (double) sound.size() / sampleRate; }
+
     // Rounds loud peaks, as a pushed preamp and tape do.
     void press (double drive)
     {
@@ -96,15 +106,20 @@ public:
     // Fades the end so the chip can stop, brings the loudest peak just under full and stores it.
     std::vector<std::uint8_t> store (double fadeShare, std::uint8_t (*encode) (float) = mulaw::encode) const
     {
-        const double top = loudest(), fade = fadeShare * (double) sound.size();
-        std::vector<std::uint8_t> bytes (sound.size());
-        for (size_t i = 0; i < sound.size(); ++i)
-        {
-            const double left = std::min (1.0, (double) (sound.size() - 1 - i) / fade);
-            bytes[i] = encode ((float) (0.97 * sound[i] / top * 0.5 * (1.0 - std::cos (0.5 * twoPi * left))));
-        }
+        const auto done = finished (fadeShare);
+        std::vector<std::uint8_t> bytes (done.size());
+        for (size_t i = 0; i < done.size(); ++i)
+            bytes[i] = encode (done[i]);
         bytes[0] = 0; // the converter rests on the first byte
         return bytes;
+    }
+    std::vector<std::int16_t> store16 (double fadeShare) const
+    {
+        const auto done = finished (fadeShare);
+        std::vector<std::int16_t> values (done.size());
+        for (size_t i = 0; i < done.size(); ++i)
+            values[i] = (std::int16_t) std::lround (32767.0f * done[i]);
+        return values;
     }
 
 private:
@@ -125,6 +140,18 @@ private:
         }
         double l, h, top1 = 0.0, top2 = 0.0, low1 = 0.0, low2 = 0.0;
     };
+
+    std::vector<float> finished (double fadeShare) const
+    {
+        const double top = loudest(), fade = fadeShare * (double) sound.size();
+        std::vector<float> out (sound.size());
+        for (size_t i = 0; i < sound.size(); ++i)
+        {
+            const double left = std::min (1.0, (double) (sound.size() - 1 - i) / fade);
+            out[i] = (float) (0.97 * sound[i] / top * 0.5 * (1.0 - std::cos (0.5 * twoPi * left)));
+        }
+        return out;
+    }
 
     size_t at (double seconds) const { return (size_t) (seconds * sampleRate); }
     double loudest() const
