@@ -60,7 +60,8 @@ void paintName (const Printer& p, const juce::String& title, const juce::String&
         else
             p.g.strokePath (letter, juce::PathStrokeType (1.2f));
     }
-    p.say (subtitle, 432, 139, 13.5f, Face::narrow, orange, 1);
+    const float end = left + squeeze * width / picture.scaleX; // a long name pushes the line beside it along
+    p.say (subtitle, std::max (432.0f, end + 25.0f), 139, 13.5f, Face::narrow, orange, 1);
 }
 
 void paintLeft (const Printer& p)

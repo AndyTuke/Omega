@@ -50,7 +50,8 @@ void paintName (const Printer& p, const juce::String& title, const juce::String&
     letters.applyTransform (juce::AffineTransform::translation (-box.getX(), 0.0f).scaled (squeeze, 1.0f).translated (picture.x (left), picture.y (middle + high * 0.5f)));
     p.g.setColour (white);
     p.g.strokePath (letters, juce::PathStrokeType (1.2f));
-    p.say (subtitle, 365, 138, 13.5f, Face::square, white, 1);
+    const float end = left + squeeze * box.getWidth() / picture.scaleX; // a long name pushes the line beside it along
+    p.say (subtitle, std::max (365.0f, end + 25.0f), 138, 13.5f, Face::square, white, 1);
 }
 
 void paintLeft (const Printer& p)
