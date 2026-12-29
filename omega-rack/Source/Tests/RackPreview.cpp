@@ -1,10 +1,13 @@
 // Renders the Omega Rack window to a PNG so its layout can be looked at without a host.
 // Usage: omega-rack-preview <output.png> [size W H] [slot N type] [cable fromSlot fromJack toSlot toJack]
-//        [fold N] [scroll Y] [hit x y] [mixer] [set parameter value] [play]
+//        [fold N] [scroll Y] [hit x y] [mixer] [set parameter value] [play] [text]
 //   Slots are numbered from 1; a cable's toSlot 9 means the rack's OUT jacks ("out1".."out8").
+//   "text" writes the lettering too, for tests/scripts/check-panels.py, at 2.4 times the size.
 //   "hit" reports which component is under a point of the window (window pixels).
 #include "Plugin/RackProcessor.h"
 #include "UI/RackMixerPage.h"
+
+#include <Tests/TextMap.h>
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -120,6 +123,12 @@ int main (int argc, char** argv)
         }
 
     player.stopTimer();
+    if (juce::StringArray (argv, argc).contains ("text"))
+    {
+        omega::tests::TextMap::write (*editor, 2.4f, juce::File (juce::String::fromUTF8 (argv[1])));
+        editor.reset();
+        return 0;
+    }
     const auto image = editor->createComponentSnapshot (editor->getLocalBounds(), true, 1.0f);
     juce::File (juce::String::fromUTF8 (argv[1])).deleteFile();
     juce::FileOutputStream out (juce::File (juce::String::fromUTF8 (argv[1])));

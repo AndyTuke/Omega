@@ -1,10 +1,12 @@
 // Renders a plugin's editor to a PNG so a layout change can be looked at without a host. Shared by
 // every product's preview program: the product links its plugin target, which supplies
 // createPluginFilter().
-// Usage: <preview> <output.png> [preset N] [cable <inputId> <outputLabel>] [click x y] [hit x y] [scale S]
+// Usage: <preview> <output.png> [preset N] [cable <inputId> <outputLabel>] [click x y] [hit x y] [scale S] [text]
 //   "preset N" loads factory preset N and prints its cables; "cable" patches one input before drawing;
 //   "click" presses the mouse at a reference-pixel position; "hit" reports what is there; "scale" draws S times
-//   the size (1), as on a high-resolution screen. The time to draw the whole panel is printed.
+//   the size (1), as on a high-resolution screen; "text" also writes the lettering beside it, for check-panels.py. The time to draw the whole panel is printed.
+#include "TextMap.h"
+
 #include <Plugin/ProcessorBase.h>
 #include <UI/PanelEditor.h>
 
@@ -86,6 +88,11 @@ int main (int argc, char** argv)
     for (int i = 2; i + 1 < argc; ++i)
         if (juce::String (argv[i]) == "scale")
             scale = juce::jlimit (0.25f, 4.0f, juce::String (argv[i + 1]).getFloatValue());
+    if (juce::StringArray (argv + 2, argc - 2).contains ("text"))
+    {
+        omega::tests::TextMap::write (*editor, scale, juce::File (juce::String::fromUTF8 (argv[1])));
+        return 0;
+    }
     auto image = editor->createComponentSnapshot (editor->getLocalBounds(), true, scale);
     const auto start = juce::Time::getMillisecondCounterHiRes(); // the second time: the pictures are loaded by now
     image = editor->createComponentSnapshot (editor->getLocalBounds(), true, scale);
