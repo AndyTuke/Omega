@@ -28,7 +28,7 @@ inline constexpr omega::KnobSpec knobSpecs[numKnobs] =
     { "cutoff",       "VCF Cutoff",       20.0f, 20000.0f, 8000.0f, true, Display::hertz },
     { "resonance",    "VCF Resonance",     0.0f, 1.0f, 0.1f,  false, Display::percent },
     { "filterMod",    "VCF Mod Amount",    0.0f, 1.0f, 0.0f,  false, Display::percent },
-    { "volume",       "Volume",            0.0f, 1.0f, 0.6f,  false, Display::percent },
+    { "volume",       "Volume",            0.0f, 1.0f, 0.4f,  false, Display::percent },
     { "attack",       "Attack",          0.002f, 3.0f, 0.002f, true, Display::seconds },
     { "decay",        "Decay",           0.002f, 5.0f, 0.4f,  true,  Display::seconds },
     { "sustain",      "Sustain",           0.0f, 1.0f, 0.5f,  false, Display::percent },

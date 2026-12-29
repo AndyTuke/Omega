@@ -433,7 +433,7 @@ float GrindEngine::tick() noexcept
     bay.write (outMix, blend (bay.read (inMix1), bay.read (inMix2), held01 (k[vcMix] + bay.read (inMixControl) / 5.0f)));
     bay.write (outAssign, assignedVolts (choice (assign), head, pattern().length, clockHigh && isRunning(), accented, randomVolts, midiValues, sampleRate));
 
-    const float out = softClip (voice * k[volume] * 1.6f);
+    const float out = softClip (voice * k[volume] * 3.2f);
     bay.write (outPhones, out * 5.0f);
     return out;
 }

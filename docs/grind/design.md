@@ -33,7 +33,7 @@ First version, 30 December 2026: sound, sequencer, arpeggiator, panel, 34 socket
 | 2026-12-29 | Bank C | The original has two banks. The eight newer sounds are free with the code, so the same button reaches them in a third colour, and no control was added |
 | 2026-12-29 | One `model` parameter of 28 | The bank follows from it, so a preset or a host cannot ask for a pair that does not exist |
 | 2026-12-29 | Shared sequencer | The parts it has in common with the Mother-32 and the MonoPoly moved to omega-core first, and those two play from them |
-| 2026-12-29 | Loudness between models | Each model has its own measured level, so stepping through them does not jump |
+| 2026-12-29 | Loudness between models | Plaits' own level for each model; ours for the four we added |
 | 2026-12-30 | On the case's edge | What the TEMPO socket takes, what ASSIGN carries, SONG SYNC and STEPS PER BEAT: settings the original has in its software, or that only a plugin needs |
 
 ## Sound rules
