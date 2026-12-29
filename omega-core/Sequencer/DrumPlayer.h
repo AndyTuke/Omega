@@ -118,7 +118,7 @@ public:
             else
             {
                 advance();
-                const int early = -lateness ((drums.playingStep() + 1) % drums.lengthOf (drums.playingPattern()));
+                const int early = -lateness (drums.nextStep());
                 if (running && lengthIsKnown && early > 0)
                     earlyIn = stepSamples - early;
             }
@@ -141,7 +141,7 @@ public:
         const int step = drums.playingStep();
         if (! running || step < 0)
             return -1;
-        const int next = (step + 1) % drums.lengthOf (drums.playingPattern());
+        const int next = drums.nextStep();
         if (sinceStep * 2 <= lateness (step) + stepSamples + lateness (next))
             return step;
         if (skipStep != next)

@@ -256,6 +256,89 @@ void aStepCanAskForMore()
     s->setHit (0, 3, 0, true);
     CHECK (s->pattern (0).twice[3] == 0 && s->pattern (0).often[3] == 0);
 }
+
+void aPatternClosesOverStepsLeftOut()
+{
+    auto s = std::make_unique<DrumSequencer>();
+    s->setPattern (0, patternOf (8, "x..xx.x."));
+    for (const int step : { 1, 2, 7 })
+        s->setSkipped (0, step, true);
+    CHECK (s->stepsPlayed (0) == 5);
+    CHECK (played (*s, 11) == "xxx.xxxx.xx"); // steps 1, 4, 5, 6, 7
+
+    // Placed on the timeline it is where playing would have taken it.
+    auto t = std::make_unique<DrumSequencer>();
+    t->setPattern (0, s->pattern (0));
+    s->rewind();
+    for (int pulse = 0; pulse < 23; ++pulse)
+    {
+        s->pulse();
+        t->place (pulse);
+        CHECK (t->playingStep() == s->playingStep() && t->timesRound() == s->timesRound());
+    }
+
+    s->setSkipped (0, 0, true); // the first can go too
+    s->rewind();
+    CHECK (s->pulse().step == 3 && s->nextStep() == 4);
+    for (int step = 0; step < 8; ++step)
+        s->setSkipped (0, step, true);
+    s->rewind();
+    CHECK (s->stepsPlayed (0) == 8 && s->pulse().step == 0); // with none left, all play
+    s->skipNone (0);
+    CHECK (! s->isSkipped (0, 3));
+
+    s->setPattern (0, patternOf (64, "x")); // the longest one, to its last step
+    s->rewind();
+    CHECK (played (*s, 66) == "x" + std::string (63, '.') + "x.");
+}
+
+void aSongPlaysItsPatternsInOrder()
+{
+    auto s = std::make_unique<DrumSequencer>();
+    s->setPattern (0, patternOf (2, "x."));
+    s->setPattern (1, patternOf (3, ".xx"));
+    s->setPattern (2, patternOf (4, "xxxx"));
+    s->setSkipped (2, 0, true);
+    const int order[] { 1, 0, 0, 2 }; // 3 + 2 + 2 + 3 pulses
+    CHECK (s->pulse().step == 0);
+    s->setSong (order);
+    CHECK (s->pulse().step == 1 && s->playingPattern() == 0 && s->playingSongPart() == -1); // the pattern ends first
+    CHECK (played (*s, 13) == ".xxx.x.xxx.xx");
+
+    auto t = std::make_unique<DrumSequencer>();
+    for (int i = 0; i < 3; ++i)
+        t->setPattern (i, s->pattern (i));
+    t->setSong (order);
+    s->rewind();
+    for (int pulse = 0; pulse < 35; ++pulse)
+    {
+        s->pulse();
+        t->place (pulse);
+        CHECK (t->playingPattern() == s->playingPattern() && t->playingStep() == s->playingStep() && t->playingSongPart() == s->playingSongPart());
+        CHECK (t->timesRound() == pulse / 10);
+    }
+
+    s->selectPattern (2);
+    s->setSong ({});
+    s->rewind();
+    CHECK (! s->hasSong() && s->pulse().step == 1 && s->playingPattern() == 2);
+}
+
+void aPatternCanBeEnteredAnywhere()
+{
+    auto s = std::make_unique<DrumSequencer>();
+    s->setPattern (0, patternOf (8, "x"));
+    s->pulse();
+    s->jumpTo (5);
+    CHECK (s->pulse().step == 5 && s->pulse().step == 6);
+    s->jumpTo (0);
+    CHECK (s->pulse().step == 0 && s->pulse().step == 1);
+    s->setSkipped (0, 4, true);
+    s->jumpTo (4); // not one it plays
+    CHECK (s->pulse().step == 2);
+    s->jumpTo (12);
+    CHECK (s->pulse().step == 3);
+}
 } // namespace
 
 int main()
@@ -272,6 +355,9 @@ int main()
     aDrumPlayedByHandFindsItsStep();
     aVoiceCanHaveItsOwnLength();
     aStepCanAskForMore();
+    aPatternClosesOverStepsLeftOut();
+    aSongPlaysItsPatternsInOrder();
+    aPatternCanBeEnteredAnywhere();
 
     std::printf (failures == 0 ? "All drum sequencer tests passed\n" : "%d check(s) failed\n", failures);
     return failures == 0 ? 0 : 1;

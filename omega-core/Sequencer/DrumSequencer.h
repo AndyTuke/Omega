@@ -5,7 +5,9 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <bit>
 #include <cstdint>
+#include <span>
 
 namespace omega
 {
@@ -23,6 +25,7 @@ struct DrumPattern
     // their step (twice alone, often alone, both).
     std::array<std::uint64_t, maxVoices> maybe {}, flam {}, twice {}, often {};
     std::array<int, maxVoices> lengths {}; // of a voice that goes round by itself; 0: with the pattern
+    std::uint64_t skipped = 0; // steps left out: the pattern closes over them, and is that much shorter
     int stepsPerQuarter = 4; // 2 = eighths, 3 = eighth triplets, 4 = sixteenths, 6 = sixteenth triplets, 8 = thirty-seconds
 
     // For a machine with a voltage in its patterns: where that goes on a step. 0: it stays; else 1 to 255, see levelOf.
@@ -84,6 +87,7 @@ public:
         for (std::size_t i = 0; i < maxSteps; ++i)
             s.levels[i].store (p.levels[i], std::memory_order_relaxed);
         s.accents.store (p.accents, std::memory_order_relaxed);
+        s.skipped.store (p.skipped, std::memory_order_relaxed);
         s.length.store (std::clamp (p.length, 1, maxSteps), std::memory_order_relaxed);
         s.stepsPerQuarter.store (std::clamp (p.stepsPerQuarter, 1, maxStepsPerQuarter), std::memory_order_relaxed);
     }
@@ -105,6 +109,7 @@ public:
         for (std::size_t i = 0; i < maxSteps; ++i)
             p.levels[i] = s.levels[i].load (std::memory_order_relaxed);
         p.accents = s.accents.load (std::memory_order_relaxed);
+        p.skipped = s.skipped.load (std::memory_order_relaxed);
         p.length = s.length.load (std::memory_order_relaxed);
         p.stepsPerQuarter = s.stepsPerQuarter.load (std::memory_order_relaxed);
         return p;
@@ -129,6 +134,9 @@ public:
     }
     void setVoiceLength (int index, int voice, int steps) noexcept { at (index).lengths[(size_t) voice].store (std::clamp (steps, 0, maxSteps), std::memory_order_relaxed); }
     void setAccent (int index, int stepIndex, bool on) noexcept { setBit (at (index).accents, stepIndex, on); }
+    void setSkipped (int index, int stepIndex, bool on) noexcept { setBit (at (index).skipped, stepIndex, on); }
+    void skipNone (int index) noexcept { at (index).skipped.store (0, std::memory_order_relaxed); }
+    bool isSkipped (int index, int stepIndex) const noexcept { return stepIndex >= 0 && stepIndex < maxSteps && (at (index).skipped.load (std::memory_order_relaxed) >> stepIndex & 1) != 0; }
     void setLevel (int index, int stepIndex, float zeroToOne) noexcept // below 0: none there
     {
         if (stepIndex >= 0 && stepIndex < maxSteps)
@@ -147,21 +155,51 @@ public:
     void selectPattern (int index) noexcept { wanted.store (std::clamp (index, 0, numSlots - 1), std::memory_order_relaxed); }
     int selectedPattern() const noexcept { return wanted.load (std::memory_order_relaxed); }
 
+    // A song: patterns played one after another, round and round, in place of the selected one. Empty: no song. It starts,
+    // like a pattern, when the one now playing comes to its end.
+    static constexpr int maxSongParts = 16;
+    void setSong (std::span<const int> order) noexcept
+    {
+        const auto count = std::min (order.size(), (std::size_t) maxSongParts);
+        for (std::size_t i = 0; i < count; ++i)
+            song[i].store (std::clamp (order[i], 0, numSlots - 1), std::memory_order_relaxed);
+        songParts.store ((int) count, std::memory_order_relaxed);
+    }
+    bool hasSong() const noexcept { return songParts.load (std::memory_order_relaxed) > 0; }
+
+    // The next pulse plays this step of the pattern now playing, which goes on from there.
+    void jumpTo (int stepIndex) noexcept { jump.store (std::clamp (stepIndex, 0, maxSteps - 1), std::memory_order_relaxed); }
+
     // ---- Playing (audio thread)
 
     // One clock pulse: moves to the next step and says what plays on it.
     Hits pulse() noexcept
     {
-        int next = step + 1;
-        if (step < 0 || next >= at (playing).length.load (std::memory_order_relaxed))
+        const int leap = jump.exchange (-1, std::memory_order_relaxed);
+        int next = step < 0 ? -1 : stepAfter (step);
+        if (leap >= 0 && (stepsOf (playing) >> leap & 1) != 0)
+            next = leap;
+        if (next < 0)
         {
-            playing = selectedPattern();
-            next = 0;
+            if (step >= 0 && part >= 0)
+                ++part;
+            takeUp();
+            next = std::countr_zero (stepsOf (playing));
             ++round;
         }
         step = next;
         return hitsOn (step);
     }
+
+    // The step the pattern now playing goes on to: its first again after its last.
+    int nextStep() const noexcept
+    {
+        const int next = stepAfter (step);
+        return next < 0 ? std::countr_zero (stepsOf (playing)) : next;
+    }
+
+    // How many steps of a pattern are played: its length, but for the ones left out.
+    int stepsPlayed (int index) const noexcept { return std::popcount (stepsOf (index)); }
 
     // What the playing pattern has on one of its steps; a voice with a length of its own is where that takes it.
     Hits hitsOn (int which) const noexcept { return hitsOf (playing, which, std::max<std::int64_t> (0, round)); }
@@ -202,16 +240,44 @@ public:
     // next pulse() plays the step after it.
     void place (std::int64_t lastPulse) noexcept
     {
-        playing = selectedPattern();
-        const int length = at (playing).length.load (std::memory_order_relaxed);
-        step = lastPulse < 0 ? -1 : TimelineLock::wrap (lastPulse, length);
-        round = lastPulse < 0 ? -1 : lastPulse / length;
+        jump.store (-1, std::memory_order_relaxed);
+        part = -1;
+        takeUp();
+        step = -1;
+        round = -1;
+        if (lastPulse < 0)
+            return;
+
+        // Once round is the pattern, or all of the song: find the part, then the step, that so many pulses reach.
+        const int parts = part < 0 ? 1 : songParts.load (std::memory_order_relaxed);
+        int whole = 0;
+        for (int i = 0; i < parts; ++i)
+            whole += stepsPlayed (part < 0 ? playing : inSong (i));
+        int left = TimelineLock::wrap (lastPulse, whole);
+        round = lastPulse / whole;
+        while (part >= 0 && left >= stepsPlayed (playing))
+        {
+            left -= stepsPlayed (playing);
+            ++part;
+            takeUp();
+        }
+        auto steps = stepsOf (playing);
+        for (left = std::min (left, std::popcount (steps) - 1); left > 0; --left)
+            steps &= steps - 1; // without its lowest
+        step = std::countr_zero (steps);
     }
 
-    void rewind() noexcept { step = -1; round = -1; playing = selectedPattern(); } // the next pulse plays step 1
+    void rewind() noexcept // the next pulse plays step 1
+    {
+        step = part = -1;
+        round = -1;
+        jump.store (-1, std::memory_order_relaxed);
+        takeUp();
+    }
 
     int playingPattern() const noexcept { return playing; }
     int playingStep() const noexcept { return step; } // -1 before the first
+    int playingSongPart() const noexcept { return part; } // -1 with no song
     std::int64_t timesRound() const noexcept { return round; }  // how often it had been played before: from the start, or from the song's
     int stepsPerQuarter() const noexcept { return at (playing).stepsPerQuarter.load (std::memory_order_relaxed); }
 
@@ -223,7 +289,7 @@ private:
         std::array<std::atomic<std::uint64_t>, maxVoices> hits {}, soft {}, maybe {}, flam {}, twice {}, often {};
         std::array<std::atomic<int>, maxVoices> lengths {};
         std::array<std::atomic<std::uint8_t>, maxSteps> levels {};
-        std::atomic<std::uint64_t> accents { 0 };
+        std::atomic<std::uint64_t> accents { 0 }, skipped { 0 };
         std::atomic<int> length { 16 }, stepsPerQuarter { 4 };
     };
 
@@ -236,12 +302,38 @@ private:
         else    row.fetch_and (~mask, std::memory_order_relaxed);
     }
 
+    // The steps a pattern plays, a bit each. With all of them left out, none is.
+    std::uint64_t stepsOf (int index) const noexcept
+    {
+        const int length = lengthOf (index);
+        const auto all = length >= maxSteps ? ~std::uint64_t { 0 } : (std::uint64_t { 1 } << length) - 1;
+        const auto kept = all & ~at (index).skipped.load (std::memory_order_relaxed);
+        return kept == 0 ? all : kept;
+    }
+    // -1 when none is left.
+    int stepAfter (int which) const noexcept
+    {
+        const auto left = which >= maxSteps - 1 ? 0 : stepsOf (playing) & (~std::uint64_t { 0 } << (which + 1));
+        return left == 0 ? -1 : std::countr_zero (left);
+    }
+
+    int inSong (int which) const noexcept { return song[(size_t) which % maxSongParts].load (std::memory_order_relaxed); }
+    // The pattern to play now: the song's at its part, or the selected one.
+    void takeUp() noexcept
+    {
+        const int parts = songParts.load (std::memory_order_relaxed);
+        part = parts == 0 ? -1 : std::max (part, 0) % parts;
+        playing = part < 0 ? selectedPattern() : inSong (part);
+    }
+
     Stored& at (int index) noexcept { return patterns[(size_t) std::clamp (index, 0, numSlots - 1)]; }
     const Stored& at (int index) const noexcept { return patterns[(size_t) std::clamp (index, 0, numSlots - 1)]; }
 
     std::array<Stored, numSlots> patterns {};
-    std::atomic<int> wanted { 0 };
-    int playing = 0, step = -1;
+    std::atomic<int> wanted { 0 }, jump { -1 };
+    std::array<std::atomic<int>, maxSongParts> song {};
+    std::atomic<int> songParts { 0 };
+    int playing = 0, step = -1, part = -1;
     std::int64_t round = -1;
 };
 } // namespace omega

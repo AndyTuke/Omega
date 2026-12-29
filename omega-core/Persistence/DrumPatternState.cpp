@@ -9,7 +9,7 @@ namespace omega
 namespace
 {
 const juce::Identifier patternsType { "patterns" }, patternType { "pattern" }, numberProperty { "number" }, lengthProperty { "length" },
-    scaleProperty { "stepsPerQuarter" }, hitsProperty { "hits" }, accentsProperty { "accents" },
+    scaleProperty { "stepsPerQuarter" }, hitsProperty { "hits" }, accentsProperty { "accents" }, skippedProperty { "skipped" },
     lengthsProperty { "voiceLengths" }, levelsProperty { "levels" };
 // Rows only some machines have.
 const struct { juce::Identifier property; std::array<std::uint64_t, DrumPattern::maxVoices> DrumPattern::* row; } extraRows[] = {
@@ -66,6 +66,8 @@ void writeDrumPatterns (juce::ValueTree& state, const DrumSequencer& sequencer, 
         }
         if (p.accents != 0)
             one.setProperty (accentsProperty, juce::String::toHexString ((juce::int64) p.accents), nullptr);
+        if (p.skipped != 0)
+            one.setProperty (skippedProperty, juce::String::toHexString ((juce::int64) p.skipped), nullptr);
         all.appendChild (one, nullptr);
     }
     state.appendChild (all, nullptr);
@@ -95,6 +97,7 @@ void readDrumPatterns (const juce::ValueTree& state, DrumSequencer& sequencer, i
         for (int i = 0; i < std::min (DrumPattern::maxSteps, levels.size()); ++i)
             p.levels[(size_t) i] = (std::uint8_t) juce::jlimit (0, 255, levels[i].getIntValue());
         p.accents = (std::uint64_t) one[accentsProperty].toString().getHexValue64();
+        p.skipped = (std::uint64_t) one[skippedProperty].toString().getHexValue64();
     }
     for (int i = 0; i < DrumSequencer::numPatterns; ++i)
         sequencer.setPattern (i, loaded[(size_t) i]);
