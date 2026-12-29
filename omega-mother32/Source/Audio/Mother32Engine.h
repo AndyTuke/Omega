@@ -12,6 +12,8 @@
 #include <Audio/SwitchFade.h>
 #include <Modulation/EdgeDetector.h>
 #include <Modulation/PatchBay.h>
+#include <Sequencer/AssignableOutput.h>
+#include <Sequencer/NoteSequencer.h>
 #include <Sequencer/Random.h>
 #include <Sequencer/TransportClock.h>
 
@@ -75,8 +77,8 @@ public:
     void setMidiControl (MidiValue which, float value) noexcept { midiValues[(size_t) which] = value; }
     void setHostTransport (double ppq, double bpm, bool hostPlaying) noexcept { clock.setHostTransport (ppq, bpm, hostPlaying); }
     void midiClockPulse() noexcept { clock.midiClockPulse(); }
-    void midiStart() noexcept { clock.midiStart(); running = true; resetSequence(); }
-    void midiContinue() noexcept { clock.midiContinue(); running = true; }
+    void midiStart() noexcept { clock.midiStart(); start(); resetSequence(); }
+    void midiContinue() noexcept { clock.midiContinue(); start(); }
     void midiStop() noexcept { clock.midiStop(); running = false; }
 
     float tick() noexcept;
@@ -94,18 +96,17 @@ public:
     bool isMidiClockActive() const noexcept { return clock.isMidiClockActive(); }
     void rejoinHost() noexcept { clock.rejoin(); }
     bool lfoIsPositive() const noexcept { return lfoPositive; }
-    int playStep() const noexcept { return stepIndex; }
+    int playStep() const noexcept { return head.place(); }
     std::uint32_t viewWord0() const noexcept;   // step lights for the shown page, play head, edit step, modes
     std::uint32_t viewWord1() const noexcept;   // pattern, the edit step's note, gate, ratchet and flags
     const SequencerPanel& panel() const noexcept { return sequencerPanel; }
 
 private:
+    void start() noexcept;
     void resetSequence() noexcept;
     void onClockPulse() noexcept;
     void beginStep() noexcept;
-    bool sequencerGate() noexcept;
     void setTargetPitch (int note, bool glided) noexcept;
-    float assignOutput (bool clockHigh) noexcept;
 
     PatchBay bay;
     Settings settings;
@@ -126,14 +127,8 @@ private:
     EdgeDetector clockEdge, runEdge, resetEdge, gateEdge;
     Random random { 0xBEEF1234u };
 
-    // Running sequencer: the step playing, how far into it, and the period between clock pulses.
     bool running = true, transportPlays = true;
-    int stepIndex = 0, pendingIndex = 0, pendingDelay = -1;
-    bool armed = true;                    // after a reset the next pulse plays step 1
-    double samplesIntoStep = 0.0, period = 12000.0;
-    int samplesSinceClock = 0, dividerCount = 0;
-    Step current;
-    bool stepActive = false, wasSequencerGate = false, clockWasHigh = false;
+    NoteSequencer head;
     float randomHold = 0.0f;
 
     // Keyboard.
@@ -148,7 +143,7 @@ private:
     bool lfoPositive = false;
     double lfoPhase = 0.0;
     bool egGateWasHigh = false;
-    std::array<float, numMidiValues> midiValues {};
+    MidiValues midiValues {};
     int controlCounter = 0;
 };
 } // namespace omega::mother32

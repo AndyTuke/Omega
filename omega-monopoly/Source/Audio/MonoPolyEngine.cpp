@@ -116,7 +116,7 @@ void MonoPolyEngine::setSettings (const Settings& s)
         {
             arpKeys = assigner.held();
             assigner.releaseAll();
-            arpAt = -1;
+            arpeggiator.restart();
         }
         else if (now == arpOff)
         {
@@ -166,7 +166,7 @@ void MonoPolyEngine::noteOn (int midiNote, int) noexcept
         arpKeys.clear(); // a new chord takes the latched one's place
     if (arpKeys.size() == 0)
     {
-        arpAt = -1;
+        arpeggiator.restart();
         if (! (settings.hostSync && songPlays) && ! clock.isMidiClockActive()) // the first key starts MG 2 over, so its note comes at once
         {
             mg2Phase = 0.0;
@@ -198,42 +198,18 @@ void MonoPolyEngine::allNotesOff() noexcept
     fingers.clear();
     arpKeys.clear();
     assigner.releaseAll();
-    arpAt = -1;
+    arpeggiator.restart();
     stepGate = false;
 }
 
 void MonoPolyEngine::stepArpeggio() noexcept
 {
     stepGate = false;
-    const int keyCount = arpKeys.size(), length = keyCount * (choice (arpRange) + 1);
-    if (length == 0)
+    using Order = Arpeggiator::Order;
+    const int way = choice (arpOrder);
+    const int note = arpeggiator.next (arpKeys, way == orderUp ? Order::up : way == orderDown ? Order::down : Order::upDown, choice (arpRange) + 1);
+    if (note < 0)
         return;
-    const int order = choice (arpOrder);
-    if (arpAt < 0 || arpAt >= length)
-    {
-        arpUpwards = order != orderDown;
-        arpAt = arpUpwards ? 0 : length - 1;
-    }
-    else if (order == orderUpDown)
-    {
-        if (length == 1)
-            arpAt = 0;
-        else
-        {
-            if (arpUpwards ? arpAt == length - 1 : arpAt == 0)
-                arpUpwards = ! arpUpwards;
-            arpAt += arpUpwards ? 1 : -1;
-        }
-    }
-    else
-    {
-        arpUpwards = order == orderUp;
-        arpAt = (arpAt + (arpUpwards ? 1 : length - 1)) % length;
-    }
-    int note = arpKeys.lowest();
-    for (int i = arpAt % keyCount; i > 0; --i)
-        note = arpKeys.above (note);
-    note = std::min (127, note + 12 * (arpAt / keyCount));
     assigner.releaseAll();
     startNote (note);
     triggerNow = true;

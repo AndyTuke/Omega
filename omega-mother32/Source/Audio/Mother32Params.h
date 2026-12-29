@@ -31,14 +31,4 @@ inline constexpr omega::KnobSpec knobSpecs[numKnobs] =
     { "tempo",        "Tempo",              40.0f, 750.0f, 120.0f, true,  Display::bpm },
     { "swing",        "Swing",             -1.0f,  1.0f,   0.0f,   false, Display::bipolarPercent },
 };
-
-// What the ASSIGN jack carries (the original sets it from a MIDI program change).
-inline constexpr const char* assignNames[16] =
-{
-    "Accent", "Clock", "Clock / 2", "Clock / 4", "Step Ramp", "Step Saw", "Step Triangle", "Step Random",
-    "Step 1 Trigger", "MIDI Velocity", "MIDI Pressure", "MIDI Pitch Bend", "MIDI CC1", "MIDI CC2", "MIDI CC4", "MIDI CC7"
-};
-
-// Live MIDI values the ASSIGN jack can carry, 0 to 1 (pitch bend -1 to +1).
-enum MidiValue { midiVelocity, midiPressure, midiBend, midiCc1, midiCc2, midiCc4, midiCc7, numMidiValues };
 } // namespace omega::mother32

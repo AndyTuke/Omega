@@ -2,6 +2,7 @@
 
 #include "Audio/Mother32Engine.h"
 
+#include <Persistence/StateHandOff.h>
 #include <Plugin/SynthProcessor.h>
 
 #include <juce_core/juce_core.h>
@@ -45,7 +46,6 @@ protected:
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
     Settings readSettings() const;
-    void exchangeSequencerState();
 
     Mother32Engine engine;
     std::vector<std::atomic<float>*> knobParameters;
@@ -56,12 +56,6 @@ private:
     std::atomic<std::uint32_t> view0 { 0 }, view1 { 0 };
     std::atomic<bool> lfoView { false }, midiClockView { false };
 
-    // The patterns cross between the audio thread and the host's save and load. Neither side ever
-    // waits: the audio thread only tries the lock and skips a block's exchange if it is held.
-    mutable juce::SpinLock stateLock;
-    SequencerState publishedState;
-    SequencerState incomingState;
-    bool hasIncomingState = false;
-    unsigned publishedEdits = ~0u;
+    StateHandOff<SequencerState> patterns;
 };
 } // namespace omega::mother32

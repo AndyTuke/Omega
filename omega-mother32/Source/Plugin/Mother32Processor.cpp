@@ -2,8 +2,6 @@
 #include "Plugin/Mother32FactoryPresets.h"
 #include "UI/Mother32Editor.h"
 
-#include <cstring>
-
 namespace omega::mother32
 {
 namespace
@@ -112,7 +110,7 @@ const std::vector<omega::FactoryPreset>& Mother32Processor::presetTable() const
 void Mother32Processor::prepareEngine (double engineSampleRate)
 {
     engine.prepare (engineSampleRate);
-    publishedEdits = ~0u;
+    patterns.prepare();
 }
 
 Settings Mother32Processor::readSettings() const
@@ -140,7 +138,8 @@ Settings Mother32Processor::readSettings() const
 
 void Mother32Processor::readPanel()
 {
-    exchangeSequencerState();
+    patterns.exchange ([this] (const SequencerState& loaded) { engine.setSequencerState (loaded); }, [this]() -> const SequencerState& { return engine.sequencerState(); },
+                       [this] { return engine.editCounter(); });
     const auto settings = readSettings();
     engine.setSettings (settings);
     engine.setRunning (runningAfterLoad (engine.isSwitchedOn(), engine.isMidiClockActive()), transportPlays (engine.isMidiClockActive()));
@@ -158,8 +157,8 @@ void Mother32Processor::handleMidi (const juce::MidiMessage& m)
     }
     if (m.isNoteOn())                   engine.noteOn (m.getNoteNumber(), m.getVelocity());
     else if (m.isNoteOff())             engine.noteOff (m.getNoteNumber());
-    else if (m.isPitchWheel())          engine.setMidiControl (MidiValue::midiBend, (float) (m.getPitchWheelValue() - 8192) / 8192.0f);
-    else if (m.isChannelPressure())     engine.setMidiControl (MidiValue::midiPressure, (float) m.getChannelPressureValue() / 127.0f);
+    else if (m.isPitchWheel())          engine.setMidiControl (midiBend, (float) (m.getPitchWheelValue() - 8192) / 8192.0f);
+    else if (m.isChannelPressure())     engine.setMidiControl (midiPressure, (float) m.getChannelPressureValue() / 127.0f);
     else if (m.isController())
     {
         const float v = (float) m.getControllerValue() / 127.0f;
@@ -187,52 +186,19 @@ void Mother32Processor::endBlock()
     midiClockView.store (engine.isMidiClockActive(), std::memory_order_relaxed);
 }
 
-// Hand a loaded pattern to the engine and publish the current one for saving, without ever waiting.
-void Mother32Processor::exchangeSequencerState()
-{
-    const juce::SpinLock::ScopedTryLockType lock (stateLock);
-    if (! lock.isLocked())
-        return;
-
-    if (hasIncomingState)
-    {
-        engine.setSequencerState (incomingState);
-        hasIncomingState = false;
-        publishedEdits = engine.editCounter();
-    }
-    else if (engine.editCounter() != publishedEdits)
-    {
-        publishedState = engine.sequencerState();   // 64 patterns: only copied when something was edited
-        publishedEdits = engine.editCounter();
-    }
-}
-
 void Mother32Processor::writeExtraState (juce::ValueTree& state) const
 {
     writeRunning (state);
-    SequencerState copy;
-    {
-        const juce::SpinLock::ScopedLockType lock (stateLock);
-        copy = publishedState;
-    }
-    state.setProperty (sequencerProperty, juce::MemoryBlock (&copy, sizeof (copy)).toBase64Encoding(), nullptr);
+    patterns.write (state, sequencerProperty);
 }
 
 void Mother32Processor::readExtraState (const juce::ValueTree& state)
 {
     readRunning (state);
-    juce::MemoryBlock block;
-    if (! block.fromBase64Encoding (state.getProperty (sequencerProperty).toString()) || block.getSize() != sizeof (SequencerState))
-        return; // an older or foreign state: keep the pattern we have
-
-    SequencerState loaded;
-    std::memcpy (&loaded, block.getData(), sizeof (loaded));
-    if (loaded.version != 1)
-        return;
-
-    const juce::SpinLock::ScopedLockType lock (stateLock);
-    incomingState = loaded;
-    publishedState = loaded;
-    hasIncomingState = true;
+    patterns.read (state, sequencerProperty, [] (SequencerState& loaded)
+    {
+        loaded.makeSafe();
+        return loaded.version == SequencerState::currentVersion;
+    });
 }
 } // namespace omega::mother32

@@ -45,7 +45,6 @@ Mother32Engine::Mother32Engine() : bay (makePatchBay()), state (makeDefaultState
 {
     for (size_t i = 0; i < settings.knobs.size(); ++i)
         settings.knobs[i] = knobSpecs[i].defaultValue;
-    current = state.patterns[0].steps[0];
 }
 
 void Mother32Engine::prepare (double engineSampleRate)
@@ -64,8 +63,7 @@ void Mother32Engine::prepare (double engineSampleRate)
     for (auto* edge : { &clockEdge, &runEdge, &resetEdge, &gateEdge })
         edge->reset();
     bay.clear();
-    samplesIntoStep = 0.0;
-    period = sampleRate / 8.0;
+    head.prepare (sampleRate);
     controlCounter = 0;
     pitchVolts = pitchTarget = 0.0f;
     accentLevel = 0.0f;
@@ -97,19 +95,22 @@ void Mother32Engine::setRunning (bool on, bool transport) noexcept
     transportPlays = transport;
     if (! isRunning() || was)
         return;
+    head.forgetInterval();
     clock.relock(); // following the host, it joins on the song's step
     if (started && ! settings.hostSync)
         resetSequence();
 }
 
+void Mother32Engine::start() noexcept
+{
+    if (! running)
+        head.forgetInterval();
+    running = true;
+}
+
 void Mother32Engine::resetSequence() noexcept
 {
-    const int length = std::max<int> (1, sequencerPanel.pattern().length);
-    stepIndex = length - 1;     // the next pulse moves on to step 1
-    pendingDelay = -1;
-    armed = true;
-    dividerCount = 0;
-    stepActive = false;
+    head.reset (sequencerPanel.pattern().length);
 }
 
 void Mother32Engine::press (PanelButton button, bool shift)
@@ -130,7 +131,7 @@ void Mother32Engine::noteOn (int midiNote, int velocity) noexcept
     midiNote = std::clamp (midiNote, 0, 127);
     midiValues[midiVelocity] = (float) velocity / 127.0f;
 
-    if (sequencerPanel.writeNote (midiNote, isRunning(), stepIndex))
+    if (sequencerPanel.writeNote (midiNote, isRunning(), head.place()))
     {
         ++edits;
         return;
@@ -180,89 +181,19 @@ void Mother32Engine::setTargetPitch (int note, bool glided) noexcept
         pitchVolts = pitchTarget;
 }
 
-// A step begins: take its note and flags, and start timing it.
+// A step has begun: play its note.
 void Mother32Engine::beginStep() noexcept
 {
-    stepIndex = pendingIndex;
-    current = sequencerPanel.pattern().steps[(size_t) std::clamp (stepIndex, 0, maxSteps - 1)];
-    samplesIntoStep = 0.0;
-    stepActive = true;
     randomHold = random.nextUnit() * 5.0f;
-    if (! current.rest)
-        setTargetPitch (current.note + transposeSemitones, current.glide != 0);
+    if (! head.step().rest)
+        setTargetPitch (head.step().note + transposeSemitones, head.step().glide != 0);
 }
 
 void Mother32Engine::onClockPulse() noexcept
 {
-    if (samplesSinceClock > 0)
-        period = 0.5 * period + 0.5 * (double) samplesSinceClock;
-    samplesSinceClock = 0;
-    ++dividerCount;
-
     const bool hold = settings.holdButton || bay.read (inHold) > 2.5f;
-    const int length = std::max<int> (1, sequencerPanel.pattern().length);
-
-    if (armed)
-    {
-        armed = false;
-        pendingIndex = 0;
-    }
-    else
-        pendingIndex = hold ? stepIndex : (stepIndex + 1) % length;
-
-    // Swing delays every second step (or, negative, the other ones) by up to half a step.
-    const float swing = settings.knobs[Knob::swing];
-    const bool odd = (pendingIndex & 1) != 0;
-    const bool delayed = (swing > 0.0f && odd) || (swing < 0.0f && ! odd);
-    const int delay = delayed ? (int) (std::fabs (swing) * 0.5 * period) : 0;
-    if (delay <= 0)
+    if (head.pulse (sequencerPanel.pattern(), hold, settings.knobs[Knob::swing]))
         beginStep();
-    else
-        pendingDelay = delay;
-}
-
-// The sequencer's gate for this sample, from where we are in the step: the gate length, ratchets and ties.
-bool Mother32Engine::sequencerGate() noexcept
-{
-    if (! stepActive || current.rest)
-        return false;
-
-    const int ratchets = std::clamp<int> (current.ratchet, 1, 4);
-    const double subPeriod = period / (double) ratchets;
-    const bool tie = current.gateLength >= 8;
-    const int k = (int) (samplesIntoStep / subPeriod);
-    if (k >= ratchets)
-        return tie && ratchets == 1;   // a tie carries on until the next step starts
-
-    const double into = samplesIntoStep - (double) k * subPeriod;
-    const double fraction = tie ? (ratchets > 1 ? 0.9 : 1.0) : (double) current.gateLength / 8.0;
-    return into < subPeriod * fraction || (tie && ratchets == 1);
-}
-
-float Mother32Engine::assignOutput (bool clockHigh) noexcept
-{
-    const auto midi = [this] (MidiValue v) { return midiValues[(size_t) v] * 5.0f; };
-    const int length = std::max<int> (1, sequencerPanel.pattern().length);
-    const float progress = (float) std::clamp (samplesIntoStep / period, 0.0, 1.0);
-    switch (settings.assignMode)
-    {
-        case 0:  return accentLevel > 0.5f ? 5.0f : 0.0f;
-        case 1:  return clockHigh ? 5.0f : 0.0f;
-        case 2:  return (clockHigh && (dividerCount % 2 == 0)) ? 5.0f : 0.0f;
-        case 3:  return (clockHigh && (dividerCount % 4 == 0)) ? 5.0f : 0.0f;
-        case 4:  return length > 1 ? 5.0f * (float) stepIndex / (float) (length - 1) : 0.0f;
-        case 5:  return 5.0f * progress;
-        case 6:  return 5.0f * (1.0f - std::fabs (progress * 2.0f - 1.0f));
-        case 7:  return randomHold;
-        case 8:  return (stepIndex == 0 && samplesIntoStep < 0.005 * sampleRate) ? 5.0f : 0.0f;
-        case 9:  return midi (midiVelocity);
-        case 10: return midi (midiPressure);
-        case 11: return midiValues[midiBend] * 5.0f;
-        case 12: return midi (midiCc1);
-        case 13: return midi (midiCc2);
-        case 14: return midi (midiCc4);
-        default: return midi (midiCc7);
-    }
 }
 
 float Mother32Engine::tick() noexcept
@@ -288,31 +219,25 @@ float Mother32Engine::tick() noexcept
         base = isRunning() ? generated : 0.0f;
     }
     const bool clockHigh = base > 2.5f;
-    ++samplesSinceClock;
 
     // Timeline lock: after a transport start, loop or jump, sit on the step the host position implies.
     std::int64_t lastPulse = 0;
     if (clock.takeTimelineLock (lastPulse) && ! externalClock)
     {
-        const int length = std::max<int> (1, sequencerPanel.pattern().length);
-        armed = false;
-        stepIndex = TimelineLock::wrap (lastPulse, length); // the next pulse plays the step after it
-        pendingDelay = -1;
-        dividerCount = TimelineLock::wrap (lastPulse + 1, 4); // keeps the /2 and /4 clock outputs on the beat
+        head.sitOn (lastPulse, sequencerPanel.pattern().length);
         clockEdge.reset();
     }
     if (clockEdge.process (base) && isRunning())
         onClockPulse();
 
-    if (pendingDelay >= 0 && --pendingDelay < 0)
+    if (head.next (sequencerPanel.pattern()))
         beginStep();
-    samplesIntoStep += 1.0;
 
     // --- Gate and accent: the sequencer, a key held on the keyboard, or the GATE jack ---
     const bool gateJack = bay.isCabled (inGate) && bay.read (inGate) > 2.5f;
-    const bool seqGate = isRunning() && sequencerGate();
+    const bool seqGate = isRunning() && head.gate();
     const bool gate = seqGate || liveGate || gateJack;
-    const bool accented = (seqGate && current.accent != 0) || (liveGate && midiValues[midiVelocity] > 0.8f);
+    const bool accented = (seqGate && head.step().accent != 0) || (liveGate && midiValues[midiVelocity] > 0.8f);
     accentLevel += ((accented ? 1.0f : 0.0f) - accentLevel) * (accented ? 0.01f : 0.0007f);
     bay.write (outGate, gate ? 5.0f : 0.0f);
 
@@ -410,7 +335,7 @@ float Mother32Engine::tick() noexcept
     bay.write (outVcMix, bay.read (inMix1) * (1.0f - crossfade) + bay.read (inMix2) * crossfade);
     bay.write (outMult1, bay.read (inMult));
     bay.write (outMult2, bay.read (inMult));
-    bay.write (outAssign, assignOutput (clockHigh));
+    bay.write (outAssign, assignedVolts (settings.assignMode, head, sequencerPanel.pattern().length, clockHigh, accentLevel > 0.5f, randomHold, midiValues, sampleRate));
 
     return softClip (voice * k[Knob::volume] * 1.6f);
 }
@@ -425,7 +350,7 @@ std::uint32_t Mother32Engine::viewWord0() const noexcept
         const int step = first + i;
         if (step < p.length && ! p.steps[(size_t) step].rest)
             word |= 1u << i;
-        if (isRunning() && step == stepIndex)
+        if (isRunning() && step == head.place())
             word |= 1u << (8 + i);
         if (step == sequencerPanel.editStep)
             word |= 1u << (16 + i);

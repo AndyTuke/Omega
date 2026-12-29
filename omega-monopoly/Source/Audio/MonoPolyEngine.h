@@ -13,6 +13,7 @@
 #include <Audio/SyncOscillator.h>
 #include <Modulation/EdgeDetector.h>
 #include <Modulation/PatchBay.h>
+#include <Sequencer/Arpeggiator.h>
 #include <Sequencer/TransportClock.h>
 
 #include <array>
@@ -104,8 +105,8 @@ private:
 
     KeyAssigner assigner;
     HeldKeys fingers, arpKeys; // what is really down; what the arpeggiator goes through
-    int arpAt = -1;            // which of its notes
-    bool arpUpwards = true, stepGate = false, gateNow = false, triggerNow = false, songPlays = false;
+    Arpeggiator arpeggiator;
+    bool stepGate = false, gateNow = false, triggerNow = false, songPlays = false;
 
     // A cable in TRIG IN sounds all four until a key takes them back; TRIG OUT drops for a moment when a held gate starts again.
     EdgeDetector outsideEdge;
