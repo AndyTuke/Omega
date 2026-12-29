@@ -1,0 +1,73 @@
+#pragma once
+
+#include <juce_core/juce_core.h>
+
+#include <cstring>
+#include <type_traits>
+
+namespace omega
+{
+// Plain data an engine owns (a sequencer's patterns), handed between the audio thread and the host's save and load. The audio
+// thread never waits: it only tries the lock, and leaves the exchange to the next block when it is held.
+template <typename State>
+class StateHandOff
+{
+public:
+    static_assert (std::is_trivially_copyable_v<State>);
+
+    void prepare() noexcept { published = false; } // publish again in the next block
+
+    // Audio thread, once a block. load takes a State that was read from a project; current gives the engine's, and edits a
+    // number that changes whenever it does, so it is only copied then.
+    template <typename Load, typename Current, typename Edits>
+    void exchange (Load&& load, Current&& current, Edits&& edits) noexcept
+    {
+        const juce::SpinLock::ScopedTryLockType tried (lock);
+        if (! tried.isLocked())
+            return;
+        if (hasIncoming)
+        {
+            load (incoming);
+            hasIncoming = false;
+        }
+        else if (published && edits() == publishedEdits)
+            return;
+        else
+            saved = current();
+        published = true;
+        publishedEdits = edits();
+    }
+
+    // The host's thread.
+    void write (juce::ValueTree& tree, const juce::Identifier& property) const
+    {
+        State copy;
+        {
+            const juce::SpinLock::ScopedLockType locked (lock);
+            copy = saved;
+        }
+        tree.setProperty (property, juce::MemoryBlock (&copy, sizeof (copy)).toBase64Encoding(), nullptr);
+    }
+    // accept says whether it is one of ours, and may put it right. What does not fit is left alone.
+    template <typename Accept>
+    void read (const juce::ValueTree& tree, const juce::Identifier& property, Accept&& accept)
+    {
+        juce::MemoryBlock block;
+        if (! block.fromBase64Encoding (tree.getProperty (property).toString()) || block.getSize() != sizeof (State))
+            return;
+        State loaded;
+        std::memcpy (&loaded, block.getData(), sizeof (loaded));
+        if (! accept (loaded))
+            return;
+        const juce::SpinLock::ScopedLockType locked (lock);
+        incoming = saved = loaded;
+        hasIncoming = true;
+    }
+
+private:
+    mutable juce::SpinLock lock;
+    State saved {}, incoming {};
+    bool hasIncoming = false, published = false;
+    unsigned publishedEdits = 0;
+};
+} // namespace omega
