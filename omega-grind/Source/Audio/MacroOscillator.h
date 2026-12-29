@@ -1,5 +1,7 @@
 #pragma once
 
+#include <Audio/RateConverter.h>
+
 #include <array>
 #include <memory>
 
@@ -50,17 +52,12 @@ private:
     class Player;
     void renderBlock (const Controls&) noexcept;
 
-    static constexpr int blockSize = 12, taps = 32, phases = 256, historySize = 64;
-    static_assert (historySize >= taps + 2 * blockSize);
+    static constexpr int blockSize = 12;
+    static_assert (blockSize <= RateConverter<2>::maxAhead);
     std::array<std::unique_ptr<Player>, 2> players;
     int active = 0;
     float fade = 1.0f; // of the active one over the other
     bool gateWas = false, struck = false;
-
-    // The last samples the players made, twice over so that any run of them is in one piece; and a low-pass for reading between them.
-    std::array<std::array<float, 2 * historySize>, 2> history {};
-    std::array<std::array<float, taps>, phases + 1> kernel {};
-    int written = 0;           // the next place in history
-    double ahead = 0.0, step = 0.5; // how many samples are made beyond the reading place; how far that moves
+    RateConverter<2> converter;
 };
 } // namespace omega::grind

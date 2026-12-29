@@ -99,7 +99,6 @@ public:
         }
         decay.Init();
         lowPass.Init();
-        note = 0.0f;
         model = -1;
         randomState = 0x21;
     }
@@ -109,10 +108,10 @@ public:
     {
         model = m;
         auto* e = engines[(size_t) m];
+        memory.fill ({}); // what another model left there would sound for a moment
         e->LoadUserData (m >= sixOperatorsOne && m <= sixOperatorsThree ? plaits::fm_patches_table[m - sixOperatorsOne] : nullptr);
         e->Reset();
         first.limiter.Init();
-        note = 0.0f;
     }
 
     void render (const Controls& c, bool struck, float* one, float* two) noexcept
@@ -148,8 +147,8 @@ public:
             chip.set_envelope_shape (own ? c.timbreAmount : plaits::ChiptuneEngine::NO_ENVELOPE);
             innerForTimbre = own ? 0.0f : 1.0f;
         }
-        const float env = decay.value(), wanted = std::clamp (c.note, -119.0f, 120.0f);
-        note = note == 0.0f ? wanted : wanted; // the engines glide between blocks themselves
+        const float env = decay.value();
+        const float note = std::clamp (c.note, -119.0f, 120.0f); // the engines glide between blocks themselves
         p.note = moved (note, c.fmAmount, c.fmCabled ? c.fm : inner * env * env * 48.0f, -119.0f, 120.0f);
         p.timbre = moved (c.timbre, c.timbreAmount, c.timbreCabled ? c.timbreCv : innerForTimbre * env, 0.0f, 1.0f);
         p.morph = moved (c.morph, c.morphAmount, c.morphCabled ? c.morphCv : inner * env, 0.0f, 1.0f);
@@ -234,7 +233,6 @@ private:
     plaits::LPGEnvelope lowPass;
     Channel first, second;
     alignas (16) std::array<std::byte, 65536> memory {}; // four times the module's: pointers are longer here
-    float note = 0.0f;
     int model = -1;
     std::uint32_t randomState = 0x21;
 };
@@ -254,30 +252,7 @@ void MacroOscillator::prepare (double engineSampleRate)
     active = 0;
     fade = 1.0f;
     gateWas = struck = false;
-    for (auto& h : history)
-        h.fill (0.0f);
-    written = 0;
-    ahead = 0.0;
-    step = (double) plaits::kCorrectedSampleRate / engineSampleRate;
-
-    // A windowed sinc (Kaiser), flat over what we hear and 80 dB down where its mirror image begins.
-    constexpr double pi = 3.141592653589793, beta = 8.0;
-    const auto bessel = [] (double x) { double sum = 1.0, term = 1.0; for (int k = 1; k < 30; ++k) { term *= (x / (2.0 * k)) * (x / (2.0 * k)); sum += term; } return sum; };
-    for (int phase = 0; phase <= phases; ++phase)
-    {
-        double sum = 0.0;
-        auto& row = kernel[(size_t) phase];
-        for (int t = 0; t < taps; ++t)
-        {
-            const double x = (double) t - (taps / 2 - 1) - (double) phase / phases, across = x / (taps / 2);
-            const double window = std::fabs (across) >= 1.0 ? 0.0 : bessel (beta * std::sqrt (1.0 - across * across)) / bessel (beta);
-            const double sinc = std::fabs (x) < 1.0e-9 ? 1.0 : std::sin (pi * x) / (pi * x);
-            row[(size_t) t] = (float) (sinc * window);
-            sum += sinc * window;
-        }
-        for (auto& v : row)
-            v = (float) (v / sum);
-    }
+    converter.prepare ((double) plaits::kCorrectedSampleRate, engineSampleRate);
 }
 
 void MacroOscillator::renderBlock (const Controls& c) noexcept
@@ -300,12 +275,8 @@ void MacroOscillator::renderBlock (const Controls& c) noexcept
     for (int i = 0; i < blockSize; ++i)
     {
         fade = std::min (1.0f, fade + 1.0f / 240.0f); // 5 ms
-        for (size_t channel = 0; channel < 2; ++channel)
-        {
-            const float v = fade * made[channel][(size_t) i] + (1.0f - fade) * made[channel + 2][(size_t) i];
-            history[channel][(size_t) written] = history[channel][(size_t) (written + historySize)] = v;
-        }
-        written = (written + 1) % historySize;
+        const auto mixed = [&] (size_t channel) { return fade * made[channel][(size_t) i] + (1.0f - fade) * made[channel + 2][(size_t) i]; };
+        converter.push ({ mixed (0), mixed (1) });
     }
 }
 
@@ -313,28 +284,9 @@ MacroOscillator::Pair MacroOscillator::next (const Controls& c) noexcept
 {
     struck = struck || (c.gate && ! gateWas);
     gateWas = c.gate;
-    if (ahead < 1.0)
-    {
+    if (converter.needsInput())
         renderBlock (c);
-        ahead += blockSize;
-    }
-    ahead -= step;
-
-    // The reading place is `ahead` samples behind the newest one, and the kernel reaches half its length either side.
-    const double place = (double) (written + 2 * historySize - taps) - ahead;
-    const auto whole = (int) std::floor (place);
-    const double part = (place - whole) * phases;
-    const auto row = (size_t) part;
-    const float between = (float) (part - (double) row);
-    const auto start = (size_t) (whole % historySize);
-    const auto &a = kernel[row], &b = kernel[row + 1];
-    Pair out;
-    for (size_t t = 0; t < taps; ++t)
-    {
-        const float weight = a[t] + between * (b[t] - a[t]);
-        out.one += weight * history[0][start + t];
-        out.two += weight * history[1][start + t];
-    }
-    return out;
+    const auto out = converter.next();
+    return { out[0], out[1] };
 }
 } // namespace omega::grind

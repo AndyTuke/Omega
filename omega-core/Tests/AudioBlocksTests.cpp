@@ -18,6 +18,7 @@
 #include <Audio/DrumCircuit.h>
 #include <Audio/Oscillator.h>
 #include <Audio/Pitch.h>
+#include <Audio/RateConverter.h>
 #include <Audio/Saturation.h>
 #include <Audio/Smoother.h>
 #include <Audio/StateVariableFilter.h>
@@ -1050,6 +1051,44 @@ void steppedSamplePlaysAtItsClock()
     };
     CHECK (corner (true) < 0.4 * corner (false));
 }
+
+// A tone made at a lower rate comes out as itself, with nothing of its mirror image above half that rate.
+void rateConverterLeavesNoMirrorImage()
+{
+    constexpr double source = 31250.0, engine = 96000.0;
+    const auto levelAt = [] (double tone, double listenedAt)
+    {
+        omega::RateConverter<2> converter;
+        converter.prepare (source, engine);
+        double re = 0.0, im = 0.0, weights = 0.0;
+        int made = 0;
+        constexpr int total = 48000, settle = 1000;
+        for (int i = 0; i < settle + total; ++i)
+        {
+            while (converter.needsInput())
+            {
+                const float v = (float) std::sin (6.283185307179586 * tone * made++ / source);
+                converter.push ({ v, -v });
+            }
+            const auto out = converter.next();
+            if (! near (out[0], -out[1], 1.0e-6))
+                return 99.0;
+            if (i < settle)
+                continue;
+            const double window = 0.5 - 0.5 * std::cos (6.283185307179586 * (i - settle) / total), at = 6.283185307179586 * listenedAt * i / engine;
+            re += window * out[0] * std::cos (at);
+            im += window * out[0] * std::sin (at);
+            weights += window;
+        }
+        return toDb (2.0 * std::sqrt (re * re + im * im) / weights + 1.0e-12);
+    };
+    for (const double tone : { 100.0, 1000.0, 8000.0 })
+    {
+        CHECK (near (levelAt (tone, tone), 0.0, 0.1));
+        CHECK (levelAt (tone, source - tone) < -70.0);
+        CHECK (levelAt (tone, source + tone) < -70.0);
+    }
+}
 } // namespace
 
 // A host may run at a rate too low for a circuit's filter; it must then pass what it can, not blow up.
@@ -1117,6 +1156,7 @@ int main()
     controlMapsAreExponentialAndBipolarIsCentred();
     muLawStoresQuietSoundsFinely();
     steppedSamplePlaysAtItsClock();
+    rateConverterLeavesNoMirrorImage();
 
     std::printf (failures == 0 ? "All audio block tests passed\n" : "%d check(s) failed\n", failures);
     return failures == 0 ? 0 : 1;

@@ -712,6 +712,33 @@ void sameEveryTime()
     for (const int m : { (int) noiseFilter, (int) dust, (int) rain, (int) snareDrum, (int) twoOperatorFm, (int) chiptune })
         CHECK (sound (m) == sound (m));
 }
+
+// The sounds share their working memory: what the one before left there must not be heard in the next.
+void modelsLeaveNothingBehind()
+{
+    const auto after = [] (int before, int m)
+    {
+        MacroOscillator oscillator;
+        oscillator.prepare (rate);
+        MacroOscillator::Controls c;
+        std::vector<float> out;
+        for (const int now : { before, (int) virtualAnalog, m }) // the oscillator takes turns with two, so the third plays where the first did
+        {
+            c.model = now;
+            for (int i = 0; i < 9600; ++i)
+            {
+                c.gate = i < 4800;
+                const auto pair = oscillator.next (c);
+                if (now == m)
+                    out.push_back (pair.one);
+            }
+        }
+        return out;
+    };
+    for (const int m : { (int) sixOperatorsOne, (int) sixOperatorsThree, (int) modalStrings, (int) wavetable, (int) waveTerrain })
+        for (const int before : { (int) additive, (int) speech, (int) stringMachine, (int) chords })
+            CHECK (after (before, m) == after (superSaw, m));
+}
 } // namespace
 
 int main()
@@ -721,7 +748,8 @@ int main()
         { "the sequencer", sequencerPlays }, { "after a long stop", stoppedForLongItStartsClean }, { "swing", swings }, { "with the song", followsTheSong },
         { "the TEMPO socket", tempoSocketTakesPulses }, { "the arpeggiator", arpeggiates }, { "editing", panelEditsThePattern }, { "recording", records },
         { "the keyboard", keyboardPlays }, { "struck sounds", struckSoundsTakeEveryKey }, { "sockets", socketsWork }, { "the inner envelope", innerEnvelopeMovesTheKnobs },
-        { "new notes", newNotesDoNotClick }, { "switches", switchesDoNotClick }, { "any setting", safeAtEverySetting }, { "every knob", everyKnobIsHeard }, { "the same every time", sameEveryTime } };
+        { "new notes", newNotesDoNotClick }, { "switches", switchesDoNotClick }, { "any setting", safeAtEverySetting }, { "every knob", everyKnobIsHeard }, { "the same every time", sameEveryTime },
+        { "nothing left behind", modelsLeaveNothingBehind } };
     for (const auto& [name, test] : tests)
     {
         const int before = failures;
