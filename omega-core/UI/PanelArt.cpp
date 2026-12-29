@@ -321,6 +321,13 @@ void steelLever (juce::Graphics& g, juce::Point<float> c, bool across, int place
     part (g, name, c, 1.0f);
 }
 
+void roundToggle (juce::Graphics& g, juce::Point<float> c, int place, int places)
+{
+    const juce::String name = juce::String ("toggle-round-") + (place == 0 ? "left" : place == places - 1 ? "right" : "middle");
+    shadow (g, name, c, 1.0f);
+    part (g, name, c, 1.0f);
+}
+
 void toggle (juce::Graphics& g, juce::Point<float> c, Bat bat) { part (g, batName (bat), c, switchScale); }
 void toggleShadow (juce::Graphics& g, juce::Point<float> c, Bat bat) { shadow (g, batName (bat), c, switchScale); }
 

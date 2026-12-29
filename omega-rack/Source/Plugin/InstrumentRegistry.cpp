@@ -18,6 +18,7 @@
 #include "Plugin/MonoPolyProcessor.h"
 #include "Plugin/Td3Processor.h"
 #include "Plugin/Td3MoProcessor.h"
+#include "Plugin/GrindProcessor.h"
 #include "Plugin/Sds3Processor.h"
 #include "Plugin/SubharmoniconProcessor.h"
 
@@ -46,6 +47,7 @@ const std::vector<InstrumentType>& instrumentTypes()
         { InstrumentType::synths, &monopoly::MonoPolyProcessor::product,           [] { return std::make_unique<monopoly::MonoPolyProcessor>(); } },
         { InstrumentType::synths, &td3::Td3Processor::product,                     [] { return std::make_unique<td3::Td3Processor>(); } },
         { InstrumentType::synths, &td3mo::Td3MoProcessor::product,                 [] { return std::make_unique<td3mo::Td3MoProcessor>(); } },
+        { InstrumentType::synths, &grind::GrindProcessor::product,                 [] { return std::make_unique<grind::GrindProcessor>(); } },
     };
     return types;
 }

@@ -336,6 +336,19 @@ def toggle(direction):
     bat.location = (0, 0, 4.0)
     bat.rotation_euler = (-direction * math.radians(40), 0, 0)
 
+def round_toggle(way):
+    # The same lever without a nut, in a plain round collar set into the panel, leaning left (-1), right (1) or at the eye (0).
+    lathe('collar', [(13.2, 0.0), (13.2, 1.4), (12.6, 2.2), (11.6, 2.5), (10.6, 2.2), (10.1, 1.2)], nickel(0.18), 192, None, 50)
+    lathe('dish', [(10.2, 1.3), (9.4, 0.5), (6.4, 0.5)], dark_hole(), 128)
+    lathe('bushing', [(6.8, 0.0), (6.8, 2.8), (6.3, 3.6), (5.5, 3.8), (4.6, 3.4), (4.2, 2.4)], nickel(0.22), 128, None, 50)
+    lathe('well', [(4.4, 3.0), (4.2, 1.6), (0.01, 1.6)], dark_hole(), 96)
+    length, tip, base = 15.0, 3.3, 1.9
+    prof = [(base, -2.0), (base, 0.0)] + [(base + (tip - base) * (i / 8.0) ** 1.4, (length - tip) * i / 8.0) for i in range(1, 9)]
+    prof += [(max(0.01, tip * math.cos(PI / 20 * i)), length - tip + tip * math.sin(PI / 20 * i)) for i in range(1, 11)]
+    bat = lathe('bat', prof, nickel(0.2), 128, None, 60)
+    bat.location = (0, 0, 2.6)
+    bat.rotation_euler = (0, way * math.radians(42), 0)
+
 def screw(turn):
     # Black oxide pan head, radius 8, with a cross cut in it.
     head = lathe('head', [(8.0, 0.0), (8.0, 0.9), (7.7, 1.7), (6.9, 2.5), (5.6, 3.1), (3.6, 3.5), (0.01, 3.6)],
@@ -924,6 +937,16 @@ def monopoly_face():
     ink.print([box(190.5, 291, 193, 494, 0.5)], (0.022, 0.026, 0.034))
     front(ink, screws=(), rough=0.45, leather=True)
 
+# The Grind's front (GrindEditor.cpp): a black plate with orange bands, let into a grey case.
+GR_X, GR_Y = (lambda x: 22 + (x - 50) * 1456 / 1900), (lambda y: (y - 66) * 640 / 944)
+def grind_face():
+    ink = Ink((0.125, 0.126, 0.130))
+    def box(l, t, r, b, corner=2.0): return ink.box(GR_X(l), GR_Y(t), GR_X(r), GR_Y(b), corner)
+    ink.print([box(68, 263, 1933, 975, 5)], (0.012, 0.012, 0.013))
+    ink.print([box(l, t, r, t + 24) for l, t, r in ((76, 271, 997), (1003, 271, 1693), (1696, 271, 1925), (76, 535, 765), (768, 535, 997),
+                                                    (1003, 535, 1463), (1466, 535, 1925), (76, 725, 1925))], (1.0, 0.27, 0.075))
+    front(ink, screws=(), rough=0.42)
+
 # The walnut ends: a real board, 22 wide, with its outer edge rounded over, lit like everything else.
 def wood(left):
     m = material('walnut', (0.2, 0.1, 0.05), 0.0, 0.36, 0.45)
@@ -1024,6 +1047,8 @@ parts += [('knob-bar-%d' % i, lambda i=i: bar_knob(math.radians(15 * i)), 42, 42
 parts += [('knob-silver-%d' % i, lambda i=i: facet_knob(math.radians(10 * i), True), 42, 42) for i in range(36)]
 parts += [('knob-slab-%d' % i, lambda i=i: bar_knob(math.radians(15 * i), True), 42, 42) for i in range(24)]
 parts += [('lever-up', lambda: lever(1), 12, 46), ('lever-down', lambda: lever(-1), 12, 46), ('slide-cap', slide_cap, 12, 14), ('jack-round', round_jack, 18, 18)]
+TOGGLES = {'left': -1, 'middle': 0, 'right': 1}
+parts += [('toggle-round-' + side, lambda way=way: round_toggle(way), 17, 15) for side, way in TOGGLES.items()]
 parts += [('lever-steel-' + way, lambda q=q: steel_lever(*q), 13 + abs(q[0]), 13 + abs(q[1])) for way, q in STEEL.items()]
 parts += [('fader-slot', fader_slot, 7, 30), ('meter-window', meter_window, 11, 31)]
 parts += [('plug-collar', plug_collar, 11, 11),
@@ -1037,7 +1062,8 @@ parts += [('plug-collar', plug_collar, 11, 11),
           ('face-rd8', rd8_face, FACE_W / 2, FACE_H / 2),
           ('face-rd9', rd9_face, FACE_W / 2, FACE_H / 2),
           ('face-rs9', rs9_face, FACE_W / 2, FACE_H / 2), ('face-monopoly', monopoly_face, FACE_W / 2, FACE_H / 2),
-          ('face-td3', td3_face, FACE_W / 2, FACE_H / 2), ('face-td3mo', td3mo_face, FACE_W / 2, FACE_H / 2)]
+          ('face-td3', td3_face, FACE_W / 2, FACE_H / 2), ('face-td3mo', td3mo_face, FACE_W / 2, FACE_H / 2),
+          ('face-grind', grind_face, FACE_W / 2, FACE_H / 2)]
 shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small', small_knob, 40, 40),
            ('shadow-knob-skirted', skirted_knob, 58, 58),
            ('shadow-toggle-up', lambda: toggle(1), 36, 40), ('shadow-toggle-middle', lambda: toggle(0), 36, 40),
@@ -1051,6 +1077,7 @@ shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small
            ('shadow-slide-cap', slide_cap, 26, 28), ('shadow-jack-round', round_jack, 28, 28), ('shadow-plug', plug_collar, 34, 34),
            ('shadow-key-step', lambda: step_key('body'), 35, 43), ('shadow-knob-capped', lambda: capped_knob('body'), 70, 70),
            ('shadow-key-lamped', lambda: lamped_key('body'), 40, 40), ('shadow-knob-drum', grey_drum, 70, 70)]
+shadows += [('shadow-toggle-round-' + side, lambda way=way: round_toggle(way), 32, 32) for side, way in TOGGLES.items()]
 shadows += [('shadow-lever-steel-' + way, lambda q=q: steel_lever(*q), 30 + abs(q[0]), 30 + abs(q[1])) for way, q in STEEL.items()]
 shadows += [('shadow-key-' + name, lambda w=w, h=h: flat_key('body', w, h), w / 2 + 14, h / 2 + 14) for name, (w, h) in FLAT.items()]
 shadows += [('shadow-frame-' + name, lambda q=q: framed_key('body', *q), q[0] / 2 + 14, q[1] / 2 + 14) for name, q in FRAMED.items()]

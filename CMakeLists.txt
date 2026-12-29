@@ -61,6 +61,7 @@ include(cmake/ProductNames.cmake)
 include(cmake/OmegaPlugin.cmake)
 
 enable_testing()
+add_subdirectory(ThirdParty/plaits)
 add_subdirectory(omega-core)
 
 # Plugins: one add_subdirectory per product, added as each one starts.
@@ -84,6 +85,7 @@ add_subdirectory(omega-rs9)
 add_subdirectory(omega-monopoly)
 add_subdirectory(omega-td3)
 add_subdirectory(omega-td3mo)
+add_subdirectory(omega-grind)
 
 # Omega Rack holds the instruments above, so it comes after them.
 add_subdirectory(omega-rack)

@@ -27,6 +27,7 @@
 #include "Plugin/MonoPolyProcessor.h"
 #include "Plugin/Td3Processor.h"
 #include "Plugin/Td3MoProcessor.h"
+#include "Plugin/GrindProcessor.h"
 #include "Plugin/DfamProcessor.h"
 #include "Plugin/LabyrinthProcessor.h"
 #include "Plugin/LmDrumProcessor.h"
@@ -252,6 +253,7 @@ int main()
         { [] { return std::make_unique<omega::monopoly::MonoPolyProcessor>(); }, omega::products::monopoly.name, "monopoly", "cvIn", true, false },
         { [] { return std::make_unique<omega::td3::Td3Processor>(); }, omega::products::td3.name, "td3", "", false, false },
         { [] { return std::make_unique<omega::td3mo::Td3MoProcessor>(); }, omega::products::td3mo.name, "td3mo", "cvIn", false, false },
+        { [] { return std::make_unique<omega::grind::GrindProcessor>(); }, omega::products::grind.name, "grind", "vOct", false, false },
     };
 
     // A saved rack names its instruments by type id, so no two may share one.

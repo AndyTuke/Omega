@@ -5,5 +5,5 @@ target_include_directories(plaits SYSTEM PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 # TEST is upstream's name for a build on a computer; its warnings are not ours to mend.
 target_compile_definitions(plaits PRIVATE TEST _USE_MATH_DEFINES)
 if(MSVC)
-    target_compile_options(plaits PRIVATE /w /FIcstdio)
+    target_compile_options(plaits PRIVATE /w /wd4244 /FIcstdio)
 endif()

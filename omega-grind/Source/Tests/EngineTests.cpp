@@ -586,7 +586,7 @@ void switchesDoNotClick()
     {
         Settings s = plain();
         s.choices[Choice::model] = c == filterMode ? twoOperatorFm : waveshaping; // dark and low; a sine where a high-pass would leave only what is sharp
-        s.choices[lfoShape] = 0;
+        s.choices[lfoShape] = 1;
         s.knobs[timbre] = 0.0f;
         s.knobs[morph] = 0.5f;
         s.knobs[harmonics] = 0.0f;

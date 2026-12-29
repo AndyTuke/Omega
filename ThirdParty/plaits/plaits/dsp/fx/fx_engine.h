@@ -109,7 +109,7 @@ class FxEngine {
   }
   
   void Clear() {
-    std::fill(&buffer_[0], &buffer_[size], 0);
+    std::fill(&buffer_[0], &buffer_[size], T(0));  // Omega: a T, not an int, which the compiler warned of
     write_ptr_ = 0;
   }
 

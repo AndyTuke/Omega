@@ -48,7 +48,7 @@ inline constexpr const char* modelNames[numModels] =
     "Resonant Analog", "Phase Distortion", "Six-Operator FM 1", "Six-Operator FM 2", "Six-Operator FM 3", "Wave Terrain", "String Machine", "Chiptune"
 };
 
-// Everything with positions. The first position of a switch is the lower one.
+// Everything with positions. The first position of a switch is the one on the left.
 enum Choice
 {
     model, range, filterMode, filterSource, filterPolarity, vcaMode, lfoShape, tempoInput, assign,
@@ -61,10 +61,10 @@ inline constexpr ChoiceSpec choiceSpecs[numChoices] =
     { "model", "Model", 0, numModels, {} }, // modelNames
     { "range", "Frequency Range", 2, 9, { "C0", "C1", "C2", "C3", "C4", "C5", "C6", "C7", "All 8 Octaves" } },
     { "filterMode", "VCF Mode", 0, 2, { "Low Pass", "High Pass" } },
-    { "filterSource", "VCF Mod Source", 1, 2, { "LFO", "Envelope" } },
-    { "filterPolarity", "VCF Mod Polarity", 1, 2, { "Negative", "Positive" } },
-    { "vcaMode", "VCA Mode", 2, 3, { "On", "Low-Pass Gate", "Envelope" } },
-    { "lfoShape", "LFO Shape", 0, 2, { "Triangle", "Square" } },
+    { "filterSource", "VCF Mod Source", 0, 2, { "Envelope", "LFO" } },
+    { "filterPolarity", "VCF Mod Polarity", 0, 2, { "Positive", "Negative" } },
+    { "vcaMode", "VCA Mode", 0, 3, { "Envelope", "Low-Pass Gate", "On" } },
+    { "lfoShape", "LFO Shape", 1, 2, { "Square", "Triangle" } },
     { "tempoInput", "Tempo Jack Takes", 0, 5, { "1 Pulse / Step", "2 Pulses / Beat", "24 Pulses / Beat", "48 Pulses / Beat", "CV" } },
     { "assign", "Assign Output", 0, 16, {} }, // omega::assignNames
     { "arpMode", "Arpeggiator", 0, 3, { "Off", "On", "Hold" } },
@@ -76,7 +76,7 @@ inline constexpr ChoiceSpec choiceSpecs[numChoices] =
     { "hostSync", "Sync To Host", 1, 2, { "Off", "On" } },
     { "hostSteps", "Host Steps Per Quarter", 2, 4, { "1", "2", "4", "8" } },
 };
-enum VcaMode { vcaOn, vcaGate, vcaEnvelope };
+enum VcaMode { vcaEnvelope, vcaGate, vcaOn };
 enum TempoInput { tempoStep, tempo2, tempo24, tempo48, tempoCv };
 enum ArpMode { arpOff, arpOn, arpHold };
 inline constexpr int allOctaves = 8; // of range

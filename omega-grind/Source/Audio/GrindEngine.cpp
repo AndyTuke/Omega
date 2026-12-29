@@ -372,7 +372,7 @@ float GrindEngine::tick() noexcept
     bay.write (outLfoTri, triangle * 5.0f);
     bay.write (outLfoSquare, square * 5.0f);
     bay.write (outNoise, noise.next() * 5.0f);
-    const float lfo = blend (triangle, square, squareLfo.next (choice (lfoShape) != 0));
+    const float lfo = blend (triangle, square, squareLfo.next (choice (lfoShape) == 0));
 
     // --- The oscillator
     bend += slowShare * (midiValues[midiBend] - bend);
@@ -410,7 +410,7 @@ float GrindEngine::tick() noexcept
     bay.write (outOsc2, made.two * 5.0f);
 
     // --- The filter
-    const float mover = blend (lfo, env, filterFromEnvelope.next (choice (filterSource) != 0)) * blend (-1.0f, 1.0f, filterUpwards.next (choice (filterPolarity) != 0));
+    const float mover = blend (lfo, env, filterFromEnvelope.next (choice (filterSource) == 0)) * blend (-1.0f, 1.0f, filterUpwards.next (choice (filterPolarity) == 0));
     filter.setCutoff ((double) k[cutoff] * std::exp2 ((double) (bay.read (inCutoff) + 6.0f * k[filterMod] * mover + accent)));
     filter.setResonance (std::min (1.2f, 1.2f * (k[resonance] + bay.read (inResonance) / 5.0f)));
     const float low = filter.process (bay.read (inFilter) / 5.0f);
