@@ -1,0 +1,7 @@
+The sound models of Plaits and the parts of stmlib they use, by Emilie Gillet, under the MIT licence (LICENSE).
+
+https://github.com/pichenettes/eurorack  f4cfa7697095a28d292bff758beb51deb49b5a86  (plaits/)
+https://github.com/pichenettes/stmlib    e3bd7c9cc00e4364166f9905c0509b6ffd0535ec  (stmlib/)
+
+Taken: plaits/dsp without voice.cc, plaits/resources, and only the stmlib files those include.
+Every line changed here has a comment that begins with "Omega:".
