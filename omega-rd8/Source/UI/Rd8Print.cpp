@@ -34,7 +34,7 @@ struct Printer : omega::ui::PanelPrinter
     }
     void original (float px, float py, float turned) const // the dot where a knob the original has not got is like it
     {
-        dot (map.at (px, py) + outwards (-150.0f + 300.0f * turned) * 24.5f, 2.0f, orange);
+        dot (map.at (px, py) + outwards (-150.0f + 300.0f * turned) * 23.0f, 1.7f, orange);
     }
     void tab (const juce::String& text, float px, float py, float w) const // a heading on the frame's edge
     {
@@ -85,16 +85,16 @@ void paintTitle (const Printer& p, const juce::String& title, const juce::String
 void paintLeft (const Printer& p)
 {
     p.mark (282, 150);
-    p.label ("MASTER", 159, 120);
-    p.label ("PHONES", 405, 120);
+    p.label ("MASTER", 159, 117);
+    p.label ("PHONES", 405, 117);
     for (const float x : { 159.0f, 405.0f })
         for (const float y : { 167.0f, 280.0f, 408.0f })
             p.marks (x, y, 21);
 
     p.frame (113, 213, 451, 448);
     p.tab ("FX", 282, 213, 56);
-    p.label ("CUTOFF", 159, 233);
-    p.label ("RESONANCE", 402, 233);
+    p.label ("CUTOFF", 159, 231);
+    p.say ("RESONANCE", 399, 231, 11.8f, Face::narrowBold);
     p.say ("ANALOG FILTER", 282, 315, capitals, Face::narrowBold);
     p.line ({ { 159, 314 }, { 163, 319 }, { 218, 319 } }, p.ink, thin);
     p.line ({ { 405, 314 }, { 401, 319 }, { 346, 319 } }, p.ink, thin);
@@ -107,8 +107,8 @@ void paintLeft (const Printer& p)
     p.g.setColour (p.ink);
     p.g.fillPath (arrow);
     p.g.fillRect (juce::Rectangle<float> (4.0f, 3.5f).withCentre (tip.translated (0.0f, 6.5f)));
-    p.label ("ATTACK", 159, 361);
-    p.label ("SUSTAIN", 405, 361);
+    p.label ("ATTACK", 159, 359);
+    p.label ("SUSTAIN", 405, 359);
     p.label ("SIG", 242, 392);
 
     p.frame (113, 469, 451, 538);
@@ -146,13 +146,13 @@ void paintStrips (const Printer& p)
         else
             p.line ({ { x + 59, i == numVoices - 1 ? 205.0f : 213.0f }, { x + 59, 707 } }, p.ink, thin);
 
-        p.label ("LEVEL", x, 233);
+        p.label ("LEVEL", x, 231);
         p.marks (x, levelRow);
         p.original (x, levelRow, 0.77f);
         for (const auto& [text, y] : { std::pair (s.middle, middleRow), std::pair (s.low, lowRow) })
             if (*text != 0)
             {
-                p.label (text, x, y - 47.0f);
+                p.label (text, x, y - 49.0f);
                 p.marks (x, y);
             }
         p.name (s.name, x, nameRow);
@@ -166,10 +166,10 @@ void paintStrips (const Printer& p)
 
 void paintKeys (const Printer& p)
 {
-    p.onGrey ("DATA", 491, 825);
+    p.say ("DATA", 491, 820, 11.5f, Face::narrowBold, dark);
     const char* data[] = { "TEMPO", "SWING", "PROB", "FLAM" };
     for (int i = 0; i < 4; ++i)
-        p.onGrey (data[i], 574.0f + 56.3f * (float) i, 761);
+        p.say (data[i], 574.0f + 56.3f * (float) i, 761, 12.0f, Face::narrowBold, dark);
     for (int i = 0; i < 4; ++i)
         p.onGrey (juce::String (16 * (i + 1)), 946.0f + 60.7f * (float) i, 761);
     for (int i = 0; i < 4; ++i)

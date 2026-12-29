@@ -141,7 +141,7 @@ juce::String RackCableModel::bayName (int bay) const
     juce::String name = "SLOT";
     if (auto* p = rack.instrument (bay))
         name = juce::String (omega::shortName (p->getProductInfo())).toUpperCase();
-    return juce::String (bay + 1) + " " + name;
+    return RackProcessor::slotName (bay) + " " + name;
 }
 
 int RackCableModel::flatInput (int slot, int local) const

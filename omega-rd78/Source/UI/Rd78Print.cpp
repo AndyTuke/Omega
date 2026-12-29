@@ -50,7 +50,7 @@ void paintTop (const Printer& p, const juce::String& title, const juce::String& 
                                         { "", "Tambourine" }, { "", "Guiro" }, { "Clave", "Cow Bell" }, { "L. Conga", "L.H. Bongo" }, { "", "Accent" }, { "", "Balance" } };
     for (int i = 0; i < 12; ++i)
     {
-        p.say (names[i].over, knobs[i], 164, 17, Face::narrowThin, names[i].isRed ? red : ink);
+        p.say (names[i].over, knobs[i], 160, 15.5f, Face::narrowThin, names[i].isRed ? red : ink);
         p.say (names[i].name, knobs[i], 189, 17, Face::narrowThin, names[i].isRed ? red : ink);
         p.marks (knobs[i], knobRow, -150, 150, 30, 30.0f, 34.5f);
     }
@@ -130,7 +130,7 @@ void paintMiddle (const Printer& p)
 
     // VARIATION: the seven fills under one arc.
     p.say ("VARIATION", 1239, 353, 17);
-    p.say ("FILL IN", 1239, 387, 13, Face::wideThin);
+    p.say ("FILL IN", 1239, 379, 13, Face::wideThin);
     const auto c = p.map.at (variationX, middleRow);
     juce::Path arc;
     arc.addCentredArc (c.x, c.y, 45.0f, 45.0f, 0.0f, -0.5f * pi, 0.5f * pi, true);
@@ -223,8 +223,8 @@ void paintNotes (const Printer& p)
         p.dot (p.map.at (252, places[i]), 1.4f);
         p.line ({ { 300, places[i] }, { 306, places[i] }, { 312, rows[3 - i] }, { 319, rows[3 - i] } }, ink, 1.0f);
     }
-    p.say ("SCALE", 279, 749, 13, Face::narrow);
-    p.say ("FUNCTION", 279, 767, 13, Face::narrow);
+    p.say ("SCALE", 277, 749, 12, Face::narrow);
+    p.say ("FUNCTION", 276, 767, 11.5f, Face::narrow);
 }
 
 void paintKeys (const Printer& p)
@@ -260,8 +260,8 @@ void paintKeys (const Printer& p)
             p.say (rhythm[i][0], x, 813, 10, face, colour);
         else
         {
-            p.say (rhythm[i][0], x, 806, 10, face, colour);
-            p.say (rhythm[i][1], x, 819, 10, face, colour);
+            p.say (rhythm[i][0], x, 805.8f, 8.8f, face, colour);
+            p.say (rhythm[i][1], x, 817.2f, 8.8f, face, colour);
         }
         p.say (muted[i], x, 927, 13, Face::narrow, beat ? paper : red);
         p.say (juce::String (i + 1), x, 957, 15, Face::narrow);
@@ -309,7 +309,7 @@ void paintSides (const Printer& p)
     p.say ("D.C.", 62, 638, 15, Face::serif);
     p.frame (96, 625, 212, 651, 0.0f, ink, 1.0f);
     p.say ("BAR RESET", 154, 638, 14, Face::narrow);
-    p.say ("CLEAR", 124, 661, 12, Face::narrow);
+    p.say ("CLEAR", 124, 660, 11, Face::narrow);
     p.say ("MANUAL", 124, 730, 13, Face::narrow, red);
     p.say ("MAN", 86, 750, 13, Face::narrow);
     p.say ("AUTO", 162, 750, 13, Face::narrow);
@@ -319,7 +319,7 @@ void paintSides (const Printer& p)
     p.dot (p.map.at (178, 694), 2.2f);
     p.dot (p.map.at (178, 870), 2.2f);
     p.frame (165, 795, 220, 822, 0.0f, ink, 1.0f);
-    p.say ("RAND", 193, 808, 15, Face::narrow);
+    p.say ("RAND", 193, 808, 13.5f, Face::narrow);
     p.say ("START / STOP", 124, 946, 16, Face::narrow);
 
     // Right: the group and TAP, both for SYNC.
@@ -334,7 +334,7 @@ void paintSides (const Printer& p)
     p.dot (p.map.at (1822, 694), 2.2f);
     p.dot (p.map.at (1822, 870), 2.2f);
     p.frame (1779, 795, 1834, 822, 0.0f, ink, 1.0f);
-    p.say ("SYNC", 1807, 808, 15, Face::narrow);
+    p.say ("SYNC", 1807, 808, 13.5f, Face::narrow);
     p.frame (1806, 933, 1945, 959, 0.0f, ink, 1.0f);
     p.say ("WRITE / NEXT", 1875, 946, 15, Face::narrow);
     p.say ("TAP", 1875, 974, 14, Face::narrow);

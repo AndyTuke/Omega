@@ -45,30 +45,30 @@ struct Printer : omega::ui::PanelPrinter
 void paintLeft (const Printer& p)
 {
     p.mark (260, 140);
-    p.label ("MASTER", 125, 110);
-    p.label ("PHONES", 382, 110);
+    p.label ("MASTER", 125, 106);
+    p.label ("PHONES", 382, 106);
     for (const float x : { 125.0f, 382.0f })
         for (const float y : { 155.0f, 275.0f, 408.0f })
             p.marks (x, y, 21);
 
     p.box (85, 212, 433, 454);
     p.tab ("FX", 260, 212, 58);
-    p.label ("CUTOFF", 125, 230);
-    p.fitted ("RESONANCE", 344, 422, 230, capitals, Face::medium, ink);
+    p.label ("CUTOFF", 125, 227);
+    p.fitted ("RESONANCE", 344, 422, 227, capitals, Face::medium, ink);
     p.label ("ANALOG FILTER", 260, 319);
     p.line ({ { 125, 313 }, { 125, 321 }, { 192, 321 } }, p.ink, thin);
     p.line ({ { 382, 313 }, { 382, 321 }, { 328, 321 } }, p.ink, thin);
     p.label ("WAVE DESIGNER", 260, 353);
-    p.line ({ { 125, 353 }, { 125, 346 }, { 190, 346 } }, p.ink, thin);
-    p.line ({ { 382, 353 }, { 382, 346 }, { 330, 346 } }, p.ink, thin);
+    p.line ({ { 125, 350 }, { 125, 346 }, { 190, 346 } }, p.ink, thin);
+    p.line ({ { 382, 350 }, { 382, 346 }, { 330, 346 } }, p.ink, thin);
     const auto tip = p.map.at (260, 329);
     juce::Path arrow;
     arrow.addTriangle (tip.x, tip.y, tip.x - 5.0f, tip.y + 5.0f, tip.x + 5.0f, tip.y + 5.0f);
     arrow.addRectangle (juce::Rectangle<float> (4.0f, 3.5f).withCentre (tip.translated (0.0f, 6.0f)));
     p.g.setColour (p.ink);
     p.g.fillPath (arrow);
-    p.label ("ATTACK", 125, 364);
-    p.label ("SUSTAIN", 382, 364);
+    p.say ("ATTACK", 125, 361, 11.4f, Face::medium);
+    p.say ("SUSTAIN", 382, 361, 11.4f, Face::medium);
     p.label ("SIG", 216, 395);
 
     p.box (85, 477, 433, 546);
@@ -96,13 +96,13 @@ void paintStrips (const Printer& p)
         if (s.to < 1900.0f)
             p.rule (s.to + 2.5f, 245, 714);
     }
-    p.fitted ("RIM SHOT", 1422, 1504, headingRow, 14, Face::wide, orange);
-    p.fitted ("CLAP", 1515, 1562, headingRow, 14, Face::wide, orange);
+    p.fitted ("RIM SHOT", 1427, 1505, headingRow, 14, Face::wide, orange);
+    p.fitted ("CLAP", 1521, 1567, headingRow, 14, Face::wide, orange);
     for (const auto& k : knobs)
     {
         const juce::String name (k.name);
         if (name.length() > 8) // CRASH TUNE and its neighbours have little room
-            p.fitted (name, k.x - 37.0f, k.x + 37.0f, k.y - 47.0f, 11.2f, Face::wide, ink);
+            p.fitted (name, k.x - 35.0f, k.x + 35.0f, k.y - 47.0f, 11.2f, Face::wide, ink);
         else
             p.say (name, k.x, k.y - 47.0f, 11.2f, Face::wide);
         p.marks (k.x, k.y, 11);

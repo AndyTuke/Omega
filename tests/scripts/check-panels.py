@@ -28,12 +28,13 @@ def runs(path):
 
 def check(path):
     picture = np.asarray(Image.open(path).convert("RGB")).astype(np.int16)
-    ink = np.asarray(Image.open(path.with_suffix(".mask.png")).convert("L")) > 40
+    lettering = np.asarray(Image.open(path.with_suffix(".mask.png")).convert("L"))
+    ink = lettering > 40
     high, wide = ink.shape
     disc = np.hypot(*np.mgrid[-NEAR:NEAR + 1, -NEAR:NEAR + 1]) <= NEAR + 0.3
     hits, seen = [], []
-    for x, y, w, h, colour, cut, text in runs(path):
-        # Engraved lettering is drawn twice, a pixel or two apart: one look is enough.
+    # Engraved lettering is drawn twice, a pixel or two apart: the last one, on top, is the one to look at.
+    for x, y, w, h, colour, cut, text in reversed(list(runs(path))):
         if any(t == text and abs(a - x) < 5 and abs(b - y) < 5 for a, b, t in seen):
             continue
         seen.append((x, y, text))
@@ -52,19 +53,29 @@ def check(path):
         area = picture[t:b, l:r]
         # The usual colour is taken locally along the lettering, so a shaded panel is not a hit.
         usual = np.median(area[ring], axis=0)
+        # How much of the lettering shows in its own colour; none at all means it is behind another part of the window.
+        core = own & (lettering[t:b, l:r] > 250)
+        shown = 1.0
+        if colour.startswith("ff") and core.sum() > 10:
+            drawn = np.array([int(colour[i:i + 2], 16) for i in (2, 4, 6)])
+            shown = (np.abs(area[core] - drawn).max(axis=1) < 45).mean()
+            if shown < 0.12:
+                continue
         differs = np.abs(area - usual).max(axis=2) > STRONG
         bad = ring & differs
         other = bad & near
         why = []
         if cut > 0.7:
             why.append(f"cut off {cut:.1f}")
+        if shown < 0.3:
+            why.append(f"covered, {100 * shown:.0f} % shows")
         if other.sum() >= FEW:
             why.append(f"lettering {other.sum()}")
         if (bad & ~near).sum() >= FEW:
             why.append(f"touches {(bad & ~near).sum()}")
         if why:
             hits.append((x, y, w, h, text, ", ".join(why)))
-    return hits
+    return sorted(hits, key=lambda hit: (hit[1], hit[0]))
 
 
 def sheet(path, hits, folder):

@@ -47,9 +47,9 @@ enum class Wave { none, saw, triangle, pulse };
 struct SwitchPlace { const char* id; float x, y; int positions; const char *top, *bottom, *middle; Wave wave; const char* hint; };
 constexpr SwitchPlace switchPlaces[] =
 {
-    { switchSpecs[envByWheel].id, 238, 139, 2, "WHEEL", "DIRECT", "", Wave::none, "the filter's envelope modulates by the wheel, or directly" },
-    { switchSpecs[oscBByWheel].id, 238, 313, 2, "WHEEL", "DIRECT", "", Wave::none, "oscillator B modulates by the wheel, or directly" },
-    { switchSpecs[lfoByWheel].id, 238, 487, 2, "WHEEL", "DIRECT", "", Wave::none, "the LFO modulates by the wheel, or directly" },
+    { switchSpecs[envByWheel].id, 235, 139, 2, "WHEEL", "DIRECT", "", Wave::none, "the filter's envelope modulates by the wheel, or directly" },
+    { switchSpecs[oscBByWheel].id, 235, 313, 2, "WHEEL", "DIRECT", "", Wave::none, "oscillator B modulates by the wheel, or directly" },
+    { switchSpecs[lfoByWheel].id, 235, 487, 2, "WHEEL", "DIRECT", "", Wave::none, "the LFO modulates by the wheel, or directly" },
     { switchSpecs[oscASaw].id, 652, rowA, 2, "", "", "", Wave::saw, "a sawtooth from oscillator A" },
     { switchSpecs[oscAPulse].id, 712, rowA, 2, "", "", "", Wave::pulse, "a pulse from oscillator A" },
     { switchSpecs[oscSync].id, 880, rowA, 2, "SYNC", "OFF", "", Wave::none, "oscillator A starts over each time B does" },
@@ -72,7 +72,7 @@ constexpr SwitchPlace switchPlaces[] =
 };
 constexpr float destinationRows[numDestinations] = { 109, 211, 313, 415, 516 };
 constexpr const char* destinationNames[numDestinations] = { "OSC A FREQ", "OSC A PW", "OSC B FREQ", "OSC B PW", "FILTER" };
-constexpr float destinationX = 322, jackRow = 84, extraRow = 604, syncX = 838, stepsX = 1088, stepsPitch = 14.0f;
+constexpr float destinationX = 327, jackRow = 84, extraRow = 604, syncX = 838, stepsX = 1088, stepsPitch = 14.0f;
 
 struct Jack { const char* id; bool output; float x; const char* name; };
 constexpr Jack jacks[] =
@@ -167,19 +167,19 @@ void printPanel (juce::Graphics& g, const juce::String& title)
     // MODULATION's headings, and the line between where it comes from and where it goes.
     p.heading ("FROM", 180, 64, 84, 262, legend, Face::square, 1.8f);
     p.heading ("TO", 322, 64, 286, 358, legend, Face::square, 1.8f);
-    p.line ({ { 274, 72 }, { 274, 573 } }, ink, 2.0f);
+    p.line ({ { 271, 72 }, { 271, 573 } }, ink, 2.0f);
     for (const auto& [name, y] : { std::pair { "FIL ENV", 139.0f }, { "OSC B", 313.0f }, { "LFO", 487.0f } })
     {
-        say ("ROUTE", 238, y + 60, legend);
+        say ("ROUTE", 235, y + 60, legend);
         say (name, 194, y + 76, legend);
     }
     for (int d = 0; d < numDestinations; ++d)
     {
         const float y = destinationRows[d];
-        say ("WH", 307, y - 23, small, -1);
-        say ("OFF", 307, y, small, -1);
-        say ("DIR", 307, y + 23, small, -1);
-        say (destinationNames[d], 320, y + 41, 7.0f);
+        say ("WH", 306, y - 23, small, -1);
+        say ("OFF", 306, y, small, -1);
+        say ("DIR", 306, y + 23, small, -1);
+        say (destinationNames[d], 319, y + 41, 6.4f);
         printSlot (g, picture.at (destinationX, y), 2.0f * threeStops);
     }
 

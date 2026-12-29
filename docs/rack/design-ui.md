@@ -7,12 +7,12 @@ Owner: the `ux-steward` (Sid). The rack window built in stage R3 (the mixer's co
 | Part | Height | Scrolls? | What it holds |
 |---|---|---|---|
 | Rack bar | 40 | no, pinned top | MIXER, play / stop and tempo, the rack's preset selector, zoom, the build's version text |
-| Slot stack | the rest | yes, vertically | slot 1 to slot 8, each a header rail and its panel |
+| Slot stack | the rest | yes, vertically | the loaded sequencers (slots A to H), then the loaded sound sources (slots 1 to 8), each a header rail and its panel, then the ADD DEVICE plate |
 | Rack panel | 200 | no, pinned above the status bar | OUT 1 to 8, the mixer, (later) the macros |
 | Status bar | 26 | no, pinned bottom | one status bar for the whole window |
 
-- **One column, slot 1 at the top.** Every instrument panel is 1500 wide, so panels stack vertically at their full width, the way Moog's own three-tier rack stacks these instruments. No grid: two panels side by side would be 3000 wide and unreadable at any useful zoom.
-- **The rack panel is pinned at the bottom**, signal flowing down from the instruments into the mixer, and is always reachable whatever is scrolled. The rack bar and status bar are pinned too. Only the slot stack scrolls.
+- **One column: sequencers, then sound sources.** Every instrument panel is 1500 wide, so panels stack vertically at their full width, the way Moog's own three-tier rack stacks these instruments. No grid: two panels side by side would be 3000 wide and unreadable at any useful zoom.
+- **The rack panel is pinned at the bottom**, signal flowing down from the sequencers to the sound sources and into the mixer, and is always reachable whatever is scrolled. The rack bar and status bar are pinned too. Only the slot stack scrolls.
 - **Nothing scrolls sideways.** The content is 1500 reference pixels wide, scaled by the zoom; when it is narrower than the window it is centred on `colour::window`.
 
 ## Zoom and scrolling
@@ -71,25 +71,27 @@ Every slot starts with a header rail, 32 high and 1500 wide (cheeks included), d
 | x | Part | Control |
 |---|---|---|
 | 52 | fold arrow (loaded slots only): pointing down when shown, right when folded | bar button 22 x 22, drawn as a triangle in `colour::textDim` |
-| 76 | slot number `3`, 15 bold, `colour::text` | printed |
+| 76 | slot name, 15 bold, `colour::text`: a number for a sound source (`3`, its mixer channel), a letter for a sequencer (`A`); nothing on the add plate's rail | printed, 20 wide |
 | 96 | instrument name `DFAM` (the product's panel title), 13 bold, `colour::text`; `ADD DEVICE` on the add plate's rail | printed |
 | 260 | `MIDI 3` (or `MIDI ALL`) (loaded slots only) | bar button 90 wide: click for a menu of All and 1 to 16 (in two columns), wheel steps through them |
-| 360 | `CHANGE` (loaded slots only) | bar button 80 wide: opens the device list (see "Slots"), the current one ticked and disabled |
+| 360 | `CHANGE` (loaded slots only) | bar button 80 wide: opens the device list for its own kind only (see "Slots"), the current one ticked and disabled |
 | 450 | `REMOVE` (loaded slots only) | bar button 80 wide |
 | 600 | the instrument's own preset selector, 340 wide (loaded slots only; hidden while folded) | the shared `PresetBar`, 26 high |
 
 x is a part's left edge; bar buttons are 22 high. **On a folded slot the rail from x 600 to the right-hand screw is kept clear:** its plugs are drawn on the rail in the panel's order, its whole width squeezed into x 610 to 1450 (some devices have sockets further left, where the buttons are), so the preset selector is hidden until the panel is shown again. Nothing else is ever put on that part of the rail. (R3 first put the buttons at 1110 to 1380, under the folded plugs; moved 2026-12-23.) Mute and solo are not repeated on the rail: the pinned mixer (or the mixer page) always shows them, and one parameter has one control on screen.
 
-**Status bar** (every part reports): fold `SLOT 3:  shown  |  click to fold the DFAM panel away; its cables to other slots stay` (folded: `click to show the DFAM panel`); MIDI `SLOT 3 MIDI:  channel 3  |  click to choose the channel this slot plays, scroll to step` (`all channels`); CHANGE `SLOT 3:  DFAM  |  click to put another instrument here (asks first)`; REMOVE `SLOT 3:  DFAM  |  click to empty the slot (asks first)`.
+**Status bar** (every part reports): fold `SLOT 3:  shown  |  click to fold the DFAM panel away; its cables to other slots stay` (folded: `click to show the DFAM panel`); MIDI `SLOT 3 MIDI:  channel 3  |  click to choose the channel this slot plays, scroll to step` (`all channels`); CHANGE `SLOT 3:  DFAM  |  click to put another instrument here (asks first)`; REMOVE `SLOT 3:  DFAM  |  click to empty the slot (asks first)`. A sequencer's texts are the same with its letter: `SLOT A:  BQ-10  |  click to empty the slot (asks first)`.
 
 ## Slots
 
+- **Two kinds of slot** (owner, 2026-12-29: eight sound sources, more in a later version; "The sequencers arent sound sources so dont count as one of the 8"). Eight **sound slots**, `1` to `8`: slot 3 is mixer channel 3 and OUT 3. Eight **sequencer slots**, `A` to `H`, with no channel and no OUT jack. Each takes only its own kind. A number always means a mixer channel, a letter never does. The letter is used wherever the number is: rail, status bar, dialogs, menus, cable texts (`A BQ-10 CH A`). Not `S1`: it reads as slot 1 or sound 1. Every 8 in a text comes from the slot count, never typed.
 - **Loaded:** the header rail, then the instrument's panel at 1500 x 640: exactly its own panel, without its top bar or status strip; its preset selector is on the rail (see "Panels inside another window" in the family doc).
 - **Folded:** the header rail only. Folding hides the panel, nothing else: the instrument keeps playing and its cables stay. While a cable is dragged, resting on a folded slot's rail for 600 ms unfolds it.
-- **Only what is loaded, and one way to add.** The stack shows the loaded slots in slot order, then one ADD DEVICE plate for the lowest empty slot (none when all eight are full); other empty slots are not shown. Owner's request 2026-12-23: never more than one empty row. Walnut runs unbroken down both sides of the whole column, rails and the ADD DEVICE plate included.
-- **The ADD DEVICE plate:** the header rail, then a blank plate 1500 x 64: the black panel, walnut cheeks and screws, with one bar button, `CHOOSE A DEVICE` in `colour::accent` with a `v` at its right end, in the preset selector's place and size (x 600, 340 x 26). It opens the device list; choosing one loads it at its Init state. The slot is then shown unfolded and the status bar says `Slot 3: DFAM loaded` (as a remove says `Slot 3 emptied`). Status on hover: `ADD DEVICE:  click for the list of devices, and choose one for slot 3`. The plate, under 100 high, takes two screws on its centre line, 44 in from the ends (the shared backdrop's rule, family doc). No printed caption: the button says what it does.
-- **The device list:** one menu for CHOOSE A DEVICE and CHANGE, in three columns headed `Drum machines`, `Synths` and `Sequencers`. A new device joins the column its registry entry names (`InstrumentType::Kind`), so the list has room for any number and the plate never changes. (Until 2026-12-28 the plate had an LED button per instrument, which ran out of room.)
-- **Bottom rail:** a 16-high rail after slot 8, so the last panel never touches the rack panel.
+- **Only what is loaded, and one way to add.** The stack shows the loaded sequencers in letter order, then the loaded sound sources in number order, then one ADD DEVICE plate; empty slots are not shown. No heading or gap between the two groups. Never more than one empty row (owner, 2026-12-23). The plate goes only when both kinds are full. Walnut runs unbroken down both sides of the whole column, rails and the ADD DEVICE plate included.
+- **The ADD DEVICE plate** stands for no one slot. Its rail has `ADD DEVICE` at x 96 and nothing at x 76. Under it is a blank plate 1500 x 64: the black panel, walnut cheeks and screws, with one bar button, `CHOOSE A DEVICE` in `colour::accent` with a `v` at its right end, in the preset selector's place and size (x 600, 340 x 26). It opens the device list. Status on hover: `ADD DEVICE:  3 of 8 sound sources, 1 of 8 sequencers  |  click to add another from the list`. The plate, under 100 high, takes two screws on its centre line, 44 in from the ends (the shared backdrop's rule, family doc). No printed caption: the button says what it does.
+- **After choosing:** the device loads at its Init state in the lowest free slot of its kind, unfolded, and the stack jumps so its rail is at the top of the view (or as near as the stack's end allows), because a sequencer lands above what was on screen. The status bar says `Slot 3: DFAM loaded` or `Slot A: BQ-10 loaded`.
+- **The device list:** CHOOSE A DEVICE opens three columns headed `Drum machines`, `Synths` and `Sequencers`. A new device joins the column its registry entry names (`InstrumentType::Kind`), so the list has room for any number and the plate never changes. When a kind is full its items are disabled and its heading says so: `Sequencers (all 8 slots full)`; for sound sources both `Drum machines (all 8 slots full)` and `Synths (all 8 slots full)`. CHANGE shows only the columns of the slot's own kind (two for a sound slot, one for a sequencer slot), never disabled for being full, as a swap takes no new slot.
+- **Bottom rail:** a 16-high rail after the last row, so the last panel never touches the rack panel.
 
 ## Changing and removing
 
@@ -97,8 +99,9 @@ x is a part's left edge; bar buttons are 22 high. **On a folded slot the rail fr
   - `Remove the DFAM from slot 3?` / `Its settings and its 2 cables to other slots will be lost. Save a preset first to keep them.` Buttons `Remove`, `Cancel`.
   - `Replace the DFAM in slot 3 with a Mother-32?` / the same second line. Buttons `Replace`, `Cancel`.
   - With no cables to other slots, the second line drops the cable clause.
+  - A sequencer is the same with its letter: `Remove the BQ-10 from slot A?`
 - Loading into an empty slot does not ask (nothing is lost).
-- After a remove, the slot shows its empty plate; the status bar says `Slot 3 emptied`.
+- After a remove, the slot's row goes and the rows below move up; the other slots keep their numbers and letters. The status bar says `Slot 3 emptied`.
 
 ## The rack panel
 
@@ -122,7 +125,7 @@ Each strip has two columns, x - 28 and x + 28: OUT jack, LEVEL, MUTE on the left
 
 **Master**, centre x 1060: `MASTER` at y 30, the master level knob 56 drawn at y 100 with `LEVEL` printed at y 64. Printed 1.2 px dividing lines at x 1000 and x 1120, from y 24 to y 176.
 
-**Macro area**, x 1140 to 1456: reserved for the sixteen macro knobs (R5: two rows of eight, 40 apart, 30 drawn, at y 70 and y 140). Until then it holds the panel title, printed by the shared title drawing (the one the instruments use, never a copy of it): `OMEGA RACK`, the rule, then `EIGHT-SLOT` over `INSTRUMENT RACK`, the title's top-left at (1160, 56); the `omega` mark on a row of its own under it, centred on x 1298 with its top at y 104 (the instruments put the mark on the title's row; the macro area is too narrow for that). The title moves out when the macros arrive.
+**Macro area**, x 1140 to 1456: reserved for the sixteen macro knobs (R5: two rows of eight, 40 apart, 30 drawn, at y 70 and y 140). Until then it holds the panel title, printed by the shared title drawing (the one the instruments use, never a copy of it): `OMEGA RACK`, the rule, then `EIGHT-CHANNEL` over `INSTRUMENT RACK`, the title's top-left at (1160, 56); the `omega` mark on a row of its own under it, centred on x 1298 with its top at y 104 (the instruments put the mark on the title's row; the macro area is too narrow for that). The title moves out when the macros arrive.
 
 **Status bar:** the knobs report the parameter's name and value exactly as every instrument knob does (`Channel 3 Level:  -6.0 dB`, `Channel 3 Pan:  L30`, `Master Level:  0.0 dB`). MUTE and SOLO report name, value and what a click does, on hover and again straight after every click, so the new value shows at once: `Channel 3 Mute:  On  |  click to switch`, `Channel 3 Solo:  Off  |  click to switch`. OWN OUT adds what the setting does: `Channel 3 Own Out:  Off, plays in the main out  |  click to switch`; `On, plays on output 3 only, not in the main out`; and when the host has output 3 off, `On, but output 3 is off in the host, so channel 3 plays in the main out`. The OUT jacks report as patch-bay jacks, with the rack's own wording for an unpatched OUT (family doc, "Across panels").
 
@@ -265,11 +268,11 @@ Overlap check over the page's faces at E 0, 171 and 240, plugin and Standalone, 
 
 ## Order of building
 
-R3 builds the rack bar, the slot stack, the header rails, the empty plates, zoom, folding, the one status bar, the cable layer across panels and the rack panel with its knobs and buttons wired (it came forward from R4). R5 adds the macros. The mixer page comes in M1 (strips, effects, master) and M2 (inserts).
+R3 builds the rack bar, the slot stack, the header rails, the ADD DEVICE plate, zoom, folding, the one status bar, the cable layer across panels and the rack panel with its knobs and buttons wired (it came forward from R4). R5 adds the macros. The mixer page comes in M1 (strips, effects, master) and M2 (inserts).
 
 ## Owner's taste: defaults taken (2026-12-23)
 
-Andy was away; these were decided so work could go on, and are Andy's to overturn: one column (not a grid); the rack panel pinned at the bottom (not the top, not scrolling); dark metal rails between panels (not wood); MUTE red and SOLO amber; slots can be folded; every change or remove asks first; `OMEGA RACK  |  EIGHT-SLOT INSTRUMENT RACK` and the `omega` mark in the macro space until the macros arrive; the rack's preset selector lined up with the instruments' (x 600), not centred; the rail's buttons grouped on the left after the name; the rack bar drawn as a rail; no caption on the empty plate.
+Andy was away; these were decided so work could go on, and are Andy's to overturn: one column (not a grid); the rack panel pinned at the bottom (not the top, not scrolling); dark metal rails between panels (not wood); MUTE red and SOLO amber; slots can be folded; every change or remove asks first; `OMEGA RACK  |  EIGHT-CHANNEL INSTRUMENT RACK` and the `omega` mark in the macro space until the macros arrive; the rack's preset selector lined up with the instruments' (x 600), not centred; the rail's buttons grouped on the left after the name; the rack bar drawn as a rail; no caption on the empty plate.
 
 ## Not in R3
 

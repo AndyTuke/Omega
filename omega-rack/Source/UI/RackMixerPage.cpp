@@ -29,14 +29,14 @@ constexpr int timeKnobX = 478;
 constexpr int divisionOf[3][7] = { { -1, 0, 2, 5, 8, 11, 13 }, { -1, -1, 4, 7, 10, 12, -1 }, { -1, -1, 1, 3, 6, 9, -1 } };
 const char* const timeNames[] = { "FREE", "1/32", "1/16", "1/8", "1/4", "1/2", "1/1" };
 
-int stripX (int i) { return firstStrip + stripPitch * i + (i >= numSlots ? 16 : 0); } // the returns stand a little apart
+int stripX (int i) { return firstStrip + stripPitch * i + (i >= numChannels ? 16 : 0); } // the returns stand a little apart
 } // namespace
 
 RackMixerPage::RackMixerPage (RackProcessor& r, StatusBar& s)
     : rack (r), status (s), ownOutRow (r.hasOwnOutputs() ? 38 : 0), ceilingLamp (colour::meterHigh)
 {
     auto& mixer = rack.mixerForMeters();
-    for (int n = 0; n < numSlots; ++n)
+    for (int n = 0; n < numChannels; ++n)
     {
         auto& strip = channels[(size_t) n];
         strip.x = stripX (n);
@@ -64,7 +64,7 @@ RackMixerPage::RackMixerPage (RackProcessor& r, StatusBar& s)
     {
         auto& strip = returnStrips[(size_t) i];
         const juce::String name (returnNames[i]);
-        strip.x = stripX (numSlots + i);
+        strip.x = stripX (numChannels + i);
         strip.name = name.toUpperCase() + " RETURN";
         const auto prefix = "return." + name.toLowerCase() + ".";
         if (i == RackReturns::modulation)
@@ -78,8 +78,8 @@ RackMixerPage::RackMixerPage (RackProcessor& r, StatusBar& s)
         placeLater ([this, &mute, x = strip.x] { RackControls::place (mute, x, switchRow - ownOutRow + extra); });
     }
 
-    addInsert (numSlots, masterFaderX + 4, nullptr);
-    addInsert (numSlots + 1, masterMeterX, nullptr);
+    addInsert (numChannels, masterFaderX + 4, nullptr);
+    addInsert (numChannels + 1, masterMeterX, nullptr);
     Strip master;
     addFader (master, "master.level", masterFaderX);
     addMeter (nullptr, "Master", mixer.masterPeak, masterMeterX, true);
@@ -166,7 +166,7 @@ void RackMixerPage::addInsert (int number, int x, Strip* strip)
             const auto& type = omega::insertType (b.type);
             const auto& is = type.knobs[k];
             const float v = is.valueAt (controls.value (id));
-            const auto place = b.strip != nullptr ? "Channel " + juce::String (b.number + 1) : "Master " + juce::String (b.number - numSlots + 1);
+            const auto place = b.strip != nullptr ? "Channel " + juce::String (b.number + 1) : "Master " + juce::String (b.number - numChannels + 1);
             const float range = is.to - is.from;
             const auto text = is.choices != nullptr ? juce::String (is.choices[juce::roundToInt (v)])
                                                     : juce::String (v, std::abs (v) >= 100.0f || range >= 1000.0f && std::abs (v) >= 20.0f ? 0 : 1) + " " + is.unit;
@@ -479,7 +479,7 @@ void RackMixerPage::resized()
 void RackMixerPage::refresh()
 {
     const auto cables = rack.getCables();
-    for (int n = 0; n < numSlots; ++n)
+    for (int n = 0; n < numChannels; ++n)
     {
         auto& strip = channels[(size_t) n];
         const auto jack = "out" + juce::String (n + 1); // "out1.2" is a second cable in OUT 1
@@ -578,8 +578,8 @@ void RackMixerPage::paint (juce::Graphics& g)
 
     // The lines between the strips, and the longer ones between channels, returns and master.
     g.setColour (colour::knobRim);
-    for (int i = 0; i < numSlots + RackReturns::numReturns - 1; ++i)
-        if (i != numSlots - 1)
+    for (int i = 0; i < numChannels + RackReturns::numReturns - 1; ++i)
+        if (i != numChannels - 1)
         {
             const float x = (float) (stripX (i) + stripPitch / 2);
             g.drawLine (x, 56.0f, x, stripsBottom, size::dividerWidth);
@@ -593,7 +593,7 @@ void RackMixerPage::paint (juce::Graphics& g)
         g.setColour (colour::text.withMultipliedAlpha (alpha));
         printText (g, text, x, y, size::mixerLabelFont);
     };
-    for (int n = 0; n < numSlots; ++n)
+    for (int n = 0; n < numChannels; ++n)
     {
         const auto& strip = channels[(size_t) n];
         const float alpha = strip.empty ? strength::emptyStrip : 1.0f;

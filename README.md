@@ -24,7 +24,7 @@ Twenty Windows plugins modelled on hardware instruments, and **Omega Rack** to p
 | **Omega RD-9** | Behringer RD-9, after the Roland TR-909 | Analogue drums with sampled cymbals, 32 patterns, swing, flams and accents for each drum |
 | **Omega BMX** | Behringer BMX, after the Oberheim DMX | Sampled drum machine with the DMX's stepped 8-bit sound; the recordings are our own |
 | **Omega LmDrum** | Behringer LM DRUM, after the Linn LM-2 LinnDrum | Sampled drum machine with the LinnDrum's bright 8-bit sound; the recordings are our own |
-| **Omega Rack** | (all of them) | Up to eight of the instruments above in one window, patched together with cables, with a mixer; in a DAW each channel can go to its own output |
+| **Omega Rack** | (all of them) | Up to eight of the synths and drum machines above in one window, with sequencers beside them to play them, patched together with cables, with a mixer; in a DAW each channel can go to its own output |
 
 Each one comes as a **VST3**, a **CLAP** and a **Standalone** app (no DAW needed).
 

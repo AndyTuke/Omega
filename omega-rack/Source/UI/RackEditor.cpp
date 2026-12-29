@@ -34,7 +34,7 @@ constexpr int zoomSteps[] = { 50, 60, 70, 80, 90, 100, 110, 125, 150, 175, 200 }
 
 const juce::Identifier zoomProperty { "zoom" }, fitProperty { "fit" }, scrollProperty { "scroll" }, pageProperty { "page" }, mixerScrollProperty { "mixerScroll" },
     widthProperty { "width" }, heightProperty { "height" };
-juce::Identifier foldProperty (int slot) { return juce::Identifier ("fold" + juce::String (slot + 1)); }
+juce::Identifier foldProperty (int slot) { return juce::Identifier ("fold" + RackProcessor::slotName (slot)); }
 
 // "a DFAM", "a Mother-32": for sentences.
 juce::String aName (const omega::ProductInfo& info)
@@ -52,23 +52,27 @@ juce::String theName (const omega::ProductInfo& info)
 
 void drawRail (juce::Graphics& g, juce::Rectangle<float> r) { OmegaLookAndFeel::drawRail (g, r); }
 
-// Every instrument there is, in a column for each kind; an item's number is its place in instrumentTypes(), from 1.
-juce::PopupMenu deviceMenu (const juce::String& currentTypeId = {})
+// The instruments in a column for each kind; an item's number is its place in instrumentTypes(), from 1. To add one: every
+// kind, and one with no slot left says so. To change one (its type id given): only what can go in the same slot.
+juce::PopupMenu deviceMenu (const RackProcessor& rack, const juce::String& currentTypeId = {})
 {
     juce::PopupMenu menu;
     const auto& types = instrumentTypes();
+    const auto* current = findInstrument (currentTypeId);
     const char* headings[InstrumentType::numKinds] = { "Drum machines", "Synths", "Sequencers" };
+    bool first = true;
     for (int kind = 0; kind < InstrumentType::numKinds; ++kind)
     {
-        if (kind > 0)
+        const bool sequencer = kind == InstrumentType::sequencers;
+        if (current != nullptr && (current->kind == InstrumentType::sequencers) != sequencer)
+            continue;
+        const bool full = current == nullptr && rack.freeSlotFor (sequencer) < 0;
+        if (! std::exchange (first, false))
             menu.addColumnBreak();
-        menu.addSectionHeader (headings[kind]);
+        menu.addSectionHeader (juce::String (headings[kind]) + (full ? " (all " + juce::String (sequencer ? numSequencerSlots : numChannels) + " slots full)" : juce::String()));
         for (size_t i = 0; i < types.size(); ++i)
             if (types[i].kind == kind)
-            {
-                const bool current = currentTypeId == types[i].info->typeId;
-                menu.addItem ((int) i + 1, juce::String (omega::shortName (*types[i].info)), ! current, current);
-            }
+                menu.addItem ((int) i + 1, juce::String (omega::shortName (*types[i].info)), ! full && &types[i] != current, &types[i] == current);
     }
     return menu;
 }
@@ -109,11 +113,11 @@ public:
     {
         jacks.setJacksOnly (true);
         jacks.setBounds (0, 0, width, rackPanelHeight);
-        for (int n = 0; n < numSlots; ++n)
+        for (int n = 0; n < numChannels; ++n)
             jacks.placeInput (n, { stripX (n) - column, 56 }); // over LEVEL
         addAndMakeVisible (jacks);
 
-        for (int n = 0; n < numSlots; ++n)
+        for (int n = 0; n < numChannels; ++n)
         {
             const auto prefix = "mix." + juce::String (n + 1) + ".";
             knob (prefix + "level", stripX (n) - column, 112, 40);
@@ -135,7 +139,7 @@ public:
     {
         OmegaLookAndFeel::drawPanelBackdrop (g, width, rackPanelHeight, cheek);
 
-        for (int n = 0; n < numSlots; ++n)
+        for (int n = 0; n < numChannels; ++n)
         {
             const int x = stripX (n);
             g.setColour (colour::text);
@@ -169,12 +173,16 @@ private:
     RackControls controls { *this, rack, status };
 };
 
-// ---------------------------------------------------------------- An empty slot's plate
+// ---------------------------------------------------------------- Adding a device
 
-class EmptyPlate : public juce::Component
+// The last row of the column: a rail and a plate with the list of devices. It stands for no slot of its own; what is chosen
+// goes in the lowest free slot of its kind.
+class AddPlate : public juce::Component
 {
 public:
-    EmptyPlate (RackProcessor& r, int slotIndex, StatusBar& bar) : rack (r), slot (slotIndex), status (bar), choose ({}, bar)
+    static constexpr int wantedHeight = railHeight + plateHeight;
+
+    AddPlate (RackProcessor& r, StatusBar& bar, std::function<void (int slot)> added) : rack (r), status (bar), onAdded (std::move (added)), choose ({}, bar)
     {
         choose.drawFace = [] (juce::Graphics& g, juce::Rectangle<float> r)
         {
@@ -184,39 +192,58 @@ public:
             g.setColour (colour::textDim);
             g.drawText ("v", r.removeFromRight (24.0f), juce::Justification::centred, false);
         };
-        choose.setHint ([this] { return "ADD DEVICE:  click for the list of devices, and choose one for slot " + juce::String (slot + 1); });
+        choose.setHint ([this]
+        {
+            int sounds = 0, sequencers = 0;
+            for (int s = 0; s < numSlots; ++s)
+                if (rack.instrument (s) != nullptr)
+                    ++(isSequencerSlot (s) ? sequencers : sounds);
+            return "ADD DEVICE:  " + juce::String (sounds) + " of " + juce::String (numChannels) + " sound sources, " + juce::String (sequencers) + " of "
+                   + juce::String (numSequencerSlots) + " sequencers  |  click to add another from the list";
+        });
         choose.onClick = [this] { showList(); };
-        choose.setBounds (TopBar::selectorBounds (plateHeight));
+        choose.setBounds (TopBar::selectorBounds (plateHeight).translated (0, railHeight));
         addAndMakeVisible (choose);
     }
 
     void paint (juce::Graphics& g) override
     {
-        OmegaLookAndFeel::drawPanelBackdrop (g, width, plateHeight, cheek);
+        {
+            juce::Graphics::ScopedSaveState state (g);
+            g.setOrigin (0, railHeight);
+            OmegaLookAndFeel::drawPanelBackdrop (g, width, plateHeight, cheek);
+        }
         art::paintShadows (g, *this);
+        drawRail (g, { 0.0f, 0.0f, (float) width, (float) railHeight });
+        g.setFont (panelFont (size::titleFont));
+        g.setColour (colour::textDim);
+        g.drawText ("ADD DEVICE", 96, 0, 400, railHeight, juce::Justification::centredLeft, false);
     }
 
 private:
     void showList()
     {
-        juce::Component::SafePointer<EmptyPlate> safe (this); // the window can close while the list is open
-        deviceMenu().showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&choose), [safe] (int result)
+        juce::Component::SafePointer<AddPlate> safe (this); // the window can close while the list is open
+        deviceMenu (rack).showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&choose), [safe] (int result)
         {
             const auto& all = instrumentTypes();
-            if (safe == nullptr || result <= 0 || result > (int) all.size() || safe->rack.instrument (safe->slot) != nullptr)
+            if (safe == nullptr || result <= 0 || result > (int) all.size())
                 return;
-            const auto& info = *all[(size_t) result - 1].info;
-            juce::Component::SafePointer<StatusBar> bar (&safe->status);
-            const auto loaded = "Slot " + juce::String (safe->slot + 1) + ": " + panelName (info) + " loaded";
-            safe->rack.setInstrument (safe->slot, info.typeId);
-            if (bar != nullptr) // loading rebuilds the window
-                bar->show (loaded);
+            const auto& type = all[(size_t) result - 1];
+            const int slot = safe->rack.freeSlotFor (type.kind == InstrumentType::sequencers);
+            if (slot < 0)
+                return; // the host filled the rack while the list was open
+            safe->rack.setInstrument (slot, type.info->typeId);
+            if (safe == nullptr)
+                return;
+            safe->onAdded (slot);
+            safe->status.show ("Slot " + RackProcessor::slotName (slot) + ": " + panelName (*type.info) + " loaded");
         });
     }
 
     RackProcessor& rack;
-    const int slot;
     StatusBar& status;
+    std::function<void (int slot)> onAdded;
     BarButton choose;
 };
 
@@ -227,11 +254,10 @@ class SlotView : public juce::Component
 public:
     SlotView (RackProcessor& r, int slotIndex, StatusBar& bar, std::function<void()> layoutChanged)
         : rack (r), slot (slotIndex), status (bar), onLayoutChanged (std::move (layoutChanged)),
-          fold ({}, bar), midi ({}, bar), change ("CHANGE", bar), remove ("REMOVE", bar), plate (r, slotIndex, bar)
+          fold ({}, bar), midi ({}, bar), change ("CHANGE", bar), remove ("REMOVE", bar)
     {
         holder.setInterceptsMouseClicks (false, true);
         addChildComponent (holder);
-        addChildComponent (plate);
         for (auto* b : { &fold, &midi, &change, &remove })
             addChildComponent (*b);
 
@@ -262,7 +288,7 @@ public:
         midi.setHint ([this]
         {
             const int channel = rack.midiChannel (slot);
-            return "SLOT " + juce::String (slot + 1) + " MIDI:  " + (channel == 0 ? juce::String ("all channels") : "channel " + juce::String (channel))
+            return "SLOT " + RackProcessor::slotName (slot) + " MIDI:  " + (channel == 0 ? juce::String ("all channels") : "channel " + juce::String (channel))
                    + "  |  click to choose the channel this slot plays, scroll to step";
         });
 
@@ -316,12 +342,7 @@ public:
         repaint();
     }
 
-    int wantedHeight() const
-    {
-        if (shownFor == nullptr)
-            return railHeight + plateHeight;
-        return railHeight + (folded ? 0 : panelHeight);
-    }
+    int wantedHeight() const { return railHeight + (folded ? 0 : panelHeight); }
 
     bool isFolded() const noexcept { return folded; }
     bool isLoaded() const noexcept { return shownFor != nullptr; }
@@ -357,8 +378,6 @@ public:
         }
         holder.setBounds (0, railHeight, width, panelHeight);
         holder.setVisible (shownFor != nullptr && ! folded);
-        plate.setBounds (0, railHeight, width, plateHeight);
-        plate.setVisible (shownFor == nullptr);
     }
 
     void paint (juce::Graphics& g) override
@@ -366,21 +385,21 @@ public:
         drawRail (g, { 0.0f, 0.0f, (float) width, (float) railHeight });
         g.setColour (colour::text);
         g.setFont (panelFont (size::railNumberFont));
-        g.drawText (juce::String (slot + 1), 76, 0, 20, railHeight, juce::Justification::centredLeft, false);
+        g.drawText (RackProcessor::slotName (slot), 79, 0, 20, railHeight, juce::Justification::centredLeft, false);
         g.setFont (panelFont (size::titleFont));
-        g.setColour (shownFor != nullptr ? colour::text : colour::textDim);
+        g.setColour (colour::text);
         g.drawText (currentName(), 96, 0, 400, railHeight, juce::Justification::centredLeft, false);
     }
 
 private:
-    juce::String prefix() const { return "SLOT " + juce::String (slot + 1) + ":  "; }
-    juce::String currentName() const { return shownFor != nullptr ? panelName (shownFor->getProductInfo()) : juce::String ("ADD DEVICE"); }
+    juce::String prefix() const { return "SLOT " + RackProcessor::slotName (slot) + ":  "; }
+    juce::String currentName() const { return shownFor != nullptr ? panelName (shownFor->getProductInfo()) : juce::String(); }
 
     void showMidiMenu()
     {
         const int current = rack.midiChannel (slot);
         juce::PopupMenu menu;
-        menu.addSectionHeader ("Slot " + juce::String (slot + 1) + " plays MIDI from");
+        menu.addSectionHeader ("Slot " + RackProcessor::slotName (slot) + " plays MIDI from");
         menu.addItem (1, "All channels", true, current == 0);
         for (int c = 1; c <= 16; ++c)
         {
@@ -398,7 +417,7 @@ private:
 
     void showChangeMenu()
     {
-        auto menu = deviceMenu (shownFor != nullptr ? juce::String (shownFor->getProductInfo().typeId) : juce::String());
+        auto menu = deviceMenu (rack, shownFor != nullptr ? juce::String (shownFor->getProductInfo().typeId) : juce::String());
         juce::Component::SafePointer<SlotView> safe (this); // the window can close while the menu is open
         menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&change), [safe] (int result)
         {
@@ -419,7 +438,7 @@ private:
                 ++toOthers;
 
         const auto& info = shownFor->getProductInfo();
-        const auto n = juce::String (slot + 1);
+        const auto n = RackProcessor::slotName (slot);
         const auto question = with != nullptr ? "Replace " + theName (info) + " in slot " + n + " with " + aName (*with) + "?"
                                               : "Remove " + theName (info) + " from slot " + n + "?";
         const auto lost = toOthers == 0 ? juce::String ("Its settings will be lost.")
@@ -440,7 +459,7 @@ private:
                                               return;
                                           safe->rack.setInstrument (safe->slot, typeId);
                                           if (typeId.isEmpty())
-                                              safe->status.show ("Slot " + juce::String (safe->slot + 1) + " emptied");
+                                              safe->status.show ("Slot " + RackProcessor::slotName (safe->slot) + " emptied");
                                       });
     }
 
@@ -462,7 +481,6 @@ private:
             shownFor->editorBeingDeleted (editor.get());
         editor.reset();
     }
-    EmptyPlate plate;
     bool folded = false;
 };
 
@@ -521,7 +539,7 @@ class RackEditor::Content : public juce::Component, private juce::Timer
 public:
     explicit Content (RackProcessor& r)
         : rack (r), mixerButton ("MIXER", status), transportControls (r, status), presetBar (r.getPresets(), status), zoomOut ("-", status), zoomReadout ({}, status),
-          zoomIn ("+", status), zoomFit ("FIT", status), rackPanel (r, status), cableModel (r), layer (cableModel, status), mixerPage (r, status)
+          zoomIn ("+", status), zoomFit ("FIT", status), addPlate (r, status, [this] (int slot) { showNew (slot); }), rackPanel (r, status), cableModel (r), layer (cableModel, status), mixerPage (r, status)
     {
         const auto settings = rack.getWindowSettings();
         for (int s = 0; s < numSlots; ++s)
@@ -530,6 +548,8 @@ public:
             slots[(size_t) s]->setFolded (settings.getProperty (foldProperty (s), false));
             stack.addChildComponent (*slots[(size_t) s]); // layoutStack shows the ones in use
         }
+
+        stack.addChildComponent (addPlate);
 
         viewport.setViewedComponent (&stack, false);
         viewport.setScrollBarsShown (false, false, true, false);
@@ -714,38 +734,40 @@ private:
         }
     }
 
-    // The loaded slots in slot order, then one ADD DEVICE plate for the lowest empty slot (none when
-    // all eight are full): never a column of empty slots (owner 2026-12-23).
+    // The sequencers, then the sound sources they play, then one ADD DEVICE plate until there is no room for either: never a
+    // column of empty slots (owner 2026-12-23).
     void layoutStack()
     {
         for (auto& s : slots)
             if (s == nullptr)
                 return; // still being built
         int y = 0;
-        int addSlot = -1;
         for (int i = 0; i < numSlots; ++i)
         {
-            auto& view = *slots[(size_t) i];
+            auto& view = *slots[(size_t) ((i + numChannels) % numSlots)];
+            view.setVisible (view.isLoaded());
             if (! view.isLoaded())
-            {
-                if (addSlot < 0)
-                    addSlot = i;
-                view.setVisible (false);
                 continue;
-            }
-            view.setVisible (true);
             view.setBounds (0, y, width, view.wantedHeight());
             y += view.wantedHeight();
         }
-        if (addSlot >= 0)
+        const bool room = rack.freeSlotFor (false) >= 0 || rack.freeSlotFor (true) >= 0;
+        addPlate.setVisible (room);
+        if (room)
         {
-            auto& add = *slots[(size_t) addSlot];
-            add.setVisible (true);
-            add.setBounds (0, y, width, add.wantedHeight());
-            y += add.wantedHeight();
+            addPlate.setBounds (0, y, width, AddPlate::wantedHeight);
+            y += AddPlate::wantedHeight;
         }
         stack.setSize (width, y + bottomRailHeight);
         placeJacks();
+    }
+
+    // A device just added: open, with its rail at the top of the view.
+    void showNew (int slot)
+    {
+        auto& view = *slots[(size_t) slot];
+        view.setFolded (false);
+        scrollTo (view.getY());
     }
 
     void scrolled (int y)
@@ -815,7 +837,7 @@ private:
         }
 
         auto& outJacks = rackPanel.jackPanel();
-        for (int n = 0; n < numSlots; ++n)
+        for (int n = 0; n < numChannels; ++n)
             if (const int flat = cableModel.flatInput (rackJacks, n); flat >= 0)
             {
                 layer.placeInput (flat, layer.getLocalPoint (&outJacks, outJacks.inputCentre (n)));
@@ -846,6 +868,7 @@ private:
     ScrollArea viewport;
     Stack stack;
     std::array<std::unique_ptr<SlotView>, numSlots> slots;
+    AddPlate addPlate;
     RackPanel rackPanel;
     RackCableModel cableModel;
     PatchPanel layer;

@@ -1,4 +1,4 @@
-# Omega Rack: eight slots of Omega instruments patched together, with a mixer. Not an instrument
+# Omega Rack: Omega instruments and sequencers patched together, with a mixer. Not an instrument
 # itself: it links the -instrument libraries (docs/rack/design.md).
 omega_add_plugin(omega-rack
     PLUGIN_CODE Orck

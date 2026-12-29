@@ -15,7 +15,7 @@ namespace
 constexpr PictureMap picture { 40.0f, 0.0f, 0.757f, 1.024f };
 constexpr float channelPitch = 942.0f, degree = juce::MathConstants<float>::pi / 180.0f;
 constexpr float faderTop = 243.0f, faderBottom = 455.0f, faderMiddle = (faderTop + faderBottom) * 0.5f, faderTravel = (faderBottom - faderTop) * picture.scaleY;
-constexpr float knobX = 173.0f, modeKnobSize = 56.0f, letterRight = 113.0f, jackRow = 97.0f, leverRow = 535.0f, leverPitch = 26.0f, holdX = 835.0f, holdLeverPitch = 56.0f;
+constexpr float knobX = 167.0f, modeKnobSize = 56.0f, letterRight = 113.0f, jackRow = 97.0f, leverRow = 535.0f, leverPitch = 26.0f, holdX = 835.0f, holdLeverPitch = 56.0f;
 constexpr float notesX = 1010.0f, notesRow = 604.0f, notesPitch = 19.0f;
 const juce::Colour ink (0xffe9e3b8), orange (0xffff5a1f), black (0xff0b0b0c), red (0xffff2a12);
 
@@ -82,7 +82,7 @@ void printScale (const PanelPrinter& p, float left, float from, float to)
         const float y = faderBottom - (faderBottom - faderTop) * 0.1f * (float) i, in = i % 5 == 0 ? 0.0f : 7.0f;
         p.line ({ { left + from + in, y }, { left + to - in, y } }, ink, i % 5 == 0 ? 3.8f : 2.2f);
         if (i % 5 == 0)
-            p.say (juce::String (i), left + from - 6.0f, y, 11.5f, Face::medium, ink, -1);
+            p.say (juce::String (i), left + from - 5.0f, y, 11.5f, Face::medium, ink, -1);
     }
 }
 
@@ -102,17 +102,17 @@ void printChannel (const PanelPrinter& p, int channel)
     {
         p.solid (left + from, 143, left + n.x - n.half, 165, 0.0f);
         p.solid (left + n.x - n.half, 141, left + n.x + n.half, 165, 0.0f, black.brighter (0.05f));
-        p.say (n.text, left + n.x, 154, 10.6f, Face::medium);
+        p.say (n.text, left + n.x, 154, 9.8f, Face::medium);
         from = n.x + n.half;
     }
     p.solid (left + from, 143, left + 987, 165, 0.0f);
 
-    say ("SPEED", 505, 194, 9.5f);
-    say ("RANGE", 583, 194, 9.5f);
-    say ("SPEED", 657, 194, 9.5f);
-    say ("DEPTH", 742, 194, 9.5f);
+    say ("SPEED", 505, 194, 9.0f);
+    say ("RANGE", 583, 194, 9.0f);
+    say ("SPEED", 657, 194, 9.0f);
+    say ("DEPTH", 742, 194, 9.0f);
     for (const float x : { 544.0f, 620.0f })
-        p.line ({ { left + x - 5, 194 }, { left + x + 5, 194 } }, ink, 2.0f);
+        p.line ({ { left + x - 4, 194 }, { left + x + 4, 194 } }, ink, 2.0f);
 
     printModes (p, left);
     printScale (p, left, 235, 775);
@@ -165,7 +165,7 @@ void printPanel (juce::Graphics& g, const omega::ProductInfo& product)
     printBetweenDashes (p, "CH 2", 1475, 28, 40);
     for (const auto& j : jacks)
     {
-        p.say (j.name, j.x, 52, 9.0f, Face::medium);
+        p.say (j.name, j.x, 52, 8.6f, Face::medium);
         const auto c = picture.at (j.x, 67.5f);
         const float up = j.output ? -1.0f : 1.0f;
         juce::Path mark;
@@ -174,8 +174,8 @@ void printPanel (juce::Graphics& g, const omega::ProductInfo& product)
         g.fillPath (mark);
     }
     for (const float x : senseX)
-        p.say ("SENSE", x, 52, 9.0f, Face::medium);
-    for (const float x : { 1313.0f, 1637.0f })
+        p.say ("SENSE", x, 52, 8.6f, Face::medium);
+    for (const float x : { 1311.5f, 1634.0f })
         p.line ({ { x, 46 }, { x, 118 } }, ink, 2.6f);
     p.say ("MIDI IN", 1872, 40, 10.5f, Face::medium);
     art::midiSocket (g, picture.at (1872, jackRow));

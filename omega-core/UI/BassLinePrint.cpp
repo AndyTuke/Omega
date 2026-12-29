@@ -130,12 +130,12 @@ void Printer::selectors (Model m) const
 
     tag ("WRITE", 763, 309, 50);
     tag ("PLAY", 778, 344, 42);
-    tag (wide ? "TRACK" : "TRK", wide ? 841.0f : 831.0f, 327, wide ? 54.0f : 36.0f);
+    tag (wide ? "TRACK" : "TRK", wide ? 839.0f : 831.0f, 327, wide ? 51.0f : 36.0f);
     path ({ { 790, 309 }, { 807, 309 }, { 807, 344 }, { 801, 344 } });
     path ({ { 807, 327 }, { 813, 327 } });
     narrow ("PLAY", 774, 384, 10);
     narrow ("WRITE", 761, 418, 10);
-    narrow (wide ? "PATTERN" : "PATT", wide ? 842.0f : 831.0f, 401, 10);
+    narrow (wide ? "PATTERN" : "PATT", wide ? 839.0f : 831.0f, 401, wide ? 9.2f : 10.0f);
     path ({ { 795, 384 }, { 803, 384 }, { 803, 418 }, { 787, 418 } });
     path ({ { 803, 401 }, { 811, 401 } });
 }
@@ -187,7 +187,7 @@ void Printer::upperModded (const juce::String& title, const juce::String& words)
     static constexpr const char* sockets[] = { "FILTER IN", "FILTER FM IN", "FILTER CV IN", "ACCENT IN", "SLIDE IN", "GATE IN", "CV IN", "SYNC IN", "ACCENT OUT", "GATE OUT", "CV OUT", "FILTER OUT", "PHONES" };
     for (int i = 0; i < 13; ++i)
     {
-        narrow (sockets[i], moddedSocket (i), i >= 8 ? 53.0f : 54.0f, i < 3 ? 7.2f : 8.2f); // the first three are long
+        narrow (sockets[i], moddedSocket (i), i >= 8 ? 53.0f : 54.0f, i < 3 ? 6.6f : 7.5f); // the first three are long
         i >= 8 ? arrow (moddedSocket (i), 41, false) : arrow (moddedSocket (i), 67, true);
     }
 
@@ -251,7 +251,7 @@ void Printer::lower() const
     path ({ { 134, 552 }, { 144, 552 }, { 144, 574 } });
     solid (120, 577, 166, 598, 0.0f, paper);
     frame (121, 577, 165, 597, 0.0f, ink, 1.2f);
-    narrow ("RAND", 143, 587, 11.4f);
+    narrow ("RAND", 143, 587, 10.2f);
     path ({ { 144, 606 }, { 144, 650 }, { 134, 650 } }, paper);
     dot (at (134, 650), 2.6f, paper);
     light ("START / STOP", 93, 706, 11.4f);
@@ -266,7 +266,7 @@ void Printer::lower() const
     path ({ { 1366, 552 }, { 1356, 552 }, { 1356, 574 } });
     solid (1334, 577, 1380, 598, 0.0f, paper);
     frame (1335, 577, 1379, 597, 0.0f, ink, 1.2f);
-    narrow ("SYNC", 1357, 587, 11.4f);
+    narrow ("SYNC", 1357, 587, 10.2f);
     path ({ { 1356, 606 }, { 1356, 650 }, { 1366, 650 } }, paper);
     dot (at (1366, 650), 2.6f, paper);
     frame (1387, 589, 1427, 609, 0.0f, paper, 1.2f);
@@ -295,11 +295,11 @@ void Printer::lower() const
         light (juce::String (notes[i]).replaceCharacter ('#', 0x266f), keyboard[i], 474);
         if (isBlack (i))
         {
-            light (edits[black], keyboard[i], 595, 10.5f);
+            light (edits[black], keyboard[i], 595, 9.5f);
             tag (shortEdits[black++], keyboard[i], 732, 32, 17, 10.5f);
             continue;
         }
-        narrow (sync[white], keyboard[i] + (white == 6 ? 13.0f : 0.0f), 502, 9.8f);
+        narrow (sync[white], keyboard[i] + (white == 6 ? 13.0f : 0.0f), 502, 9.0f);
         narrow (juce::String (white + 1), keyboard[i], 706);
         const float l = edges[white], r = edges[white + 1];
         const auto top = [] (float x) { return x == 593.0f || x == 920.0f || x == 1001.0f ? 487.0f : 608.0f; };
@@ -322,7 +322,7 @@ void Printer::lower() const
     light ("TIME MODE", 1165, 474, 12);
     upright (1083, 502, 548);
     upright (1165, 512, 722);
-    upright (1247, 502, 722);
+    upright (1247, 502, 705);
     upright (1083, 582, 700);
     frame (1007, 549, 1159, 581, 4.0f);
     path ({ { 1007, 566 }, { 1159, 566 } });
@@ -361,7 +361,6 @@ void Printer::lower() const
     path ({ { 1165, 705 }, { 1325, 705 } });
     narrow ("A", 1206, 698, 8.6f);
     narrow ("B", 1287, 698, 8.6f);
-    solid (1185, 706, 1305, 720, 0.0f, paper.withAlpha (0.0f));
     narrow ("PATTERN SECTION", 1246, 714, 8.6f);
 
     // The selector's numbers stand on a line along the edge.

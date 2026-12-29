@@ -39,7 +39,7 @@ void SubharmoniconEditor::addSequencers()
             lights.push_back ({ X (stepX[i]), Y (y + 52) });
         }
         lightRow (lights, colour::bitOn, [this, s] { return (processor.stepLights() >> (s * 4)) & 0xfu; }, 12);
-        printLabel ("SEQUENCER " + juce::String (s + 1), (X (stepX[0]) + X (stepX[3])) / 2 - 42, Y (y - 74), 11.0f);
+        printLabel ("SEQUENCER " + juce::String (s + 1), (X (stepX[0]) + X (stepX[3])) / 2 - 42, Y (y - 74) + 2, 10.5f);
     }
 
     printLabel ("POLYRHYTHM", (X (stepX[0]) + X (stepX[3])) / 2 - 42, Y (705) - 58, 11.0f);

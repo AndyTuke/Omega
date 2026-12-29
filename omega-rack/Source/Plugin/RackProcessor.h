@@ -18,15 +18,15 @@
 
 namespace omega::rack
 {
-// Omega Rack: eight slots, each holding any Omega instrument or nothing, patched together with
-// cables, with a mixer (docs/rack/design.md).
+// Omega Rack: eight slots for sound sources, each with a mixer channel, and more for sequencers, which have none, all
+// patched together with cables (docs/rack/design.md).
 //
 // Each slot holds that product's own SynthProcessor, not connected to a host: the rack uses its
 // parameters, state and editor, and drives its engine through the engine interface. Every engine
 // sample it first copies each cable between instruments into its destination's external input (the
 // value its source had at the end of the previous sample, so slot order never matters and feedback
 // works), then ticks every slot, then reads the rack's own jacks OUT 1 to 8, which are normalled to
-// each slot's main output. Each OUT is decimated to the host rate and goes to the mixer: channel n
+// each sound source's main output. Each OUT is decimated to the host rate and goes to the mixer: channel n
 // plays in the main stereo out, or with its OWN OUT on, on aux output n instead.
 //
 // Slots and cables are changed on the message thread. Each change builds a new Snapshot (which
@@ -52,7 +52,8 @@ public:
 
     // --- Message thread: what is in the rack ---
     // Put an instrument (by type id) in a slot, or empty it with "". The new instrument starts from its
-    // Init state. Cables to and from the slot are removed.
+    // Init state. Cables to and from the slot are removed. A sequencer goes only in a sequencer slot (isSequencerSlot),
+    // and nothing else does.
     void setInstrument (int slot, const juce::String& typeId);
     // Readers take contentsLock like the writers, because a host may load a state on its own thread
     // while the window reads. A pointer handed out stays valid on the message thread: instruments are
@@ -64,6 +65,10 @@ public:
         return slots[(size_t) slot].instance.get();
     }
     juce::String instrumentType (int slot) const;
+    // The lowest empty slot for a sequencer or for a sound source, or -1 if they are all taken.
+    int freeSlotFor (bool sequencer) const;
+    // What the window calls a slot: a sound source by its channel's number, a sequencer by a letter.
+    static juce::String slotName (int slot);
 
     // 0 for every channel, else 1 to 16.
     void setMidiChannel (int slot, int channel);
@@ -207,18 +212,18 @@ private:
     const omega::PatchBay jackLayout = makeRackJacks();
     omega::PatchBay outJacks = makeRackJacks(); // OUT 1 to 8, written by the audio thread
     using Decimator = std::unique_ptr<juce::dsp::Oversampling<float>>;
-    std::array<Decimator, numSlots> decimators, rightDecimators; // the right side's run only for a stereo channel
-    std::array<float*, numSlots> highRate {}, highRateRight {};
-    std::array<bool, numSlots> stereoChannel {};
+    std::array<Decimator, numChannels> decimators, rightDecimators; // the right side's run only for a stereo channel
+    std::array<float*, numChannels> highRate {}, highRateRight {};
+    std::array<bool, numChannels> stereoChannel {};
     juce::AudioBuffer<float> silence, outs, rightOuts;
     RackMixer mixer;
 
     struct MixerParameters { std::atomic<float>*level, *pan, *mute, *solo, *ownOut; std::array<std::atomic<float>*, RackReturns::numReturns> sends; };
     struct ReturnParameters { std::atomic<float>*level, *pan, *mute; };
-    std::array<MixerParameters, numSlots> mixerParameters {};
+    std::array<MixerParameters, numChannels> mixerParameters {};
     struct InsertParameters { std::atomic<float>*type, *on; std::array<std::atomic<float>*, omega::InsertEffect::numKnobs> knobs; };
     std::array<ReturnParameters, RackReturns::numReturns> returnStrips {};
-    std::array<InsertParameters, numSlots + RackMixer::numMasterInserts> insertParameters {}; // the channels', then the master's
+    std::array<InsertParameters, numChannels + RackMixer::numMasterInserts> insertParameters {}; // the channels', then the master's
     std::array<std::atomic<float>*, 10> modParameters {}; // in the order they are filled in the constructor
     std::array<std::atomic<float>*, 9> delayParameters {};
     std::array<std::atomic<float>*, 8> reverbParameters {};

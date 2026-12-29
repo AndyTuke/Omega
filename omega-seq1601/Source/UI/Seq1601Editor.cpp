@@ -14,7 +14,7 @@ namespace
 // Every place is in the pixels of the owner's picture, 2000 wide.
 constexpr PictureMap picture { 40.0f, -20.0f, 0.757f, 1.0f };
 const juce::Colour orange (0xfff26a21), ink (0xfff3f1ec), blue (0xff1f6bff), white (0xfff4f6ff), red (0xffff3b30), key (0xffeceae6);
-constexpr float label = 7.0f, tiny = 5.9f, wire = 1.9f, frameLine = 4.0f;
+constexpr float label = 7.0f, tiny = 5.9f, wire = 1.9f, frameLine = 4.0f, frameBottom = 594.0f; // clear of the screws
 constexpr float sliderMiddle = 375.5f, sliderTravel = 213.0f, clockMiddle = 377.0f, clockTravel = 142.0f;
 constexpr float gateRow = 175.0f, gatePitch = 12.0f, jackRow = 88.0f, twoStops = 19.0f, fourStops = 12.0f;
 constexpr float stepX (int i) { return i < rowLength ? 118.0f + 60.0f * (float) i : 628.0f + 60.0f * (float) (i - rowLength); }
@@ -71,8 +71,8 @@ void printBox (const PanelPrinter& p, float l, float t, float r, float b, const 
 {
     p.solid (l, t, r, b, 2.0f, orange);
     const float x = (l + r) * 0.5f, y = (t + b) * 0.5f;
-    p.say (first, x, y - 7.0f, label, Face::wide);
-    p.say (second, x, y + 7.0f, label, Face::wide);
+    p.say (first, x, y - 5.5f, label, Face::wide);
+    p.say (second, x, y + 5.5f, label, Face::wide);
 }
 
 void printPanel (juce::Graphics& g, const juce::String& title, const juce::String& second)
@@ -80,9 +80,9 @@ void printPanel (juce::Graphics& g, const juce::String& title, const juce::Strin
     const PanelPrinter p (g, picture, ink);
     const auto say = [&p] (const char* text, float x, float y, float capitals = label, int align = 0) { p.say (text, x, y, capitals, Face::wide, ink, align); };
 
-    p.frame (48, 18, 1684, 608, 11.0f, orange, frameLine);
-    p.frame (1296, 204, 1684, 608, 11.0f, orange, frameLine);
-    p.frame (1684, 18, 1952, 608, 11.0f, orange, frameLine);
+    p.frame (48, 18, 1684, frameBottom, 11.0f, orange, frameLine);
+    p.frame (1296, 204, 1684, frameBottom, 11.0f, orange, frameLine);
+    p.frame (1684, 18, 1952, frameBottom, 11.0f, orange, frameLine);
 
     p.say (title + "  " + second, 92, 82, 29.0f, Face::serifUpright, orange, 1);
     p.mark (598, 82);
@@ -189,12 +189,12 @@ void printPanel (juce::Graphics& g, const juce::String& title, const juce::Strin
     lead (p, { { 1150, 342 }, { 1150, 328 }, { 1190, 328 } });
     lead (p, { { 1150, 443 }, { 1150, 455 }, { 1190, 455 } });
     lead (p, { { 1240, 522 }, { 1240, 507 } });
-    say ("RESET", 1240, 580);
+    say ("RESET", 1240, 575);
 
     // ---- Start and stop
     say ("START", 1371, 267);
     p.line ({ { 1371, 276 }, { 1371, 288 } }, orange, wire);
-    say ("TRIG", 1334, 306, label, -1);
+    say ("TRIG", 1338, 306, label, -1);
     say ("GATE", 1408, 306, label, 1);
     lead (p, { { 1371, 325 }, { 1371, 337 } });
     lead (p, { { 1371, 520 }, { 1371, 441 } });
@@ -202,9 +202,9 @@ void printPanel (juce::Graphics& g, const juce::String& title, const juce::Strin
     say ("START/", 1437, 438);
     say ("STOP", 1437, 451);
     lead (p, { { 1437, 522 }, { 1437, 508 } });
-    say ("STOP", 1371, 580);
-    say ("MIDI", 1437, 580);
-    say ("SWITCH OUT", 1437, 593);
+    say ("STOP", 1371, 575);
+    say ("MIDI", 1437, 574);
+    say ("SWITCH OUT", 1437, 585);
 
     // ---- The clock
     lead (p, { { 1543, 234 }, { 1520, 234 } });
@@ -228,7 +228,7 @@ void printPanel (juce::Graphics& g, const juce::String& title, const juce::Strin
     say ("CLOCK FM", 1562, 517);
     say ("PWM", 1636, 517);
     lead (p, { { 1569, 507 }, { 1569, 480 } });
-    printBox (p, 1531, 571, 1609, 602, "GATE BUS", "1");
+    printBox (p, 1531, 566, 1609, 589, "GATE BUS", "1");
 
     // ---- The quantizers
     over (1739, { "QUANTIZED", "OUTPUT A" }, 59);

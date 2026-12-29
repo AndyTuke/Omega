@@ -41,7 +41,7 @@ Sds3Editor::Sds3Editor (Sds3Processor& p) : PanelEditor (p), processor (p)
 
 void Sds3Editor::toggleSwitch (const juce::String& id, int x, int y, const juce::String& above, const juce::String& below, const juce::String& hint)
 {
-    printLegend (above, x, y - 32, 10.5f);
+    printLegend (above, x, y - 30, 10.5f);
     printLabel (below, x, y + 32, 10.5f);
     selector (id, x, y, { 0, 1 }, { "", "" }, Side::left, hint);
 }

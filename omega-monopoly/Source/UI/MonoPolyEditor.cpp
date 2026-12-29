@@ -17,10 +17,10 @@ namespace
 constexpr PictureMap picture { 62.0f, 20.0f, 1456.0f / 1876.0f, 1.16f };
 constexpr float degree = juce::MathConstants<float>::pi / 180.0f;
 constexpr int knobSize = 47;
-constexpr float tickFrom = 26.0f, tickTo = 32.0f, numbersAt = 37.5f; // from a knob's middle
+constexpr float tickFrom = 26.0f, tickTo = 30.5f, numbersAt = 36.0f; // from a knob's middle
 constexpr float rows[4] = { 92, 214, 337, 461 };
 constexpr float nameUnder = 47.0f, headingUnder = 62.0f;             // from a row's middle
-constexpr float legend = 6.9f, heading = 8.6f, small = 6.1f, numbers = 6.0f;
+constexpr float legend = 6.9f, heading = 8.6f, small = 6.1f, tight = 5.3f, numbers = 6.0f; // tight: where three switches share a plate
 constexpr float pitchOfThree = 14.0f, pitchOfTwo = 14.0f, extraRow = 553.0f;
 const juce::Colour ink (0xfff1f1ee), white (0xffd9d9d4), yellow (0xfff6efa4), line (0xff17181a), red (0xffff4a2a);
 
@@ -36,40 +36,42 @@ constexpr KnobPlace knobPlaces[] =
     { knobSpecs[portamento].id, 942, 0, Scale::tenths, "TIME" }, { knobSpecs[masterTune].id, 1057, 0, Scale::tune, "" },
     { choiceSpecs[wave1].id, vcoX[1], 0, Scale::waves, "WAVEFORM" }, { choiceSpecs[octave1].id, vcoX[2], 0, Scale::octaves, "OCTAVE" }, { knobSpecs[level1].id, vcoX[3], 0, Scale::tenths, "LEVEL" },
     { knobSpecs[cutoff].id, 1520, 0, Scale::tenths, "CUTOFF" }, { knobSpecs[resonance].id, 1636, 0, Scale::tenths, "RESONANCE" },
-    { knobSpecs[envAmount].id, 1752, 0, Scale::bipolar, "EG INTENSITY" }, { knobSpecs[keyTrack].id, 1867, 0, Scale::tenths, "KBD TRACK" },
+    { knobSpecs[envAmount].id, 1752, 0, Scale::bipolar, "EG INTENSITY" }, { knobSpecs[keyTrack].id, 1864, 0, Scale::tenths, "KBD TRACK" },
 
-    { knobSpecs[volume].id, 132, 1, Scale::tenths, "VOLUME" }, { knobSpecs[mg1Rate].id, 364, 1, Scale::tenths, "FREQUENCY" }, { knobSpecs[mg2Rate].id, 479, 1, Scale::tenths, "FREQUENCY" },
+    { knobSpecs[volume].id, 135, 1, Scale::tenths, "VOLUME" }, { knobSpecs[mg1Rate].id, 364, 1, Scale::tenths, "FREQUENCY" }, { knobSpecs[mg2Rate].id, 479, 1, Scale::tenths, "FREQUENCY" },
     { knobSpecs[pwmAmount].id, 711, 1, Scale::tenths, "INTENSITY" }, { knobSpecs[pulseWidth].id, 826, 1, Scale::tenths, "WIDTH" }, { knobSpecs[detune].id, 942, 1, Scale::tenths, "" },
     { knobSpecs[tune2].id, vcoX[0], 1, Scale::tune, "TUNE" }, { choiceSpecs[wave2].id, vcoX[1], 1, Scale::waves, "WAVEFORM" }, { choiceSpecs[octave2].id, vcoX[2], 1, Scale::octaves, "OCTAVE" }, { knobSpecs[level2].id, vcoX[3], 1, Scale::tenths, "LEVEL" },
     { knobSpecs[filterAttack].id, 1520, 1, Scale::tenths, "ATTACK" }, { knobSpecs[filterDecay].id, 1636, 1, Scale::tenths, "DECAY" },
-    { knobSpecs[filterSustain].id, 1752, 1, Scale::tenths, "SUSTAIN" }, { knobSpecs[filterRelease].id, 1867, 1, Scale::tenths, "RELEASE" },
+    { knobSpecs[filterSustain].id, 1752, 1, Scale::tenths, "SUSTAIN" }, { knobSpecs[filterRelease].id, 1864, 1, Scale::tenths, "RELEASE" },
 
-    { knobSpecs[bendAmount].id, 132, 2, Scale::tenths, "INTENSITY" }, { knobSpecs[mg1Amount].id, 248, 2, Scale::tenths, "INTENSITY" },
+    { knobSpecs[bendAmount].id, 135, 2, Scale::tenths, "INTENSITY" }, { knobSpecs[mg1Amount].id, 248, 2, Scale::tenths, "INTENSITY" },
     { choiceSpecs[mg1Wave].id, 364, 2, Scale::mgWaves, "WAVEFORM" }, { knobSpecs[crossMod].id, 479, 2, Scale::tenths, "X-MOD" }, { knobSpecs[freqMod].id, 595, 2, Scale::tenths, "FREQ MOD" },
     { knobSpecs[tune3].id, vcoX[0], 2, Scale::tune, "TUNE" }, { choiceSpecs[wave3].id, vcoX[1], 2, Scale::waves, "WAVEFORM" }, { choiceSpecs[octave3].id, vcoX[2], 2, Scale::octaves, "OCTAVE" }, { knobSpecs[level3].id, vcoX[3], 2, Scale::tenths, "LEVEL" },
     { knobSpecs[ampAttack].id, 1520, 2, Scale::tenths, "ATTACK" }, { knobSpecs[ampDecay].id, 1636, 2, Scale::tenths, "DECAY" },
-    { knobSpecs[ampSustain].id, 1752, 2, Scale::tenths, "SUSTAIN" }, { knobSpecs[ampRelease].id, 1867, 2, Scale::tenths, "RELEASE" },
+    { knobSpecs[ampSustain].id, 1752, 2, Scale::tenths, "SUSTAIN" }, { knobSpecs[ampRelease].id, 1864, 2, Scale::tenths, "RELEASE" },
 
     { knobSpecs[tune4].id, vcoX[0], 3, Scale::tune, "TUNE" }, { choiceSpecs[wave4].id, vcoX[1], 3, Scale::waves, "WAVEFORM" }, { choiceSpecs[octave4].id, vcoX[2], 3, Scale::octaves, "OCTAVE" }, { knobSpecs[level4].id, vcoX[3], 3, Scale::tenths, "LEVEL" },
     { knobSpecs[noiseLevel].id, 1520, 3, Scale::tenths, "LEVEL" },
 };
 
+constexpr float wheelSwitchX[2] = { 126, 242 }; // left of their knobs, to leave room for SLAVES
+
 // A slide switch and what is printed beside its positions, the highest first; the first choice is the lowest position.
-struct SwitchPlace { Choice choice; float x, y; const char *names[3]; const char* hint; };
+struct SwitchPlace { Choice choice; float x, y; const char *names[3]; const char* hint; float capitals = small; };
 constexpr SwitchPlace switchPlaces[] =
 {
     { outputRange, 241, 214, { "HIGH", "LOW", "OFF" }, "how loud the output is" },
-    { pwmSource, 595, 214, { "VCF EG", "MG 1", "MG 2" }, "what moves the pulse's width on oscillators set to PWM" },
-    { freqModSource, 668, 337, { "VCF EG", "MG 1", "" }, "what FREQ MOD bends the slave oscillators with, while EFFECTS is on" },
-    { modMode, 742, 337, { "SYNC", "S & X", "X-MOD" }, "with EFFECTS on: slaves start over with their master, are bent by its wave, or both" },
-    { modPairs, 812, 337, { "SINGLE", "DOUBLE", "" }, "with EFFECTS on: VCO 1 leads the other three, or 1 leads 2 and 3 leads 4" },
-    { transpose, 922, 337, { "UP", "NORMAL", "DOWN" }, "moves the keyboard an octave" },
-    { bendTo, 132, 461, { "", "PITCH", "VCF" }, "what the bend wheel moves: VCO 1 (its slaves with EFFECTS on), every oscillator, or the filter" },
-    { mg1To, 248, 461, { "", "PITCH", "VCF" }, "what the MG 1 wheel shakes: VCO 1 (its slaves with EFFECTS on), every oscillator, or the filter" },
-    { arpRange, 330, 461, { "FULL", "2 OCT", "1 OCT" }, "how far up the arpeggio goes: three octaves, two or one" },
-    { arpOrder, 403, 461, { "UP", "DOWN", "UP/DN" }, "which way the arpeggio goes" },
-    { arpMode, 477, 461, { "LATCH", "ON", "OFF" }, "plays the held keys one by one; LATCH goes on when they are let go" },
-    { trigger, 1610, 461, { "SINGLE", "MULTIPLE", "" }, "whether every new key starts the envelopes, or only the first" },
+    { pwmSource, 586, 214, { "VCF EG", "MG 1", "MG 2" }, "what moves the pulse's width on oscillators set to PWM" },
+    { freqModSource, 666, 337, { "VCF EG", "MG 1", "" }, "what FREQ MOD bends the slave oscillators with, while EFFECTS is on", tight },
+    { modMode, 741, 337, { "SYNC", "S & X", "X-MOD" }, "with EFFECTS on: slaves start over with their master, are bent by its wave, or both", tight },
+    { modPairs, 814, 337, { "SINGLE", "DOUBLE", "" }, "with EFFECTS on: VCO 1 leads the other three, or 1 leads 2 and 3 leads 4", tight },
+    { transpose, 917, 337, { "UP", "NORMAL", "DOWN" }, "moves the keyboard an octave" },
+    { bendTo, wheelSwitchX[0], 461, { "", "PITCH", "VCF" }, "what the bend wheel moves: VCO 1 (its slaves with EFFECTS on), every oscillator, or the filter", tight },
+    { mg1To, wheelSwitchX[1], 461, { "", "PITCH", "VCF" }, "what the MG 1 wheel shakes: VCO 1 (its slaves with EFFECTS on), every oscillator, or the filter", tight },
+    { arpRange, 331, 461, { "FULL", "2 OCT", "1 OCT" }, "how far up the arpeggio goes: three octaves, two or one", tight },
+    { arpOrder, 401, 461, { "UP", "DOWN", "UP/DN" }, "which way the arpeggio goes", tight },
+    { arpMode, 473, 461, { "LATCH", "ON", "OFF" }, "plays the held keys one by one; LATCH goes on when they are let go", tight },
+    { trigger, 1605, 461, { "SINGLE", "MULTIPLE", "" }, "whether every new key starts the envelopes, or only the first" },
     { autoDamp, 1735, 461, { "ON", "OFF", "" }, "in POLY, a released note stops at once, or goes on until all are released" },
 };
 constexpr float syncX = 700, stepsX = 1190, stepsPitch = 14.0f;
@@ -161,12 +163,12 @@ void printPanel (juce::Graphics& g, const juce::String& title)
                            { "PW", 826, 1 }, { "DETUNE", 942, 1 }, { "VCO 2", 1231, 1 }, { "VCF EG", 1693, 1 }, { "MG 1", 364, 2 }, { "TRANSPOSE", 942, 2 }, { "VCO 3", 1231, 2 }, { "VCA EG", 1693, 2 },
                            { "WHEEL", 190, 3 }, { "ARPEGGIATOR", 422, 3 }, { "EFFECTS", 595, 3 }, { "KEY ASSIGN MODE", 827, 3 }, { "VCO 4", 1231, 3 }, { "NOISE", 1520, 3 }, { "TRIGGER", 1636, 3 },
                            { "AUTO DAMP", 1752, 3 }, { "POWER", 1867, 3 } })
-        say (h.text, h.x, rows[h.row] + headingUnder, h.x == 942 || h.x == 1057 ? 7.2f : heading); // these plates are narrow
+        say (h.text, h.x, rows[h.row] + headingUnder, h.x == 942 || h.x == 1057 ? 6.7f : h.x == 1752 ? 8.0f : heading); // these plates are narrow
 
     // Which sign of EG INTENSITY opens the filter and which closes it.
     for (const float side : { -1.0f, 1.0f })
     {
-        const auto c = picture.at (1752 + side * 44, 129);
+        const auto c = picture.at (1752 + side * 50, 129);
         juce::Path curve;
         curve.startNewSubPath (c + juce::Point<float> (-9.0f, side * 3.0f));
         curve.quadraticTo (c + juce::Point<float> (-5.0f, side * -6.0f), c + juce::Point<float> (0.0f, side * -1.0f));
@@ -181,14 +183,14 @@ void printPanel (juce::Graphics& g, const juce::String& title)
         const float pitch = (count == 3 ? pitchOfThree : pitchOfTwo) / picture.scaleY;
         PanelPrinter::slot (g, picture.at (s.x, s.y), (float) (count - 1) * pitchOfThree + 25.0f, 17.0f, false);
         for (int i = 0; i < count; ++i)
-            say (s.names[i], s.x + 17, s.y + ((float) i - 0.5f * (float) (count - 1)) * pitch, small, 1);
+            say (s.names[i], s.x + 17, s.y + ((float) i - 0.5f * (float) (count - 1)) * pitch, s.capitals, 1);
     }
-    for (const float x : { 132.0f, 248.0f })
+    for (const float x : wheelSwitchX)
     {
-        say ("VCO 1/", x + 17, 461 - 19.0f / picture.scaleY, 5.4f, 1);
-        say ("SLAVES", x + 17, 461 - 10.0f / picture.scaleY, 5.4f, 1);
+        say ("VCO 1/", x + 17, 461 - 19.5f / picture.scaleY, tight, 1);
+        say ("SLAVES", x + 17, 461 - 10.5f / picture.scaleY, tight, 1);
     }
-    say ("BEND", 132, rows[3] + nameUnder, legend);
+    say ("BEND", 135, rows[3] + nameUnder, legend);
     say ("MG 1", 248, rows[3] + nameUnder, legend);
     say ("ON/OFF", 595, rows[3] + nameUnder, legend);
     say ("HOLD", 711, rows[3] + nameUnder, legend);
@@ -201,10 +203,10 @@ void printPanel (juce::Graphics& g, const juce::String& title)
         p.line ({ { l, y - 5 }, { l, y }, { middle - half, y } }, ink, 1.4f);
         p.line ({ { r, y - 5 }, { r, y }, { middle + half, y } }, ink, 1.4f);
     };
-    bracket ("MODE", 742, 812, rows[2] + nameUnder);
+    bracket ("MODE", 741, 814, rows[2] + nameUnder);
     bracket ("MONO", 769, 827, rows[3] + nameUnder);
     bracket ("POLY", 885, 943, rows[3] + nameUnder);
-    p.line ({ { 632, rows[2] + nameUnder }, { 668, rows[2] + nameUnder }, { 668, rows[2] + nameUnder - 5 } }, ink, 1.4f);
+    p.line ({ { 632, rows[2] + nameUnder }, { 666, rows[2] + nameUnder }, { 666, rows[2] + nameUnder - 5 } }, ink, 1.4f);
     for (const auto& [name, x] : { std::pair { "CHORD", 769.0f }, { "UNISON", 827.0f }, { "UNISON/", 885.0f }, { "POLY", 943.0f } })
         say (name, x, 419.5f, 5.6f);
     say ("MEMORY", 769, 427, 5.6f);
@@ -220,7 +222,7 @@ void printPanel (juce::Graphics& g, const juce::String& title)
     g.fillRect (rocker.withTrimmedTop (rocker.getHeight() * 0.36f).withHeight (1.0f));
 
     for (const auto& s : socketPlaces)
-        say (s.name, s.x - 23, extraRow, small, -1);
+        say (s.name, s.x - 26, extraRow, small, -1);
 
     // Ours: the song's steps.
     say ("SONG SYNC", syncX - 60, extraRow, legend, -1);

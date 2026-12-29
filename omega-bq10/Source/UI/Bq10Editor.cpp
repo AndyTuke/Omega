@@ -53,7 +53,7 @@ constexpr SlidePlace slides[] =
     { ids::ranges[1], 522, rowY[1], 4, true, fourStops, "how many volts the row's knobs reach. At 2 V a knob covers two octaves" },
     { ids::ranges[2], 522, rowY[2], 4, true, fourStops, "how many volts the row's knobs reach" },
     { ids::triggerLevel, 522, socketRow, 2, true, twoStops, "how high the triggers go" },
-    { ids::processors[0], 1492, 208, 2, false, twoStops, "whether a trigger comes out as it went in, or turned over" },
+    { ids::processors[0], 1496, 208, 2, false, twoStops, "whether a trigger comes out as it went in, or turned over" },
     { ids::processors[1], 1905, 208, 2, false, twoStops, "whether a trigger comes out as it went in, or turned over" },
 };
 
@@ -218,20 +218,20 @@ void printPanel (juce::Graphics& g, const juce::String& title)
     for (int row = 0; row < numRows; ++row)
     {
         say ("CH " + juce::String::charToString ((juce::juce_wchar) ('A' + row)), 522, rowY[row] - 22, heading);
-        names (522, rowY[row] + 14, rowY[row] + 39, { "1V", "2V", "5V", "8V(Hz/V)" }, { 481, 503, 525, 558 });
+        names (522, rowY[row] + 14, rowY[row] + 39, { "1V", "2V", "5V", "8V(Hz/V)" }, { 478, 498, 518, 558 });
     }
     say ("TRIG LEVEL", 522, 502);
-    say ("5V", 510, 516, label);
-    say ("10V", 536, 516, label);
+    say ("5V", 507, 516, label);
+    say ("10V", 537, 516, label);
 
     // ---- The amplifiers
     say ("TRIGGER PROCESSOR", 1698, 165, heading);
-    for (const float x : { 1492.0f, 1905.0f })
+    for (const float x : { 1496.0f, 1905.0f })
     {
         say ("NORMAL", x, 167, tiny);
         say ("REVERSE", x, 249, tiny);
     }
-    p.line ({ { 1508, 208 }, { 1536, 208 } }, ink, 1.6f);
+    p.line ({ { 1512, 208 }, { 1536, 208 } }, ink, 1.6f);
     p.line ({ { 1861, 208 }, { 1889, 208 } }, ink, 1.6f);
     for (const float x : { 1560.0f, 1767.0f })
     {

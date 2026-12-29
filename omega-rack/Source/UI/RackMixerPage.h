@@ -80,7 +80,7 @@ private:
     int extra = 0;
     std::vector<std::function<void()>> placers;
 
-    std::array<Strip, numSlots> channels;
+    std::array<Strip, numChannels> channels;
     std::array<Strip, RackReturns::numReturns> returnStrips;
     std::vector<std::unique_ptr<omega::ui::LevelMeter>> meters;
     std::vector<std::unique_ptr<InsertBlock>> inserts;

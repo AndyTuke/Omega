@@ -8,7 +8,14 @@ namespace omega { class PatchBay; }
 
 namespace omega::rack
 {
-inline constexpr int numSlots = 8;
+// How many sound sources the rack holds. Each has a mixer channel, an OUT jack and an aux output of the same number.
+// This is the one number to raise for a bigger rack: saved racks and parameter ids do not depend on it.
+inline constexpr int numChannels = 8;
+// Sequencers make no sound, so they have places of their own and take no channel.
+inline constexpr int numSequencerSlots = 8;
+// Every slot: the sound sources first, then the sequencers.
+inline constexpr int numSlots = numChannels + numSequencerSlots;
+inline constexpr bool isSequencerSlot (int slot) noexcept { return slot >= numChannels && slot < numSlots; }
 // A cable's slot number for the rack's own jacks (OUT 1 to OUT 8) rather than an instrument's.
 inline constexpr int rackJacks = numSlots;
 
@@ -51,10 +58,10 @@ struct ResolvedCable
 };
 
 // Every resolved cable, in a fixed-size table so handing it to the audio thread allocates nothing.
-// Room for a cable in every place of every input of eight of the biggest instrument.
+// Room for a cable in every place of every input of the biggest instrument in every slot.
 struct CableTable
 {
-    static constexpr int capacity = 1536;
+    static constexpr int capacity = numSlots * 192;
     std::array<ResolvedCable, capacity> rows {};
     int count = 0;
 };

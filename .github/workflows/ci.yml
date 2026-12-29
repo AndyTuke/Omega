@@ -80,7 +80,7 @@ jobs:
           }
           if (-not $own) { "No tests for $env:GROUP"; exit 1 }
           $targets = @($own -replace '^omega-(levels|rates)-.*|^omega-rack-tests-.*', 'omega-rack-tests' | Select-Object -Unique)
-          if ($env:GROUP -ne 'core') { $targets += "omega-$($env:GROUP)_VST3", "omega-$($env:GROUP)_CLAP" }
+          if ($env:GROUP -ne 'core') { $targets += "omega-$($env:GROUP)_VST3", "omega-$($env:GROUP)_CLAP", "omega-$($env:GROUP)-preview" }
           "TESTS=^($($own -join '|'))$" >> $env:GITHUB_ENV
           cmake --build build --config Debug --parallel 4 --target @targets
           exit $LASTEXITCODE
@@ -88,6 +88,23 @@ jobs:
       - name: Tests
         run: ctest --test-dir build -C Debug -j 4 --output-on-failure -R "$env:TESTS"
         shell: pwsh
+
+      # The panel as people see it, with the released names (this machine has no product-names.local.json): for the README.
+      - name: Picture of the panel
+        if: ${{ !cancelled() && matrix.group != 'core' }}
+        shell: pwsh
+        run: |
+          $rack = 'size', '1400', '1300', 'slot', 'A', 'seq1601', 'slot', '1', 'monopoly', 'slot', '2', 'rd9'
+          $how = if ($env:GROUP -eq 'rack') { $rack } else { 'scale', '1.4' }
+          New-Item -ItemType Directory panels | Out-Null
+          & "build/omega-$env:GROUP/omega-$env:GROUP-preview_artefacts/Debug/omega-$env:GROUP-preview.exe" "panels/$env:GROUP.png" @how
+      - name: Keep the picture
+        if: ${{ !cancelled() && matrix.group != 'core' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: panel-${{ matrix.group }}
+          path: panels/*.png
+          retention-days: 7
 
       - name: Plugin checkers
         if: ${{ !cancelled() && matrix.group != 'core' }}

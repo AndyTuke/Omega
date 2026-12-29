@@ -57,7 +57,7 @@ void DfamEditor::addControls()
     selector ("vcaAttack", X (1432), Y (155), { 0, 1 }, { "FAST", "SLOW" }, Side::left, "VCA EG ATTACK: fast, 1 ms (top) or slow, 100 ms (bottom)");
 
     // HARD SYNC is a switch on the original: on at the top.
-    printLabel ("HARD SYNC", X (280) - 30, Y (372) - 46, 11.0f);
+    printLabel ("HARD SYNC", X (280), Y (372) - 46, 11.0f);
     selector ("hardSync", X (280), Y (372), { 1, 0 }, { "ON", "OFF" }, Side::right,
               "HARD SYNC: oscillator 2 restarts with every cycle of oscillator 1 (top) or runs free (bottom)");
 

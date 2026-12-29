@@ -17,6 +17,50 @@ const juce::Identifier indexProperty { "index" }, typeProperty { "type" }, midiP
 const juce::Identifier fromSlotProperty { "fromSlot" }, fromJackProperty { "fromJack" },
     toSlotProperty { "toSlot" }, toJackProperty { "toJack" }, colourProperty { "colour" };
 
+// How a saved rack names a slot: "s0" a sound source, "q0" a sequencer, "rack" the rack's own jacks. Never the slot's
+// number here, which moves when numChannels is raised.
+juce::String savedSlot (int slot)
+{
+    return slot == rackJacks ? juce::String ("rack") : isSequencerSlot (slot) ? "q" + juce::String (slot - numChannels) : "s" + juce::String (slot);
+}
+
+// The slot a saved name stands for, or -1. A rack saved while sequencers shared the eight slots has plain numbers, 8 for the
+// rack's jacks: `places` says where each of those instruments went.
+constexpr int numOldSlots = 8;
+using OldPlaces = std::array<int, numOldSlots>;
+int slotFromSaved (const juce::String& name, const OldPlaces& places)
+{
+    if (name == "rack")
+        return rackJacks;
+    const int n = name.retainCharacters ("0123456789").getIntValue();
+    if (name.startsWithChar ('s'))
+        return n < numChannels ? n : -1;
+    if (name.startsWithChar ('q'))
+        return n < numSequencerSlots ? numChannels + n : -1;
+    return ! name.containsOnly ("0123456789") || name.isEmpty() ? -1 : n == numOldSlots ? rackJacks : n < numOldSlots ? places[(size_t) n] : -1;
+}
+
+// Where each instrument of an old saved rack goes: a sound source stays, a sequencer takes the next sequencer slot.
+OldPlaces placesOfOldSlots (const juce::ValueTree& savedSlots)
+{
+    OldPlaces places {};
+    for (int s = 0; s < numOldSlots; ++s)
+        places[(size_t) s] = s;
+    int next = numChannels;
+    for (const auto& slot : savedSlots)
+    {
+        const auto name = slot.getProperty (indexProperty).toString();
+        const auto* type = findInstrument (slot.getProperty (typeProperty).toString());
+        if (type != nullptr && type->kind == InstrumentType::sequencers && name.length() == 1 && name[0] >= '0' && name[0] < '0' + numOldSlots)
+            places[(size_t) name.getIntValue()] = next++;
+    }
+    return places;
+}
+
+bool fits (const InstrumentType& type, int slot) { return (type.kind == InstrumentType::sequencers) == isSequencerSlot (slot); }
+
+int standardMidiChannel (int slot) { return slot % 16 + 1; }
+
 juce::String slotParameter (int slot, const char* name) { return "mix." + juce::String (slot + 1) + "." + name; }
 
 constexpr int numMacros = 16;
@@ -69,10 +113,10 @@ std::unique_ptr<juce::AudioParameterInt> typeParameter (const char* id, const ch
 // ---------------------------------------------------------------- Construction
 
 // The channels' inserts are 0 to 7, the master's 8 and 9: the start of their parameters' ids, and their name.
-juce::String RackProcessor::insertPrefix (int i) { return i < numSlots ? slotParameter (i, "insert") : "master." + juce::String (i - numSlots + 1) + ".insert"; }
+juce::String RackProcessor::insertPrefix (int i) { return i < numChannels ? slotParameter (i, "insert") : "master." + juce::String (i - numChannels + 1) + ".insert"; }
 juce::String RackProcessor::insertName (int i)
 {
-    return i < numSlots ? "Channel " + juce::String (i + 1) + " Insert" : "Master Insert " + juce::String (i - numSlots + 1);
+    return i < numChannels ? "Channel " + juce::String (i + 1) + " Insert" : "Master Insert " + juce::String (i - numChannels + 1);
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout RackProcessor::createLayout()
@@ -86,7 +130,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout RackProcessor::createLayout(
             juce::AudioParameterFloatAttributes().withStringFromValueFunction (dbText).withValueFromStringFunction (dbValue).withLabel ("dB")));
     };
 
-    for (int s = 0; s < numSlots; ++s)
+    for (int s = 0; s < numChannels; ++s)
     {
         const auto n = juce::String (s + 1);
         level (slotParameter (s, "level"), "Channel " + n + " Level");
@@ -141,7 +185,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout RackProcessor::createLayout(
         layout.add (std::make_unique<omega::ToggleParameter> (juce::ParameterID { id + ".mute", 1 }, name + " Return Mute", false));
     };
 
-    for (int s = 0; s < numSlots; ++s)
+    for (int s = 0; s < numChannels; ++s)
         for (const auto* to : { "Mod", "Delay", "Reverb" })
             send (slotParameter (s, "send") + to, "Channel " + juce::String (s + 1) + " Send " + to);
 
@@ -186,7 +230,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout RackProcessor::createLayout(
 
     // The inserts: which effect, and its four knobs as places from 0 to 1, since what they are depends on the effect
     // (InsertTypes.h). Room for more effects than there are.
-    for (int i = 0; i < numSlots + RackMixer::numMasterInserts; ++i)
+    for (int i = 0; i < numChannels + RackMixer::numMasterInserts; ++i)
     {
         const auto id = insertPrefix (i), name = insertName (i);
         layout.add (std::make_unique<juce::AudioParameterInt> (juce::ParameterID { id + "Type", 1 }, name, 0, 31, 0,
@@ -215,14 +259,14 @@ omega::PatchBay RackProcessor::makeRackJacks()
 {
     // Hidden outputs carry each slot's main output; OUT 1 to 8 are normalled to them.
     std::vector<omega::JackDef> outputs, inputs;
-    for (int s = 0; s < numSlots; ++s)
+    for (int s = 0; s < numChannels; ++s)
     {
         const auto n = std::to_string (s + 1);
         outputs.push_back ({ "slot" + n, "SLOT " + n, omega::JackKind::audio, true });
         inputs.push_back ({ "out" + n, "OUT " + n, omega::JackKind::audio, false });
     }
     omega::PatchBay bay (std::move (outputs), std::move (inputs));
-    for (int s = 0; s < numSlots; ++s)
+    for (int s = 0; s < numChannels; ++s)
         bay.setNormalSource (s, omega::PatchBay::sourceOfOutput (s));
     return bay;
 }
@@ -231,13 +275,13 @@ RackProcessor::RackProcessor()
     : ProcessorBase (product,
                      [] {
                          auto buses = BusesProperties().withOutput ("Main", juce::AudioChannelSet::stereo(), true);
-                         for (int s = 1; s <= numSlots; ++s)
+                         for (int s = 1; s <= numChannels; ++s)
                              buses = buses.withOutput ("OUT " + juce::String (s), juce::AudioChannelSet::stereo(), false);
                          return buses;
                      }(),
                      stateType, createLayout())
 {
-    for (int s = 0; s < numSlots; ++s)
+    for (int s = 0; s < numChannels; ++s)
         mixerParameters[(size_t) s] = { parameterPointer (slotParameter (s, "level")), parameterPointer (slotParameter (s, "pan")),
                                         parameterPointer (slotParameter (s, "mute")), parameterPointer (slotParameter (s, "solo")),
                                         parameterPointer (slotParameter (s, "ownOut")) };
@@ -245,7 +289,7 @@ RackProcessor::RackProcessor()
     masterCeiling = parameterPointer ("master.ceiling");
     ownTempo = parameterPointer (tempoId);
     rackTransport.expectDaw (canSyncToHost());
-    for (int s = 0; s < numSlots; ++s)
+    for (int s = 0; s < numChannels; ++s)
         mixerParameters[(size_t) s].sends = { parameterPointer (slotParameter (s, "sendMod")), parameterPointer (slotParameter (s, "sendDelay")),
                                               parameterPointer (slotParameter (s, "sendReverb")) };
     size_t r = 0;
@@ -271,7 +315,7 @@ RackProcessor::RackProcessor()
     }
 
     for (int s = 0; s < numSlots; ++s)
-        slots[(size_t) s].midiChannel = s + 1;
+        slots[(size_t) s].midiChannel = standardMidiChannel (s);
 
     publish();
     captureDefaultState();
@@ -297,9 +341,25 @@ void RackProcessor::prepareInstance (omega::SynthProcessor& p) const
     p.prepareLockstep (hostRate, maxBlock);
 }
 
+juce::String RackProcessor::slotName (int slot)
+{
+    return isSequencerSlot (slot) ? juce::String::charToString ((juce::juce_wchar) ('A' + slot - numChannels)) : juce::String (slot + 1);
+}
+
+int RackProcessor::freeSlotFor (bool sequencer) const
+{
+    const juce::ScopedLock sl (contentsLock);
+    for (int s = 0; s < numSlots; ++s)
+        if (isSequencerSlot (s) == sequencer && slots[(size_t) s].instance == nullptr)
+            return s;
+    return -1;
+}
+
 void RackProcessor::setInstrument (int slot, const juce::String& typeId)
 {
     jassert (juce::isPositiveAndBelow (slot, numSlots));
+    if (const auto* type = findInstrument (typeId); type != nullptr && ! fits (*type, slot))
+        return; // the window offers each slot only what goes in it
     {
         const juce::ScopedLock sl (contentsLock);
         auto& s = slots[(size_t) slot];
@@ -594,9 +654,9 @@ void RackProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
         }
     silence.setSize (1, maxBlockSize);
     silence.clear();
-    outs.setSize (numSlots, maxBlockSize);
+    outs.setSize (numChannels, maxBlockSize);
     outs.clear();
-    rightOuts.setSize (numSlots, maxBlockSize);
+    rightOuts.setSize (numChannels, maxBlockSize);
     rightOuts.clear();
     mixer.prepare (sampleRate, maxBlockSize);
     outJacks.clear();
@@ -683,7 +743,7 @@ void RackProcessor::playSnapshot (Snapshot& next) noexcept
     outJacks.resolveIfChanged(); // the only place the OUT jacks' external inputs change
 
     // A slot's own sound is stereo if its instrument is; a cable in the OUT jack replaces it with one signal.
-    for (int out = 0; out < numSlots; ++out)
+    for (int out = 0; out < numChannels; ++out)
     {
         const auto* p = current->slots[(size_t) out];
         const bool stereo = p != nullptr && p->isStereo() && ! outJacks.isCabled (out);
@@ -696,7 +756,7 @@ void RackProcessor::playSnapshot (Snapshot& next) noexcept
 
 void RackProcessor::readMixer() noexcept
 {
-    std::array<RackMixer::ChannelSettings, numSlots> channels {};
+    std::array<RackMixer::ChannelSettings, numChannels> channels {};
     for (size_t s = 0; s < channels.size(); ++s)
     {
         const auto& p = mixerParameters[s];
@@ -708,7 +768,7 @@ void RackProcessor::readMixer() noexcept
     for (size_t i = 0; i < insertParameters.size(); ++i)
     {
         const auto& p = insertParameters[i];
-        auto& place = i < (size_t) numSlots ? mixer.channelInserts[i] : mixer.masterInserts[i - (size_t) numSlots];
+        auto& place = i < (size_t) numChannels ? mixer.channelInserts[i] : mixer.masterInserts[i - (size_t) numChannels];
         place.set (juce::roundToInt (p.type->load()), p.on->load() > 0.5f, { p.knobs[0]->load(), p.knobs[1]->load(), p.knobs[2]->load(), p.knobs[3]->load() });
     }
 
@@ -753,13 +813,15 @@ void RackProcessor::tickAll (int i) noexcept
     {
         auto* p = s.slots[(size_t) slot];
         const auto sample = p != nullptr ? p->nextSample() : omega::StereoSample();
+        if (isSequencerSlot (slot))
+            continue; // no sound, so no channel
         const bool stereo = stereoChannel[(size_t) slot];
         outJacks.write (slot, stereo ? sample.left : sample.mono());
         if (stereo)
             highRateRight[(size_t) slot][i] = sample.right;
     }
 
-    for (int out = 0; out < numSlots; ++out)
+    for (int out = 0; out < numChannels; ++out)
         highRate[(size_t) out][i] = outJacks.read (out);
 }
 
@@ -846,7 +908,7 @@ void RackProcessor::releaseHeldNotes() noexcept
 void RackProcessor::processChunk (juce::AudioBuffer<float>& buffer, int start, int numSamples, const juce::MidiBuffer& midi) noexcept
 {
     juce::dsp::AudioBlock<float> input (silence);
-    for (int out = 0; out < numSlots; ++out)
+    for (int out = 0; out < numChannels; ++out)
     {
         highRate[(size_t) out] = decimators[(size_t) out]->processSamplesUp (input.getSubBlock (0, (size_t) numSamples)).getChannelPointer (0);
         if (stereoChannel[(size_t) out])
@@ -876,8 +938,8 @@ void RackProcessor::processChunk (juce::AudioBuffer<float>& buffer, int start, i
     generateUpTo (numSamples);
 
     juce::dsp::AudioBlock<float> decimated (outs), decimatedRight (rightOuts);
-    std::array<RackMixer::ChannelInput, numSlots> channels {};
-    for (int out = 0; out < numSlots; ++out)
+    std::array<RackMixer::ChannelInput, numChannels> channels {};
+    for (int out = 0; out < numChannels; ++out)
     {
         auto block = decimated.getSingleChannelBlock ((size_t) out).getSubBlock (0, (size_t) numSamples);
         decimators[(size_t) out]->processSamplesDown (block);
@@ -894,14 +956,14 @@ void RackProcessor::processChunk (juce::AudioBuffer<float>& buffer, int start, i
     // OWN OUT is on, and then it is not in the main out; silent otherwise. A channel whose aux output
     // the host has off stays in the main out whatever OWN OUT says (a disabled bus gives a buffer
     // with no channels).
-    std::array<RackMixer::OwnOutput, numSlots> own {};
-    std::array<bool, numSlots> ownOut {};
+    std::array<RackMixer::OwnOutput, numChannels> own {};
+    std::array<bool, numChannels> ownOut {};
     const auto given = [&] (int bus) // a host may hand over fewer channels than the outputs it left on
     {
         const int channels = getChannelCountOfBus (false, bus);
         return channels == 0 || getChannelIndexInProcessBlockBuffer (false, bus, channels - 1) < buffer.getNumChannels();
     };
-    for (int out = 0; out < numSlots && out + 1 < getBusCount (false) && given (out + 1); ++out)
+    for (int out = 0; out < numChannels && out + 1 < getBusCount (false) && given (out + 1); ++out)
     {
         auto aux = getBusBuffer (buffer, false, out + 1);
         if (aux.getNumChannels() == 0)
@@ -938,7 +1000,7 @@ void RackProcessor::writeExtraState (juce::ValueTree& state) const
     for (int s = 0; s < numSlots; ++s)
     {
         juce::ValueTree slot (slotTag);
-        slot.setProperty (indexProperty, s, nullptr);
+        slot.setProperty (indexProperty, savedSlot (s), nullptr);
         slot.setProperty (midiProperty, slots[(size_t) s].midiChannel, nullptr);
         if (auto* p = instrument (s))
         {
@@ -954,14 +1016,14 @@ void RackProcessor::writeExtraState (juce::ValueTree& state) const
     for (const auto& c : cables)
     {
         juce::ValueTree cable (cableTag);
-        cable.setProperty (fromSlotProperty, c.fromSlot, nullptr);
+        cable.setProperty (fromSlotProperty, savedSlot (c.fromSlot), nullptr);
         cable.setProperty (fromJackProperty, c.fromJack, nullptr);
-        cable.setProperty (toSlotProperty, c.toSlot, nullptr);
+        cable.setProperty (toSlotProperty, savedSlot (c.toSlot), nullptr);
         cable.setProperty (toJackProperty, c.toJack, nullptr);
         cable.setProperty (colourProperty, c.colour.toString(), nullptr);
         if (c.stackJack.isNotEmpty())
         {
-            cable.setProperty (stackSlotProperty, c.stackSlot, nullptr);
+            cable.setProperty (stackSlotProperty, savedSlot (c.stackSlot), nullptr);
             cable.setProperty (stackJackProperty, c.stackJack, nullptr);
         }
         cable.setProperty (orderProperty, c.order, nullptr);
@@ -973,9 +1035,9 @@ void RackProcessor::writeExtraState (juce::ValueTree& state) const
     for (const auto& l : stackLinks)
     {
         juce::ValueTree link (linkTag);
-        link.setProperty (toSlotProperty, l.toSlot, nullptr);
+        link.setProperty (toSlotProperty, savedSlot (l.toSlot), nullptr);
         link.setProperty (toJackProperty, l.toJack, nullptr);
-        link.setProperty (stackSlotProperty, l.onSlot, nullptr);
+        link.setProperty (stackSlotProperty, savedSlot (l.onSlot), nullptr);
         link.setProperty (stackJackProperty, l.onJack, nullptr);
         linkList.appendChild (link, nullptr);
     }
@@ -991,7 +1053,7 @@ void RackProcessor::readExtraState (const juce::ValueTree& state)
         for (int s = 0; s < numSlots; ++s)
         {
             old[(size_t) s] = std::move (slots[(size_t) s].instance);
-            slots[(size_t) s].midiChannel = s + 1;
+            slots[(size_t) s].midiChannel = standardMidiChannel (s);
         }
         cables.clear();
         stackLinks.clear();
@@ -999,13 +1061,16 @@ void RackProcessor::readExtraState (const juce::ValueTree& state)
             windowSettings.copyPropertiesAndChildrenFrom (saved, nullptr);
 
         // A state with no slots (Init, an empty rack) leaves every slot empty.
-        for (const auto& slot : state.getChildWithName (slotsTag))
+        const auto savedSlots = state.getChildWithName (slotsTag);
+        const auto places = placesOfOldSlots (savedSlots);
+        const auto slotIn = [&places] (const juce::ValueTree& t, const juce::Identifier& property) { return slotFromSaved (t.getProperty (property).toString(), places); };
+        for (const auto& slot : savedSlots)
         {
-            const int s = slot.getProperty (indexProperty, -1);
+            const int s = slotIn (slot, indexProperty);
             if (! juce::isPositiveAndBelow (s, numSlots))
                 continue;
-            slots[(size_t) s].midiChannel = juce::jlimit (0, 16, (int) slot.getProperty (midiProperty, s + 1));
-            if (const auto* type = findInstrument (slot.getProperty (typeProperty).toString()))
+            slots[(size_t) s].midiChannel = juce::jlimit (0, 16, (int) slot.getProperty (midiProperty, standardMidiChannel (s)));
+            if (const auto* type = findInstrument (slot.getProperty (typeProperty).toString()); type != nullptr && fits (*type, s))
             {
                 auto fresh = type->create();
                 if (slot.getNumChildren() > 0)
@@ -1020,11 +1085,11 @@ void RackProcessor::readExtraState (const juce::ValueTree& state)
         // Cables last, once every instrument exists; one naming a jack that is not there is dropped.
         for (const auto& c : state.getChildWithName (cablesTag))
         {
-            RackCable cable { c.getProperty (fromSlotProperty), c.getProperty (fromJackProperty).toString(),
-                              c.getProperty (toSlotProperty), c.getProperty (toJackProperty).toString(),
+            RackCable cable { slotIn (c, fromSlotProperty), c.getProperty (fromJackProperty).toString(),
+                              slotIn (c, toSlotProperty), c.getProperty (toJackProperty).toString(),
                               juce::Colour::fromString (c.getProperty (colourProperty).toString()) };
             cable.stackJack = c.getProperty (stackJackProperty).toString();
-            cable.stackSlot = cable.stackJack.isEmpty() ? -1 : (int) c.getProperty (stackSlotProperty, -1);
+            cable.stackSlot = cable.stackJack.isEmpty() ? -1 : slotIn (c, stackSlotProperty);
             cable.order = c.getProperty (orderProperty, 0);
             ResolvedCable r {};
             if (resolve (cable, r))
@@ -1033,8 +1098,8 @@ void RackProcessor::readExtraState (const juce::ValueTree& state)
 
         // A link naming a jack that is not there is dropped when drawn: links are only drawing.
         for (const auto& l : state.getChildWithName (linksTag))
-            stackLinks.push_back ({ l.getProperty (toSlotProperty), l.getProperty (toJackProperty).toString(),
-                                    l.getProperty (stackSlotProperty), l.getProperty (stackJackProperty).toString() });
+            stackLinks.push_back ({ slotIn (l, toSlotProperty), l.getProperty (toJackProperty).toString(),
+                                    slotIn (l, stackSlotProperty), l.getProperty (stackJackProperty).toString() });
 
         publish();
         for (auto& p : old)

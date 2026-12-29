@@ -197,7 +197,7 @@ void printPanel (juce::Graphics& g, const omega::ProductInfo& product)
     const auto words = juce::StringArray::fromTokens (juce::String (product.panelLine1).toUpperCase(), " ", {});
     p.squared (words[0], 1511, 42, 1659, 59, ink);
     p.squared (words[1], 1691, 42, 1891, 59, ink);
-    p.mark (1000, 948);
+    p.mark (1000, 928);
     printSockets (p);
     printBlocks (p);
     printSteps (p);

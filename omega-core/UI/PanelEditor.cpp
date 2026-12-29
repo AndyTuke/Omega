@@ -212,7 +212,7 @@ void PanelEditor::setRoundJacks() { patchArea->setRoundJacks(); }
 void PanelEditor::printEnds (int x, int y, int diameter, const juce::String& left, const juce::String& right, bool top)
 {
     const int d = (int) std::lround (diameter * 1.22);   // the knob as drawn, ring included
-    const int dy = top ? -d / 2 + 2 : d / 2 - 2;
+    const int dy = top ? -d / 2 : d / 2 + 1;
     const int dx = (int) (d * 0.42);
     printLegend (left, x - dx - (left.length() > 3 ? 8 : 0), y + dy, 9.0f);
     printLegend (right, x + dx + (right.length() > 3 ? 8 : 0), y + dy, 9.0f);

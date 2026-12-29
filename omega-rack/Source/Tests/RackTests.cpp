@@ -80,6 +80,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <new>
@@ -106,6 +107,8 @@ using omega::rack::RackCable;
 using omega::rack::RackCableModel;
 using omega::ui::CableModel;
 using omega::rack::RackProcessor;
+using omega::rack::isSequencerSlot;
+using omega::rack::numChannels;
 using omega::rack::numSlots;
 using omega::rack::rackJacks;
 
@@ -137,6 +140,13 @@ void putPlaying (RackProcessor& rack, int slot, const juce::String& type)
         p->startSequencer();
 }
 
+bool isSequencer (const juce::String& type)
+{
+    const auto* found = omega::rack::findInstrument (type);
+    return found != nullptr && found->kind == omega::rack::InstrumentType::sequencers;
+}
+int firstSlotFor (const juce::String& type) { return isSequencer (type) ? numChannels : 0; }
+
 void startAll (RackProcessor& rack)
 {
     for (int s = 0; s < numSlots; ++s)
@@ -153,9 +163,9 @@ std::unique_ptr<RackProcessor> makeRack (std::initializer_list<const char*> type
     rack->enableAllBuses();
     rack->transport().expectDaw (false);
     rack->transport().setSwitchedOn (true);
-    int slot = 0;
+    int sound = 0, sequencer = numChannels; // each kind of slot in turn; "" leaves one empty
     for (const auto* type : types)
-        putPlaying (*rack, slot++, type);
+        putPlaying (*rack, isSequencer (type) ? sequencer++ : sound++, type);
     return rack;
 }
 
@@ -261,7 +271,7 @@ void setPlainValue (juce::AudioProcessor& p, const juce::String& id, float value
 // to one slot at a time do it this way.
 void ownOutputs (juce::AudioProcessor& rack, bool on = true)
 {
-    for (int n = 1; n <= numSlots; ++n)
+    for (int n = 1; n <= numChannels; ++n)
         setParameter (rack, "mix." + juce::String (n) + ".ownOut", on ? 1.0f : 0.0f);
 }
 
@@ -270,7 +280,7 @@ void ownOutputs (juce::AudioProcessor& rack, bool on = true)
 void checkSlotsSoundOnTheirOwnOutputs()
 {
     auto rack = makeRack ({ "dfam", "mother32" });
-    CHECK (rack->getTotalNumOutputChannels() == 2 + 2 * numSlots);
+    CHECK (rack->getTotalNumOutputChannels() == 2 + 2 * numChannels);
     CHECK (rack->instrumentType (0) == "dfam" && rack->instrumentType (1) == "mother32" && rack->instrument (2) == nullptr);
     CHECK (rack->getCables().empty());
     const auto mixed = render (*rack);
@@ -279,7 +289,7 @@ void checkSlotsSoundOnTheirOwnOutputs()
     for (const auto& ch : mixed)
         CHECK (allFinite (ch));
     CHECK (peak (mixed[mainLeft]) > silenceThreshold);
-    for (int n = 1; n <= numSlots; ++n)
+    for (int n = 1; n <= numChannels; ++n)
         CHECK (peak (mixed[(size_t) auxChannel (n)]) == 0.0f && peak (mixed[(size_t) auxChannel (n) + 1]) == 0.0f);
 
     // OWN OUT on: each slot on its own aux output instead, and nothing in the main out.
@@ -292,9 +302,9 @@ void checkSlotsSoundOnTheirOwnOutputs()
     CHECK (peak (out[auxChannel (1)]) > silenceThreshold);
     CHECK (peak (out[auxChannel (2)]) > silenceThreshold);
     // Empty slots are silent on their aux outputs; a centred channel is the same on both sides.
-    for (int n = 3; n <= numSlots; ++n)
+    for (int n = 3; n <= numChannels; ++n)
         CHECK (peak (out[(size_t) auxChannel (n)]) == 0.0f);
-    for (int n = 1; n <= numSlots; ++n)
+    for (int n = 1; n <= numChannels; ++n)
         CHECK (maxDifference (out[(size_t) auxChannel (n)], out[(size_t) auxChannel (n) + 1]) == 0.0f);
 
     // Each aux output is that slot alone: the same instrument alone in the same slot renders the same.
@@ -450,8 +460,8 @@ void checkAuxBusLayouts()
     {
         auto rack = makeRack();
         auto layout = rack->getBusesLayout();
-        CHECK (layout.outputBuses.size() == 1 + numSlots);
-        for (int b = 1; b <= numSlots; ++b)
+        CHECK (layout.outputBuses.size() == 1 + numChannels);
+        for (int b = 1; b <= numChannels; ++b)
             layout.outputBuses.getReference (b) = b % 3 == 0   ? juce::AudioChannelSet::disabled()
                                                   : b % 3 == 1 ? juce::AudioChannelSet::mono()
                                                                : juce::AudioChannelSet::stereo();
@@ -473,7 +483,7 @@ void checkAuxBusLayouts()
     ownOutputs (*reference);
     ownOutputs (*mixed);
     auto layout = mixed->getBusesLayout();
-    for (int b = 1; b <= numSlots; ++b)
+    for (int b = 1; b <= numChannels; ++b)
         layout.outputBuses.getReference (b) = juce::AudioChannelSet::disabled();
     layout.outputBuses.getReference (1) = juce::AudioChannelSet::mono();
     layout.outputBuses.getReference (3) = juce::AudioChannelSet::stereo();
@@ -504,7 +514,7 @@ void checkAuxBusLayouts()
     auto mainOnly = makeRack ({ "dfam", "mother32", "dfam" });
     ownOutputs (*mainOnly);
     auto off = mainOnly->getBusesLayout();
-    for (int b = 1; b <= numSlots; ++b)
+    for (int b = 1; b <= numChannels; ++b)
         off.outputBuses.getReference (b) = juce::AudioChannelSet::disabled();
     CHECK (mainOnly->setBusesLayout (off));
     const auto mainOut = render (*mainOnly, 2.0);
@@ -577,18 +587,18 @@ void checkOwnOutSwitchCrossfades()
     constexpr int fade = 960, length = 2000;
     omega::rack::RackMixer mixer;
     mixer.prepare (rate);
-    std::array<omega::rack::RackMixer::ChannelSettings, numSlots> settings {};
+    std::array<omega::rack::RackMixer::ChannelSettings, numChannels> settings {};
     mixer.setSettings (settings, 0.0f);
     mixer.skipGlides();
     std::vector<float> one ((size_t) length, 1.0f), zero ((size_t) length, 0.0f), left ((size_t) length), right ((size_t) length),
         ownLeft ((size_t) length), ownRight ((size_t) length);
-    std::array<omega::rack::RackMixer::ChannelInput, numSlots> channels {};
+    std::array<omega::rack::RackMixer::ChannelInput, numChannels> channels {};
     channels.fill ({ zero.data(), zero.data() });
     channels[0] = { one.data(), one.data() };
-    std::array<omega::rack::RackMixer::OwnOutput, numSlots> own {};
+    std::array<omega::rack::RackMixer::OwnOutput, numChannels> own {};
     own[0] = { ownLeft.data(), ownRight.data() };
 
-    std::array<bool, numSlots> routes {};
+    std::array<bool, numChannels> routes {};
     mixer.setRoutes (routes);
     mixer.process (channels, left.data(), right.data(), own, 100);
     CHECK (std::abs (left[99] - 1.0f) < 1.0e-5f && ownLeft[99] == 0.0f); // in the main out, from the start
@@ -616,21 +626,21 @@ void checkStereoChannelsKeepTheirSides()
     constexpr int length = 2000;
     std::vector<float> a ((size_t) length, 0.4f), b ((size_t) length, -0.2f), zero ((size_t) length, 0.0f), left ((size_t) length), right ((size_t) length),
         ownMono ((size_t) length);
-    std::array<omega::rack::RackMixer::ChannelInput, numSlots> channels {};
+    std::array<omega::rack::RackMixer::ChannelInput, numChannels> channels {};
     channels.fill ({ zero.data(), zero.data() });
     channels[0] = { a.data(), b.data() };
     const auto mixed = [&] (float pan, bool alone)
     {
         omega::rack::RackMixer mixer;
         mixer.prepare (rate);
-        std::array<omega::rack::RackMixer::ChannelSettings, numSlots> settings {};
+        std::array<omega::rack::RackMixer::ChannelSettings, numChannels> settings {};
         settings[0].pan = pan;
         mixer.setSettings (settings, 0.0f);
         mixer.skipGlides();
-        std::array<bool, numSlots> routes {};
+        std::array<bool, numChannels> routes {};
         routes[0] = alone;
         mixer.setRoutes (routes);
-        std::array<omega::rack::RackMixer::OwnOutput, numSlots> own {};
+        std::array<omega::rack::RackMixer::OwnOutput, numChannels> own {};
         own[0] = { ownMono.data(), nullptr };
         mixer.process (channels, left.data(), right.data(), own, length);
     };
@@ -673,10 +683,10 @@ struct MixerBench
         {
             for (int n = 0; n < block; ++n, ++time)
                 in[(size_t) n] = tone ? 0.25f * (float) std::sin (time * 2.0 * 3.14159265358979 * 220.0 / 48000.0) : 0.0f;
-            std::array<omega::rack::RackMixer::ChannelInput, numSlots> inputs {};
+            std::array<omega::rack::RackMixer::ChannelInput, numChannels> inputs {};
             inputs.fill ({ zero.data(), zero.data() });
             inputs[0] = { in.data(), in.data() };
-            std::array<omega::rack::RackMixer::OwnOutput, numSlots> own {};
+            std::array<omega::rack::RackMixer::OwnOutput, numChannels> own {};
             own[0] = { ownLeft.data(), ownRight.data() };
             give();
             mixer.setRoutes (routes);
@@ -688,8 +698,8 @@ struct MixerBench
 
     const int block;
     omega::rack::RackMixer mixer;
-    std::array<omega::rack::RackMixer::ChannelSettings, numSlots> channels {};
-    std::array<bool, numSlots> routes {};
+    std::array<omega::rack::RackMixer::ChannelSettings, numChannels> channels {};
+    std::array<bool, numChannels> routes {};
     Returns::Settings effects;
     std::vector<float> in, zero, left, right, ownLeft, ownRight;
     int time = 0;
@@ -768,7 +778,7 @@ void checkEffectChangesInSmallBlocks()
     std::printf ("  steepest step: %.4f while changing, %.4f steady\n", (double) changing, (double) steady);
     CHECK (changing < 1.5f * steady);
 
-    std::array<omega::rack::RackMixer::ChannelInput, numSlots> inputs {};
+    std::array<omega::rack::RackMixer::ChannelInput, numChannels> inputs {};
     inputs.fill ({ bench.in.data(), bench.in.data() });
     const int before = allocationsHere;
     for (int i = 0; i < 4000; ++i)
@@ -1177,30 +1187,30 @@ void checkSequencersPlaySynthsByCable()
                 rack->transport().expectDaw (false);
                 rack->transport().setSwitchedOn (true);
                 rack->enableAllBuses();
-                putPlaying (*rack, 0, from.type);
+                putPlaying (*rack, numChannels, from.type);
                 rack->setInstrument (1, synth.type);
                 steady (*rack, 1);
                 if (rack->instrument (1)->getState().getParameter ("clockSource") != nullptr)
                     setParameter (*rack->instrument (1), "clockSource", 1.0f); // its own pattern waits for SYNC IN, so only the cables play it
                 const bool is1601 = juce::String (from.type) == "seq1601";
                 for (int i = 1; i <= 16; ++i) // a volt from every step: an octave over the low C
-                    if (const auto id = is1601 ? "step" + juce::String (i) : "a" + juce::String (i); rack->instrument (0)->getState().getParameter (id) != nullptr)
-                        setPlainValue (*rack->instrument (0), id, is1601 ? 0.2f : 0.5f);
-                CHECK (rack->addCable ({ 0, from.pitch, 1, synth.pitch, {} }));
-                CHECK (rack->addCable ({ 0, from.gate, 1, synth.gate, {} }));
+                    if (const auto id = is1601 ? "step" + juce::String (i) : "a" + juce::String (i); rack->instrument (numChannels)->getState().getParameter (id) != nullptr)
+                        setPlainValue (*rack->instrument (numChannels), id, is1601 ? 0.2f : 0.5f);
+                CHECK (rack->addCable ({ numChannels, from.pitch, 1, synth.pitch, {} }));
+                CHECK (rack->addCable ({ numChannels, from.gate, 1, synth.gate, {} }));
                 return rack;
             };
             auto rack = patched();
             ownOutputs (*rack);
-            CHECK (rack->addCable ({ 0, from.gate, rackJacks, "out3", {} }));
+            CHECK (rack->addCable ({ numChannels, from.gate, rackJacks, "out3", {} }));
             CHECK (rack->addCable ({ 1, synth.gateOut, rackJacks, "out4", {} }));
             const auto out = render (*rack, 3.0);
             const double steps = crossingsPerSecond (out[auxChannel (3)], defaultRate, 2.5f), notes = crossingsPerSecond (out[auxChannel (4)], defaultRate, 2.5f);
 
             // The pitch is measured on one long note: the slowest clock, so a step lasts half a second.
             auto held = patched();
-            setPlainValue (*held->instrument (0), "clockRate", 30.0f);
-            setParameter (*held->instrument (0), "syncSource", 0.0f);
+            setPlainValue (*held->instrument (numChannels), "clockRate", 30.0f);
+            setParameter (*held->instrument (numChannels), "syncSource", 0.0f);
             const auto tone = render (*held, 2.0);
             size_t at = 0; // just after a note has begun
             const auto& sound = tone[mainLeft];
@@ -1214,6 +1224,106 @@ void checkSequencersPlaySynthsByCable()
             CHECK (std::abs (got - wanted) <= 2 + wanted / 100);
         }
     }
+}
+
+// Every sequencer plays a synth or a drum that has none, with one cable: silent without it.
+void checkSequencersPlayWhatHasNone()
+{
+    struct Sequencer { const char *type, *gate; };
+    struct Player { const char *type, *gate; };
+    for (const auto& from : { Sequencer { "seq1601", "clockedGate" }, { "bq10", "multipleTrig" }, { "rs9", "trig1" } })
+        for (const auto& to : { Player { "monopoly", "trigIn" }, { "sy1", "trig1" }, { "sds3", "mic1" } })
+        {
+            auto rack = makeRack ({ to.type });
+            rack->setInstrument (numChannels, from.type);
+            auto& sequencer = *rack->instrument (numChannels);
+            sequencer.getPresets().loadFactory (0); // a pattern to play
+            sequencer.startSequencer();
+            const auto without = render (*rack, 1.0);
+            CHECK (rack->addCable ({ numChannels, from.gate, 0, to.gate, {} }));
+            const auto with = render (*rack, 2.0);
+            std::printf ("  %s plays %s: peak %.3f, %.3f before the cable\n", from.type, to.type, (double) peak (with[mainLeft]), (double) peak (without[mainLeft]));
+            CHECK (peak (without[mainLeft]) < silenceThreshold);
+            CHECK (peak (with[mainLeft]) > 0.02f);
+        }
+}
+
+// Sequencers take none of the channels: every channel full and sequencers beside them, each goes only where it belongs, and
+// the sound is the same with them as without.
+void checkSequencersTakeNoChannel()
+{
+    auto rack = makeRack();
+    CHECK (rack->freeSlotFor (false) == 0 && rack->freeSlotFor (true) == numChannels);
+    rack->setInstrument (0, "seq1601");
+    rack->setInstrument (numChannels, "dfam");
+    CHECK (rack->instrument (0) == nullptr && rack->instrument (numChannels) == nullptr);
+
+    auto plain = makeRack();
+    for (int n = 0; n < numChannels; ++n)
+        for (auto* r : { rack.get(), plain.get() })
+            putPlaying (*r, n, n % 2 == 0 ? "dfam" : "mother32");
+    CHECK (rack->freeSlotFor (false) == -1 && rack->freeSlotFor (true) == numChannels);
+    for (const auto* type : { "seq1601", "bq10", "rs9" })
+        putPlaying (*rack, rack->freeSlotFor (true), type);
+    CHECK (rack->freeSlotFor (true) == numChannels + 3);
+    for (auto* r : { rack.get(), plain.get() })
+        ownOutputs (*r);
+    const auto with = render (*rack), without = render (*plain);
+    for (int n = 1; n <= numChannels; ++n)
+    {
+        CHECK (peak (with[(size_t) auxChannel (n)]) > silenceThreshold);
+        CHECK (maxDifference (with[(size_t) auxChannel (n)], without[(size_t) auxChannel (n)]) == 0.0f);
+    }
+}
+
+// Saved with sequencers and loaded again; and a rack saved while sequencers still shared the eight slots, whose sequencers
+// move to their own with their cables.
+void checkSequencerSlotsAreSaved()
+{
+    auto rack = makeRack ({ "dfam", "monopoly", "seq1601", "bq10" });
+    const int first = numChannels, second = numChannels + 1;
+    CHECK (rack->instrumentType (first) == "seq1601" && rack->instrumentType (second) == "bq10");
+    rack->setMidiChannel (second, 3);
+    CHECK (rack->addCable ({ second, "chA", 1, "cvIn", juce::Colours::red }));
+    CHECK (rack->addCable ({ first, "clockedGate", rackJacks, "out3", {} }));
+    juce::MemoryBlock saved;
+    rack->getStateInformation (saved);
+    auto loaded = makeRack();
+    const auto holdsTheSame = [&] (int monopolySlot)
+    {
+        CHECK (loaded->instrumentType (0) == "dfam" && loaded->instrumentType (monopolySlot) == "monopoly");
+        CHECK (loaded->instrumentType (first) == "seq1601" && loaded->instrumentType (second) == "bq10" && loaded->midiChannel (second) == 3);
+        const auto pitch = loaded->findCable (monopolySlot, "cvIn"), out = loaded->findCable (rackJacks, "out3");
+        CHECK (pitch.has_value() && pitch->fromSlot == second && pitch->fromJack == "chA" && pitch->colour == juce::Colours::red);
+        CHECK (out.has_value() && out->fromSlot == first);
+        CHECK (loaded->getCables().size() == 2);
+    };
+    loaded->setStateInformation (saved.getData(), (int) saved.getSize());
+    holdsTheSame (1);
+
+    // The same rack as it used to be saved: the DFAM in slot 1, the 1601 in 2, the MonoPoly in 3, the BQ-10 in 4.
+    const std::map<juce::String, juce::String> oldNames { { "s0", "0" }, { "q0", "1" }, { "s1", "2" }, { "q1", "3" }, { "rack", "8" } };
+    const auto xml = juce::AudioProcessor::getXmlFromBinary (saved.getData(), (int) saved.getSize());
+    CHECK (xml != nullptr);
+    if (auto* slots = xml->getChildByName ("Slots"))
+        for (int i = slots->getNumChildElements(); --i >= 0;)
+        {
+            auto* slot = slots->getChildElement (i);
+            const auto old = oldNames.find (slot->getStringAttribute ("index"));
+            if (old == oldNames.end())
+                slots->removeChildElement (slot, true);
+            else
+                slot->setAttribute ("index", old->second);
+        }
+    if (auto* cables = xml->getChildByName ("Cables"))
+        for (auto* cable : cables->getChildIterator())
+            for (const auto* end : { "fromSlot", "toSlot" })
+                cable->setAttribute (end, oldNames.at (cable->getStringAttribute (end)));
+    juce::MemoryBlock old;
+    juce::AudioProcessor::copyXmlToBinary (*xml, old);
+    loaded = makeRack();
+    loaded->setStateInformation (old.getData(), (int) old.getSize());
+    holdsTheSame (2); // a sound source stays where it was, on its own mixer channel
 }
 
 void checkOutJacks()
@@ -1977,7 +2087,7 @@ void checkSavingTwiceIsIdentical()
     for (const auto& type : omega::rack::instrumentTypes())
     {
         auto rack = makeRack ({ type.info->typeId });
-        auto& p = *rack->instrument (0);
+        auto& p = *rack->instrument (firstSlotFor (type.info->typeId));
         juce::MemoryBlock untouched, first, second, third;
         p.getStateInformation (untouched);
         for (int round = 0; round < 3; ++round)
@@ -3440,6 +3550,7 @@ void checkThreeThreadsAtOnce()
     {
         juce::Random random (37);
         const char* const types[] = { "dfam", "mother32", "subharmonicon", "labyrinth", "" };
+        const char* const sequencers[] = { "seq1601", "bq10", "rs9", "" };
         const char* const outputs[] = { "vcaEg", "vca", "vco1", "vco2", "vcoSaw", "lfoTri", "pitch", "vcfEg" };
         const char* const inputs[] = { "vco1VOct", "vcfCutoff", "vcfRes", "extAudio", "vcaCv", "vco1Cv", "mixCv", "out1", "out5" };
         const auto until = std::chrono::steady_clock::now() + std::chrono::seconds (3);
@@ -3449,7 +3560,7 @@ void checkThreeThreadsAtOnce()
             switch (random.nextInt (7))
             {
                 case 0:
-                    rack->setInstrument (slot, types[random.nextInt (5)]);
+                    rack->setInstrument (slot, isSequencerSlot (slot) ? sequencers[random.nextInt (4)] : types[random.nextInt (5)]);
                     break;
                 case 1:
                 case 2:
@@ -3592,23 +3703,24 @@ void checkRealWindowOpensEveryInstrument()
             window.reset();
         };
         std::unique_ptr<juce::AudioProcessorEditor> window (rack.createEditorAndMakeActive());
-        rack.setInstrument (0, type.info->typeId);
+        rack.setInstrument (firstSlotFor (type.info->typeId), type.info->typeId);
         CHECK (window->createComponentSnapshot (window->getLocalBounds()).isValid());
         closeWindow (window);
         window.reset (rack.createEditorAndMakeActive());
         CHECK (window->createComponentSnapshot (window->getLocalBounds()).isValid());
 
         {
-            auto& instrument = *rack.instrument (0);
+            const int slot = firstSlotFor (type.info->typeId);
+            auto& instrument = *rack.instrument (slot);
             const RackCableModel model (rack);
-            CHECK ((model.flatInput (0, 0) >= 0) == instrument.hasSockets());
-            CHECK ((model.flatOutput (0, 0) >= 0) == instrument.hasSockets());
+            CHECK ((model.flatInput (slot, 0) >= 0) == instrument.hasSockets());
+            CHECK ((model.flatOutput (slot, 0) >= 0) == instrument.hasSockets());
             const auto& bay = instrument.patchBay();
             int shown = 0;
             while (shown < bay.numOutputs() - 1 && bay.output (shown).hidden)
                 ++shown;
             const juce::String from = bay.numOutputs() > 0 ? bay.output (shown).id : juce::String ("none"); // the BMX has no jacks at all
-            CHECK (rack.addCable ({ 0, from, rackJacks, rack.rackJackLayout().input (0).id, juce::Colours::red })
+            CHECK (rack.addCable ({ slot, from, rackJacks, rack.rackJackLayout().input (0).id, juce::Colours::red })
                    == instrument.hasSockets());
         }
         closeWindow (window);
@@ -3674,7 +3786,7 @@ void printCpuLoad()
         const auto notes = [] (int block, juce::MidiBuffer& midi)
         {
             if (block % 24 == 0)
-                for (int channel = 1; channel <= numSlots; ++channel)
+                for (int channel = 1; channel <= numChannels; ++channel)
                     midi.addEvent (juce::MidiMessage::noteOn (channel, 36 + block / 24 % 12, (juce::uint8) 100), 0);
         };
         Channels out;
@@ -3855,6 +3967,9 @@ int main (int argc, char** argv)
         { "feedback stays finite", checkFeedbackStaysFinite },
         { "DFAM clocks the Mother-32", checkDfamClocksMother32 },
         { "the 1601 and the BQ-10 play synths by cable", checkSequencersPlaySynthsByCable },
+        { "every sequencer plays what has none", checkSequencersPlayWhatHasNone },
+        { "sequencers take no channel", checkSequencersTakeNoChannel },
+        { "sequencer slots are saved", checkSequencerSlotsAreSaved },
         { "OUT jacks", checkOutJacks },
         { "MIDI by channel", checkMidiByChannel },
         { "MIDI clock reaches every slot", checkMidiClockReachesEverySlot },

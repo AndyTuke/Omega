@@ -1,7 +1,7 @@
 // Renders the Omega Rack window to a PNG so its layout can be looked at without a host.
 // Usage: omega-rack-preview <output.png> [size W H] [slot N type] [cable fromSlot fromJack toSlot toJack]
 //        [fold N] [scroll Y] [hit x y] [mixer] [set parameter value] [play] [text]
-//   Slots are numbered from 1; a cable's toSlot 9 means the rack's OUT jacks ("out1".."out8").
+//   A slot is its name in the window, 1 to 8 or A to H; "rack" means the rack's OUT jacks ("out1".."out8").
 //   "text" writes the lettering too, for tests/scripts/check-panels.py, at 2.4 times the size.
 //   "hit" reports which component is under a point of the window (window pixels).
 #include "Plugin/RackProcessor.h"
@@ -14,6 +14,14 @@
 #include <cstdio>
 #include <functional>
 #include <typeinfo>
+
+int slotNamed (const juce::String& name)
+{
+    for (int s = 0; s < omega::rack::numSlots; ++s)
+        if (omega::rack::RackProcessor::slotName (s) == name)
+            return s;
+    return omega::rack::rackJacks;
+}
 
 int main (int argc, char** argv)
 {
@@ -36,10 +44,10 @@ int main (int argc, char** argv)
             h = next (2).getIntValue();
         }
         else if (arg == "slot" && i + 2 < argc)
-            rack.setInstrument (next (1).getIntValue() - 1, next (2));
+            rack.setInstrument (slotNamed (next (1)), next (2));
         else if (arg == "cable" && i + 4 < argc)
         {
-            const bool ok = rack.addCable ({ next (1).getIntValue() - 1, next (2), next (3).getIntValue() - 1, next (4), juce::Colours::transparentBlack });
+            const bool ok = rack.addCable ({ slotNamed (next (1)), next (2), slotNamed (next (3)), next (4), juce::Colours::transparentBlack });
             std::printf ("cable %s %s -> %s %s: %s\n", argv[i + 1], argv[i + 2], argv[i + 3], argv[i + 4], ok ? "ok" : "REFUSED");
         }
         else if (arg == "fold" && i + 1 < argc)

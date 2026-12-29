@@ -48,7 +48,7 @@ public:
         for (auto& i : masterInserts)
             i.prepare (sampleRate, true);
         for (auto& side : inserted)
-            side.assign ((size_t) (numSlots * maxBlock), 0.0f);
+            side.assign ((size_t) (numChannels * maxBlock), 0.0f);
         ceiling.prepare (sampleRate, 0.02);
         for (auto& channel : sends)
             for (auto& s : channel)
@@ -80,7 +80,7 @@ public:
         returns.skipGlides();
     }
 
-    void setSettings (const std::array<ChannelSettings, numSlots>& channels, float masterDb) noexcept
+    void setSettings (const std::array<ChannelSettings, numChannels>& channels, float masterDb) noexcept
     {
         bool anySolo = false;
         for (const auto& c : channels)
@@ -105,7 +105,7 @@ public:
 
     // Which channels play on their own output (OWN OUT on and that output on in the host) rather than
     // in the master. The first call after prepare jumps there, so playback starts where it should.
-    void setRoutes (const std::array<bool, numSlots>& ownOut) noexcept
+    void setRoutes (const std::array<bool, numChannels>& ownOut) noexcept
     {
         for (size_t i = 0; i < ownOut.size(); ++i)
         {
@@ -126,8 +126,8 @@ public:
     // Mix every channel (numSamples each) into left and right (null if the host has no main
     // out) and onto the own outputs; every one given is overwritten. A mono own output takes the
     // channel at its level, without the pan, both sides together.
-    void process (std::array<ChannelInput, numSlots> channels, float* left, float* right,
-                  std::array<OwnOutput, numSlots> own, int numSamples) noexcept
+    void process (std::array<ChannelInput, numChannels> channels, float* left, float* right,
+                  std::array<OwnOutput, numChannels> own, int numSamples) noexcept
     {
         // In pieces no longer than the effects' buses.
         for (; numSamples > 0; numSamples -= maxBlock)
@@ -145,18 +145,18 @@ public:
 
     RackReturns returns;
     static constexpr int numMasterInserts = 2;
-    std::array<omega::InsertPlace, numSlots> channelInserts;
+    std::array<omega::InsertPlace, numChannels> channelInserts;
     std::array<omega::InsertPlace, numMasterInserts> masterInserts;
 
     // For the mixer page's meters: channels after level, pan, mute and solo; the main out as it leaves; and whether the
     // ceiling has held a peak down since last asked.
-    std::array<omega::PeakHold, numSlots> channelPeaks;
+    std::array<omega::PeakHold, numChannels> channelPeaks;
     omega::PeakHold masterPeak;
     bool takeCeilingHeld() noexcept { return ceilingHeld.exchange (false, std::memory_order_relaxed); }
 
 private:
-    void processPiece (std::array<ChannelInput, numSlots> channels, float* left, float* right,
-                       const std::array<OwnOutput, numSlots>& own, int numSamples) noexcept
+    void processPiece (std::array<ChannelInput, numChannels> channels, float* left, float* right,
+                       const std::array<OwnOutput, numChannels>& own, int numSamples) noexcept
     {
         const bool hasMain = left != nullptr && right != nullptr;
         for (size_t i = 0; i < channels.size(); ++i)
@@ -170,7 +170,7 @@ private:
                 channels[i] = { l, r };
             }
         std::array<std::array<float*, 2>, RackReturns::numReturns> bus {}; // null: no channel sends there in this piece
-        std::array<std::array<bool, RackReturns::numReturns>, numSlots> sending {};
+        std::array<std::array<bool, RackReturns::numReturns>, numChannels> sending {};
         bool anySends = false;
         for (size_t i = 0; i < channels.size(); ++i)
             for (size_t e = 0; e < bus.size(); ++e)
@@ -184,7 +184,7 @@ private:
                 anySends = anySends || sending[i][e];
             }
 
-        std::array<std::array<float, 2>, numSlots> peaks {};
+        std::array<std::array<float, 2>, numChannels> peaks {};
         for (int n = 0; n < numSamples; ++n)
         {
             float l = 0.0f, r = 0.0f;
@@ -266,11 +266,11 @@ private:
 
     static float toGain (float db) noexcept { return db <= kSilentDb ? 0.0f : juce::Decibels::decibelsToGain (db); }
 
-    std::array<std::array<juce::SmoothedValue<float>, 2>, numSlots> gains;
-    std::array<juce::SmoothedValue<float>, numSlots> levels; // a channel's level without its pan (a mono own output)
-    std::array<juce::SmoothedValue<float>, numSlots> toMain; // 1 in the master, 0 on its own output
+    std::array<std::array<juce::SmoothedValue<float>, 2>, numChannels> gains;
+    std::array<juce::SmoothedValue<float>, numChannels> levels; // a channel's level without its pan (a mono own output)
+    std::array<juce::SmoothedValue<float>, numChannels> toMain; // 1 in the master, 0 on its own output
     juce::SmoothedValue<float> master;
-    std::array<std::array<omega::Smoother, RackReturns::numReturns>, numSlots> sends;
+    std::array<std::array<omega::Smoother, RackReturns::numReturns>, numChannels> sends;
     std::array<std::vector<float>, 2> inserted; // each channel's sound after its insert
     omega::SwitchFade ceiling;
     std::atomic<bool> ceilingHeld { false };
