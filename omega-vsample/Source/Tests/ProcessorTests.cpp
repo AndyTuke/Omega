@@ -240,6 +240,7 @@ void notesPlayTheParts()
         midi.addEvent (juce::MidiMessage::noteOn (1, note, 1.0f), 10);
         p->processBlock (b, midi);
         silent += p->soundingParts() == 0;
+        CHECK (p->soundingParts() == (note >= 36 && note < 36 + numParts ? 1u << (note - 36) : 0u));
         run (*p, 200);
         juce::MidiBuffer stop;
         stop.addEvent (juce::MidiMessage::allSoundOff (1), 0);
