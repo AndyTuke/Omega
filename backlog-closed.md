@@ -6,6 +6,7 @@ Closed rows, highest number first. Moved here from [backlog.md](backlog.md) by t
 
 | # | Description | Status | Closed Build |
 |---|---|---|---|
+| 69 | **[omega-core/Sequencer] A single device's Standalone may not stay stopped under an outside MIDI clock.** Logged by: Claude · A MIDI stop now holds whether the sender's clock runs on or falls silent, in every sequencer (70c7151, 16e2175); tests added; full GitHub check passed (run 52731799060). | ✅ Closed | rack 1.0.0.155 |
 | 62 | **[omega-core/UI] Every plugin carried the panel art of all instruments.** Logged by: Claude · Each whole face is now built only into its own product, and the shared parts are lossless WebP (10.2 MB to 5.8 MB) (0840fc5). Panels look identical on three devices; full GitHub check passed (run 52308601396). | ✅ Closed | rack 1.0.0.142 |
 | 60 | **[omega-core/Sequencer] MIDI clock lost the second step after a silence.** Logged by: Claude · The first clock pulse after a silence measured the silence, not the tempo, and hid the next step. Fixed in TransportClock.h (2583f68) with a test; published in every sequenced instrument. | ✅ Closed | release 2026-12-28.2 |
 | 45 | **[omega-core/Plugin] Saved values drifted on every save and reload.** Logged by: Claude · Parameter values changed in the last decimal place each time a project was saved and loaded. The saved values are now kept, so save, load, save is byte for byte identical; tested over random settings (e8c3123). | ✅ Closed | 50 |

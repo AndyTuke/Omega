@@ -4,7 +4,7 @@ A two-row, eight-step sequencer after the Korg SQ-1 mk2 (2026). Built from the m
 
 ## Status
 
-First version, 2026-12-30: engine, panel, presets, tests, rack slot. Waiting for the owner's look-over. The name is provisional.
+First version, 2026-12-30: engine, panel, presets, tests, rack slot. Waiting for the owner's look-over.
 
 ## Decisions
 

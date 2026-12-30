@@ -10,7 +10,7 @@ First version built 2026-12-30: voices, sequencer, panel, 16 presets, a slot in 
 
 | Date | Decision |
 |---|---|
-| 2026-12-30 | Named Omega Boom Chick, as the original has a name and not a number. The released name is the owner's to confirm. |
+| 2026-12-30 | Named Omega Boom Chick, as the original has a name and not a number. |
 | 2026-12-30 | The sequencer is new and shared (`TrackSequencer`, `TrackPlayer`): tracks with their own length and speed, and steps that carry values. The family's `DrumSequencer` stays as it is. |
 | 2026-12-30 | The voices are modelled from what the manual says each does and what such circuits do. No recording of a real unit was at hand; one would settle the ranges below. |
 | 2026-12-30 | GEN SEQ and EUCLID use our own rhythm makers (`BeatMaker.h`), not the maker's patterns. |
