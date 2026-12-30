@@ -14,14 +14,17 @@ static_assert (std::is_trivially_copyable_v<Memory> && sizeof (Memory) == 4 + 64
 juce::AudioProcessorValueTreeState::ParameterLayout BassLineProcessor::createLayout (Model m)
 {
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
-    for (const auto& k : knobSpecs)
-        if (has (m, k.where))
-            addKnobParameters (layout, &k.spec, 1);
+    for (int i = 0; i < numKnobs; ++i)
+        if (has (m, knobSpecs[i].where))
+        {
+            const auto spec = specOf (m, i);
+            addKnobParameters (layout, &spec, 1);
+        }
     for (const auto& c : choiceSpecs)
         if (has (m, c.where))
         {
             if (c.id == choiceSpecs[waveform].id)
-                addChoice (layout, c.id, c.name, m == plain ? juce::StringArray { "Saw", "Square" } : juce::StringArray { "Square", "Off", "Saw" }, m == plain ? 0 : 2);
+                addChoice (layout, c.id, c.name, m == modded ? juce::StringArray { "Square", "Off", "Saw" } : juce::StringArray { "Saw", "Square" }, m == modded ? 2 : 0);
             else
                 addChoice (layout, c.id, c.name, juce::StringArray (c.labels, c.count), c.initially);
         }

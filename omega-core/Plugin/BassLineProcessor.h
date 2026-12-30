@@ -34,7 +34,7 @@ public:
     Memory savedMemory() const;
 
     // Where a waveform's choice is on this machine's switch.
-    static int waveAt (Model m, int position) noexcept { return m == plain ? (position == 0 ? waveSaw : waveSquare) : waveSquare - position; }
+    static int waveAt (Model m, int position) noexcept { return m == modded ? waveSquare - position : position == 0 ? waveSaw : waveSquare; }
 
 protected:
     void prepareEngine (double engineSampleRate) override;
