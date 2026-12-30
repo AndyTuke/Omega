@@ -42,6 +42,7 @@ public:
     void prepare (double engineSampleRate);
     void beginBlock (const Settings&);
     void tick();
+    void tellPanel() noexcept; // where each line is now; every few milliseconds by itself, and at the end of a block
 
     void setHostTransport (double ppq, double bpm, bool playing) noexcept { clock.source().setHostTransport (ppq, bpm, playing); }
     void midiClockPulse() noexcept { clock.source().midi().midiClockPulse(); }

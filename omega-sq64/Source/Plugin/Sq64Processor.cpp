@@ -94,6 +94,7 @@ void Sq64Processor::endBlock()
         if (now > lights[i].load (std::memory_order_relaxed))
             lights[i].store (now, std::memory_order_relaxed);
     }
+    engine.tellPanel();
     runs.store (engine.isRunning(), std::memory_order_relaxed);
 }
 

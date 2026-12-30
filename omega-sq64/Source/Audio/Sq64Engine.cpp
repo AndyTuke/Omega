@@ -851,15 +851,20 @@ void Sq64Engine::tick()
     {
         controlIn = std::max (1, (int) (0.004 * sampleRate));
         sendControllers();
-        for (int i = 0; i < numLines; ++i)
-        {
-            const auto& l = lines[(size_t) i];
-            project.patternOn[(size_t) i] = (std::int8_t) patternOf (i);
-            project.stepOn[(size_t) i] = (std::int8_t) (isRunning() ? l.step : -1);
-            project.isWaiting[(size_t) i] = l.wanted >= 0 ? 1 : 0;
-        }
+        tellPanel();
     }
     driveSockets();
+}
+
+void Sq64Engine::tellPanel() noexcept
+{
+    for (int i = 0; i < numLines; ++i)
+    {
+        const auto& l = lines[(size_t) i];
+        project.patternOn[(size_t) i] = (std::int8_t) patternOf (i);
+        project.stepOn[(size_t) i] = (std::int8_t) (isRunning() ? l.step : -1);
+        project.isWaiting[(size_t) i] = l.wanted >= 0 ? 1 : 0;
+    }
 }
 
 // A pad of CONTROL mode that sends a note: one of its own, beside whatever the tracks play.
