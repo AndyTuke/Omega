@@ -27,6 +27,7 @@ target_sources(omega-core INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/StepKeyPanel.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/StepBoxPanel.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/TouchKeyEditor.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/UI/NoteKeyEditor.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/PatchPanel.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/ParameterCableModel.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/NumberBox.cpp"
@@ -36,7 +37,8 @@ target_sources(omega-core INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/Persistence/PresetManager.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Persistence/DrumPatternState.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Persistence/SampleBank.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Persistence/MotionState.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/Persistence/MotionState.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Persistence/StepNoteState.cpp")
 
 target_include_directories(omega-core INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}" "${OMEGA_STAMP_DIR}")
 

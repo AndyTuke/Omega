@@ -4,6 +4,7 @@
 #include <Sequencer/DrumPlayer.h>
 #include <Sequencer/MotionPlayer.h>
 #include <Sequencer/PulseSteps.h>
+#include <Sequencer/StepNotes.h>
 
 namespace omega
 {
@@ -109,10 +110,13 @@ public:
     DrumPlayer& drums() noexcept { return player; }
     TransportClock& transport() noexcept { return player.transport(); }
 
+    void attachNotes (StepNotes& n) noexcept { notes = &n; } // the engine's, to be copied with the steps
     void copyPattern (int from, int to) noexcept
     {
         patterns().setPattern (to, patterns().pattern (from));
         memory.copy (from, to);
+        if (notes != nullptr)
+            notes->copy (from, to);
     }
     // Twice as long, the second half the same as the first. False when that is too long.
     bool doublePattern (int index) noexcept
@@ -122,6 +126,8 @@ public:
         if (! p.repeat())
             return false;
         memory.repeat (index, length);
+        if (notes != nullptr)
+            notes->repeat (index, length);
         patterns().setPattern (index, p);
         return true;
     }
@@ -131,6 +137,7 @@ private:
     DrumPlayer player;
     MotionPlayer moves;
     MotionMemory memory;
+    StepNotes* notes = nullptr;
     EdgeDetector syncEdge, stepEdge;
     PulseSteps syncSteps;
     double sampleRate = 96000.0;

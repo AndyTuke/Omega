@@ -4,6 +4,8 @@
 
 #include <Sequencer/MotionSequencer.h>
 
+#include <utility>
+
 namespace omega
 {
 // The plugin shell of an instrument played by a MotionSequencer, which its engine owns: the host's transport and MIDI clock,
@@ -25,6 +27,10 @@ public:
     virtual int shownSequence() const noexcept; // the one the panel is about
     int playingStep() const noexcept { return stepView.load (std::memory_order_relaxed); } // -1: not playing
     void hitPad (int pad) noexcept { pads.fetch_or (1u << pad, std::memory_order_relaxed); }
+    // The window's keyboard holds one note at a time.
+    void holdKey (int note) noexcept { keyDown.store (note, std::memory_order_relaxed); keyPresses.fetch_add (1, std::memory_order_release); }
+    void letGoOfKeys() noexcept { keyDown.store (-1, std::memory_order_relaxed); }
+    bool isSounding (int note) const noexcept { return (soundingNotes[(size_t) (note / 64 & 1)].load (std::memory_order_relaxed) >> note % 64 & 1) != 0; }
 
 protected:
     static void addSequenceParameters (juce::AudioProcessorValueTreeState::ParameterLayout&, int numSequences);
@@ -38,6 +44,22 @@ protected:
     void cacheMotionKnobs (const std::vector<MotionKnob>&);
     void recordTurns() noexcept;
     std::uint32_t takePads() noexcept { return pads.exchange (0, std::memory_order_relaxed); }
+    // What the window's keyboard has done since the last block: play (note, true) and play (note, false).
+    template <typename Play>
+    void takeKeys (Play&& play) noexcept
+    {
+        const auto presses = keyPresses.load (std::memory_order_acquire);
+        const int now = keyDown.load (std::memory_order_relaxed);
+        if (keyHeld >= 0 && (now != keyHeld || presses != pressesSeen))
+            play (std::exchange (keyHeld, -1), false);
+        if (presses != std::exchange (pressesSeen, presses) && now >= 0)
+            play (keyHeld = now, true);
+    }
+    void showSounding (std::uint64_t low, std::uint64_t high) noexcept // a bit for each MIDI note
+    {
+        soundingNotes[0].store (low, std::memory_order_relaxed);
+        soundingNotes[1].store (high, std::memory_order_relaxed);
+    }
 
     void setHostTransport (double ppq, double bpm, bool playing) noexcept override { machine->drums().setHostTransport (ppq, bpm, playing); }
     bool handleClock (const juce::MidiMessage&) noexcept; // true if it was a clock, a start or a stop
@@ -51,6 +73,10 @@ private:
     std::uint32_t loadsSeen = 0;
     bool seenAny = false;
     std::atomic<int> stepView { -1 };
-    std::atomic<std::uint32_t> pads { 0 };
+    std::atomic<std::uint32_t> pads { 0 }, keyPresses { 0 };
+    std::atomic<int> keyDown { -1 };
+    std::array<std::atomic<std::uint64_t>, 2> soundingNotes {};
+    int keyHeld = -1;               // audio thread
+    std::uint32_t pressesSeen = 0;
 };
 } // namespace omega

@@ -48,8 +48,9 @@ protected:
     void addFuncKey (float x, float y);
     void addMuteKey (float x, float y);     // and SOLO; the parts are numParts, and muteId is their parameters
     void addMemoryKey (float x, float y);   // and WRITE
-    void addStepModeKey (float x, float y); // and STEP JUMP
-    void addPlayKey (float x, float y);     // and ACTIVE STEP
+    // Which job of the keys FUNC starts with these two differs from one to the next, and so do its words in the status bar.
+    void addStepModeKey (float x, float y, int second = jumpJob, const juce::String& hint = {});
+    void addPlayKey (float x, float y, int second = activeSteps);
     void addRecordKey (float x, float y);   // and STEP REC
     void addDigits (juce::Rectangle<int>, std::function<juce::String()> hint, std::function<void (int way)> turned, std::function<void()> clicked);
     // The display follows a value while it is turned: the one that has changed while the part and the sequence have not.
@@ -57,8 +58,10 @@ protected:
     void watchValue (const juce::String& id); // 0 to 127
     void say (const juce::String& fourDigits); // for a moment, on the display
     void showSyncMenu (juce::PopupMenu& onto); // following the DAW, and the pulses at SYNC; its items are from firstSyncItem on
-    void pickSync (int item);
+    void pickSync (int item); // and those of showMotionMenu
     static constexpr int firstSyncItem = 5000;
+    void showMotionMenu (juce::PopupMenu& onto); // for a panel with no keys for it: whether the recorded knobs play, and their end
+    bool loadOrSaveSequence (int key, bool saves, int count); // the usual loadOrSave
 
     // ---- What the keys are for
     bool takeFunc (bool secondary);
@@ -97,11 +100,13 @@ protected:
     virtual bool hasPages() const { return true; }            // false while the keys are something else than steps, a song's places
     virtual bool keysAreSteps() const { return choiceOf ("stepMode") != 0; }
     virtual int voiceNow() const { return part(); }           // whose knobs the panel has
+    virtual int lineRecorded() const { return part(); }       // whose steps REC takes out while step recording
     virtual int numParts() const { return 0; }                // of a drum machine: the chosen one is the parameter "part"
     virtual juce::String partName (int p) const { return "part " + juce::String (p + 1); }
     virtual juce::String muteId (int) const { return {}; }
     virtual std::uint32_t partsHeard() const { return 0; }    // the lights of the keys while they play the parts
     virtual void doubleExtras (int /*sequence*/, int /*length*/) {} // what else goes with the steps
+    virtual void showOwnBefore() {}                           // the same, for a kind of panel in between
     virtual void showOwn() {}                                 // lamps and displays, at the end of refresh
     virtual juce::String moveText (int lane, float share) const;
     virtual juce::Colour keyColour (bool isHeld) const = 0;

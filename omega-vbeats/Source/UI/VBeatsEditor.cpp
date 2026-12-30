@@ -162,17 +162,7 @@ void VBeatsEditor::pressWithFunc (int key)
     say ("CLr");
 }
 
-void VBeatsEditor::loadOrSave (int key, bool saves)
-{
-    if (key >= numSequences)
-        return;
-    if (saves && key != synth.shownSequence())
-        synth.copySequence (synth.shownSequence(), key);
-    if (saves)
-        synth.edited();
-    setChoice ("sequence", key);
-    say ("Sq." + juce::String (key + 1).paddedLeft ('0', 2));
-}
+void VBeatsEditor::loadOrSave (int key, bool saves) { loadOrSaveSequence (key, saves, numSequences); }
 
 void VBeatsEditor::showSettingsMenu()
 {

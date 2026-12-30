@@ -28,6 +28,7 @@ target_link_libraries(omega-instruments-link-check PRIVATE
     omega-grind-instrument
     omega-vsample-instrument
     omega-vbeats-instrument
+    omega-vtrio-instrument
     omega-bc5-instrument
     omega-ab16-instrument
     juce::juce_recommended_config_flags

@@ -559,6 +559,12 @@ First version.
 
 - **New:** a ten-part drum machine with a stutter for every part, from a drum roll to an echo, and sequences of up to 64 steps that remember how you turn it. (76)
 
+## Omega V-Trio
+
+### Next release · In testing
+
+- **New:** a bass machine with three oscillators: one fat line together or three of their own, a rubbery diode filter, and sequences of up to 64 steps that remember eleven of the knobs. (76)
+
 ## Omega BC-5
 
 ### Next release · In testing
@@ -576,7 +582,7 @@ First version.
 ### Next release · In testing
 
 - **New:** eight sounds, each with its own mixer channel, and up to eight sequencers beside them that take none. Racks you saved before open as they were, with their sequencers in the new places. (70)
-- **New:** the Omega Grind, Omega V-Sample, Omega V-Beats, Omega BC-5 and Omega AB-16 can go in a slot. (72, 73, 74, 75, 76)
+- **New:** the Omega Grind, Omega V-Sample, Omega V-Beats, Omega V-Trio, Omega BC-5 and Omega AB-16 can go in a slot. (72, 73, 74, 75, 76)
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
 - **Improved:** an instrument that tells MIDI channels apart, such as the SY-1, now plays the same in every slot: the slot's channel counts as channel 1. Set the slot to All to send it several channels. (75)
 

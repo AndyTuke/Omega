@@ -4,7 +4,7 @@ namespace omega::ui
 {
 namespace
 {
-constexpr int movesPerTurnOfWheel = 3, messageTurns = 24;
+constexpr int movesPerTurnOfWheel = 3, messageTurns = 24, motionPlaysItem = 5010, motionEndsItem = 5011;
 juce::String padded (int number) { return juce::String (number).paddedLeft ('0', 2); }
 } // namespace
 
@@ -130,16 +130,22 @@ void TouchKeyEditor::addMemoryKey (float x, float y)
     memoryKey->onDown = [this] (bool secondary) { setJob (takeFunc (secondary) ? saveJob : loadJob); };
 }
 
-void TouchKeyEditor::addStepModeKey (float x, float y)
+// What a job of the keys is, after "With FUNC, "
+static juce::String wordsOf (bool jump)
 {
-    stepModeKey = &button (x, y, keyColours.rest, keyColours.lit, [this]
+    return jump ? "STEP JUMP: a key makes the sequence jump to its step" : "ACTIVE STEP: the keys leave steps out, and the sequence closes over them";
+}
+
+void TouchKeyEditor::addStepModeKey (float x, float y, int second, const juce::String& own)
+{
+    stepModeKey = &button (x, y, keyColours.rest, keyColours.lit, [this, words = own.isEmpty() ? wordsOf (second == jumpJob) : own]
     {
-        return "STEP MODE:  lit, the keys are the steps, sixteen at a time; not lit, " + (numParts() > 0 ? "keys 1 to " + juce::String (numParts()) + " play the parts" : juce::String ("they play notes")) + ". With FUNC, STEP JUMP: a key makes the sequence jump to its step";
+        return "STEP MODE:  lit, the keys are the steps, sixteen at a time; not lit, " + (numParts() > 0 ? "keys 1 to " + juce::String (numParts()) + " play the parts" : juce::String ("they play notes")) + ". With FUNC, " + words;
     });
-    stepModeKey->onDown = [this] (bool secondary)
+    stepModeKey->onDown = [this, second] (bool secondary)
     {
         if (takeFunc (secondary))
-            return setJob (jumpJob);
+            return setJob (second);
         if (job != usual)
             setJob (usual);
         else
@@ -148,13 +154,13 @@ void TouchKeyEditor::addStepModeKey (float x, float y)
     };
 }
 
-void TouchKeyEditor::addPlayKey (float x, float y)
+void TouchKeyEditor::addPlayKey (float x, float y, int second)
 {
-    playKey = &button (x, y, keyColours.strongRest, keyColours.strongLit, [] { return juce::String ("PLAY / STOP:  in a DAW it plays while the song does. With FUNC, ACTIVE STEP: the keys leave steps out, and the sequence closes over them"); });
-    playKey->onDown = [this] (bool secondary)
+    playKey = &button (x, y, keyColours.strongRest, keyColours.strongLit, [second] { return "PLAY / STOP:  in a DAW it plays while the song does. With FUNC, " + wordsOf (second == jumpJob); });
+    playKey->onDown = [this, second] (bool secondary)
     {
         if (takeFunc (secondary))
-            return setJob (activeSteps);
+            return setJob (second);
         machine.toggleRun();
         refresh();
     };
@@ -167,7 +173,7 @@ void TouchKeyEditor::addRecordKey (float x, float y)
     {
         if (job == stepRecord) // takes the step out and goes on
         {
-            machine.sequencer().setHit (machine.shownSequence(), part(), recordStep, false);
+            machine.sequencer().setHit (machine.shownSequence(), lineRecorded(), recordStep, false);
             machine.edited();
             return goToRecordStep (recordStep + 1);
         }
@@ -203,8 +209,43 @@ void TouchKeyEditor::pickSync (int item)
 {
     if (item == firstSyncItem)
         toggle ("hostSync");
-    else if (item > firstSyncItem)
+    else if (item == firstSyncItem + 1 || item == firstSyncItem + 2)
         setChoice ("syncRate", item - firstSyncItem - 1);
+    else if (item > firstSyncItem)
+    {
+        auto& m = machine.motion();
+        const int now = machine.shownSequence();
+        for (int v = 0; v < m.numVoices(); ++v)
+            if (item == motionPlaysItem)
+                m.setOn (now, v, ! m.isOn (now, v));
+            else
+                m.clear (now, v);
+        machine.edited();
+    }
+}
+
+void TouchKeyEditor::showMotionMenu (juce::PopupMenu& onto)
+{
+    const auto& m = machine.motion();
+    const int now = machine.shownSequence();
+    bool any = false;
+    for (int v = 0; v < m.numVoices(); ++v)
+        any = any || m.hasMoves (now, v);
+    onto.addItem (motionPlaysItem, "Play this sequence's recorded knobs", any, m.isOn (now, 0));
+    onto.addItem (motionEndsItem, "Clear this sequence's recorded knobs", any);
+}
+
+bool TouchKeyEditor::loadOrSaveSequence (int key, bool saves, int count)
+{
+    if (key >= count)
+        return false;
+    if (saves && key != machine.shownSequence())
+        machine.copySequence (machine.shownSequence(), key);
+    if (saves)
+        machine.edited();
+    setChoice ("sequence", key);
+    say ("Sq." + padded (key + 1));
+    return true;
 }
 
 // ---- What the keys and buttons do
@@ -557,6 +598,7 @@ void TouchKeyEditor::refresh()
     light (playKey, machine.runIsOn());
     light (recordKey, choiceOf ("record") != 0 || job == stepRecord);
     showDigits();
+    showOwnBefore();
     showOwn();
 }
 } // namespace omega::ui

@@ -1051,6 +1051,24 @@ def vbeats_face():
     screws = [(bright_screw, VS_X(x), VB_Y(y)) for x, y in ((51, 59), (1547, 59), (51, 604), (1547, 604))]
     front(ink, screws=(), rough=0.40, sockets=[(scaled(midi_socket, 1.6), VS_X(1088), VB_Y(143), 40.0)],
           fixtures=screws + [(power_socket, VS_X(247), VB_Y(108)), (dark_power_button, VS_X(126), VB_Y(105))])
+# The V-Trio's front (VTrioEditor.cpp): brushed silver in a black case, black and gold keys in a sunken field with a sloping surround.
+VT_Y = lambda y: y * 640 / 952
+def vtrio_face():
+    ink = Ink((0.018, 0.018, 0.018))
+    def box(l, t, r, b, corner=4): return ink.box(VS_X(l), VT_Y(t), VS_X(r), VT_Y(b), corner)
+    ink.print([box(20, 22, 1580, 626, 4)], (0.640, 0.645, 0.655))
+    ink.print([box(24, 634, 1576, 934, 5)], (0.060, 0.060, 0.063))
+    ink.print([box(24, 634, 1576, 637, 0)], (0.200, 0.200, 0.206))
+    ink.print([box(64, 646, 1536, 849, 4)], (0.010, 0.010, 0.010))
+    X = lambda i: 122 + 90.4 * i
+    ink.print([box(X(i) - 35, 669, X(i) + 35, 804, 3) for i in range(16)], (0.520, 0.400, 0.235))
+    ink.print([box(X(i) - 32.5, 671.5, X(i) + 32.5, 801.5, 2) for i in range(16) if i not in (1, 4, 6, 9, 11, 13)], (0.008, 0.008, 0.008))
+    ink.print([box(80, 466, 344, 597, 4)], (0.004, 0.004, 0.004))  # the display's window
+    screws = [(bright_screw, VS_X(x), VT_Y(y)) for x, y in ((53, 61), (1543, 60), (52, 601), (1548, 601))]
+    front(ink, screws=(), rough=0.38, metallic=0.15, sockets=[(scaled(midi_socket, 1.6), VS_X(1089), VT_Y(143), 40.0)],
+          fixtures=screws + [(power_socket, VS_X(248), VT_Y(110)), (dark_power_button, VS_X(127), VT_Y(107))])
+    for o in bpy.data.objects:  # a pale panel, as the RD-9's
+        if o.type == 'LIGHT': o.data.energy *= 1.3
 def dark_power_button():  # radius 23: a flat black cap in a narrow gap
     lathe('gap', [(24.6, 0.35), (22.0, 0.35)], dark_hole(), 128)
     lathe('cap', [(22.4, -2.0), (22.4, 4.0), (21.6, 5.6), (19.6, 6.4), (0.01, 6.6)], black_plastic(0.30), 192, None, 50)
@@ -1198,7 +1216,7 @@ parts += [('plug-collar', plug_collar, 11, 11),
           ('face-rs9', rs9_face, FACE_W / 2, FACE_H / 2), ('face-monopoly', monopoly_face, FACE_W / 2, FACE_H / 2),
           ('face-td3', td3_face, FACE_W / 2, FACE_H / 2), ('face-td3mo', td3mo_face, FACE_W / 2, FACE_H / 2),
           ('face-grind', grind_face, FACE_W / 2, FACE_H / 2),
-          ('face-vsample', vsample_face, FACE_W / 2, FACE_H / 2), ('face-vbeats', vbeats_face, FACE_W / 2, FACE_H / 2), ('face-bc5', bc5_face, FACE_W / 2, FACE_H / 2),
+          ('face-vsample', vsample_face, FACE_W / 2, FACE_H / 2), ('face-vbeats', vbeats_face, FACE_W / 2, FACE_H / 2), ('face-vtrio', vtrio_face, FACE_W / 2, FACE_H / 2), ('face-bc5', bc5_face, FACE_W / 2, FACE_H / 2),
           ('face-ab16', ab16_face, FACE_W / 2, FACE_H / 2)]
 shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small', small_knob, 40, 40),
            ('shadow-knob-skirted', skirted_knob, 58, 58),
