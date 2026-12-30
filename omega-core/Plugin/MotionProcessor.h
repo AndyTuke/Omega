@@ -17,6 +17,7 @@ public:
     DrumSequencer& sequencer() noexcept { return machine->patterns(); }
     const DrumSequencer& sequencer() const noexcept { return machine->patterns(); }
     MotionMemory& motion() noexcept { return machine->motion(); }
+    const MotionMemory& motion() const noexcept { return machine->motion(); }
     int endLaneOf (int knob) const noexcept { return machine->motions().endLaneOf (knob); }
     void copySequence (int from, int to) noexcept { machine->copyPattern (from, to); }
     bool doubleSequence (int index) noexcept { return machine->doublePattern (index); }
@@ -32,8 +33,9 @@ protected:
     // Audio thread, in readPanel. Without the shuffle.
     MotionSequencer::Settings sequenceSettings() noexcept;
     int chosenSequence() const noexcept { return juce::jlimit (0, 31, juce::roundToInt (sequence->load())); }
-    // The parameters whose turns are to be recorded, numbered as the sequencer's knobs of its first voice.
-    void cacheMotionKnobs (const juce::StringArray& ids);
+    // The parameters whose turns are to be recorded, and which knob of which of the sequencer's voices each is.
+    struct MotionKnob { juce::String id; int voice, knob; };
+    void cacheMotionKnobs (const std::vector<MotionKnob>&);
     void recordTurns() noexcept;
     std::uint32_t takePads() noexcept { return pads.exchange (0, std::memory_order_relaxed); }
 
@@ -44,8 +46,8 @@ protected:
 private:
     MotionSequencer* machine = nullptr;
     std::atomic<float>*sequence = nullptr, *run = nullptr, *hostSync = nullptr, *record = nullptr, *syncRate = nullptr;
-    std::vector<juce::RangedAudioParameter*> knobs;
-    std::vector<float> sharesSeen;
+    struct Watched { juce::RangedAudioParameter* parameter; int voice, knob; float seen; };
+    std::vector<Watched> knobs;
     std::uint32_t loadsSeen = 0;
     bool seenAny = false;
     std::atomic<int> stepView { -1 };

@@ -21,6 +21,7 @@
 #include "Plugin/Td3MoProcessor.h"
 #include "Plugin/GrindProcessor.h"
 #include "Plugin/VSampleProcessor.h"
+#include "Plugin/VBeatsProcessor.h"
 #include "Plugin/Bc5Processor.h"
 #include "Plugin/Sds3Processor.h"
 #include "Plugin/SubharmoniconProcessor.h"
@@ -52,6 +53,7 @@ const std::vector<InstrumentType>& instrumentTypes()
         { InstrumentType::synths, &td3mo::Td3MoProcessor::product,                 [] { return std::make_unique<td3mo::Td3MoProcessor>(); } },
         { InstrumentType::synths, &grind::GrindProcessor::product,                 [] { return std::make_unique<grind::GrindProcessor>(); } },
         { InstrumentType::drums, &vsample::VSampleProcessor::product,             [] { return std::make_unique<vsample::VSampleProcessor>(); } },
+        { InstrumentType::drums, &vbeats::VBeatsProcessor::product,               [] { return std::make_unique<vbeats::VBeatsProcessor>(); } },
         { InstrumentType::drums, &bc5::Bc5Processor::product,                     [] { return std::make_unique<bc5::Bc5Processor>(); } },
         { InstrumentType::sequencers, &ab16::Ab16Processor::product,                   [] { return std::make_unique<ab16::Ab16Processor>(); } },
     };

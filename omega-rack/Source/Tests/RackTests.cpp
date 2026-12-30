@@ -64,6 +64,7 @@
 #include "Plugin/DfamProcessor.h"
 #include "Plugin/GrindProcessor.h"
 #include "Plugin/VSampleProcessor.h"
+#include "Plugin/VBeatsProcessor.h"
 #include "Plugin/Bc5Processor.h"
 #include "Plugin/Mother32Processor.h"
 #include "Plugin/LabyrinthProcessor.h"
@@ -1554,6 +1555,7 @@ std::vector<std::uint32_t> placeOf (omega::SynthProcessor& p)
     if (auto* d = dynamic_cast<omega::grind::GrindProcessor*> (&p)) return { (std::uint32_t) d->view().playStep };
     if (auto* d = dynamic_cast<omega::bc5::Bc5Processor*> (&p)) return { (std::uint32_t) d->playingStep (omega::bc5::kickTrack), (std::uint32_t) d->playingStep (omega::bc5::closedTrack) };
     if (auto* d = dynamic_cast<omega::vsample::VSampleProcessor*> (&p)) return { (std::uint32_t) d->playingStep(), (std::uint32_t) d->shownSequence() };
+    if (auto* d = dynamic_cast<omega::vbeats::VBeatsProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
     CHECK (false); // a new sequenced instrument belongs in this list
     return {};
 }

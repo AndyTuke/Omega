@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Plugin/MotionProcessor.h"
+#include "UI/DigitDisplay.h"
 #include "UI/PanelEditor.h"
 #include "UI/PanelPrinter.h"
 
@@ -27,7 +28,7 @@ public:
     static void printPages (const PanelPrinter&, const PageStrip&);
 
 protected:
-    enum Job { usual, lengthJob, activeSteps, jumpJob, stepRecord, firstOwnJob }; // of the sixteen keys
+    enum Job { usual, lengthJob, activeSteps, jumpJob, stepRecord, loadJob, saveJob, muteJob, soloJob, firstOwnJob }; // of the sixteen keys
 
     TouchKeyEditor (MotionProcessor&, const PictureMap&);
 
@@ -36,8 +37,28 @@ protected:
     // A button as on the panel, with a light in it. FUNC or a right-click does its second thing.
     LedButton& button (float x, float y, juce::Colour rest, juce::Colour lit, std::function<juce::String()> hint, int height = 36);
     // A knob that can be recorded: lane is its number in the sequencer, and there is one parameter for each voice that has it.
-    // Its look is set by dress.
-    void addMotionKnob (int lane, const juce::StringArray& ids, float x, float y, int size, const std::function<void (PanelKnob&)>& dress, const std::function<void (EndlessKnob&)>& dressHeld);
+    // Its look is set by dress. For a knob that not every voice has: its voices are those from firstVoice on, and voice says
+    // whose it is now, in place of voiceNow.
+    void addMotionKnob (int lane, const juce::StringArray& ids, float x, float y, int size, const std::function<void (PanelKnob&)>& dress, const std::function<void (EndlessKnob&)>& dressHeld,
+                        int firstVoice = 0, std::function<int()> voice = {});
+
+    // The buttons these machines share, in keyColours. A press after FUNC, or a right-click, does what is printed under them.
+    struct KeyColours { juce::Colour rest { 0xfff0f0ee }, lit { 0xffffb4aa }, strongRest { 0xffd03a2c }, strongLit { 0xffff3228 }; }; // strong: PLAY and REC
+    KeyColours keyColours;
+    void addFuncKey (float x, float y);
+    void addMuteKey (float x, float y);     // and SOLO; the parts are numParts, and muteId is their parameters
+    void addMemoryKey (float x, float y);   // and WRITE
+    void addStepModeKey (float x, float y); // and STEP JUMP
+    void addPlayKey (float x, float y);     // and ACTIVE STEP
+    void addRecordKey (float x, float y);   // and STEP REC
+    void addDigits (juce::Rectangle<int>, std::function<juce::String()> hint, std::function<void (int way)> turned, std::function<void()> clicked);
+    // The display follows a value while it is turned: the one that has changed while the part and the sequence have not.
+    void watchValue (std::function<juce::RangedAudioParameter*()> which, std::function<juce::String (float share)> text);
+    void watchValue (const juce::String& id); // 0 to 127
+    void say (const juce::String& fourDigits); // for a moment, on the display
+    void showSyncMenu (juce::PopupMenu& onto); // following the DAW, and the pulses at SYNC; its items are from firstSyncItem on
+    void pickSync (int item);
+    static constexpr int firstSyncItem = 5000;
 
     // ---- What the keys are for
     bool takeFunc (bool secondary);
@@ -59,28 +80,41 @@ protected:
 
     // ---- What the product has to say
     virtual void pressWithFunc (int key) = 0;
-    virtual void pressUsual (int key, bool secondary) = 0;    // not past the end in step mode
+    virtual void pressUsual (int key, bool secondary);        // not past the end in step mode. A drum machine's: a step, or a part played
     virtual void pressOwnJob (int, bool) {}
-    virtual void pressStepRecord (int) {}
-    virtual std::uint32_t usualLights() const = 0;
+    virtual void pressStepRecord (int key);                   // a drum machine's
+    virtual void loadOrSave (int /*key*/, bool /*saves*/) {}
+    virtual std::uint32_t usualLights() const;
     virtual std::uint32_t ownJobLights() const { return 0; }
-    virtual juce::String usualHint (int key) const = 0;
+    virtual juce::String usualHint (int key) const;
     virtual juce::String funcHint (int key) const = 0;
     virtual juce::String ownJobHint (int) const { return {}; }
-    virtual juce::String stepRecordHint (int) const { return {}; }
+    virtual juce::String stepRecordHint (int key) const;
+    virtual juce::String memoryHint (int key) const { return "SEQUENCE " + juce::String (key + 1); }
+    virtual juce::String memoryNow() const { return "sequence " + juce::String (machine.shownSequence() + 1); }
+    virtual std::uint32_t memoryLight() const { return 1u << machine.shownSequence(); }
+    virtual juce::String usualWord() const;                   // on the display, when nothing else is
     virtual bool hasPages() const { return true; }            // false while the keys are something else than steps, a song's places
     virtual bool keysAreSteps() const { return choiceOf ("stepMode") != 0; }
-    virtual int voiceNow() const { return 0; }                // whose knobs the panel has
+    virtual int voiceNow() const { return part(); }           // whose knobs the panel has
+    virtual int numParts() const { return 0; }                // of a drum machine: the chosen one is the parameter "part"
+    virtual juce::String partName (int p) const { return "part " + juce::String (p + 1); }
+    virtual juce::String muteId (int) const { return {}; }
+    virtual std::uint32_t partsHeard() const { return 0; }    // the lights of the keys while they play the parts
     virtual void doubleExtras (int /*sequence*/, int /*length*/) {} // what else goes with the steps
     virtual void showOwn() {}                                 // lamps and displays, at the end of refresh
-    virtual void say (const juce::String&) {}                 // for a moment, on the display
     virtual juce::String moveText (int lane, float share) const;
     virtual juce::Colour keyColour (bool isHeld) const = 0;
+
+    int part() const { return numParts() > 0 ? choiceOf ("part") : 0; }
+    void movePart (int way);
+    void clearPart (int which); // its steps and its recorded knobs, in the sequence shown
 
     MotionProcessor& machine;
     PictureMap map;
     std::array<LedButton*, numKeys> keys {}; // the product makes them
     int job = usual, held = -1, recordStep = 0, page = 0;
+    DigitDisplay* digits = nullptr;
     bool func = false, following = false; // following: the page goes with the step now playing
 
 private:
@@ -94,10 +128,21 @@ private:
         juce::StringArray ids; // of the voices' parameters
         std::vector<PanelKnob*> ofVoices;
         EndlessKnob* held = nullptr;
+        int firstVoice = 0;
+        std::function<int()> voice;
+        int shownVoice = -1, shownHeld = -2;
     };
+    int voiceOf (const MotionKnob& k) const { return k.voice ? k.voice() : voiceNow(); }
     std::vector<MotionKnob> motionKnobs;
-    int shownVoice = -1, shownHeld = -2;
-    LedButton* lengthKey = nullptr;
+    LedButton *lengthKey = nullptr, *funcKey = nullptr, *muteKey = nullptr, *memoryKey = nullptr, *stepModeKey = nullptr, *playKey = nullptr, *recordKey = nullptr;
+
+    struct Value { std::function<juce::RangedAudioParameter*()> which; std::function<juce::String (float)> text; float seen; };
+    std::vector<Value> values;
+    int partSeen = -1, sequenceSeen = -1;
+    juce::String message;
+    int messageFor = 0; // more turns of the timer
+    void showValues();
+    void showDigits();
     unsigned turnsOfTimer = 0;
 };
 } // namespace omega::ui

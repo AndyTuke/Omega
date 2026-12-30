@@ -16,6 +16,7 @@ public:
     {
         bool run = true, hostSync = true, recording = false, syncEverySecondStep = true;
         float shuffle = 0.0f;               // -0.5 to 0.5 of a step
+        std::uint32_t recordedKnobs = ~0u;  // a bit for each knob that recording writes down
     };
 
     MotionSequencer (int patternCount, int voiceCount, int knobCount, std::uint32_t smoothKnobs)
@@ -80,7 +81,7 @@ public:
     // A knob turned by hand: heard at once, whatever was recorded for it on this step, and written down while recording.
     void turn (int voice, int knob, float share) noexcept
     {
-        const bool writes = settings.recording && player.isRunning() && moves.step() >= 0 && ! patterns().hasSong();
+        const bool writes = settings.recording && (settings.recordedKnobs >> knob & 1u) != 0 && player.isRunning() && moves.step() >= 0 && ! patterns().hasSong();
         moves.turn (memory, voice, knob, share, writes ? patterns().stepsPlayed (patterns().playingPattern()) : 0);
     }
     // Where a knob is now: held by the sequence, or as the panel has it.

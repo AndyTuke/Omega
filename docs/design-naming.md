@@ -36,7 +36,6 @@ Owner: the `architecture-steward` (Ted). Read before naming a class, file, folde
 | Korg volca nubass | Omega V-Tube (provisional) | `omega-vtube` | `omega::vtube` | `vtube` | `Ovtb` | `com.transwarp.omega-vtube` | `docs/vtube/` |
 | Korg volca drum | Omega V-Perc (provisional) | `omega-vperc` | `omega::vperc` | `vperc` | `Ovpc` | `com.transwarp.omega-vperc` | `docs/vperc/` |
 | Korg volca modular | Omega V-Modular (provisional) | `omega-vmodular` | `omega::vmodular` | `vmodular` | `Ovmd` | `com.transwarp.omega-vmodular` | `docs/vmodular/` |
-| Korg volca mix | Omega V-Desk (provisional) | `omega-vdesk` | `omega::vdesk` | `vdesk` | `Ovdk` | `com.transwarp.omega-vdesk` | `docs/vdesk/` |
 | Cre8audio Boom Chick | Omega BC-5 (provisional) | `omega-bc5` | `omega::bc5` | `bc5` | `Obc5` | `com.transwarp.omega-bc5` | `docs/bc5/` |
 | Korg SQ-1 (MK2) | Omega AB-16 (provisional) | `omega-ab16` | `omega::ab16` | `ab16` | `Oa16` | `com.transwarp.omega-ab16` | `docs/ab16/` |
 | none (container) | Omega Rack | `omega-rack` | `omega::rack` | (not an instrument) | `Orck` | `com.transwarp.omega-rack` | `docs/rack/` |

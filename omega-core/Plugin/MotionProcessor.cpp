@@ -37,11 +37,10 @@ MotionSequencer::Settings MotionProcessor::sequenceSettings() noexcept
     return s;
 }
 
-void MotionProcessor::cacheMotionKnobs (const juce::StringArray& ids)
+void MotionProcessor::cacheMotionKnobs (const std::vector<MotionKnob>& wanted)
 {
-    for (const auto& id : ids)
-        knobs.push_back (apvts.getParameter (id));
-    sharesSeen.assign (knobs.size(), 0.0f);
+    for (const auto& k : wanted)
+        knobs.push_back ({ apvts.getParameter (k.id), k.voice, k.knob, 0.0f });
 }
 
 // A knob that has moved since the last block has been turned, but not when a preset or a project moved it.
@@ -51,12 +50,12 @@ void MotionProcessor::recordTurns() noexcept
     const bool isTurn = seenAny && loads == loadsSeen;
     loadsSeen = loads;
     seenAny = true;
-    for (std::size_t k = 0; k < knobs.size(); ++k)
-        if (const float share = knobs[k]->getValue(); ! juce::exactlyEqual (share, sharesSeen[k]))
+    for (auto& k : knobs)
+        if (const float share = k.parameter->getValue(); ! juce::exactlyEqual (share, k.seen))
         {
-            sharesSeen[k] = share;
+            k.seen = share;
             if (isTurn)
-                machine->turn (0, (int) k, share);
+                machine->turn (k.voice, k.knob, share);
         }
 }
 

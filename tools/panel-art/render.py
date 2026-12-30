@@ -1033,6 +1033,28 @@ def vsample_face():
     for o in bpy.data.objects:  # a pale panel, as the RD-9's
         if o.type == 'LIGHT': o.data.energy *= 1.3
 
+# The V-Beats' front (VBeatsEditor.cpp): a satin black plate in a dark case, gold keys in a sunken field with a sloping surround.
+VB_Y = lambda y: y * 640 / 956
+def vbeats_face():
+    ink = Ink((0.012, 0.012, 0.013))
+    def box(l, t, r, b, corner=4): return ink.box(VS_X(l), VB_Y(t), VS_X(r), VB_Y(b), corner)
+    def disc(x, y, radius): return ink.box(VS_X(x) - radius, VB_Y(y) - radius, VS_X(x) + radius, VB_Y(y) + radius, radius)
+    ink.print([box(14, 14, 1586, 942, 7)], (0.030, 0.030, 0.031))
+    ink.print([box(18, 18, 1582, 938, 6)], (0.0115, 0.0115, 0.0125))
+    # The surround of the keys: lit from above on its lower slope, dark at the sides
+    ink.print([box(24, 634, 1576, 934, 5)], (0.130, 0.130, 0.138))
+    ink.print([box(24, 634, 1576, 637, 0)], (0.260, 0.260, 0.268))
+    ink.print([box(64, 646, 1536, 849, 4)], (0.012, 0.012, 0.012))
+    ink.print([box(122 + 90.33 * i - 35, 669, 122 + 90.33 * i + 35, 804, 3) for i in range(16)], (0.520, 0.400, 0.235))
+    ink.print([box(80, 468, 344, 597, 4)], (0.004, 0.004, 0.004))  # the display's window
+    ink.print([disc(117, 382, 48), disc(307, 382, 48)], (0.560, 0.560, 0.560))
+    screws = [(bright_screw, VS_X(x), VB_Y(y)) for x, y in ((51, 59), (1547, 59), (51, 604), (1547, 604))]
+    front(ink, screws=(), rough=0.40, sockets=[(scaled(midi_socket, 1.6), VS_X(1088), VB_Y(143), 40.0)],
+          fixtures=screws + [(power_socket, VS_X(247), VB_Y(108)), (dark_power_button, VS_X(126), VB_Y(105))])
+def dark_power_button():  # radius 23: a flat black cap in a narrow gap
+    lathe('gap', [(24.6, 0.35), (22.0, 0.35)], dark_hole(), 128)
+    lathe('cap', [(22.4, -2.0), (22.4, 4.0), (21.6, 5.6), (19.6, 6.4), (0.01, 6.6)], black_plastic(0.30), 192, None, 50)
+
 # The BC-5's front (Bc5Editor.cpp): a satin black plate in a black case, four black screws.
 BC_X, BC_Y = (lambda x: 22 + (x - 40) * 1456 / 1695), (lambda y: (y - 45) * 640 / 1085)
 def bc5_face():
@@ -1176,7 +1198,7 @@ parts += [('plug-collar', plug_collar, 11, 11),
           ('face-rs9', rs9_face, FACE_W / 2, FACE_H / 2), ('face-monopoly', monopoly_face, FACE_W / 2, FACE_H / 2),
           ('face-td3', td3_face, FACE_W / 2, FACE_H / 2), ('face-td3mo', td3mo_face, FACE_W / 2, FACE_H / 2),
           ('face-grind', grind_face, FACE_W / 2, FACE_H / 2),
-          ('face-vsample', vsample_face, FACE_W / 2, FACE_H / 2), ('face-bc5', bc5_face, FACE_W / 2, FACE_H / 2),
+          ('face-vsample', vsample_face, FACE_W / 2, FACE_H / 2), ('face-vbeats', vbeats_face, FACE_W / 2, FACE_H / 2), ('face-bc5', bc5_face, FACE_W / 2, FACE_H / 2),
           ('face-ab16', ab16_face, FACE_W / 2, FACE_H / 2)]
 shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small', small_knob, 40, 40),
            ('shadow-knob-skirted', skirted_knob, 58, 58),

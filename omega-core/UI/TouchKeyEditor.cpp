@@ -4,7 +4,7 @@ namespace omega::ui
 {
 namespace
 {
-constexpr int movesPerTurnOfWheel = 3;
+constexpr int movesPerTurnOfWheel = 3, messageTurns = 24;
 juce::String padded (int number) { return juce::String (number).paddedLeft ('0', 2); }
 } // namespace
 
@@ -22,12 +22,15 @@ LedButton& TouchKeyEditor::button (float x, float y, juce::Colour rest, juce::Co
     return b;
 }
 
-void TouchKeyEditor::addMotionKnob (int lane, const juce::StringArray& ids, float x, float y, int size, const std::function<void (PanelKnob&)>& dress, const std::function<void (EndlessKnob&)>& dressHeld)
+void TouchKeyEditor::addMotionKnob (int lane, const juce::StringArray& ids, float x, float y, int size, const std::function<void (PanelKnob&)>& dress, const std::function<void (EndlessKnob&)>& dressHeld,
+                                    int firstVoice, std::function<int()> whose)
 {
     const auto at = map.spot (x, y);
     MotionKnob k;
     k.lane = lane;
     k.ids = ids;
+    k.firstVoice = firstVoice;
+    k.voice = std::move (whose);
     for (const auto& id : ids)
     {
         auto& made = knob (id, "", at.x, at.y, size);
@@ -38,9 +41,9 @@ void TouchKeyEditor::addMotionKnob (int lane, const juce::StringArray& ids, floa
     auto made = std::make_unique<EndlessKnob> (status, [this, which]
     {
         const auto& mine = motionKnobs[(size_t) which];
-        const int voice = voiceNow();
+        const int voice = voiceOf (mine);
         const auto kept = machine.motion().move (machine.shownSequence(), voice, mine.lane, held);
-        return "STEP " + juce::String (held + 1) + "  " + parameter (mine.ids[voice])->getName (64).toUpperCase() + ":  " + (kept == 0 ? juce::String ("as the knob is set") : moveText (mine.lane, shareOfMotion (kept)))
+        return "STEP " + juce::String (held + 1) + "  " + parameter (mine.ids[voice - mine.firstVoice])->getName (64).toUpperCase() + ":  " + (kept == 0 ? juce::String ("as the knob is set") : moveText (mine.lane, shareOfMotion (kept)))
              + "  |  turn to set it for this step alone";
     }, [this, which] (int by) { turnHeld (which, by); });
     dressHeld (*made);
@@ -102,7 +105,153 @@ void TouchKeyEditor::addPages (const PageStrip& s)
     }, 9);
 }
 
+void TouchKeyEditor::addFuncKey (float x, float y)
+{
+    funcKey = &button (x, y, keyColours.rest, keyColours.lit, [] { return juce::String ("FUNC:  the next key or button does what is printed under it. A right-click on a button does the same in one go"); });
+    funcKey->onDown = [this] (bool)
+    {
+        if (job == stepRecord)
+            setJob (usual);
+        else
+            func = ! func;
+        refresh();
+    };
+}
+
+void TouchKeyEditor::addMuteKey (float x, float y)
+{
+    muteKey = &button (x, y, keyColours.rest, keyColours.lit, [this] { return "MUTE:  then the keys 1 to " + juce::String (numParts()) + " silence a part or let it back in, and 16 lets them all in. With FUNC, SOLO: the key's part alone. Press it again when done"; });
+    muteKey->onDown = [this] (bool secondary) { setJob (takeFunc (secondary) ? soloJob : muteJob); };
+}
+
+void TouchKeyEditor::addMemoryKey (float x, float y)
+{
+    memoryKey = &button (x, y, keyColours.rest, keyColours.lit, [this] { return "MEMORY:  now " + memoryNow() + "  |  then a key for another one. With FUNC, WRITE: copies this one there"; });
+    memoryKey->onDown = [this] (bool secondary) { setJob (takeFunc (secondary) ? saveJob : loadJob); };
+}
+
+void TouchKeyEditor::addStepModeKey (float x, float y)
+{
+    stepModeKey = &button (x, y, keyColours.rest, keyColours.lit, [this]
+    {
+        return "STEP MODE:  lit, the keys are the steps, sixteen at a time; not lit, " + (numParts() > 0 ? "keys 1 to " + juce::String (numParts()) + " play the parts" : juce::String ("they play notes")) + ". With FUNC, STEP JUMP: a key makes the sequence jump to its step";
+    });
+    stepModeKey->onDown = [this] (bool secondary)
+    {
+        if (takeFunc (secondary))
+            return setJob (jumpJob);
+        if (job != usual)
+            setJob (usual);
+        else
+            toggle ("stepMode");
+        hold (-1);
+    };
+}
+
+void TouchKeyEditor::addPlayKey (float x, float y)
+{
+    playKey = &button (x, y, keyColours.strongRest, keyColours.strongLit, [] { return juce::String ("PLAY / STOP:  in a DAW it plays while the song does. With FUNC, ACTIVE STEP: the keys leave steps out, and the sequence closes over them"); });
+    playKey->onDown = [this] (bool secondary)
+    {
+        if (takeFunc (secondary))
+            return setJob (activeSteps);
+        machine.toggleRun();
+        refresh();
+    };
+}
+
+void TouchKeyEditor::addRecordKey (float x, float y)
+{
+    recordKey = &button (x, y, keyColours.strongRest, keyColours.strongLit, [] { return juce::String ("REC:  writes down what you play and the knobs you turn while the sequence goes round. With FUNC, STEP REC: one step after another, while it is stopped"); });
+    recordKey->onDown = [this] (bool secondary)
+    {
+        if (job == stepRecord) // takes the step out and goes on
+        {
+            machine.sequencer().setHit (machine.shownSequence(), part(), recordStep, false);
+            machine.edited();
+            return goToRecordStep (recordStep + 1);
+        }
+        if (! takeFunc (secondary))
+            return toggle ("record");
+        setJob (stepRecord);
+    };
+}
+
+void TouchKeyEditor::addDigits (juce::Rectangle<int> bounds, std::function<juce::String()> hint, std::function<void (int)> turned, std::function<void()> clicked)
+{
+    auto made = std::make_unique<DigitDisplay> (status, std::move (hint), std::move (turned));
+    digits = made.get();
+    digits->onClick = std::move (clicked);
+    addCustom (std::move (made), bounds);
+}
+
+void TouchKeyEditor::watchValue (std::function<juce::RangedAudioParameter*()> which, std::function<juce::String (float)> text) { values.push_back ({ std::move (which), std::move (text), -1.0f }); }
+void TouchKeyEditor::watchValue (const juce::String& id)
+{
+    watchValue ([p = parameter (id)] { return p; }, [] (float share) { return juce::String (juce::roundToInt (127.0f * share)); });
+}
+
+void TouchKeyEditor::showSyncMenu (juce::PopupMenu& onto)
+{
+    juce::PopupMenu sync;
+    onto.addItem (firstSyncItem, "Follow the DAW's tempo", true, choiceOf ("hostSync") != 0);
+    sync.addItem (firstSyncItem + 1, "A pulse for every step", true, choiceOf ("syncRate") == 0);
+    sync.addItem (firstSyncItem + 2, "A pulse for every second step", true, choiceOf ("syncRate") != 0);
+    onto.addSubMenu ("SYNC sockets", sync);
+}
+void TouchKeyEditor::pickSync (int item)
+{
+    if (item == firstSyncItem)
+        toggle ("hostSync");
+    else if (item > firstSyncItem)
+        setChoice ("syncRate", item - firstSyncItem - 1);
+}
+
 // ---- What the keys and buttons do
+
+void TouchKeyEditor::movePart (int way)
+{
+    if (job == stepRecord)
+        return goToRecordStep (recordStep + way);
+    setChoice ("part", (part() + way + numParts()) % numParts());
+    refresh();
+}
+
+void TouchKeyEditor::clearPart (int which)
+{
+    const int now = machine.shownSequence();
+    for (int i = 0; i < DrumPattern::maxSteps; ++i)
+        machine.sequencer().setHit (now, which, i, false);
+    machine.motion().clear (now, which);
+}
+
+void TouchKeyEditor::pressUsual (int key, bool)
+{
+    if (! keysAreSteps())
+    {
+        if (key < numParts())
+        {
+            setChoice ("part", key);
+            machine.hitPad (key);
+        }
+        return;
+    }
+    auto& steps = machine.sequencer();
+    const int now = machine.shownSequence(), step = stepOf (key);
+    steps.setHit (now, part(), step, (steps.pattern (now).hits[(size_t) part()] >> step & 1) == 0);
+    machine.edited();
+}
+
+void TouchKeyEditor::pressStepRecord (int key)
+{
+    if (key >= numParts())
+        return;
+    setChoice ("part", key);
+    machine.sequencer().setHit (machine.shownSequence(), key, recordStep, true);
+    machine.hitPad (key);
+    machine.edited();
+    goToRecordStep (recordStep + 1);
+}
 
 bool TouchKeyEditor::takeFunc (bool secondary)
 {
@@ -174,6 +323,25 @@ void TouchKeyEditor::pressKey (int key, bool secondary)
             setJob (usual);
             return say ("L." + padded (step + 1));
         case stepRecord: return pressStepRecord (key);
+        case loadJob:
+        case saveJob:
+        {
+            const bool saves = job == saveJob;
+            setJob (usual);
+            return loadOrSave (key, saves);
+        }
+        case muteJob:
+            if (key < numParts())
+                toggle (muteId (key));
+            else if (key == numKeys - 1)
+                for (int p = 0; p < numParts(); ++p)
+                    setChoice (muteId (p), 0);
+            return;
+        case soloJob:
+            if (key < numParts())
+                for (int p = 0; p < numParts(); ++p)
+                    setChoice (muteId (p), p == key ? 0 : 1);
+            return;
         case usual: break;
         default: return pressOwnJob (key, secondary);
     }
@@ -200,9 +368,9 @@ void TouchKeyEditor::turnHeld (int which, int by)
         return;
     const auto& k = motionKnobs[(size_t) which];
     auto& m = machine.motion();
-    const int now = machine.shownSequence(), voice = voiceNow();
+    const int now = machine.shownSequence(), voice = voiceOf (k);
     const auto kept = m.move (now, voice, k.lane, held);
-    const float from = kept != 0 ? shareOfMotion (kept) : parameter (k.ids[voice])->getValue();
+    const float from = kept != 0 ? shareOfMotion (kept) : parameter (k.ids[voice - k.firstVoice])->getValue();
     const float share = juce::jlimit (0.0f, 1.0f, from + (float) (by * movesPerTurnOfWheel) / 127.0f);
     m.setMove (now, voice, k.lane, held, motionOf (share));
     if (const int end = machine.endLaneOf (k.lane); end >= 0)
@@ -226,6 +394,10 @@ juce::String TouchKeyEditor::keyHint (int key) const
         case jumpJob:     return "the sequence jumps to STEP " + step;
         case lengthJob:   return "LENGTH:  the sequence ends after step " + step;
         case stepRecord:  return stepRecordHint (key);
+        case loadJob:     return memoryHint (key);
+        case saveJob:     return memoryHint (key).isEmpty() ? juce::String() : memoryHint (key) + ":  copies this one there";
+        case muteJob:     return key < numParts() ? partName (key).toUpperCase() + ":  silent, or heard (lit)" : key == numKeys - 1 ? juce::String ("lets every part back in") : juce::String();
+        case soloJob:     return key < numParts() ? partName (key).toUpperCase() + " alone" : juce::String();
         case usual:       return keysAreSteps() && isPast (key) ? past : usualHint (key);
         default:          return ownJobHint (key);
     }
@@ -249,32 +421,110 @@ std::uint32_t TouchKeyEditor::keyLights() const
         case jumpJob:    return onPage (machine.playingStep());
         case stepRecord: return onPage (recordStep);
         case usual:      return usualLights();
+        case loadJob:
+        case saveJob:    return memoryLight();
+        case muteJob:
+        case soloJob:
+            for (int p = 0; p < numParts(); ++p)
+                lights |= choiceOf (muteId (p)) == 0 ? 1u << p : 0u;
+            return lights;
         default:         return ownJobLights();
+    }
+}
+
+juce::String TouchKeyEditor::usualHint (int key) const
+{
+    if (! keysAreSteps())
+        return key < numParts() ? partName (key).toUpperCase() + ":  plays it" : juce::String ("does nothing while playing live: STEP MODE makes it a step");
+    return "STEP " + juce::String (stepOf (key) + 1) + ":  on or off for " + partName (part()) + ". Right-click to hold it: the knobs then set this step alone";
+}
+
+juce::String TouchKeyEditor::stepRecordHint (int key) const
+{
+    return key < numParts() ? partName (key).toUpperCase() + ":  puts it on step " + juce::String (recordStep + 1) + " and goes on. PART > leaves the step as it is, PART < goes back, REC empties it, FUNC ends" : juce::String();
+}
+
+std::uint32_t TouchKeyEditor::usualLights() const
+{
+    if (! keysAreSteps())
+        return partsHeard();
+    const auto row = machine.sequencer().pattern (machine.shownSequence()).hits[(size_t) part()];
+    std::uint32_t lights = 0;
+    for (int i = 0; i < numKeys; ++i)
+        lights |= ! isPast (i) && (row >> stepOf (i) & 1) != 0 ? 1u << i : 0u;
+    return lights ^ onPage (machine.playingStep()); // the step now playing shows against the others
+}
+
+juce::String TouchKeyEditor::usualWord() const { return ! keysAreSteps() ? juce::String ("LIUE") : held >= 0 ? "St." + padded (held + 1) : juce::String ("StEP"); }
+
+void TouchKeyEditor::say (const juce::String& fourDigits)
+{
+    message = fourDigits;
+    messageFor = messageTurns;
+    if (digits != nullptr)
+        digits->show (message);
+}
+
+void TouchKeyEditor::showValues()
+{
+    const int p = part(), now = machine.shownSequence();
+    Value* changed = nullptr;
+    int count = 0;
+    for (auto& v : values)
+        if (const float share = v.which()->getValue(); ! juce::exactlyEqual (share, v.seen))
+        {
+            v.seen = share;
+            changed = &v;
+            ++count;
+        }
+    if (count == 1 && p == partSeen && now == sequenceSeen)
+        say (changed->text (changed->seen));
+    partSeen = p;
+    sequenceSeen = now;
+}
+
+void TouchKeyEditor::showDigits()
+{
+    if (digits == nullptr)
+        return;
+    showValues();
+    if (messageFor > 0 && --messageFor > 0)
+        return digits->show (message);
+    switch (job)
+    {
+        case loadJob:     return digits->show ("LoAd");
+        case saveJob:     return digits->show ("SAUE");
+        case muteJob:     return digits->show ("nnut");
+        case soloJob:     return digits->show ("SoLo");
+        case activeSteps: return digits->show ("Act");
+        case jumpJob:     return digits->show ("JunP");
+        case stepRecord:  return digits->show ("r." + padded (recordStep + 1));
+        case lengthJob:   return digits->show ("L." + padded (lengthNow()));
+        default:          return digits->show (usualWord());
     }
 }
 
 // Which knobs there are, those of the voice or of the held step, and where the latter point.
 void TouchKeyEditor::showKnobs()
 {
-    const int voice = voiceNow(), step = hasPages() ? held : -1;
-    if (voice != shownVoice || step != shownHeld)
-    {
-        for (auto& k : motionKnobs)
+    const int step = hasPages() ? held : -1;
+    for (auto& k : motionKnobs)
+        if (const int voice = voiceOf (k); voice != k.shownVoice || step != k.shownHeld)
         {
             for (size_t v = 0; v < k.ofVoices.size(); ++v)
-                k.ofVoices[v]->setVisible ((int) v == voice && step < 0);
+                k.ofVoices[v]->setVisible ((int) v == voice - k.firstVoice && step < 0);
             k.held->setVisible (step >= 0);
+            k.shownVoice = voice;
+            k.shownHeld = step;
         }
-        shownVoice = voice;
-        shownHeld = step;
-    }
     if (step < 0)
         return;
     constexpr float turn = juce::MathConstants<float>::pi / 180.0f * 145.0f; // either way from the top
     for (auto& k : motionKnobs)
     {
+        const int voice = voiceOf (k);
         const auto kept = machine.motion().move (machine.shownSequence(), voice, k.lane, held);
-        k.held->setLine (turn * (2.0f * (kept != 0 ? shareOfMotion (kept) : parameter (k.ids[voice])->getValue()) - 1.0f));
+        k.held->setLine (turn * (2.0f * (kept != 0 ? shareOfMotion (kept) : parameter (k.ids[voice - k.firstVoice])->getValue()) - 1.0f));
     }
 }
 
@@ -298,8 +548,15 @@ void TouchKeyEditor::refresh()
         keys[(size_t) i]->setLit ((lights >> i & 1u) != 0 || isHeld);
         keys[(size_t) i]->setLitColour (keyColour (isHeld));
     }
-    if (lengthKey != nullptr)
-        lengthKey->setLit (job == lengthJob);
+    const auto light = [] (LedButton* b, bool on) { if (b != nullptr) b->setLit (on); };
+    light (lengthKey, job == lengthJob);
+    light (funcKey, func);
+    light (muteKey, job == muteJob || job == soloJob);
+    light (memoryKey, job == loadJob || job == saveJob);
+    light (stepModeKey, keysAreSteps());
+    light (playKey, machine.runIsOn());
+    light (recordKey, choiceOf ("record") != 0 || job == stepRecord);
+    showDigits();
     showOwn();
 }
 } // namespace omega::ui
