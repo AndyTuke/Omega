@@ -490,6 +490,7 @@ First version.
 ### Next release · In testing
 
 - **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
+- **Fixed:** after a MIDI stop the arpeggiator stays stopped while the sender's clock runs on, until the next start or continue. (75)
 
 ### v1.0.0.4 · released 28 December 2026
 
