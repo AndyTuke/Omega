@@ -85,6 +85,7 @@ Click one to see it larger.
 </tr>
 <tr>
 <td align="center" width="50%"><a href="docs/images/bc5.jpg"><img src="docs/images/bc5.jpg" alt="Omega BC-5"></a><br><b>Omega BC-5</b></td>
+<td align="center" width="50%"><a href="docs/images/ab16.jpg"><img src="docs/images/ab16.jpg" alt="Omega AB-16"></a><br><b>Omega AB-16</b></td>
 </tr>
 </table>
 
