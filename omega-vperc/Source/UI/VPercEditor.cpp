@@ -424,7 +424,10 @@ void VPercEditor::randomizePattern()
     static constexpr BeatRole roles[] = { BeatRole::kick, BeatRole::snare, BeatRole::closedHat, BeatRole::openHat, BeatRole::low, BeatRole::high };
     const int now = machine.shownSequence(), length = lengthNow(), p = part();
     auto steps = machine.sequencer().pattern (now);
-    steps.hits[(size_t) p] = makeBeat (roles[p], (BeatFeel) dice.nextInt (4), dice.nextFloat(), length, (std::uint32_t) dice.nextInt());
+    auto& hits = steps.hits[(size_t) p];
+    hits = 0;
+    for (int go = 0; go < 20 && hits == 0; ++go) // a sparse one can come out with nothing in it
+        hits = makeBeat (roles[p], (BeatFeel) dice.nextInt (4), dice.nextFloat(), length, (std::uint32_t) dice.nextInt());
     steps.leftOut[(size_t) p] = 0;
     if (dice.nextInt (3) == 0) // the last few of every sixteen, so that it goes round sooner than the others
         for (int i = 16 - 1 - dice.nextInt (5); i < length; ++i)

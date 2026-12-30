@@ -1,0 +1,1180 @@
+#include "UI/Qg8Surface.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <iterator>
+
+namespace omega::qg8
+{
+namespace
+{
+constexpr const char* noteNames[12] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
+std::string noteName (int n) { return noteNames[n % 12] + std::to_string (n / 12 - 2); }
+std::string percent (int v) { return std::to_string (v) + "%"; }
+std::string signedText (int v) { return (v > 0 ? "+" : "") + std::to_string (v); }
+std::string sequencerName (int s) { return "SEQ" + std::to_string (s + 1); }
+
+std::string gateText (int g) { return g == gate::tie ? "TIE" : g == gate::legato ? "LEG" : percent (g); }
+std::string whenText (int c)
+{
+    if (c <= when::always)
+        return percent (c);
+    if (c < when::before)
+    {
+        const bool inverted = c >= when::firstNotRatio;
+        const auto& r = when::ratios[(size_t) (c - (inverted ? when::firstNotRatio : when::firstRatio))];
+        return (inverted ? "!" : "") + std::to_string (r.turn) + ":" + std::to_string (r.of);
+    }
+    constexpr const char* names[] = { "PRE", "!PRE", "1st", "!1st", "FLOW", "!FLOW" };
+    return names[c - when::before];
+}
+
+// A colour made darker, or lighter towards white.
+Qg8Surface::Colour shade (Qg8Surface::Colour c, float by)
+{
+    Qg8Surface::Colour out = 0;
+    for (int at = 0; at < 24; at += 8)
+    {
+        const auto v = (float) ((c >> at) & 255);
+        out |= (Qg8Surface::Colour) std::clamp (by <= 1.0f ? v * by : v + (255.0f - v) * (by - 1.0f), 0.0f, 255.0f) << at;
+    }
+    return out;
+}
+constexpr Qg8Surface::Colour white = 0xf4f4ff, red = 0xff3040, yellow = 0xffd040, mutedPurple = 0x3a1c5c, orange = 0xff8a30;
+
+int cycled (int v, int by, int count) { return ((v + by) % count + count) % count; }
+template <typename T> void nudgeCell (Cell<T>& c, int by, int low, int high) { c = (T) std::clamp ((int) c.get() + by, low, high); }
+
+bool staysDown (Key k) { return k == keyShift || k == keyInit || k == keyEnd || k == keyCopy || k == keyPaste || k == keyMute || k == keyFlow; }
+bool isUsedUp (Key k) { return k == keyInit || k == keyEnd || k == keyCopy || k == keyPaste; }
+} // namespace
+
+Qg8Surface::Qg8Surface (Project& p, Device& d) : project (p), device (d) {}
+
+Qg8Surface::Colour Qg8Surface::sequencerColour (int s)
+{
+    constexpr Colour colours[numSequencers] = { 0xb48cff, 0x4f8dff, 0xff6fd0, 0xffc940, 0xff8a3c, 0x35d6e6, 0x50e6a0, 0xe04cff };
+    return colours[s & 7];
+}
+
+// The scale's note on the lowest row: the root's own, moved by whole octaves.
+int Qg8Surface::baseDegree() const { return scale().degree (pattern().root) + octave * scale().degrees(); }
+
+Pattern& Qg8Surface::edit()
+{
+    if (! std::exchange (gestureSaved, true))
+    {
+        past.push_back ({ selected(), copyOf (selected()) });
+        if (past.size() > 15)
+            past.erase (past.begin());
+        future.clear();
+    }
+    edited();
+    return pattern();
+}
+
+void Qg8Surface::projectWasLoaded()
+{
+    past.clear();
+    future.clear();
+    heldLow = heldHigh = 0;
+    menu = Menu::none;
+    view = View::steps;
+    wantedMode = -1;
+    page = 0;
+}
+
+template <typename F> void Qg8Surface::changeSteps (F&& f)
+{
+    auto& p = edit();
+    auto& steps = p.steps[(size_t) line()];
+    for (int i = 0; i < maxSteps; ++i)
+        if (anyHeld() ? isHeld (i) : steps[(size_t) i].isOn())
+            f (steps[(size_t) i]);
+}
+
+// ---- Pads
+
+void Qg8Surface::padDown (int column, int padRow, bool held)
+{
+    const std::lock_guard guard (project.lock);
+    gestureSaved = false;
+    lastKnob = -1;
+    pressedColumn = column;
+    pressedRow = padRow;
+    switch (view)
+    {
+        case View::keys:     playKey (column, padRow); return;
+        case View::load:
+        case View::save:     pressSlot (column, padRow); return;
+        case View::sockets:  pressSocket (column, padRow); return;
+        case View::steps:    pressStep (column, padRow, held); return;
+        default:             pressLevel (column, padRow, true); return;
+    }
+}
+
+void Qg8Surface::pressStep (int column, int padRow, bool held)
+{
+    const int at = stepOf (column);
+    const bool isMany = pattern().rows() > 1;
+    const int wasRow = row();
+    if (isMany)
+    {
+        project.selectedRow = (std::uint8_t) (rows - 1 - padRow); // the first line is at the bottom
+        if (wasRow != row())
+            heldLow = heldHigh = 0;
+    }
+    if (isDown (keyInit) || isDown (keyEnd))
+    {
+        edit();
+        auto& t = track();
+        if (isDown (keyInit))
+        {
+            t.init = (std::uint8_t) at;
+            t.end = (std::uint8_t) std::max<int> (at, t.end);
+        }
+        else
+        {
+            t.end = (std::uint8_t) at;
+            t.init = (std::uint8_t) std::min<int> (at, t.init);
+        }
+        say (sequencerName (selected()) + ": " + std::to_string (t.first() + 1) + " to " + std::to_string (t.first() + t.length()));
+        letGo (keyInit);
+        letGo (keyEnd);
+        return;
+    }
+    if (isDown (keyMute))
+    {
+        edit();
+        if (isMany && column == 0)
+            track().muted = track().muted ? 0 : 1;
+        else
+            step (at).changeSound ([] (Sound& s) { s.muted = ! s.muted; });
+        return;
+    }
+    if (isDown (keyCopy)) { copyFrom (at); letGo (keyCopy); return; }
+    if (isDown (keyPaste)) { pasteTo (at); letGo (keyPaste); return; }
+
+    const int note = isMany ? (int) track().note : noteOfRow (padRow);
+    if (held)
+    {
+        if (! step (at).isOn())
+            placeNote (at, note);
+        hold (at, ! isHeld (at));
+        if (! anyHeld())
+            menu = Menu::none;
+        else if (menu != Menu::stepHeld)
+            open (Menu::stepHeld);
+        return;
+    }
+    if (isMany && column == 0 && wasRow != row())
+        return; // the first press on another line only chooses it
+
+    if (isDown (keyFlow) && ! step (at).isOn())
+    {
+        placeNote (at, note);
+        step (at).changeSound ([] (Sound& s) { s.trig = when::flow; });
+        return;
+    }
+    const bool removes = isMany ? step (at).isOn() : Notes::has (step (at).notes, note);
+    if (removes)
+    {
+        edit();
+        auto& s = step (at);
+        s.notes = isMany ? 0 : Notes::without (s.notes, note);
+        if (! s.isOn())
+        {
+            s = Step();
+            hold (at, false);
+        }
+    }
+    else
+        placeNote (at, note);
+}
+
+void Qg8Surface::placeNote (int at, int note)
+{
+    auto& p = edit();
+    const bool replaces = p.mostNotes() == 1;
+    auto& s = step (at);
+    s.notes = replaces ? Notes::only (note) : Notes::with (s.notes, note, p.mostNotes());
+    lastNote = note;
+    if (previews && ! device.isRunning())
+    {
+        endKey();
+        playedNote = note;
+        playedRow = line();
+        playedSequencer = selected();
+        project.actions.push ({ Action::noteOn, (std::uint8_t) playedSequencer, (std::uint8_t) playedRow, (std::uint8_t) note, (std::uint8_t) s.getSound().velocity });
+    }
+}
+
+// Dragged along a line, a note is tied from the pad it began on to this one.
+void Qg8Surface::tieTo (int column)
+{
+    const int from = stepOf (std::min (pressedColumn, column)), to = stepOf (std::max (pressedColumn, column));
+    const int note = pattern().rows() > 1 ? (int) track().note : noteOfRow (pressedRow);
+    auto& p = edit();
+    auto& steps = p.steps[(size_t) line()];
+    const auto velocity = steps[(size_t) from].getSound().velocity;
+    for (int i = from; i <= to; ++i)
+    {
+        auto& s = steps[(size_t) i];
+        s.notes = p.mostNotes() == 1 ? Notes::only (note) : Notes::with (s.notes, note, p.mostNotes());
+        s.changeSound ([&] (Sound& sound) { sound.velocity = velocity; sound.gate = i < to ? (int) gate::tie : std::min<int> (sound.gate, gate::longest); });
+    }
+}
+
+void Qg8Surface::padDrag (int column, int padRow)
+{
+    const std::lock_guard guard (project.lock);
+    if (pressedColumn < 0)
+        return;
+    switch (view)
+    {
+        case View::keys: playKey (column, padRow); break;
+        case View::steps:
+            if (isDown (keyMute) || isDown (keyInit) || isDown (keyEnd) || anyHeld())
+                break;
+            if (! gestureSaved && ! step (stepOf (pressedColumn)).isOn())
+                break; // the press only chose the line, set an end, pasted...
+            tieTo (column);
+            break;
+        case View::velocity: case View::gates: case View::repeats: pressLevel (column, padRow, false); break;
+        default: break;
+    }
+}
+
+void Qg8Surface::padUp()
+{
+    const std::lock_guard guard (project.lock);
+    pressedColumn = pressedRow = -1;
+    endKey();
+}
+
+// The bars of the column editors: a pad sets its step's level.
+void Qg8Surface::pressLevel (int column, int padRow, bool canRemove)
+{
+    const int at = stepOf (column), level = rows - padRow; // 1 to 8
+    auto& p = edit();
+    auto& s = p.steps[(size_t) line()][(size_t) at];
+    if (! s.isOn())
+    {
+        if (! canRemove)
+            return; // dragged across, it only shapes what is there
+        s.notes = Notes::only (p.rows() > 1 ? (int) track().note : lastNote);
+    }
+    else if (canRemove && level == 1)
+    {
+        const auto now = s.getSound();
+        const bool isLowest = view == View::velocity ? now.velocity <= 16 : view == View::gates ? now.gate <= 14 : now.repeats <= 1;
+        if (isLowest)
+        {
+            s = Step();
+            return;
+        }
+    }
+    s.changeSound ([&] (Sound& sound)
+    {
+        if (view == View::velocity)    sound.velocity = std::min (127, level * 16);
+        else if (view == View::gates)  sound.gate = level == rows ? (int) gate::tie : level * 14;
+        else                           sound.repeats = level;
+    });
+}
+
+// The keyboard as printed under the pads: a semitone a column, an octave a row.
+void Qg8Surface::playKey (int column, int padRow)
+{
+    if (column >= 12)
+        return;
+    const int note = std::clamp ((keyOctave + rows - 1 - padRow) * 12 + column, 0, 127);
+    if (note == playedNote)
+        return;
+    endKey();
+    playedNote = lastNote = note;
+    playedRow = line();
+    playedSequencer = selected();
+    if (project.recording || project.stepRecording)
+        edit();
+    project.actions.push ({ Action::noteOn, (std::uint8_t) playedSequencer, (std::uint8_t) playedRow, (std::uint8_t) note, (std::uint8_t) keyVelocity });
+}
+
+void Qg8Surface::endKey()
+{
+    if (playedNote >= 0)
+        project.actions.push ({ Action::noteOff, (std::uint8_t) playedSequencer, (std::uint8_t) playedRow, (std::uint8_t) playedNote, 0 });
+    playedNote = -1;
+}
+
+void Qg8Surface::pressSlot (int column, int s)
+{
+    const bool shifted = isDown (keyShift);
+    letGo (keyShift);
+    auto& place = project.saved[(size_t) s][(size_t) column];
+    if (isDown (keyCopy))
+    {
+        copiedPattern = place != nullptr ? std::make_unique<Pattern> (*place) : nullptr;
+        copiedSteps.clear();
+        say (place != nullptr ? "COPIED" : "EMPTY");
+        letGo (keyCopy);
+    }
+    else if (isDown (keyPaste))
+    {
+        if (copiedPattern != nullptr)
+            place = std::make_unique<Pattern> (*copiedPattern);
+        letGo (keyPaste);
+        edited();
+    }
+    else if (view == View::load)
+        load (s, column);
+    else if (shifted)
+    {
+        place = nullptr;
+        say ("CLEARED " + std::to_string (column + 1));
+        edited();
+    }
+    else
+        save (s, column);
+}
+
+void Qg8Surface::load (int s, int slot)
+{
+    const auto& from = project.saved[(size_t) s][(size_t) slot];
+    auto fresh = from != nullptr ? std::make_unique<Pattern> (*from) : std::make_unique<Pattern>();
+    if (from == nullptr) // an empty one keeps where the notes go
+    {
+        const auto& now = pattern (s);
+        fresh->mode = now.mode.get();
+        fresh->scale = now.scale.get();
+        fresh->root = now.root.get();
+        for (size_t r = 0; r < numRows; ++r)
+        {
+            fresh->tracks[r].channel = now.tracks[r].channel.get();
+            fresh->tracks[r].note = now.tracks[r].note.get();
+        }
+    }
+    project.slot[(size_t) s] = (std::uint8_t) slot;
+    project.selected = (std::uint8_t) s;
+    if (device.isRunning())
+        project.playing.launch ((size_t) s, std::move (fresh));
+    else
+        project.playing.put ((size_t) s, std::move (fresh));
+    heldLow = heldHigh = 0;
+    say (sequencerName (s) + " PATTERN " + std::to_string (slot + 1));
+    edited();
+}
+
+void Qg8Surface::save (int s, int slot)
+{
+    project.saved[(size_t) s][(size_t) slot] = copyOf (s);
+    project.slot[(size_t) s] = (std::uint8_t) slot;
+    say ("SAVED " + sequencerName (s) + " IN " + std::to_string (slot + 1));
+    edited();
+}
+
+void Qg8Surface::pressSocket (int column, int s)
+{
+    socket = column;
+    auto& from = column < numCvs ? project.cvs[(size_t) column].sequencer : project.gates[(size_t) (column - numCvs)].sequencer;
+    from = (std::uint8_t) (from == s + 1 ? 0 : s + 1);
+    menu = Menu::socket;
+    edited();
+}
+
+// ---- Keys
+
+void Qg8Surface::keyDown (Key k, bool held, double seconds)
+{
+    const std::lock_guard guard (project.lock);
+    gestureSaved = false;
+    lastKnob = -1;
+    const bool shifted = isDown (keyShift) && k != keyShift;
+    down[(size_t) k] = true;
+    if (shifted)
+        letGo (keyShift);
+
+    if (k >= keySeq1)
+        return pressSequencer (k - keySeq1, shifted);
+    if ((held || staysDown (k)) && ! shifted)
+    {
+        const bool now = ! latched[(size_t) k];
+        if (isUsedUp (k) || k == keyMute) // one of these at a time
+            for (Key other : { keyInit, keyEnd, keyCopy, keyPaste, keyMute })
+                letGo (other);
+        latched[(size_t) k] = now;
+        if (staysDown (k))
+        {
+            if (k == keyFlow)
+                project.flowHeld = now ? 1 : 0;
+            down[(size_t) k] = false;
+            return;
+        }
+    }
+
+    switch (k)
+    {
+        case keyBack:
+            if (shifted)
+            {
+                open (Menu::config);
+                break;
+            }
+            if (menu == Menu::none)
+                view = View::steps;
+            menu = Menu::none;
+            heldLow = heldHigh = 0;
+            wantedMode = -1;
+            latched.fill (false);
+            project.flowHeld = 0;
+            break;
+        case keyKeyboard:
+            if (shifted)
+            {
+                previews = ! previews;
+                say (previews ? "PREVIEW ON" : "PREVIEW OFF");
+            }
+            else
+                turnTo (View::keys);
+            break;
+        case keyLoad: shifted ? load (selected(), project.slot[(size_t) selected()]) : turnTo (View::load); break;
+        case keySave:
+            if (shifted)
+            {
+                for (int s = 0; s < numSequencers; ++s)
+                    save (s, project.slot[(size_t) s]);
+                say ("ALL EIGHT SAVED");
+            }
+            else
+                turnTo (View::save);
+            break;
+        case keyCopy:  duplicate(); break;  // with SHIFT, like the next three
+        case keyPaste: clearLine(); break;
+        case keyInit:
+        case keyEnd:
+            edit();
+            track().division = (std::uint8_t) divisionTimes (track().division, k == keyInit);
+            say (std::string ("DIVISION ") + divisions[track().division].name);
+            break;
+        case keyUndo:  undo (shifted); break;
+        case keyPage:
+            if (shifted)
+                stretch (true);
+            else
+                ++menuPage;
+            break;
+        case keyLfo:
+            if (shifted)
+                stretch (false);
+            else
+                say ("LFO: NOT YET");
+            break;
+        case keyTrack:
+            if (shifted)
+            {
+                follows = ! follows;
+                say (follows ? "FOLLOW ON" : "FOLLOW OFF");
+            }
+            else
+                open (Menu::track);
+            break;
+        case keyStep:  shifted ? say ("CHORD: NOT YET") : open (Menu::stepsAll); break;
+        case key16: case key32: case key48: case key64: pressPage (k - key16, shifted); break;
+        case keyStop:
+            project.actions.push ({ Action::allOff });
+            device.stop();
+            break;
+        case keyRec:
+            if (shifted)
+                open (Menu::recording);
+            else if (held)
+            {
+                letGo (keyRec);
+                project.stepRecording = project.stepRecording ? 0 : 1;
+                project.recording = 0;
+                project.recordStep = track().first();
+                if (project.stepRecording)
+                    view = View::keys;
+                say (project.stepRecording ? "STEP RECORDING" : "STEP REC OFF");
+            }
+            else
+            {
+                project.recording = project.recording || project.stepRecording ? 0 : 1;
+                project.stepRecording = 0;
+            }
+            break;
+        case keyPlay:  shifted ? tapTempo (seconds) : device.pressPlay(); break;
+        case keyMute:  open (Menu::nudge); break; // SHIFT
+        case keyGen:
+            if (shifted)
+                turnTo (View::sockets);
+            else
+                say ("GENERATOR: NOT YET");
+            break;
+        case keyPerf:     open (Menu::transposing); break;
+        case keyArranger: say ("ARRANGER: NOT YET"); break;
+        case keyArp:      say ("ARP: NOT YET"); break;
+        case keyMod:      say ("MOD: NOT YET"); break;
+        case keyRandom:   say ("RANDOM: NOT YET"); break;
+        case keyFlow:     say ("GROOVE: NOT YET"); break;
+        default: break;
+    }
+}
+
+void Qg8Surface::keyUp (Key k)
+{
+    const std::lock_guard guard (project.lock);
+    down[(size_t) k] = false;
+}
+
+void Qg8Surface::select (int s)
+{
+    if (s != selected())
+    {
+        heldLow = heldHigh = 0;
+        wantedMode = -1;
+        if (menu == Menu::stepHeld)
+            menu = Menu::none;
+    }
+    project.selected = (std::uint8_t) s;
+    project.recordStep = track().first();
+}
+
+void Qg8Surface::pressSequencer (int s, bool shifted)
+{
+    if (isDown (keyMute) && ! shifted)
+        device.setMuted (s, ! device.isMuted (s));
+    else if (isDown (keyCopy))
+    {
+        copiedPattern = copyOf (s);
+        copiedSteps.clear();
+        letGo (keyCopy);
+        say ("COPIED " + sequencerName (s));
+    }
+    else if (isDown (keyPaste))
+    {
+        letGo (keyPaste);
+        select (s);
+        if (copiedPattern == nullptr)
+            return say ("NOTHING COPIED");
+        const std::uint8_t channel = pattern().tracks[0].channel;
+        edit();
+        auto fresh = std::make_unique<Pattern> (*copiedPattern);
+        if (fresh->rows() == 1)
+            fresh->tracks[0].channel = channel; // it goes on playing the same instrument
+        project.playing.put ((size_t) s, std::move (fresh));
+        say ("PASTED IN " + sequencerName (s));
+    }
+    else
+    {
+        const bool again = s == selected() && menu == Menu::setup;
+        select (s);
+        if (shifted)
+            menu = again ? Menu::none : Menu::setup;
+    }
+}
+
+void Qg8Surface::pressPage (int which, bool shifted)
+{
+    if (shifted) // the arrows printed on them
+    {
+        constexpr int across[] = { -1, 0, 0, 1 }, up[] = { 0, 1, -1, 0 };
+        return shift (across[which], up[which]);
+    }
+    const int first = which * pageSteps;
+    if (isDown (keyCopy))
+    {
+        copiedSteps.assign (pattern().steps[(size_t) line()].begin() + first, pattern().steps[(size_t) line()].begin() + first + pageSteps);
+        letGo (keyCopy);
+        return say ("PAGE COPIED");
+    }
+    if (isDown (keyPaste))
+    {
+        letGo (keyPaste);
+        return pasteTo (first);
+    }
+    page = page == which ? which + 4 : which; // pressed twice, the page four further on
+    follows = false;
+}
+
+// ---- Changing what is there
+
+// By one step or one note of the scale; within the start and the end, what goes out at one side comes in at the other.
+void Qg8Surface::shift (int across, int up)
+{
+    auto& p = edit();
+    auto& steps = p.steps[(size_t) line()];
+    if (up != 0 && p.rows() > 1)
+        track().note = (std::uint8_t) std::clamp (track().note + up, 0, 127);
+    if (up != 0)
+        for (auto& s : steps)
+            s.notes = Notes::each (s.notes, [&] (int n) { return std::clamp (p.rows() > 1 ? n + up : scale().moved (n, up), 0, 127); });
+    if (across != 0)
+    {
+        const auto first = steps.begin() + track().first(), last = first + track().length();
+        across > 0 ? std::rotate (first, last - 1, last) : std::rotate (first, first + 1, last);
+    }
+}
+
+void Qg8Surface::clearLine()
+{
+    auto& p = edit();
+    p.steps[(size_t) line()].fill (Step());
+    heldLow = heldHigh = 0;
+    if (menu == Menu::stepHeld)
+        menu = Menu::none;
+    say (p.rows() > 1 ? "TRACK CLEARED" : "SEQUENCE CLEARED");
+}
+
+void Qg8Surface::duplicate()
+{
+    auto& p = edit();
+    auto& steps = p.steps[(size_t) line()];
+    const int first = track().first(), length = std::min (track().length(), maxSteps - first - track().length());
+    if (length <= 0)
+        return say ("NO ROOM");
+    std::copy_n (steps.begin() + first, length, steps.begin() + first + track().length());
+    track().end = (std::uint8_t) (track().end + length);
+    say (std::to_string (track().length()) + " STEPS");
+}
+
+// The same music on twice as many steps, each half as long; or on half as many, where what falls between is lost.
+void Qg8Surface::stretch (bool longer)
+{
+    const int first = track().first(), length = track().length(), division = divisionTimes (track().division, longer);
+    if (division == track().division || (longer && length * 2 + first > maxSteps) || (! longer && length < 2))
+        return say (longer ? "CANNOT EXPAND" : "CANNOT CONDENSE");
+    auto& p = edit();
+    auto& steps = p.steps[(size_t) line()];
+    const auto was = steps;
+    for (int i = 0; i < (longer ? length * 2 : length); ++i)
+        steps[(size_t) (first + i)] = Step();
+    for (int i = 0; i < length; ++i)
+        if (longer)
+            steps[(size_t) (first + i * 2)] = was[(size_t) (first + i)];
+        else if (i % 2 == 0)
+            steps[(size_t) (first + i / 2)] = was[(size_t) (first + i)];
+    track().end = (std::uint8_t) (first + (longer ? length * 2 : (length + 1) / 2) - 1);
+    track().division = (std::uint8_t) division;
+    say (longer ? "EXPANDED" : "CONDENSED");
+}
+
+// A step, with those it is tied to.
+void Qg8Surface::copyFrom (int at)
+{
+    copiedSteps.clear();
+    const auto& steps = pattern().steps[(size_t) line()];
+    do
+        copiedSteps.push_back (steps[(size_t) at]);
+    while (steps[(size_t) at].isOn() && steps[(size_t) at].getSound().gate >= gate::tie && ++at < maxSteps);
+    say ("COPIED");
+}
+
+void Qg8Surface::pasteTo (int at)
+{
+    if (copiedSteps.empty())
+        return say ("NOTHING COPIED");
+    auto& steps = edit().steps[(size_t) line()];
+    for (size_t i = 0; i < copiedSteps.size() && at + (int) i < maxSteps; ++i)
+        steps[(size_t) at + i] = copiedSteps[i];
+    say ("PASTED");
+}
+
+void Qg8Surface::undo (bool again)
+{
+    auto& from = again ? future : past;
+    if (from.empty())
+        return say (again ? "NOTHING TO REDO" : "NOTHING TO UNDO");
+    auto entry = std::move (from.back());
+    from.pop_back();
+    (again ? past : future).push_back ({ entry.sequencer, copyOf (entry.sequencer) });
+    project.playing.put ((size_t) entry.sequencer, std::move (entry.was));
+    select (entry.sequencer);
+    say (again ? "REDO" : "UNDO");
+    edited();
+}
+
+void Qg8Surface::setMode (Mode m)
+{
+    if (! modeIsMade (m))
+        return say (std::string (modeNames[(int) m]) + ": NOT YET");
+    edit();
+    auto fresh = copyOf (selected());
+    const auto was = fresh->getMode();
+    fresh->mode = (std::uint8_t) m;
+    if (m == Mode::multitrack && was != m)
+        for (size_t r = 1; r < numRows; ++r)
+            fresh->tracks[r].channel = fresh->tracks[0].channel.get();
+    if (fresh->mostNotes() == 1)
+        for (auto& s : fresh->steps[0])
+            if (s.isOn())
+                s.notes = Notes::only (Notes::at (s.notes, 0));
+    project.playing.put ((size_t) selected(), std::move (fresh));
+    project.selectedRow = 0;
+    heldLow = heldHigh = 0;
+    say (std::string ("MODE ") + modeNames[(int) m]);
+}
+
+void Qg8Surface::tapTempo (double seconds)
+{
+    if (! taps.empty() && seconds - taps.back() > 2.5)
+        taps.clear();
+    taps.push_back (seconds);
+    if (taps.size() > 5)
+        taps.erase (taps.begin());
+    if (taps.size() >= 2 && taps.back() > taps.front())
+        device.setTempo (std::clamp (60.0 * (double) (taps.size() - 1) / (taps.back() - taps.front()), 20.0, 300.0));
+}
+
+// ---- Knobs
+
+std::vector<Qg8Surface::Knob> Qg8Surface::knobs() const
+{
+    auto* self = const_cast<Qg8Surface*> (this);
+    const auto& s = step (firstHeld());
+    const auto sound = s.getSound();
+    const auto climb = s.getClimb();
+    const auto onSound = [self] (auto change) { return [self, change] (int by) { self->changeSteps ([&] (Step& x) { x.changeSound ([&] (Sound& w) { change (w, by); }); }); }; };
+    const auto onClimb = [self] (auto change) { return [self, change] (int by) { self->changeSteps ([&] (Step& x) { x.changeClimb ([&] (Climb& w) { change (w, by); }); }); }; };
+    const auto limited = [] (int v, int by, int low, int high) { return std::clamp (v + by, low, high); };
+    const auto direction = [self, limited] { return [self, limited] (int by) { self->edit(); auto& t = self->track(); t.direction = (std::uint8_t) limited (t.direction, by, 0, (int) Direction::count - 1); }; };
+    const auto division = [self, limited] { return [self, limited] (int by) { self->edit(); auto& t = self->track(); t.division = (std::uint8_t) limited (t.division, by, 0, numDivisions - 1); }; };
+    const auto channel = [self, limited] { return [self, limited] (int by) { self->edit(); auto& t = self->track(); t.channel = (std::uint8_t) limited (t.channel, by, 0, 15); }; };
+    const auto channelText = std::to_string (track().channel + 1);
+    const std::string directionText = directionNames[std::min<int> (track().direction, (int) Direction::count - 1)], divisionText = divisions[std::min<int> (track().division, numDivisions - 1)].name;
+
+    switch (menu)
+    {
+        case Menu::setup:
+        {
+            const int mode = wantedMode >= 0 ? wantedMode : (int) pattern().getMode();
+            return {
+                { "Ch", channelText, channel(), {} },
+                { "Voice", std::to_string (pattern().voices), [self, limited] (int by) { auto& p = self->edit(); p.voices = (std::uint8_t) limited (p.voices, by, 1, 7); }, {} },
+                { "In", launchAt::names[std::min<int> (project.launch, launchAt::count - 1)], [self] (int by) { nudgeCell (self->project.launch, by, 0, launchAt::count - 1); self->edited(); }, {} },
+                { wantedMode >= 0 ? "*Mode" : "Mode", modeNames[mode],
+                  [self, mode] (int by) { self->wantedMode = std::clamp (mode + by, 0, (int) Mode::count - 1); },
+                  [self, mode] { self->wantedMode = -1; self->setMode ((Mode) mode); } },
+            };
+        }
+        case Menu::track:
+            if (pattern().rows() > 1)
+                return {
+                    { "Ch", channelText, channel(), {} },
+                    { "Ofs", noteName (track().note), [self] (int by) { self->edit(); self->shift (0, by); }, {} },
+                    { "Div", divisionText, division(), {} },
+                    { "Dir", directionText, direction(), {} },
+                    { "T.Swg", track().swing == 0 ? "Same" : percent (track().swing), [self] (int by)
+                      {
+                          self->edit();
+                          auto& w = self->track().swing;
+                          const int v = (w == 0 ? 9 : (int) w) + by;
+                          w = (std::uint8_t) (v < 10 ? 0 : std::min (v, 90));
+                      }, {} },
+                };
+            return {
+                { "Oct", signedText (octave), [self, limited] (int by) { self->octave = limited (self->octave, by, -4, 6); }, [self] { self->octave = 0; } },
+                { "Dir", directionText, direction(), {} },
+                { "Trns", signedText (device.transposeOf (selected())), [self, limited] (int by) { self->device.setTranspose (self->selected(), limited (self->device.transposeOf (self->selected()), by, -24, 24)); },
+                  [self] { self->device.setTranspose (self->selected(), 0); } },
+                { "Div", divisionText, division(), {} },
+            };
+        case Menu::stepHeld:
+        case Menu::stepsAll:
+        {
+            const int which = menuPage % 3;
+            if (which == 0)
+                return {
+                    { "Vel", std::to_string (sound.velocity), onSound ([limited] (Sound& w, int by) { w.velocity = limited (w.velocity, by, 1, 127); }), {} },
+                    { "Note", s.isOn() ? noteName (Notes::at (s.notes, 0)) : "-", [self] (int by)
+                      {
+                          const bool many = self->pattern().rows() > 1;
+                          self->changeSteps ([&] (Step& x) { x.notes = Notes::each (x.notes, [&] (int n) { return std::clamp (many ? n + by : self->scale().moved (n, by), 0, 127); }); });
+                      }, {} },
+                    { "Gate", gateText (sound.gate), onSound ([limited] (Sound& w, int by) { w.gate = limited (w.gate, by, gate::shortest, gate::legato); }), {} },
+                    { "Trig", whenText (sound.trig), onSound ([limited] (Sound& w, int by) { w.trig = limited (w.trig, by, 0, when::numConditions - 1); }), {} },
+                };
+            if (which == 1)
+                return {
+                    { "Rept", std::to_string (sound.repeats), onSound ([limited] (Sound& w, int by) { w.repeats = limited (w.repeats, by, 1, 15); }), {} },
+                    { "Durat", "x" + std::to_string (sound.duration), onSound ([limited] (Sound& w, int by) { w.duration = limited (w.duration, by, 1, 15); }), {} },
+                    { "Rpt%", whenText (sound.repeatChance), onSound ([limited] (Sound& w, int by) { w.repeatChance = limited (w.repeatChance, by, 0, when::numConditions - 1); }), {} },
+                    { "CVGld", percent (sound.glide), onSound ([limited] (Sound& w, int by) { w.glide = limited (w.glide, by, 0, 100); }), {} },
+                    { "Ramp", signedText (climb.ramp) + "%", onClimb ([limited] (Climb& w, int by) { w.ramp = limited (w.ramp, by, -70, 70); }), {} },
+                    { "Offst", signedText (sound.offset) + "%", onSound ([limited] (Sound& w, int by) { w.offset = limited (w.offset, by, -45, 45); }), {} },
+                    { "Rng", std::to_string (sound.range), onSound ([limited] (Sound& w, int by) { w.range = limited (w.range, by, 0, 24); }), {} },
+                };
+            constexpr const char* modes[] = { "Wrap", "Clip", "Pend", "Hold" };
+            constexpr const char* whats[] = { "Step", "Rept", "All" };
+            return {
+                { "Amt", signedText (climb.amount), onClimb ([limited] (Climb& w, int by) { w.amount = limited (w.amount, by, -24, 24); }), {} },
+                { "Acml+", signedText (climb.up), onClimb ([limited] (Climb& w, int by) { w.up = limited (w.up, by, 0, 24); }), {} },
+                { "Mode", modes[climb.mode], onClimb ([limited] (Climb& w, int by) { w.mode = limited (w.mode, by, 0, Climb::numModes - 1); }), {} },
+                { "Trig", whats[climb.what], onClimb ([limited] (Climb& w, int by) { w.what = limited (w.what, by, 0, Climb::numWhats - 1); }), {} },
+                { "Acm%", whenText (climb.chance), onClimb ([limited] (Climb& w, int by) { w.chance = limited (w.chance, by, 0, when::numConditions - 1); }), {} },
+                { "Acml-", "-" + std::to_string (climb.down), onClimb ([limited] (Climb& w, int by) { w.down = limited (w.down, -by, 0, 24); }), {} },
+                { "%Mde", climb.skips ? "Skip" : "Ignor", onClimb ([] (Climb& w, int by) { w.skips = by > 0; }), {} },
+            };
+        }
+        case Menu::nudge:
+        case Menu::transposing:
+        {
+            std::vector<Knob> all;
+            for (int i = 0; i < numSequencers; ++i)
+                if (menu == Menu::nudge)
+                    all.push_back ({ sequencerName (i), signedText (project.nudge[(size_t) i]) + "ms", [self, i] (int by) { nudgeCell (self->project.nudge[(size_t) i], by, -100, 100); self->edited(); },
+                                     {} });
+                else
+                    all.push_back ({ sequencerName (i), signedText (device.transposeOf (i)), [self, i, limited] (int by) { self->device.setTranspose (i, limited (self->device.transposeOf (i), by, -24, 24)); }, {} });
+            return all;
+        }
+        case Menu::config:
+        {
+            constexpr const char* sources[] = { "Int", "Song", "MIDI", "Clock" };
+            const auto rate = [self] (Cell<std::uint8_t>& c) { return [self, &c] (int by) { nudgeCell (c, by, 0, (int) clockRates.size() - 1); self->edited(); }; };
+            return {
+                { "Sync", sources[std::clamp (device.syncSource(), 0, 3)], [self, limited] (int by) { self->device.setSyncSource (limited (self->device.syncSource(), by, 0, 3)); }, {} },
+                { "ClkIn", clockRates[std::min<size_t> (project.clockIn, clockRates.size() - 1)].name, rate (self->project.clockIn), {} },
+                { "ClkOut", clockRates[std::min<size_t> (project.clockOut, clockRates.size() - 1)].name, rate (self->project.clockOut), {} },
+            };
+        }
+        case Menu::recording:
+            return {
+                { "RecQt", project.recordsLoose ? "Off" : "On", [self] (int by) { self->project.recordsLoose = by > 0 ? 0 : 1; }, {} },
+                { "Step", project.stepRecording ? "On" : "Off", [self] (int by) { self->project.stepRecording = by > 0 ? 1 : 0; self->project.recording = 0; }, {} },
+                { "Pos", std::to_string (project.recordStep + 1), [self, limited] (int by) { self->project.recordStep = limited (self->project.recordStep, by, 0, maxSteps - 1); }, {} },
+            };
+        case Menu::socket:
+        {
+            const auto voice = [self] (Cell<std::uint8_t>& c) { return [self, &c] (int by) { nudgeCell (c, by, 0, 7); self->edited(); }; };
+            if (socket < numCvs)
+            {
+                auto& c = self->project.cvs[(size_t) socket];
+                std::vector<Knob> all { { "Type", c.type == CvSocket::pitch ? "Pitch" : "Vel", [self, &c] (int by) { nudgeCell (c.type, by, 0, CvSocket::numTypes - 1); self->edited(); }, {} },
+                                        { "Voice", std::to_string (c.voice + 1), voice (c.voice), {} } };
+                if (c.type == CvSocket::pitch)
+                    all.push_back ({ "Offst", signedText (c.offset), [self, &c] (int by) { nudgeCell (c.offset, by, -48, 48); self->edited(); }, {} });
+                return all;
+            }
+            auto& c = self->project.gates[(size_t) (socket - numCvs)];
+            constexpr const char* types[] = { "Trig", "Clock", "Accnt" };
+            std::vector<Knob> all { { "Type", types[std::min<int> (c.type, GateSocket::numTypes - 1)], [self, &c] (int by) { nudgeCell (c.type, by, 0, GateSocket::numTypes - 1); self->edited(); }, {} } };
+            if (c.type == GateSocket::clock)
+                all.push_back ({ "Rate", divisions[std::min<int> (c.division, numDivisions - 1)].name, [self, &c] (int by) { nudgeCell (c.division, by, 0, numDivisions - 1); self->edited(); }, {} });
+            else
+                all.push_back ({ "Voice", std::to_string (c.voice + 1), voice (c.voice), {} });
+            if (c.type == GateSocket::accent)
+                all.push_back ({ "Trshld", std::to_string (c.threshold), [self, &c] (int by) { nudgeCell (c.threshold, by, 0, 127); self->edited(); }, {} });
+            all.push_back ({ "Mode", c.falls ? "S-Trg" : "V-Trg", [self, &c] (int by) { c.falls = by > 0 ? 1 : 0; self->edited(); }, {} });
+            return all;
+        }
+        case Menu::none: break;
+    }
+
+    // No page open: the four of the home page.
+    if (view == View::keys)
+        return { { "VEL", std::to_string (keyVelocity), [self, limited] (int by) { self->keyVelocity = limited (self->keyVelocity, by, 1, 127); }, {} },
+                 { "BASE", noteName (keyOctave * 12), [self, limited] (int by) { self->keyOctave = limited (self->keyOctave, by, 0, 3); }, {} } };
+    if (isDown (keyShift))
+        return { { "BPM", {}, [self] (int by) { self->device.setTempo (std::clamp (self->device.tempo() + by, 20.0, 300.0)); }, {} },
+                 { "SWNG", {}, [self, limited] (int by) { auto& p = self->edit(); p.swing = (std::uint8_t) limited (p.swing, by, 10, 90); }, [self] { self->edit().swing = 50; } },
+                 { "SCAL", {}, [self, limited] (int by) { auto& p = self->edit(); p.scale = (std::uint8_t) limited (p.scale, by, 0, numScales - 1); }, [self] { self->edit().scale = 0; } },
+                 { "ROOT", {}, [self, limited] (int by) { auto& p = self->edit(); p.root = (std::uint8_t) limited (p.root, by, 0, 119); }, [self] { self->edit().root = 48; } } };
+    return { { "VEL",  {}, onSound ([limited] (Sound& w, int by) { w.velocity = limited (w.velocity, by, 1, 127); }), [self] { self->turnTo (View::velocity); } },
+             { "OCT",  {}, [self, limited] (int by) { if (self->pattern().rows() > 1) self->shift (0, by * 12); else self->octave = limited (self->octave, by, -4, 6); }, [self] { self->octave = 0; } },
+             { "GATE", {}, onSound ([limited] (Sound& w, int by) { w.gate = limited (w.gate, by, gate::shortest, gate::legato); }), [self] { self->turnTo (View::gates); } },
+             { "REPT", {}, onSound ([limited] (Sound& w, int by) { w.repeats = limited (w.repeats, by, 1, 15); }), [self] { self->turnTo (View::repeats); } } };
+}
+
+void Qg8Surface::turn (int knob, int by)
+{
+    const std::lock_guard guard (project.lock);
+    if (lastKnob != knob)
+        gestureSaved = false; // turned on and on, a knob is one change
+    lastKnob = knob;
+    const auto all = knobs();
+    const size_t which = (size_t) (knob + (lowerRow[(size_t) knob] && (size_t) knob + 4 < all.size() ? 4 : 0));
+    if (which < all.size() && all[which].turn && by != 0)
+        all[which].turn (by);
+    if (menu == Menu::none && view != View::keys && isDown (keyShift))
+    {
+        const auto& p = pattern();
+        const std::string now[] = { std::to_string ((int) std::lround (device.tempo())) + (device.followsSong() ? " (SONG)" : ""), percent (p.swing), scales[p.scale].name, noteName (p.root) };
+        say (std::string (all[(size_t) knob].name) + " " + now[knob]);
+    }
+    else if (menu == Menu::none && view != View::keys && knob != 1)
+    {
+        // Every step moved by as much; say where the first of them is.
+        for (int i = track().first(); i < track().first() + track().length(); ++i)
+            if (step (i).isOn())
+            {
+                const auto s = step (i).getSound();
+                say (std::string (all[(size_t) knob].name) + " " + (knob == 0 ? std::to_string (s.velocity) : knob == 2 ? gateText (s.gate) : std::to_string (s.repeats)));
+                break;
+            }
+    }
+}
+
+void Qg8Surface::tap (int knob)
+{
+    const std::lock_guard guard (project.lock);
+    gestureSaved = false;
+    lastKnob = -1;
+    const auto all = knobs();
+    if (all.size() > 4)
+        lowerRow[(size_t) knob] = ! lowerRow[(size_t) knob];
+    else if ((size_t) knob < all.size() && all[(size_t) knob].tap)
+        all[(size_t) knob].tap();
+}
+
+// ---- What is to be seen
+
+std::string Qg8Surface::titleOf (Menu m) const
+{
+    const auto of = [this] (const char* what) { return sequencerName (selected()) + (pattern().rows() > 1 ? " T" + std::to_string (row() + 1) : "") + " " + what; };
+    const auto paged = [this] (const std::string& what) { return what + " " + std::to_string (menuPage % 3 + 1) + "/3"; };
+    switch (m)
+    {
+        case Menu::setup:       return of ("Setup");
+        case Menu::track:       return of ("Track");
+        case Menu::stepsAll:    return paged ("All Steps");
+        case Menu::stepHeld:    return paged ("Step " + std::to_string (firstHeld() + 1));
+        case Menu::nudge:       return "Nudge";
+        case Menu::transposing: return "Transpose";
+        case Menu::config:      return "Config";
+        case Menu::recording:   return "Recording";
+        case Menu::socket:      return socket < numCvs ? "CV " + std::to_string (socket + 1) : "Gate " + std::to_string (socket - numCvs + 1);
+        case Menu::none:        break;
+    }
+    return view == View::keys ? "Keyboard" : "";
+}
+
+Qg8Surface::Screen Qg8Surface::screen() const
+{
+    const std::lock_guard guard (project.lock);
+    Screen s;
+    if (messageFor > 0)
+        s.message = message;
+    const auto all = knobs();
+    s.isHome = menu == Menu::none && view != View::keys;
+    if (! s.isHome)
+    {
+        s.title = titleOf (menu);
+        for (size_t i = 0; i < all.size(); ++i)
+            s.fields.push_back ({ all[i].name, all[i].value, i >= 4, all.size() <= 4 || (lowerRow[i % 4] && i % 4 + 4 < all.size()) == (i >= 4) });
+        return s;
+    }
+    const auto& p = pattern();
+    char text[16];
+    std::snprintf (text, sizeof (text), "%.1f", device.tempo());
+    constexpr const char* sources[] = { "INT", "SONG", "MIDI", "CLK" };
+    s.mode = std::string (modeNames[(int) p.getMode()]) + " " + percent (p.swing) + (follows ? " F" : "");
+    s.source = device.syncSource() == 1 && ! device.followsSong() ? "INT" : sources[std::clamp (device.syncSource(), 0, 3)];
+    s.tempo = text;
+    s.pattern = view == View::load ? "LOAD" : view == View::save ? "SAVE" : view == View::sockets ? "CV GATE" : "Pattern " + std::to_string (project.slot[(size_t) selected()] + 1);
+    s.division = divisions[std::min<int> (track().division, numDivisions - 1)].name;
+    s.scale = std::string (scales[std::min<int> (p.scale, numScales - 1)].name) + "-" + noteName (p.root);
+    for (size_t i = 0; i < 4; ++i)
+        s.bar[i] = all[i].name;
+    return s;
+}
+
+Qg8Surface::Colour Qg8Surface::stepColour (int column, int padRow) const
+{
+    const auto& p = pattern();
+    const bool many = p.rows() > 1;
+    const int on = many ? rows - 1 - padRow : 0;
+    const auto& t = p.tracks[(size_t) on];
+    const int at = stepOf (column);
+    const auto& s = p.steps[(size_t) on][(size_t) at];
+    const auto sound = s.getSound();
+    const bool inside = at >= t.first() && at < t.first() + t.length();
+    const bool playing = device.isRunning() && device.playingStep (selected(), on) == at;
+    const auto own = sequencerColour (selected());
+    const auto lit = [&] (float by) -> Colour
+    {
+        if (isHeld (at) && (! many || on == row()))
+            return white;
+        const auto c = sound.muted || (many && t.muted) ? mutedPurple : shade (own, by * (0.55f + 0.45f * (float) sound.velocity / 127.0f));
+        return playing ? shade (c, 1.6f) : inside ? c : shade (c, 0.35f);
+    };
+    if (isDown (keyInit) && at == t.first() && (! many || on == row())) return white;
+    if (isDown (keyEnd) && at == t.first() + t.length() - 1 && (! many || on == row())) return white;
+
+    if (many)
+    {
+        if (s.isOn())
+            return lit (1.0f);
+        if (column == 0 && on == row())
+            return shade (yellow, 0.6f);
+        return playing ? shade (white, 0.45f) : inside ? shade (own, 0.10f) : 0;
+    }
+    const auto notes = s.notes.get();
+    const int note = noteOfRow (padRow);
+    if (Notes::has (notes, note))
+    {
+        const bool goesOn = at > 0 && p.steps[0][(size_t) at - 1].getSound().gate >= gate::tie && Notes::has (p.steps[0][(size_t) at - 1].notes, note);
+        return lit (goesOn ? 0.6f : 1.0f);
+    }
+    // Notes above and below what the pads show.
+    if (padRow == 0 || padRow == rows - 1)
+        for (int i = 0; i < Notes::count (notes); ++i)
+        {
+            const int n = Notes::at (notes, i);
+            if (padRow == 0 && n > note) return shade (white, 0.7f);
+            if (padRow == rows - 1 && n < note) return shade (red, 0.8f);
+        }
+    if (playing)
+        return shade (white, 0.35f);
+    const bool isRoot = (note - p.root) % 12 == 0;
+    return inside ? shade (own, isRoot ? 0.16f : 0.07f) : 0;
+}
+
+Qg8Surface::Colour Qg8Surface::padColour (int column, int padRow) const
+{
+    const std::lock_guard guard (project.lock);
+    const auto own = sequencerColour (selected());
+    if (follows && device.isRunning() && view != View::load && view != View::save && view != View::sockets)
+        if (const int now = device.playingStep (selected(), line()); now >= 0)
+            const_cast<Qg8Surface*> (this)->page = now / pageSteps;
+    switch (view)
+    {
+        case View::steps: return stepColour (column, padRow);
+        case View::keys:
+        {
+            if (column >= 12)
+                return 0;
+            const int note = (keyOctave + rows - 1 - padRow) * 12 + column;
+            if (note > 127)
+                return 0;
+            if (note == playedNote)
+                return white;
+            if (device.isRunning())
+                if (const int now = device.playingStep (selected(), line()); now >= 0 && Notes::has (step (now).notes, note))
+                    return shade (0x40ff70, 0.8f);
+            return (note - pattern().root) % 12 == 0 ? own : scale().has (note) ? shade (own, 0.35f) : shade (red, 0.18f);
+        }
+        case View::load:
+        case View::save:
+        {
+            const bool has = project.saved[(size_t) padRow][(size_t) column] != nullptr, now = project.slot[(size_t) padRow] == column;
+            const auto c = sequencerColour (padRow);
+            if (now)
+                return project.playing.isWaiting ((size_t) padRow) ? yellow : white;
+            return shade (c, has ? 0.9f : 0.08f);
+        }
+        case View::sockets:
+        {
+            const int from = column < numCvs ? project.cvs[(size_t) column].sequencer : project.gates[(size_t) (column - numCvs)].sequencer;
+            const auto c = sequencerColour (padRow);
+            return from == padRow + 1 ? (column == socket ? shade (c, 1.4f) : c) : shade (c, 0.06f);
+        }
+        default: break;
+    }
+    // Bars.
+    const auto& s = step (stepOf (column));
+    if (! s.isOn())
+        return 0;
+    const auto sound = s.getSound();
+    const int level = view == View::velocity ? std::max (1, sound.velocity / 16 + (sound.velocity % 16 >= 8 ? 1 : 0)) : view == View::gates ? (sound.gate >= gate::tie ? rows : std::clamp ((sound.gate + 7) / 14, 1, rows - 1)) : std::min (sound.repeats, rows);
+    if (rows - padRow > std::min (level, rows))
+        return shade (own, 0.06f);
+    const bool playing = device.isRunning() && device.playingStep (selected(), line()) == stepOf (column);
+    return playing ? shade (own, 1.6f) : view == View::gates && level == rows ? orange : own;
+}
+
+Qg8Surface::Light Qg8Surface::keyLight (Key k) const
+{
+    const std::lock_guard guard (project.lock);
+    const auto when = [] (bool on) { return on ? Light::on : Light::dim; };
+    if (k >= keySeq1)
+        return k - keySeq1 == selected() ? Light::on : device.isMuted (k - keySeq1) ? Light::off : Light::dim;
+    if (isDown (keyShift) && k != keyShift && k != keyBack)
+        return Light::shifted;
+    switch (k)
+    {
+        case keyKeyboard: return when (view == View::keys);
+        case keyLoad:     return when (view == View::load);
+        case keySave:     return when (view == View::save);
+        case keyGen:      return when (view == View::sockets);
+        case keyTrack:    return when (menu == Menu::track);
+        case keyStep:     return when (menu == Menu::stepsAll || menu == Menu::stepHeld);
+        case keyPlay:     return when (device.isRunning());
+        case keyRec:      return when (project.recording || project.stepRecording);
+        case key16: case key32: case key48: case key64: return when (page % 4 == k - key16);
+        case keyShift:    return isDown (k) ? Light::on : Light::dim;
+        default:          return when (isDown (k));
+    }
+}
+
+std::string Qg8Surface::keyHint (Key k) const
+{
+    if (k >= keySeq1)
+    {
+        const std::lock_guard guard (project.lock);
+        const int s = k - keySeq1;
+        return "SEQUENCER " + std::to_string (s + 1) + ": " + modeNames[(int) pattern (s).getMode()] + ", MIDI channel " + std::to_string (pattern (s).tracks[0].channel + 1)
+             + (device.isMuted (s) ? ", muted" : "") + ".  Click: show it.  SHIFT: its settings and mode.  MUTE: mutes it";
+    }
+    switch (k)
+    {
+        case keyBack:     return "BACK: out of a page, back to the steps, everything let go.  SHIFT: CONFIG, sync and clock";
+        case keyArranger: return "ARRANGER: songs. Not made yet";
+        case keyKeyboard: return "KEYBOARD: the pads are keys, a semitone a column, an octave a row.  SHIFT: PREVIEW, hear a note as it is placed";
+        case keyArp:      return "ARPEGGIATOR. Not made yet";
+        case keyShift:    return "SHIFT: the next key does what is printed in blue; the knobs are tempo, swing, scale and root. The keyboard's Shift key works too";
+        case keyLoad:     return "LOAD: the pads are the patterns, a row for each sequencer; one that is chosen while it plays waits for its moment.  SHIFT: the saved one again";
+        case keyCopy:     return "COPY, then a step, a page or a sequencer.  SHIFT: DUPLICATE, the sequence twice over";
+        case keyUndo:     return "UNDO, up to fifteen times.  SHIFT: REDO";
+        case keySave:     return "SAVE: choose the place for a pattern (SHIFT and a place: clear it).  SHIFT: all eight into their own";
+        case keyPaste:    return "PASTE, then a step, a page or a sequencer.  SHIFT: CLEAR the sequence, or the track";
+        case keyRandom:   return "RANDOM. Not made yet";
+        case keyInit:     return "INIT, then the first step.  SHIFT: twice as fast";
+        case keyEnd:      return "END, then the last step.  SHIFT: half as fast";
+        case keyPage:     return "PAGE: on to the next page of a step's settings.  SHIFT: EXPAND, twice the steps for the same music";
+        case keyLfo:      return "LFO. Not made yet.  SHIFT: CONDENSE, half the steps for the same music";
+        case keyTrack:    return "TRACK: direction, division, octave.  SHIFT: FOLLOW, the page goes with the play head";
+        case keyStep:     return "STEP: settings of every step at once. For one step, right-click its pad";
+        case key16:       return "Steps 1 to 16; again: 65 to 80.  SHIFT: one step earlier";
+        case key32:       return "Steps 17 to 32; again: 81 to 96.  SHIFT: a note higher";
+        case key48:       return "Steps 33 to 48; again: 97 to 112.  SHIFT: a note lower";
+        case key64:       return "Steps 49 to 64; again: 113 to 128.  SHIFT: one step later";
+        case keyStop:     return "STOP, and end every note";
+        case keyRec:      return "RECORD what is played on the pads or over MIDI.  Right-click: step by step.  SHIFT: its settings";
+        case keyPlay:     return "PLAY. In a song it plays while the song does.  SHIFT: TAP the tempo";
+        case keyPerf:     return "PERFORM: transpose each sequencer";
+        case keyMod:      return "MODULATION. Not made yet";
+        case keyGen:      return "GENERATOR. Not made yet.  SHIFT: CV GATE, which sequencer each socket plays";
+        case keyFlow:     return "FLOW: while it is on, steps set to FLOW play. A pad pressed with it on makes one";
+        case keyMute:     return "MUTE, then sequencers, steps or a track's first pad.  SHIFT: NUDGE, each sequencer early or late";
+        default:          return {};
+    }
+}
+
+std::string Qg8Surface::padHint (int column, int padRow) const
+{
+    const std::lock_guard guard (project.lock);
+    switch (view)
+    {
+        case View::keys:    return column < 12 ? noteName (std::min (127, (keyOctave + rows - 1 - padRow) * 12 + column)) : std::string();
+        case View::load:    return "LOAD " + sequencerName (padRow) + ", pattern " + std::to_string (column + 1) + (project.saved[(size_t) padRow][(size_t) column] ? "" : " (empty)");
+        case View::save:    return "SAVE " + sequencerName (padRow) + " as pattern " + std::to_string (column + 1) + ".  SHIFT: clear it";
+        case View::sockets: return (column < numCvs ? "CV " + std::to_string (column + 1) : "GATE " + std::to_string (column - numCvs + 1)) + " from " + sequencerName (padRow);
+        default: break;
+    }
+    const bool many = pattern().rows() > 1;
+    const int on = many ? rows - 1 - padRow : 0, at = stepOf (column);
+    const auto& s = pattern().steps[(size_t) on][(size_t) at];
+    std::string text = "Step " + std::to_string (at + 1);
+    if (many)
+        text += ", track " + std::to_string (on + 1) + ", " + noteName (pattern().tracks[(size_t) on].note);
+    else if (view == View::steps)
+        text += ", " + noteName (noteOfRow (padRow));
+    if (s.isOn())
+    {
+        const auto w = s.getSound();
+        text += ": velocity " + std::to_string (w.velocity) + ", gate " + gateText (w.gate) + ", plays " + whenText (w.trig);
+    }
+    return text + (view == View::steps ? ".  Click: on or off; drag: tie; right-click: hold it, and the knobs set it" : ".  Click or drag to draw");
+}
+} // namespace omega::qg8
