@@ -26,11 +26,12 @@ Twenty-one Windows plugins modelled on hardware instruments, and **Omega Rack** 
 | **Omega BMX** | Behringer BMX, after the Oberheim DMX | Sampled drum machine with the DMX's stepped 8-bit sound; the recordings are our own |
 | **Omega LmDrum** | Behringer LM DRUM, after the Linn LM-2 LinnDrum | Sampled drum machine with the LinnDrum's bright 8-bit sound; the recordings are our own |
 | **Omega V-Sample** | Korg volca sample | Lo-fi sample drum machine: ten parts, a hundred sounds of our own and room for yours, and sequences that remember every knob on every step |
+| **Omega BC-5** | Cre8audio Boom Chick | Drum machine with five analogue-style voices and a patch bay; six tracks that each go round at their own length and speed, with rolls, chance and shifted steps |
 | **Omega Rack** | (all of them) | Up to eight of the synths and drum machines above in one window, with sequencers beside them to play them, patched together with cables, with a mixer; in a DAW each channel can go to its own output |
 
 Each one comes as a **VST3**, a **CLAP** and a **Standalone** app (no DAW needed).
 
-> Omega is an unofficial fan project. It is not made by, endorsed by or connected with Moog Music Inc., Behringer, Sequential, ARP, Pearl, Simmons, Korg, Roland, Linn or Oberheim. DFAM, Mother-32, Subharmonicon, Labyrinth and Moog are trademarks of Moog Music Inc.; volca is a trademark of KORG Inc.; the other names belong to their owners. All are used here only to say which instrument each plugin is modelled on.
+> Omega is an unofficial fan project. It is not made by, endorsed by or connected with Moog Music Inc., Behringer, Sequential, ARP, Pearl, Simmons, Korg, Roland, Linn, Cre8audio or Oberheim. DFAM, Mother-32, Subharmonicon, Labyrinth and Moog are trademarks of Moog Music Inc.; volca is a trademark of KORG Inc.; Boom Chick is a product of Cre8audio; the other names belong to their owners. All are used here only to say which instrument each plugin is modelled on.
 
 ## The panels
 
@@ -79,6 +80,7 @@ Click one to see it larger.
 </tr>
 <tr>
 <td align="center" width="50%"><a href="docs/images/rs9.jpg"><img src="docs/images/rs9.jpg" alt="Omega RS-9"></a><br><b>Omega RS-9</b></td>
+<td align="center" width="50%"><a href="docs/images/vsample.jpg"><img src="docs/images/vsample.jpg" alt="Omega V-Sample"></a><br><b>Omega V-Sample</b></td>
 </tr>
 </table>
 

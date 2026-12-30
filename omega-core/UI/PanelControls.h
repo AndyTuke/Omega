@@ -95,6 +95,7 @@ public:
     void setDescription (std::function<juce::String()> f) { describe = std::move (f); } // its name and value, for one whose meaning changes
     void setStandard (double value) { slider.setDoubleClickReturnValue (true, value); } // where a double-click takes it, if not to the parameter's own default
     void setCap (juce::Colour cap, juce::Colour line, bool clear = false); // a flat cap of this colour, with a line on it; clear: all of it plastic, lit in that colour
+    void setPointer (juce::Colour cap);                // a small cap in this colour, running out into a pointer, on a black foot
     void setDrum (juce::Colour mark, bool black);      // a tall drum, grey or black, with a mark at its edge
     void setLight (juce::Colour, bool lit);            // a slim fader's cap has a window with this light behind it
     void setScale (OmegaLookAndFeel::Scale); // what is printed round it
@@ -158,6 +159,7 @@ public:
         keyTall,    // hard plastic keys with a flat top: a step key, higher than wide
         keyBroad,   // ... wider than high
         keyBlock,   // ... square
+        keySoft,    // a silicone key, nearly square, its name or sign printed on it
         keyStep,    // ... with a lamp in its top end, which lights instead of the key
         keyLamped,  // ... square, in a sloping surround
         touch,      // a flat pad printed on the panel's face, which the finger touches: only its lamp, and its sign, are the button's
@@ -226,7 +228,7 @@ private:
     juce::Point<float> buttonCentre() const;
     art::Key keyShape() const;
     bool isFramed() const { return art::isFramed (keyShape()); }
-    bool printedOnKey() const { return look == Look::keyNamed || look == Look::keyWide || look == Look::keyStep || look == Look::keyLamped || look == Look::touch || look == Look::lettering || isFramed(); }
+    bool printedOnKey() const { return look == Look::keyNamed || look == Look::keyWide || look == Look::keyStep || look == Look::keyLamped || look == Look::keySoft || look == Look::touch || look == Look::lettering || isFramed(); }
     void paintFramedName (juce::Graphics&, juce::Point<float> centre, bool bright) const;
 
     juce::String label, readout, hint;
@@ -270,6 +272,7 @@ public:
         : status (s), hint (std::move (hintToShow)), onTurn (std::move (turned)) {}
     void setLine (float angle) { if (line != angle) { line = angle; repaint(); } }
     void setCap (juce::Colour cap, juce::Colour itsLine, bool isClear = false) { capColour = cap; lineColour = itsLine; clear = isClear; }
+    void setPointer (juce::Colour cap) { capColour = cap; pointer = true; } // as PanelKnob::setPointer
     void setDrum (juce::Colour mark) { drum = true; lineColour = mark; } // a tall black one
 
     void paint (juce::Graphics&) override;
@@ -287,7 +290,7 @@ private:
     std::function<void (int)> onTurn;
     std::optional<float> line;
     std::optional<juce::Colour> capColour;
-    bool drum = false, clear = false;
+    bool drum = false, clear = false, pointer = false;
     juce::Colour lineColour { colour::pointer };
     int used = 0; // steps of this drag already taken
 };

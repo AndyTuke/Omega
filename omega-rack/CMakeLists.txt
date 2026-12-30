@@ -28,7 +28,8 @@ target_link_libraries(omega-rack PRIVATE
     omega-td3-instrument
     omega-td3mo-instrument
     omega-grind-instrument
-    omega-vsample-instrument)
+    omega-vsample-instrument
+    omega-bc5-instrument)
 
 # Unit tests for the rack engine: the rack driven offline through processBlock, as a host would,
 # with real instruments in its slots (run with ctest). Linked to the plugin's shared code like the
@@ -58,18 +59,19 @@ target_include_directories(omega-rack-tests PRIVATE
     "${CMAKE_SOURCE_DIR}/omega-td3/Source"
     "${CMAKE_SOURCE_DIR}/omega-td3mo/Source"
     "${CMAKE_SOURCE_DIR}/omega-grind/Source"
-    "${CMAKE_SOURCE_DIR}/omega-vsample/Source")
+    "${CMAKE_SOURCE_DIR}/omega-vsample/Source"
+    "${CMAKE_SOURCE_DIR}/omega-bc5/Source")
 target_link_libraries(omega-rack-tests PRIVATE omega-rack juce::juce_audio_utils juce::juce_dsp
     juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
-foreach(part 1 2 3) # side by side: the slowest tests in Omega
-    add_test(NAME omega-rack-tests-${part} COMMAND omega-rack-tests part ${part} 3)
+foreach(part 1 2 3 4 5 6) # side by side: the slowest tests in Omega
+    add_test(NAME omega-rack-tests-${part} COMMAND omega-rack-tests part ${part} 6)
+    set_tests_properties(omega-rack-tests-${part} PROPERTIES TIMEOUT 600) # a Debug assertion dialog must not hang ctest
 endforeach()
-foreach(type dfam mother32 subharmonicon labyrinth sds3 minipops7 bmx lmdrum rd78 rd6 rd8 rd9 pro1 sy1 monopoly td3 td3mo grind vsample)
+foreach(type dfam mother32 subharmonicon labyrinth sds3 minipops7 bmx lmdrum rd78 rd6 rd8 rd9 pro1 sy1 monopoly td3 td3mo grind vsample bc5)
     add_test(NAME omega-levels-${type} COMMAND omega-rack-tests levels ${type}) # every preset as loud as the next
     add_test(NAME omega-rates-${type} COMMAND omega-rack-tests rates ${type}) # and as loud at a low sample rate as at a high one
     set_tests_properties(omega-levels-${type} omega-rates-${type} PROPERTIES TIMEOUT 600)
 endforeach()
-set_tests_properties(omega-rack-tests-1 omega-rack-tests-2 omega-rack-tests-3 PROPERTIES TIMEOUT 300) # a Debug assertion dialog must not hang ctest
 
 # Renders the rack window to a PNG (slots, cables, folds, size from the command line), as the
 # instruments' preview programs do; not a test.

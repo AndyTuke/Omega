@@ -29,6 +29,7 @@
 #include "Plugin/Td3MoProcessor.h"
 #include "Plugin/GrindProcessor.h"
 #include "Plugin/VSampleProcessor.h"
+#include "Plugin/Bc5Processor.h"
 #include "Plugin/DfamProcessor.h"
 #include "Plugin/LabyrinthProcessor.h"
 #include "Plugin/LmDrumProcessor.h"
@@ -256,6 +257,7 @@ int main()
         { [] { return std::make_unique<omega::td3mo::Td3MoProcessor>(); }, omega::products::td3mo.name, "td3mo", "cvIn", false, false },
         { [] { return std::make_unique<omega::grind::GrindProcessor>(); }, omega::products::grind.name, "grind", "vOct", false, false },
         { [] { return std::make_unique<omega::vsample::VSampleProcessor>(); }, omega::products::vsample.name, "vsample", "sync" },
+        { [] { return std::make_unique<omega::bc5::Bc5Processor>(); }, omega::products::bc5.name, "bc5", "clock" },
     };
 
     // A saved rack names its instruments by type id, so no two may share one.

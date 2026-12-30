@@ -64,6 +64,7 @@
 #include "Plugin/DfamProcessor.h"
 #include "Plugin/GrindProcessor.h"
 #include "Plugin/VSampleProcessor.h"
+#include "Plugin/Bc5Processor.h"
 #include "Plugin/Mother32Processor.h"
 #include "Plugin/LabyrinthProcessor.h"
 #include "Plugin/LmDrumProcessor.h"
@@ -926,7 +927,7 @@ void checkInstrumentsPlayBigHostBlocks()
         process (*big, prepared, 200, bigOut);
         process (*pieces, prepared, 200, piecesOut);
         CHECK (allFinite (bigOut[0]));
-        if (! big->getProductInfo().producesMidi) // a sequencer sounds through others only
+        if (type.kind != InstrumentType::sequencers) // which sound through others only
             CHECK (peak (bigOut[0]) > silenceThreshold);
         CHECK (maxDifference (bigOut[0], piecesOut[0]) == 0.0f);
         // The big block itself was played, not left silent.
@@ -1521,6 +1522,7 @@ std::vector<std::uint32_t> placeOf (omega::SynthProcessor& p)
     if (auto* d = dynamic_cast<omega::seq1601::Seq1601Processor*> (&p)) return { (std::uint32_t) d->position (0), (std::uint32_t) d->position (1) };
     if (auto* d = dynamic_cast<omega::bq10::Bq10Processor*> (&p)) return { (std::uint32_t) d->column() };
     if (auto* d = dynamic_cast<omega::grind::GrindProcessor*> (&p)) return { (std::uint32_t) d->view().playStep };
+    if (auto* d = dynamic_cast<omega::bc5::Bc5Processor*> (&p)) return { (std::uint32_t) d->playingStep (omega::bc5::kickTrack), (std::uint32_t) d->playingStep (omega::bc5::closedTrack) };
     if (auto* d = dynamic_cast<omega::vsample::VSampleProcessor*> (&p)) return { (std::uint32_t) d->playingStep(), (std::uint32_t) d->shownSequence() };
     CHECK (false); // a new sequenced instrument belongs in this list
     return {};
@@ -1576,7 +1578,7 @@ void checkPlayStateIsTheDaws()
         const auto plays = [&] (std::initializer_list<omega::SynthProcessor*> all, int blocks = 94)
         {
             omega::SynthProcessor& p = **all.begin();
-            if (! p.getProductInfo().producesMidi)
+            if (! p.getProductInfo().producesMidi || dynamic_cast<omega::bc5::Bc5Processor*> (&p) != nullptr)
                 return listen (all, blocks) > silenceThreshold;
             int steps = 0;
             for (int b = 0; b < blocks; ++b)

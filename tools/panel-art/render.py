@@ -467,6 +467,11 @@ def flat_key(kind, w, h):  # a hard plastic key with a flat top and a wide bevel
         m = tinted(kind, 0.45)
     moulded(corners, 1.5, [(0.0, 0.0), (0.0, 3.4), (0.5, 4.0), (1.45, 5.2)], m, angle=20)
 
+def soft_key(kind):  # 58 x 56: a silicone key, round at its corners and softly domed, lit through from below
+    corners = [(-21, -20), (21, -20), (21, 20), (-21, 20)]
+    if kind == 'body': moulded(corners, 8.0, [(-1.2, 0.05), (-1.2, 0.1)], dark_hole())
+    moulded(corners, 8.0, [(0.0, 0.0), (0.0, 3.4), (0.4, 4.6), (1.4, 5.7), (3.0, 6.4), (5.4, 6.8), (7.6, 6.9)], tinted(kind, 0.48), 80)
+
 def step_key(kind):  # 42 x 58: a coloured key whose top end, where its lamp is, lies lower than the rest
     for t, b, h in ((29.0, 15.4, 2.6), (15.0, -29.0, 6.0)):
         corners = [(-19.4, b + 1.6), (19.4, b + 1.6), (19.4, t - 1.6), (-19.4, t - 1.6)]
@@ -478,6 +483,12 @@ def capped_knob(kind):  # radius 40: a black toothed foot and a flat cap in any 
     lathe('foot', [(40.0, 0.0), (40.0, 5.0), (39.0, 7.5), (36.0, 9.5), (33.6, 12.0), (32.8, 24.0), (32.0, 25.0)], foot, 480,
           lambda a, r, z: r - 1.6 * (0.5 - 0.5 * math.cos(40 * a)) if r > 32.5 else r, 30)
     lathe('cap', [(31.8, 18.0), (31.8, 25.2), (31.2, 26.6), (29.8, 27.2), (26.0, 27.3), (0.01, 27.1)], tinted(kind, 0.42), 256, None, 60)
+
+def pointer_knob(kind, turn):  # radius 40: a round black foot and body, and on it a small cap in any colour that runs out into a pointer
+    black = emission('unlit', (0, 0, 0), 1.0) if kind == 'body' else black_plastic(0.55)
+    lathe('foot', [(40.0, 0.0), (40.0, 4.0), (39.3, 6.4), (37.4, 8.0), (33.6, 9.0), (31.4, 10.8), (30.4, 19.0), (29.4, 20.8), (27.4, 21.4), (0.01, 21.4)], black, 256, None, 50)
+    lathe('cap', [(23.2, 18.0), (23.2, 25.2), (22.5, 26.8), (20.8, 27.5), (0.01, 27.6)], tinted(kind, 0.40), 192, None, 60)
+    solid(pointing(turn, [(-3.5, 12.0), (3.5, 12.0), (3.0, 22.0), (2.3, 38.4), (-2.3, 38.4), (-3.0, 22.0)]), lambda y: 26.4 - max(0.0, y - 22.0) * 0.72, 7.0, tinted(kind, 0.40), 22.0)
 
 def clear_knob(kind):  # radius 40: one piece of clear plastic, lit from below, in any colour: toothed, with a sunken top. The line on it is the plugin's
     m = tinted(kind, 0.30)
@@ -1006,6 +1017,15 @@ def vsample_face():
     for o in bpy.data.objects:  # a pale panel, as the RD-9's
         if o.type == 'LIGHT': o.data.energy *= 1.3
 
+# The BC-5's front (Bc5Editor.cpp): a satin black plate in a black case, four black screws.
+BC_X, BC_Y = (lambda x: 22 + (x - 40) * 1456 / 1695), (lambda y: (y - 45) * 640 / 1085)
+def bc5_face():
+    ink = Ink((0.012, 0.012, 0.013))
+    def box(l, t, r, b, corner=4): return ink.box(BC_X(l), BC_Y(t), BC_X(r), BC_Y(b), corner)
+    ink.print([box(58, 66, 1715, 1112, 6)], (0.022, 0.022, 0.023))
+    ink.print([box(61, 70, 1712, 1108, 5)], (0.0145, 0.0145, 0.0155))
+    front(ink, screws=[(BC_X(x), BC_Y(y)) for x, y in ((100, 96), (1676, 96), (100, 1084), (1676, 1084))], rough=0.46)
+
 # The walnut ends: a real board, 22 wide, with its outer edge rounded over, lit like everything else.
 def wood(left):
     m = material('walnut', (0.2, 0.1, 0.05), 0.0, 0.36, 0.45)
@@ -1100,7 +1120,8 @@ parts += [('key-%s-%s' % (name, kind), lambda kind=kind, w=w, h=h: flat_key(kind
 for kind in ('body', 'shine'):
     parts += [('key-step-' + kind, lambda kind=kind: step_key(kind), 23, 31), ('knob-capped-' + kind, lambda kind=kind: capped_knob(kind), 42, 42),
               ('knob-clear-' + kind, lambda kind=kind: clear_knob(kind), 42, 42),
-              ('key-lamped-' + kind, lambda kind=kind: lamped_key(kind), 28, 28)]
+              ('key-lamped-' + kind, lambda kind=kind: lamped_key(kind), 28, 28), ('key-soft-' + kind, lambda kind=kind: soft_key(kind), 31, 30)]
+    parts += [('knob-pointer-%d-%s' % (i, kind), lambda i=i, kind=kind: pointer_knob(kind, math.radians(15 * i)), 42, 42) for i in range(24)]
 parts += [('knob-drum-grey', grey_drum, 46, 46), ('knob-drum-black', black_drum, 46, 46)]
 parts += [('knob-facet-%d' % i, lambda i=i: facet_knob(math.radians(10 * i)), 42, 42) for i in range(36)]
 parts += [('knob-bar-%d' % i, lambda i=i: bar_knob(math.radians(15 * i)), 42, 42) for i in range(24)]
@@ -1124,7 +1145,7 @@ parts += [('plug-collar', plug_collar, 11, 11),
           ('face-rs9', rs9_face, FACE_W / 2, FACE_H / 2), ('face-monopoly', monopoly_face, FACE_W / 2, FACE_H / 2),
           ('face-td3', td3_face, FACE_W / 2, FACE_H / 2), ('face-td3mo', td3mo_face, FACE_W / 2, FACE_H / 2),
           ('face-grind', grind_face, FACE_W / 2, FACE_H / 2),
-          ('face-vsample', vsample_face, FACE_W / 2, FACE_H / 2)]
+          ('face-vsample', vsample_face, FACE_W / 2, FACE_H / 2), ('face-bc5', bc5_face, FACE_W / 2, FACE_H / 2)]
 shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small', small_knob, 40, 40),
            ('shadow-knob-skirted', skirted_knob, 58, 58),
            ('shadow-toggle-up', lambda: toggle(1), 36, 40), ('shadow-toggle-middle', lambda: toggle(0), 36, 40),
@@ -1137,7 +1158,7 @@ shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small
            ('shadow-knob-facet', lambda: facet_knob(0), 70, 70), ('shadow-lever-up', lambda: lever(1), 40, 62), ('shadow-lever-down', lambda: lever(-1), 40, 62),
            ('shadow-slide-cap', slide_cap, 26, 28), ('shadow-jack-round', round_jack, 28, 28), ('shadow-plug', plug_collar, 34, 34),
            ('shadow-key-step', lambda: step_key('body'), 35, 43), ('shadow-knob-capped', lambda: capped_knob('body'), 70, 70),
-           ('shadow-key-lamped', lambda: lamped_key('body'), 40, 40), ('shadow-knob-drum', grey_drum, 70, 70)]
+           ('shadow-key-lamped', lambda: lamped_key('body'), 40, 40), ('shadow-key-soft', lambda: soft_key('body'), 43, 42), ('shadow-knob-drum', grey_drum, 70, 70)]
 shadows += [('shadow-toggle-round-' + side, lambda way=way: round_toggle(way), 32, 32) for side, way in TOGGLES.items()]
 shadows += [('shadow-lever-steel-' + way, lambda q=q: steel_lever(*q), 30 + abs(q[0]), 30 + abs(q[1])) for way, q in STEEL.items()]
 shadows += [('shadow-key-' + name, lambda w=w, h=h: flat_key('body', w, h), w / 2 + 14, h / 2 + 14) for name, (w, h) in FLAT.items()]

@@ -186,6 +186,12 @@ void PanelKnob::setCap (juce::Colour cap, juce::Colour line, bool clear)
     setBody (clear ? OmegaLookAndFeel::Body::clear : OmegaLookAndFeel::Body::capped);
 }
 
+void PanelKnob::setPointer (juce::Colour cap)
+{
+    slider.getProperties().set (OmegaLookAndFeel::capProperty, (juce::int64) cap.getARGB());
+    setBody (OmegaLookAndFeel::Body::pointer);
+}
+
 void PanelKnob::setDrum (juce::Colour mark, bool black)
 {
     slider.getProperties().set (OmegaLookAndFeel::capLineProperty, (juce::int64) mark.getARGB());
@@ -256,6 +262,7 @@ art::Key LedButton::keyShape() const
         case Look::keyTall:      return art::Key::tall;
         case Look::keyBroad:     return art::Key::broad;
         case Look::keyBlock:     return art::Key::block;
+        case Look::keySoft:      return art::Key::soft;
         case Look::framedPad:    return art::Key::framedPad;
         case Look::framedSquare: return art::Key::framedSquare;
         case Look::framedSmall:  return art::Key::framedSmall;
@@ -400,6 +407,8 @@ void LedButton::paint (juce::Graphics& g)
             art::key (g, c, (float) diameter, keyShape(), bright ? colour : restColour, bright);
             if (isFramed())
                 paintFramedName (g, c, bright);
+            else if (drawSign && printedOnKey())
+                drawSign (g, c);
             else if (printedOnKey())
             {
                 g.setColour (colour::keyInk);
@@ -513,6 +522,8 @@ void EndlessKnob::paint (juce::Graphics& g)
     const auto r = getLocalBounds().toFloat();
     if (drum)
         return OmegaLookAndFeel::drawDrumKnob (g, r.getCentre(), r.getWidth() * 0.5f, line, lineColour, true);
+    if (pointer)
+        return art::pointerKnob (g, r.getCentre(), r.getWidth() * 0.5f, line.value_or (0.0f), *capColour);
     if (capColour)
         return OmegaLookAndFeel::drawCappedKnob (g, r.getCentre(), r.getWidth() * 0.5f, line.value_or (0.0f), *capColour, line ? lineColour : juce::Colours::transparentBlack, clear);
     OmegaLookAndFeel::drawRingedKnob (g, r.getCentre(), r.getWidth() * 0.5f, line, colour::pointer);

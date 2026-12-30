@@ -13,7 +13,7 @@ namespace omega::ui
 class OmegaLookAndFeel : public juce::LookAndFeel_V4
 {
 public:
-    enum class Body { automatic, skirted, slim, facet, bar, facetRed, barRed, silver, silverBar, ringed, endless, chrome, capped, clear, greyDrum, blackDrum }; // see drawRingedKnob
+    enum class Body { automatic, skirted, slim, facet, bar, facetRed, barRed, silver, silverBar, ringed, endless, chrome, capped, clear, pointer, greyDrum, blackDrum }; // see drawRingedKnob
     static inline const juce::Identifier bodyProperty { "omegaBody" }, capProperty { "omegaCap" }, capLineProperty { "omegaCapLine" }, litProperty { "omegaLit" };
 
     OmegaLookAndFeel();

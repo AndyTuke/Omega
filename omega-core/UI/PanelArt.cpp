@@ -222,6 +222,7 @@ KeyPicture keyPicture (Key k)
         case Key::tall: return { "key-tall", 30.0f, 52.0f };
         case Key::broad: return { "key-broad", 52.0f, 30.0f };
         case Key::block: return { "key-block", 52.0f, 52.0f };
+        case Key::soft: return { "key-soft", 58.0f, 56.0f };
         case Key::framedPad: return { "frame-pad", 58.0f, 58.0f };
         case Key::framedSquare: return { "frame-square", 58.0f, 58.0f };
         case Key::framedSmall: return { "frame-small", 42.0f, 27.0f };
@@ -285,6 +286,14 @@ void silverKnob (juce::Graphics& g, juce::Point<float> c, float r, float angle, 
 void ringedKnob (juce::Graphics& g, juce::Point<float> c, float r) { part (g, "knob-ringed", c, r / bigKnobRadius); }
 void ringedKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-ringed", c, r / bigKnobRadius); }
 void cappedKnob (juce::Graphics& g, juce::Point<float> c, float r, juce::Colour cap) { place (g, Store::getInstance()->tinted ("knob-capped", cap, 1.0f), partScale, c, r / bigKnobRadius); }
+void pointerKnob (juce::Graphics& g, juce::Point<float> c, float r, float angle, juce::Colour cap)
+{
+    // As knob(), in the cap's colour: the light on it stays put as it turns.
+    constexpr int frames = 24;
+    constexpr float step = juce::MathConstants<float>::twoPi / (float) frames;
+    const int nearest = juce::roundToInt (angle / step);
+    place (g, Store::getInstance()->tinted ("knob-pointer-" + juce::String (juce::negativeAwareModulo (nearest, frames)), cap, 1.0f), partScale, c, r / bigKnobRadius, angle - (float) nearest * step);
+}
 void clearKnob (juce::Graphics& g, juce::Point<float> c, float r, juce::Colour light) { place (g, Store::getInstance()->tinted ("knob-clear", light, 1.0f), partScale, c, r / bigKnobRadius); }
 void cappedKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-capped", c, r / bigKnobRadius); }
 void drumKnob (juce::Graphics& g, juce::Point<float> c, float r, bool black) { part (g, black ? "knob-drum-black" : "knob-drum-grey", c, r / bigKnobRadius); }
