@@ -23,7 +23,7 @@ A family of Windows VST3 + CLAP synth and sequencer plugins, each modelled on a 
 | Drum machine | Cre8audio Boom Chick | Five analogue-style voices on six tracks, each track with its own length and speed, with rolls, chance, shifted steps and a patch bay. |
 | Step sequencer (being written) | Korg SQ-1 (MK2) | Two rows of eight steps, played one after the other, in turn or side by side, with a voltage and a gate for each row. No sound of its own. |
 | The V- range (to be written) | Korg volca beats, bass, keys, fm, kick, nubass, drum, modular | Eight small instruments with sequences of up to 64 steps that remember every knob. Names: [design-naming.md](design-naming.md). |
-| Grid sequencer (to be written) | OXI Instruments OXI ONE MKII | Eight sequencers on a 16 by 8 pad grid, each in one of nine modes, with eight voltage and eight gate sockets. No sound of its own. |
+| Grid sequencer (QG-8) | OXI Instruments OXI ONE MKII | Eight sequencers on a 16 by 8 pad grid, each in one of nine modes, with eight voltage and eight gate sockets. No sound of its own. |
 | Omega Rack (owner name, 2026-12-23) | none (an Omega container) | Eight slots, each holding any Omega instrument or nothing, patched together with cables, with a basic mixer. Plugin and Standalone. See "Hosting instruments: Omega Rack" below and [rack/design.md](rack/design.md). |
 
 Product names, plugin codes and folder names are set by the owner and recorded in [design-naming.md](design-naming.md) before a product folder is created.
@@ -181,7 +181,7 @@ The patchable synths (DFAM, Subharmonicon, Mother-32) share `Plugin/SynthProcess
 - **What stays in the product:** knobs, sounds, samples, songs and the panel. Sounds kept in the sequence (`VSampleMemory`, and the parameters standing for the sequence shown) stay in the V-Sample until a second device keeps its sounds that way; they move then, before that copy is written.
 - `NoteSequencer` stays with the Mother-32 and the Grind: one note a step, 32 steps, saved byte for byte.
 
-**The grid sequencer** (ruling 2026-12-30, for the Omega QG-8; to be written with it). Eight sequencers, each in one of nine modes, on a 16 by 8 grid; no sound of its own. `Qg8Processor` derives from `SequencerProcessor` and is a sequencer in the rack like the others.
+**The grid sequencer** (ruling 2026-12-30, for the Omega QG-8). Eight sequencers, each in one of nine modes, on a 16 by 8 grid; no sound of its own. `Qg8Processor` derives from `SequencerProcessor` and is a sequencer in the rack like the others.
 
 - **What is a parameter:** tempo, swing, run, clock source, and per sequencer mute, transpose and the modulation knobs. Everything else (patterns, modes, scales, channels, what each socket carries, songs) is one versioned tree in the extra state.
 - **Neither whole documents nor commands.** The patterns can be megabytes, so `StateHandOff`, which copies everything on the audio thread, is not used.

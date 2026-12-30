@@ -613,12 +613,19 @@ First version.
 
 - **New:** a small two-row, eight-step sequencer with eight ways through its steps, slides and scales of your own. It makes no sound itself: it plays your other instruments. (75)
 
+## Omega QG-8
+
+### Next release · In testing
+
+- **New:** the Omega QG-8, eight sequencers on a grid of 128 pads, after the OXI ONE MKII. Each plays single notes, chords or eight lines of drums, up to 128 steps long, forwards, backwards or wandering. Every step has its own velocity, length, repeats, chance and conditions, and can climb a little each time it plays. Sixteen patterns for each sequencer, recording from the pads or your keyboard, undo and redo, and eight voltage and eight gate sockets on its back edge. It makes no sound: it plays your other instruments over MIDI, or through cables in the rack. More kinds of sequencer, generators, modulation and song mode are coming. (78)
+
 ## Omega Rack
 
 ### Next release · In testing
 
 - **New:** eight sounds, each with its own mixer channel, and up to eight sequencers beside them that take none. Racks you saved before open as they were, with their sequencers in the new places. (70)
-- **New:** the Omega Grind, Omega V-Sample, Omega V-Beats, Omega V-Trio, Omega V-Tube, Omega V-Keys, Omega V-FM, Omega V-Thump, Omega V-Perc, Omega V-Modular, Omega BC-5 and Omega AB-16 can go in a slot. (72, 73, 74, 75, 76)
+- **New:** the Omega Grind, Omega V-Sample, Omega V-Beats, Omega V-Trio, Omega V-Tube, Omega V-Keys, Omega V-FM, Omega V-Thump, Omega V-Perc, Omega V-Modular, Omega BC-5, Omega AB-16 and Omega QG-8 can go in a slot. (72, 73, 74, 75, 76, 78)
+- **New:** sounds sent over MIDI, such as a DX7 file for the V-FM or samples for the V-Sample, reach the instruments in the rack. (76)
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
 - **Improved:** an instrument that tells MIDI channels apart, such as the SY-1, now plays the same in every slot: the slot's channel counts as channel 1. Set the slot to All to send it several channels. (75)
 
