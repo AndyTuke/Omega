@@ -99,7 +99,7 @@ void printPanel (juce::Graphics& g, const juce::String& title, const juce::Strin
     say ("SLIDE", 280, 206, white, label, 1);
     say ("CV", 279, 235, white, label, 1);
     say ("DUTY", 279, 255, white, label, 1);
-    say ("RANDOM", 321, 245, white, label, 1);
+    say ("RANDOM", 325, 245, white, label, 1);
     say ("RANDOM", 277, 297, white, label, 1);
     say ("SEQUENCER MODE", 186, 369, white, 13.5f);
     g.setColour (white);

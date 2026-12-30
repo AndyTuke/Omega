@@ -21,6 +21,7 @@
 #include "Plugin/Rd9Processor.h"
 #include "Plugin/Pro1Processor.h"
 #include "Plugin/Seq1601Processor.h"
+#include "Plugin/Ab16Processor.h"
 #include "Plugin/Bq10Processor.h"
 #include "Plugin/Sy1Processor.h"
 #include "Plugin/Rs9Processor.h"
