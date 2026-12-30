@@ -16,6 +16,7 @@ out/
 
 # Names for builds on this PC only (cmake/ProductNames.cmake)
 product-names.local.json
+omega-*/Source/UI/Art/Local/
 build-shared/
 
 # Test output

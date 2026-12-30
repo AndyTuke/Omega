@@ -1023,6 +1023,80 @@ def bright_screw():
     screw(0.5)
     for o in set(bpy.data.objects) - before:
         if o.name.startswith('head'): o.data.materials[0] = chrome(0.22)
+# The front of the bass line machine of 1981 (Tb303Editor.cpp), measured on a photograph of one, 1656 pixels wide, its case
+# from 20 to 800 down; above it a strip of the case's back with its sockets and its waveform switch, where the front's own
+# arrows point. Silver paint on plastic, and forty years of hands on it: wear() below.
+TB_X, TB_Y = (lambda x: 22 + (x - 15) * 1456 / 1625), (lambda y: 66 + (y - 20) * 574 / 780)
+TB_BACK = 31
+def wear(ink, bare, seed=303):  # rubbed paint, chips, scratches and dirt, over whatever is printed so far
+    np, X, Y = ink.np, ink.X, ink.Y
+    rng = np.random.RandomState(seed)
+    def cloud(size):  # soft noise from 0 to 1, its lumps so many panel pixels across
+        gh, gw = int(FACE_H / size) + 3, int(FACE_W / size) + 3
+        grid = rng.rand(gh, gw).astype(np.float32)
+        fx, fy = (X - 22) / size, Y / size
+        x0, y0 = fx.astype(int), fy.astype(int)
+        u, v = fx - x0, fy - y0
+        u, v = u * u * (3 - 2 * u), v * v * (3 - 2 * v)
+        return (grid[y0, x0] * (1 - u) + grid[y0, x0 + 1] * u) * (1 - v) + (grid[y0 + 1, x0] * (1 - u) + grid[y0 + 1, x0 + 1] * u) * v
+    rough = 0.5 * cloud(9) + 0.3 * cloud(3.2) + 0.2 * cloud(1.6)
+    def blend(amount, colour):
+        ink.colour += (np.array(colour, np.float32) - ink.colour) * np.clip(amount, 0, 1)[..., None]
+    def near(shape, reach): return np.clip(1 - np.maximum(shape, 0) / reach, 0, 1)
+    # The silver has yellowed unevenly, and dirt has settled in the corners and along the steps.
+    blend(0.15 * cloud(140) + 0.06 * cloud(30), (0.54, 0.50, 0.40))
+    grime = np.maximum.reduce([near(np.abs(Y - TB_Y(y)), 7) for y in (165, 405, 757)] + [near(np.abs(ink.box(TB_X(37), TB_Y(418), TB_X(1615), TB_Y(742), 3)), 8)])
+    blend(0.50 * grime * (0.35 + 0.65 * cloud(22)), (0.10, 0.085, 0.06))
+    # Where fingers and the case's own edges have rubbed the paint through to the plastic: the thresholds make ragged edges.
+    def rubbed(where, most): blend(np.clip((where * (0.55 + 0.9 * rough) - most) * 9, 0, 1) * 0.92, bare)
+    edge = np.maximum(near(np.abs(Y - (FACE_H - 34)), 9), np.maximum(near(np.abs(X - 22), 6), near(np.abs(X - 1478), 6)))
+    rubbed(edge * cloud(60), 0.52)
+    for x, y, r in ((124, 621, 70), (1526, 621, 68), (28, 780, 62), (1630, 40, 40), (1628, 770, 52), (1000, 766, 30), (252, 621, 38)):
+        rubbed(near(np.hypot(X - TB_X(x), Y - TB_Y(y)), r) ** 0.8, 0.56)
+    # Chips: small and angular, darkest in the middle.
+    for x, y, r in [(rng.uniform(30, 1470), FACE_H - 34 + rng.uniform(-5, 6), rng.uniform(1.2, 4.5)) for _ in range(20)] + [(rng.uniform(30, 1470), rng.uniform(70, 630), rng.uniform(0.7, 2.0)) for _ in range(38)]:
+        d = np.hypot((X - x) * rng.uniform(0.6, 1.4), (Y - y) * rng.uniform(0.6, 1.4)) + 2.2 * r * (rough - 0.5)
+        hit = np.clip((r - d) * 2.2, 0, 1)
+        blend(hit * 0.9, bare)
+        ink.height *= 1 - 0.8 * hit[..., None]
+    # Scratches: long faint ones and a few that went deep.
+    for i in range(95):
+        deep = i < 11
+        x, y, a = rng.uniform(30, 1470), rng.uniform(72, 632), rng.normal(0.25, 0.9)
+        half, bow = rng.uniform(16, 90) if deep else rng.uniform(6, 60), rng.uniform(-0.0018, 0.0018)
+        along, across = (X - x) * math.cos(a) + (Y - y) * math.sin(a), -(X - x) * math.sin(a) + (Y - y) * math.cos(a)
+        off = np.abs(across - bow * along * along)
+        line = np.clip(((0.75 if deep else 0.42) - off) * 2.6, 0, 1) * np.clip((half - np.abs(along)) / 8, 0, 1) * (0.4 + 0.6 * (rough > 0.44))
+        blend(line * (0.85 if deep else 0.42), bare if deep else ((0.95, 0.93, 0.87) if i % 3 else (0.16, 0.14, 0.11)))
+def tb303_face():
+    paint = (0.875, 0.875, 0.865)
+    ink = Ink(paint)
+    def box(l, t, r, b, *corner): return ink.box(TB_X(l), TB_Y(t), TB_X(r), TB_Y(b), *corner)
+    black, light = (0.020, 0.019, 0.018), (0.930, 0.920, 0.890)
+    ink.print([ink.box(0, -10, 1500, 62, 0)], (0.50, 0.49, 0.465))          # the back, in shadow
+    ink.print([ink.box(0, 61, 1500, 66, 0)], (0.05, 0.047, 0.042))
+    for y in (165, 405): ink.print([ink.box(0, TB_Y(y) - 1.0, 1500, TB_Y(y) + 1.0, 0)], (0.17, 0.165, 0.15))
+    ink.print([box(37, 418, 1615, 742, 3)], black)                          # the sunken plate the keys stand in
+    ink.print([box(40.5, 422, 1611.5, 738, 2)], light)
+    ink.print([box(207, 428, 365, 546, 0), box(365, 428, 1101, 450, 0), box(1087, 440, 1101, 546, 0), box(1101, 514, 1262, 546, 0), box(1265, 514, 1442, 546, 0)], black)
+    ink.print([box(300, 622, 365, 705, 0, 0, 0, 10), box(364, 640, 1087, 705, 0, 0, 10, 0)], black)       # the block the pattern numbers stand on
+    ink.print([box(1264, 667, 1442, 705, 0, 0, 0, 10)], black)
+    whites = [414, 502, 590, 680, 769, 858, 947, 1036]
+    edges = [367, 458, 546, 636, 725, 814, 903, 992, 1086]
+    for l, r in zip(edges, edges[1:]): ink.print([box(l + 1, 450, r - 1, 666, 0, 0, 8, 8)], light)
+    ink.print([box(x - 26, 449, x + 26, 578, 0, 0, 7, 7) for x in (458, 547, 725, 814, 903)], black)
+    wear(ink, (0.150, 0.142, 0.130))
+    # The gaps the keys move in.
+    def well(x, y, w, h): return ink.box(TB_X(x) - w / 2, TB_Y(y) - h / 2, TB_X(x) + w / 2, TB_Y(y) + h / 2, 3)
+    wells = [well(x, 621, 34, 57) for x in [252] + whites + [1131, 1219, 1309, 1398]] + [well(x, 517, 30, 53) for x in (458, 547, 725, 814, 903)]
+    wells += [well(x, y, 65, 35) for x, y in ((124, 512), (286, 512), (1392, 491), (1526, 512))] + [well(x, 621, 90, 57) for x in (124, 1526)]
+    ink.print(wells, (0.006, 0.006, 0.006))
+    fixtures = [(collar(28.6, 33.4, paint), TB_X(x), TB_Y(103)) for x in (495, 617, 738, 859, 980, 1102)]
+    fixtures += [(collar(44.0, 50.0, paint), TB_X(x), TB_Y(298)) for x in (250, 494, 738, 1436)]
+    fixtures += [(scaled(round_jack, 1.25), TB_X(x), TB_BACK) for x in (90, 1358, 1452)]
+    fixtures += [(scaled(round_jack, 0.85), TB_X(x), TB_BACK) for x in (1203, 1275)] + [(scaled(power_socket, 0.60), TB_X(1546), TB_BACK)]
+    front(ink, [(TB_X(202), TB_BACK, 54, 22, True)], [(midi_socket, TB_X(335), TB_BACK, 25)], screws=(), metallic=0.30, rough=0.40, gold=FACE_H - 34, fixtures=fixtures, rails=False)
+
 def volcasample_face():
     ink = Ink((0.520, 0.500, 0.470))
     def box(l, t, r, b, corner=4): return ink.box(VS_X(l), VS_Y(t), VS_X(r), VS_Y(b), corner)
@@ -1415,7 +1489,7 @@ parts += [('plug-collar', plug_collar, 11, 11),
           ('face-td3', td3_face, FACE_W / 2, FACE_H / 2), ('face-td3mo', td3mo_face, FACE_W / 2, FACE_H / 2),
           ('face-grind', grind_face, FACE_W / 2, FACE_H / 2),
           ('face-volcasample', volcasample_face, FACE_W / 2, FACE_H / 2), ('face-volcabeats', volcabeats_face, FACE_W / 2, FACE_H / 2), ('face-volcabass', volcabass_face, FACE_W / 2, FACE_H / 2), ('face-volcanubass', volcanubass_face, FACE_W / 2, FACE_H / 2), ('face-volcakeys', volcakeys_face, FACE_W / 2, FACE_H / 2), ('face-volcafm', volcafm_face, FACE_W / 2, FACE_H / 2), ('face-volcakick', volcakick_face, FACE_W / 2, FACE_H / 2), ('face-volcadrum', volcadrum_face, FACE_W / 2, FACE_H / 2), ('face-volcamodular', volcamodular_face, FACE_W / 2, FACE_H / 2), ('face-boomchick', boomchick_face, FACE_W / 2, FACE_H / 2),
-          ('face-sq1', sq1_face, FACE_W / 2, FACE_H / 2), ('face-oxione', oxione_face, FACE_W / 2, FACE_H / 2)]
+          ('face-sq1', sq1_face, FACE_W / 2, FACE_H / 2), ('face-oxione', oxione_face, FACE_W / 2, FACE_H / 2), ('face-tb303', tb303_face, FACE_W / 2, FACE_H / 2)]
 shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small', small_knob, 40, 40),
            ('shadow-knob-skirted', skirted_knob, 58, 58),
            ('shadow-toggle-up', lambda: toggle(1), 36, 40), ('shadow-toggle-middle', lambda: toggle(0), 36, 40),

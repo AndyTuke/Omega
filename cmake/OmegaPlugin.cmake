@@ -11,6 +11,9 @@
 #
 # Pictures in Source/UI/Art (*.jpg, *.webp) are built in as <target>-art: header omega_foo_art.h, namespace omega_foo_art.
 #
+# Those in Source/UI/Art/Local (*.png) are git-ignored and built in only while OMEGA_LOCAL_NAMES is on: the code asks for
+# them by name with getNamedResource, which gives null when they are not there.
+#
 # INSTRUMENT: the product is an instrument Omega Rack can hold. Everything under Source/ except
 # Source/Tests/ and Source/Plugin/PluginEntry.cpp goes into an INTERFACE library <target>-instrument
 # (Source/ as its include root, omega-core linked), which the plugin and omega-rack both link. CMake
@@ -60,6 +63,10 @@ function(omega_add_plugin target)
     # The product's own pictures, a library of their own so they compile once.
     file(GLOB _pictures CONFIGURE_DEPENDS
         "${CMAKE_CURRENT_SOURCE_DIR}/Source/UI/Art/*.jpg" "${CMAKE_CURRENT_SOURCE_DIR}/Source/UI/Art/*.webp")
+    if(OMEGA_LOCAL_NAMES) # and those kept on the owner's PC, which a build to share never has
+        file(GLOB _own_pictures CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Source/UI/Art/Local/*.png")
+        list(APPEND _pictures ${_own_pictures})
+    endif()
     set(_art_library "")
     if(_pictures)
         set(_art_library ${target}-art)

@@ -88,18 +88,23 @@ juce::AudioProcessorValueTreeState::ParameterLayout VolcaDrumProcessor::createLa
         sounds.add (juce::String (sourceNames[sourceOf (s)]) + ", " + modulatorNames[modulatorOf (s)] + ", " + shapeNames[shapeOf (s)]);
     addChoice (layout, "part", "Selected Part", parts, 0);
     addChoice (layout, "layer", "Selected Layer", { "1", "2", "1-2" }, 0);
+    // Every default is the first kit's, which a new instrument starts with.
+    auto first = ownKit (0).begin();
     for (const auto& item : itemsOfKit())
+    {
+        const float now = *first++;
         switch (item.kind)
         {
-            case Item::sound:  addChoice (layout, item.id.toRawUTF8(), item.name.toRawUTF8(), sounds, 0); break;
-            case Item::toggle: addToggle (layout, item.id.toRawUTF8(), item.name.toRawUTF8(), false); break;
-            case Item::model:  addChoice (layout, item.id.toRawUTF8(), item.name.toRawUTF8(), { "Tube", "String" }, 0); break;
+            case Item::sound:  addChoice (layout, item.id.toRawUTF8(), item.name.toRawUTF8(), sounds, juce::roundToInt (now)); break;
+            case Item::toggle: addToggle (layout, item.id.toRawUTF8(), item.name.toRawUTF8(), now > 0.5f); break;
+            case Item::model:  addChoice (layout, item.id.toRawUTF8(), item.name.toRawUTF8(), { "Tube", "String" }, juce::roundToInt (now)); break;
             case Item::knob:
-                layout.add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { item.id, 1 }, item.name, juce::NormalisableRange<float> (0.0f, 1.0f), item.initially,
+                layout.add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { item.id, 1 }, item.name, juce::NormalisableRange<float> (0.0f, 1.0f), now,
                                                                          juce::AudioParameterFloatAttributes().withStringFromValueFunction ([t = item.text] (float v, int) { return t (v); })
                                                                              .withValueFromStringFunction (item.value)));
                 break;
         }
+    }
     for (int p = 0; p < numParts; ++p)
         addToggle (layout, partId (p, "Mute").toRawUTF8(), ("Part " + juce::String (p + 1) + " Mute").toRawUTF8(), false);
     addCableParameters (layout, VolcaDrumEngine::makePatchBay());

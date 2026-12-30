@@ -125,6 +125,13 @@
     "panelLine2": "",
     "formerName": ""
   },
+  "tb303": {
+    "name": "Omega TB-303",
+    "panelTitle": "TB-303",
+    "panelLine1": "Computer Controlled",
+    "panelLine2": "Bass Line",
+    "formerName": ""
+  },
   "td3": {
     "name": "Omega TD-3",
     "panelTitle": "TD-3",

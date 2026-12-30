@@ -9,10 +9,9 @@ namespace
 {
 constexpr float degree = juce::MathConstants<float>::pi / 180.0f;
 const juce::Colour red { 0xffff3040 }, orange { 0xffff5a1e }, amber { 0xffffc21a }, whiteKey { 0xffc9cacd }, darkKey { 0xff2b2c2f }, blackKey { 0xff303133 };
-constexpr int sourceOfKey[] = { 0, 2, 1, 3 }; // INT, MIDI, USB, TRIG as clockSource has them
 } // namespace
 
-BassLineEditor::BassLineEditor (BassLineProcessor& p, const art::Face& face) : PanelEditor (p), processor (p), model (p.model())
+BassLineEditor::BassLineEditor (BassLineProcessor& p, const art::Face& face) : BassLinePanel (p, print::picture, p.model() == plain ? red : orange), model (p.model())
 {
     setInk (print::ink, print::paper, print::ink);
     setFace (face, true);
@@ -144,27 +143,6 @@ void BassLineEditor::addSockets()
 
 // ---- The keys
 
-LedButton& BassLineEditor::key (int which, float px, float py, LedButton::Look look, int height, juce::Colour own, const juce::String& hint)
-{
-    const auto c = print::picture.spot (px, py);
-    auto& k = led ({}, c.x, c.y, look, colour::accent, height).setLook (look, height).setBare().setRestColour (own);
-    k.setHint (hint, &status);
-    k.onDown = [this, which] (bool secondary) { pressed (which, secondary); };
-    k.onUp = [this, which] { processor.release (which); };
-    return k;
-}
-
-void BassLineEditor::light (int which, float px, float py)
-{
-    const auto c = print::picture.spot (px, py);
-    lamp (c.x, c.y, model == plain ? red : orange, [this, which] { return (lights() >> which & 1u) != 0; }, 13);
-}
-
-void BassLineEditor::word (float l, float t, float r, float b, std::function<juce::String()> hint, std::function<void()> clicked)
-{
-    addCustom (std::make_unique<PrintedWord> (status, std::move (hint), std::move (clicked)), print::picture.box (l, t, r, b).toNearestInt());
-}
-
 void BassLineEditor::addKeys()
 {
     using Look = LedButton::Look;
@@ -215,60 +193,6 @@ void BassLineEditor::addKeys()
     key (keyBack, 1406, 552, Look::keyBroad, 30, own, "BACK: one step back, in PITCH MODE or TIME MODE");
     key (keyWrite, 1406, print::whiteRow, Look::keyBlock, 52, own, "WRITE / NEXT: the next step as it is, or in TRACK WRITE the pattern into the track. TAP: with the metronome going, plays the timing in");
     word (1334, 577, 1380, 598, [] { return juce::String ("SYNC: click, then a white key. 1 to 4: INT is the TEMPO knob, MIDI and USB follow the DAW, TRIG waits for SYNC IN. 5 to 8: SYNC IN's pulses"); },
-          [this] { syncUntil = settingSync() ? 0 : juce::Time::getMillisecondCounter() + 6000; });
-}
-
-void BassLineEditor::pressed (int which, bool secondary)
-{
-    if (const int number = numberOf (which); number > 0 && settingSync())
-        return useSync (number);
-    syncUntil = 0;
-    if (processor.keysChoosePatterns())
-    {
-        if (const int number = numberOf (which); number > 0)
-            return choosePattern (number, secondary);
-        if (which == keyAccent || which == keySlide)
-        {
-            const int half = which == keySlide ? 8 : 0;
-            return setChoice ("pattern", choiceOf ("pattern") % 8 + half);
-        }
-    }
-    processor.press (which);
-}
-
-void BassLineEditor::choosePattern (int number, bool asLast)
-{
-    const int now = choiceOf ("pattern");
-    if (asLast)
-        return setChoice ("patternLast", now % 8 == number - 1 ? 0 : number);
-    setChoice ("patternLast", 0);
-    setChoice ("pattern", now / 8 * 8 + number - 1);
-}
-
-void BassLineEditor::useSync (int number)
-{
-    if (number <= 4)
-        setChoice ("clockSource", sourceOfKey[number - 1]);
-    else
-        setChoice ("clockRate", number - 5);
-    syncUntil = juce::Time::getMillisecondCounter() + 3000;
-}
-
-std::uint32_t BassLineEditor::lights() const
-{
-    if (! settingSync())
-        return processor.lights (juce::Time::getMillisecondCounter() / 250 % 2 == 0);
-    std::uint32_t on = 1u << whiteKeys[(size_t) (4 + choiceOf ("clockRate"))];
-    for (int i = 0; i < 4; ++i)
-        if (sourceOfKey[i] == choiceOf ("clockSource"))
-            on |= 1u << whiteKeys[(size_t) i];
-    return on;
-}
-
-juce::String BassLineEditor::describePattern() const
-{
-    const int now = choiceOf ("pattern"), last = choiceOf ("patternLast");
-    const auto half = juce::String (now < 8 ? "A" : "B");
-    return juce::StringArray { "I", "II", "III", "IV" }[choiceOf ("group") / 2] + "-" + juce::String (now % 8 + 1) + half + (last > 0 ? " to " + juce::String (last) + half : juce::String());
+          [this] { askForSync(); });
 }
 } // namespace omega::bassline

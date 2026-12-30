@@ -21,6 +21,7 @@ target_sources(omega-core INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/LitKey.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/PixelScreen.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/BassLineEditor.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/UI/BassLinePanel.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/BassLinePrint.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/DrumPanel.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/DrumPanelBase.cpp"

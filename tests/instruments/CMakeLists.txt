@@ -25,6 +25,7 @@ target_link_libraries(omega-instruments-link-check PRIVATE
     omega-monopoly-instrument
     omega-td3-instrument
     omega-td3mo-instrument
+    omega-tb303-instrument
     omega-grind-instrument
     omega-volcasample-instrument
     omega-volcabeats-instrument

@@ -509,6 +509,12 @@ First version.
 
 - **New:** a four-oscillator synthesizer after the Behringer MonoPoly: all four oscillators on one key, shared out among up to four, or taking turns; sync and cross-modulation between them; chord memory; and an arpeggiator that gives each note to the next oscillator. Twelve presets.
 
+## Omega TB-303
+
+### Next release · In testing
+
+- **New:** the bass line synthesizer of 1981, after the Roland TB-303: a voice worked out from the original's own circuit, accents that climb, slides, its sequencer, and a case with forty years of wear on it.
+
 ## Omega TD-3
 
 ### Next release · In testing
