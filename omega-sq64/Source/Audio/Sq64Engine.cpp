@@ -102,7 +102,7 @@ void Sq64Engine::beginBlock (const Settings& s)
     if (project.shelf.hasNew (0) && (project.shelf.newIsUrgent (0) || ! isRunning()))
     {
         projectAt = beat;
-        takeProject();
+        takeProject (true);
     }
 
     Action a;
@@ -378,8 +378,9 @@ void Sq64Engine::runChain (int t)
     }
 }
 
-// Another project comes with the next bar, or at once while nothing plays.
-void Sq64Engine::takeProject()
+// Another project comes with the next bar and begins there, or at once while nothing plays. A sound or a saved state comes
+// at once and plays on from the song's place, as if it had been there from the beginning.
+void Sq64Engine::takeProject (bool inTheSongsPlace)
 {
     if (! project.shelf.hasNew (0))
     {
@@ -394,7 +395,7 @@ void Sq64Engine::takeProject()
     lanes = {};
     for (auto& l : lines)
     {
-        l.origin = isRunning() ? projectAt : 0.0;
+        l.origin = isRunning() && ! inTheSongsPlace ? projectAt : 0.0;
         l.wanted = -1;
         l.lastNotes = 0;
     }
@@ -813,7 +814,7 @@ void Sq64Engine::tick()
         if (project.shelf.hasNew (0))
         {
             projectAt = beat;
-            takeProject();
+            takeProject (true);
         }
         run.fromStart ? toStart() : placeAll();
     }

@@ -125,7 +125,7 @@ private:
     void placeChain (int track) noexcept;
     void placeAll() noexcept;
     void runChain (int track);
-    void takeProject();
+    void takeProject (bool inTheSongsPlace = false);
     double launchMoment (int line, int at) const noexcept;
     void takeWanted (int line);
     void watchLoop (int line);
