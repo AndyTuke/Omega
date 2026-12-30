@@ -14,7 +14,7 @@ namespace
 {
 constexpr float turn = juce::MathConstants<float>::pi / 180.0f * 150.0f; // a knob's travel, either way from the top
 constexpr int knobSize = 58, valueKnob = 78, keyHeight = 54, keyFace = 56;
-const juce::Colour capRed (0xfff0355f), capWhite (0xfff4f4f4), keyRest (0xffaab0b4), keyMuted (0xff686c70), keyLit (0xffffffff), keyStruck (0xffffffff), lampWhite (0xffeef6ff), lampOff (0xffb9c46a);
+const juce::Colour capRed (0xffcc1636), capWhite (0xfff4f4f4), keyRest (0xffc2cace), keyMuted (0xff686c70), keyLit (0xffffffff), keyStruck (0xffffffff), lampWhite (0xffeef6ff), lampOff (0xff8f9850);
 
 juce::String percent (int sixteenths) { return juce::String (juce::roundToInt (100.0f * (float) sixteenths / 16.0f)) + "%"; }
 
@@ -92,12 +92,12 @@ void Bc5Editor::addLamps()
             {
                 const int wave = choiceOf (d == 0 ? "drum1Wave" : "drum2Wave");
                 return i == 0 ? wave >= fmNoise : (wave > fmNoise ? wave - fmTriangleNoise : wave) == fmSquare + 1 - i && wave != fmNoise;
-            }, 11);
+            }, 11).setUnlit (lampOff);
         }
     for (int i = 0; i < 4; ++i)
     {
         const auto at = picture.spot (pageX[i], pageY);
-        lamp (at.x, at.y, lampWhite, [this, i] { return pageNow() == i; }, 11);
+        lamp (at.x, at.y, lampWhite, [this, i] { return pageNow() == i; }, 11).setUnlit (lampOff);
     }
 }
 
@@ -131,6 +131,7 @@ void Bc5Editor::addSockets()
     patchBay (sockets, { at ("trigKick", false, 0, 0), at ("trigSnare", false, 0, 1), at ("trigDrum1", false, 0, 2), at ("trigDrum2", false, 0, 3), at ("trigHats", false, 0, 4),
                          at ("kick", true, 1, 0), at ("snare", true, 1, 1), at ("drum1", true, 1, 2), at ("drum2", true, 1, 3), at ("hats", true, 1, 4),
                          at ("clock", false, 2, 2), at ("reset", false, 2, 3), at ("mix", true, 3, 0), at ("phones", true, 3, 1), at ("clockOut", true, 3, 2), at ("resetOut", true, 3, 3) }, false);
+    setJackNamesHidden();
     for (int row = 0; row < 2; ++row) // MIDI IN and OUT are the host's
     {
         const auto place = picture.spot (jacks[2], jackRows[row]);

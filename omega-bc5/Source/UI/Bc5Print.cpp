@@ -75,7 +75,7 @@ void printPanel (juce::Graphics& g, const juce::String& title)
     const auto say = [&p] (const char* text, float x, float y, juce::Colour c = silver, float size = name, int align = 0) { p.say (text, x, y, size, Face::narrowBold, c, align); };
 
     // The headings, each with a red edge behind it
-    const std::pair<const char*, float> headings[] { { "Kick", 190 }, { "Snare", 298 }, { "Drum 1", 520 }, { "Drum 2", 814 }, { "Hats", 1036 } };
+    const std::pair<const char*, float> headings[] { { "Kick", 190.0f }, { "Snare", 298.0f }, { "Drum 1", 520.0f }, { "Drum 2", 814.0f }, { "Hats", 1036.0f } };
     for (const auto& [text, x] : headings)
     {
         p.say (text, x + 2.0f, 104.5f, 24.0f, Face::square, red);
@@ -126,8 +126,8 @@ void printPanel (juce::Graphics& g, const juce::String& title)
     say ("VOLUME", right, rows[0] + 72, white);
     say ("TEMPO", right, rows[1] + 72, white);
     say ("FINE", right, rows[1] + 98, red);
-    say ("VALUE", right + 2, 648, white);
-    say ("STEP SHIFT", right + 2, 674, red);
+    say ("VALUE", right + 2, 656, white);
+    say ("STEP SHIFT", right + 2, 682, red);
 
     // The name, leaning as if in a hurry
     {

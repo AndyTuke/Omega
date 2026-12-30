@@ -248,6 +248,7 @@ public:
     explicit IndicatorLight (juce::Colour litColour) : colour (litColour) { setInterceptsMouseClicks (false, false); }
     void setLit (bool);
     void setOblong() { oblong = true; } // a small window level with the panel instead of a dome
+    void setUnlit (juce::Colour c) { unlit = c; repaint(); } // clear plastic of a colour of its own while dark
 
     // A light of this diameter centred there, with room round it for its glow.
     static constexpr int halo = 2; // the lit glow reaches this far outside the light (paint)
@@ -259,7 +260,7 @@ public:
     void paint (juce::Graphics&) override;
 
 private:
-    juce::Colour colour;
+    juce::Colour colour, unlit { colour.interpolatedWith (omega::ui::colour::ledOff, strength::lampOff) };
     bool lit = false, oblong = false;
 };
 

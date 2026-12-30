@@ -74,6 +74,7 @@ protected:
     void setFace (const art::Face&, bool whole = false);
     void hideTitle();                                                     // the product prints its own name and mark
     void setRoundJacks();                                                 // after patchBay: plain black jacks, their names printed by the product
+    void setJackNamesHidden();                                            // after patchBay: metal jacks, their names printed by the product
 
     // --- Controls (x, y are the control's centre) ---
     PanelKnob& knob (const juce::String& id, const juce::String& label, int x, int y, int diameter, int labelDx = 0, int labelDy = 0);

@@ -109,6 +109,8 @@ private:
         const juce::Point<float> c ((float) p.x, (float) p.y);
         art::jackShadow (g, c, p.x);
         art::jack (g, c, p.x);
+        if (text.isEmpty())
+            return; // the product prints its name itself
         g.setColour (colour::textDim.withAlpha (0.8f));
         g.setFont (panelFont (8.5f, false));
         g.drawText ("host", p.x - 70, p.y + 16, 140, 16, juce::Justification::centred, false);
@@ -208,6 +210,7 @@ void PanelEditor::setFace (const art::Face& face, bool whole)
 
 void PanelEditor::hideTitle() { content->showTitle = false; }
 void PanelEditor::setRoundJacks() { patchArea->setRoundJacks(); }
+void PanelEditor::setJackNamesHidden() { patchArea->setNamesHidden(); }
 
 void PanelEditor::printEnds (int x, int y, int diameter, const juce::String& left, const juce::String& right, bool top)
 {

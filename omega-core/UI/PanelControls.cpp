@@ -512,7 +512,7 @@ void IndicatorLight::paint (juce::Graphics& g)
         g.drawRoundedRectangle (window, 1.0f, 1.0f);
         return;
     }
-    art::lens (g, r.getCentre(), whole - (float) halo - 1.0f, lit ? colour : colour.interpolatedWith (colour::ledOff, strength::lampOff), lit, whole);
+    art::lens (g, r.getCentre(), whole - (float) halo - 1.0f, lit ? colour : unlit, lit, whole);
 }
 
 // ---------------------------------------------------------------- EndlessKnob

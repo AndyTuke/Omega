@@ -927,7 +927,7 @@ void checkInstrumentsPlayBigHostBlocks()
         process (*big, prepared, 200, bigOut);
         process (*pieces, prepared, 200, piecesOut);
         CHECK (allFinite (bigOut[0]));
-        if (type.kind != InstrumentType::sequencers) // which sound through others only
+        if (type.kind != omega::rack::InstrumentType::sequencers) // which sound through others only
             CHECK (peak (bigOut[0]) > silenceThreshold);
         CHECK (maxDifference (bigOut[0], piecesOut[0]) == 0.0f);
         // The big block itself was played, not left silent.

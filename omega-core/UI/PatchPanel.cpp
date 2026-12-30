@@ -135,14 +135,14 @@ public:
 
         // The label sits above the jack; outputs are printed inverted, white box and dark text.
         const auto textArea = juce::Rectangle<int> (0, labelTop, jackWidth, labelHeight);
-        if (isOutput && ! panel.roundJacks)
+        if (isOutput && ! panel.hideNames)
         {
             g.setColour (OmegaLookAndFeel::ink (*this));
             g.fillRect (textArea.toFloat().reduced (1.0f, 1.0f));
         }
         g.setColour (isOutput ? OmegaLookAndFeel::paper (*this) : OmegaLookAndFeel::ink (*this));
         g.setFont (panelFont (10.0f));
-        if (! panel.roundJacks)
+        if (! panel.hideNames)
             g.drawFittedText (def.label, textArea, juce::Justification::centred, 1, 0.65f);
 
         if (panel.roundJacks)
