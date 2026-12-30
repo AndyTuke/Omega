@@ -1581,6 +1581,8 @@ std::vector<std::uint32_t> placeOf (omega::SynthProcessor& p)
 
 // The play state is the DAW's (docs/design-plugin-family.md, "Playing"): a plugin plays while the DAW plays, and one put into
 // a song already playing joins in on the song's step. With no DAW nothing plays until RUN is pressed.
+// Every fourth instrument from the given one, so that four of these run side by side.
+template <int quarter>
 void checkPlayStateIsTheDaws()
 {
     struct Host : juce::AudioPlayHead
@@ -1597,8 +1599,11 @@ void checkPlayStateIsTheDaws()
         }
     };
 
+    int index = 0;
     for (const auto& type : omega::rack::instrumentTypes())
     {
+        if (index++ % 4 != quarter)
+            continue;
         const juce::String id (type.info->typeId);
         if (id == "sds3" || id == "sy1" || id == "pro1" || id == "monopoly")
             continue; // no sequencer, or one that waits to be switched on (the Pro-1's own tests have it)
@@ -4193,7 +4198,10 @@ int main (int argc, char** argv)
         { "MIDI by channel", checkMidiByChannel },
         { "MIDI clock reaches every slot", checkMidiClockReachesEverySlot },
         { "save and load render identically", checkSaveLoadRendersIdentically },
-        { "the play state is the DAW's", checkPlayStateIsTheDaws },
+        { "the play state is the DAW's, first quarter", checkPlayStateIsTheDaws<0> },
+        { "the play state is the DAW's, second quarter", checkPlayStateIsTheDaws<1> },
+        { "the play state is the DAW's, third quarter", checkPlayStateIsTheDaws<2> },
+        { "the play state is the DAW's, last quarter", checkPlayStateIsTheDaws<3> },
         { "the rack leads its devices", checkRackLeadsItsDevices },
         { "instrument state round trip", checkInstrumentStateRoundTrip },
         { "slot changes while playing", checkSlotChangesWhilePlaying },
