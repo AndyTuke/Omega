@@ -1050,7 +1050,7 @@ def socket_screw():  # radius 15
     lathe('hole', [(7.6, 6.4), (6.8, 2.0), (0.01, 2.0)], dark_hole(), 6, None, 20)
 def jack_collar():  # radius 33, and in the middle of it a wide socket
     lathe('collar', [(33.0, 0.0), (33.0, 2.6), (32.2, 4.2), (30.4, 5.2), (27.4, 5.6), (22.0, 5.0), (18.6, 3.6), (17.6, 0.8), (17.0, 1.8), (16.0, 2.2), (15.2, 1.6), (14.7, 0.2)], black_plastic(0.30), 256, None, 60)
-    lathe('hole', [(14.8, 0.6), (0.01, 0.6)], dark_hole(), 96)
+    lathe('hole', [(14.8, 0.6), (0.01, 0.6)], emission('unlit', (0, 0, 0), 1.0), 96)  # so deep that no light comes back
 def ab16_face():
     ink = Ink((0.0045, 0.0060, 0.0072))
     jacks = [(jack_collar, AB_X(x), AB_Y(226)) for x in (570, 690, 797, 884, 976, 1062, 1153, 1239)]

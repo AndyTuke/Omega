@@ -246,9 +246,9 @@ void keyWell (juce::Graphics& g, juce::Rectangle<float> frame, juce::Colour colo
 {
     const auto well = frame.expanded (frame.getHeight() * 0.13f, frame.getHeight() * 0.11f);
     const float corner = frame.getHeight() * 0.22f;
-    g.setGradientFill ({ juce::Colours::black, 0.0f, well.getY() + well.getHeight() * 0.7f, juce::Colours::white.withAlpha (0.30f), 0.0f, well.getBottom() + 1.0f, false });
+    g.setGradientFill ({ juce::Colours::black, 0.0f, well.getY() + well.getHeight() * 0.7f, juce::Colours::white.withAlpha (strength::wellLip), 0.0f, well.getBottom() + 1.0f, false });
     g.drawRoundedRectangle (well.expanded (0.5f), corner, 1.2f);
-    g.setColour (juce::Colour (0xff060708));
+    g.setColour (colour::keyWell);
     g.fillRoundedRectangle (well, corner);
     if (! lit)
         return;

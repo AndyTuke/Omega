@@ -34,6 +34,7 @@ inline const juce::Colour padGrey     { 0xffa4a4a3 };
 inline const juce::Colour padBlack    { 0xff1c1c1e };
 inline const juce::Colour keyGrey     { 0xffb9bab4 }; // the grey rubber keys
 inline const juce::Colour frameGrey   { 0xffb0b1bc }; // a framed key's frame, not lit
+inline const juce::Colour keyWell     { 0xff060708 }; // the hole such a key stands in, where it has one
 inline const juce::Colour frameInk    { 0xffd2d4da }; // ... and what is printed on the key
 inline const juce::Colour keyInk      { 0xff26282a }; // ... and what is printed on them
 inline const juce::Colour faderLight  { 0xffdfe9ff }; // the light in a fader's cap
@@ -173,6 +174,7 @@ inline constexpr float woodShadow = 0.6f;      // against the walnut
 inline constexpr float unlitGain = 0.8f;
 inline constexpr float litGain = 1.45f;
 inline constexpr float frameGain = 0.95f;      // a framed key's frame, not lit
+inline constexpr float wellLip = 0.30f;        // the well's lower edge, catching the light
 inline constexpr float wellGlow = 0.85f;       // under a lit key that stands in a well of its own, at its brightest
 inline constexpr float lampOff = 0.72f;       // how far an unlit lamp's colour goes to grey
 inline constexpr float litCore = 0.6f;

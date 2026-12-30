@@ -109,7 +109,7 @@ void printPanel (juce::Graphics& g, const juce::String& title, const juce::Strin
     // ---- Beside the rows
     int lamp = 0;
     for (const auto* text : { "GATE ON/OFF", "ACTIVE STEP", "SLIDE", "STEP JUMP" })
-        say (text, 92, lampY + lampStep * (float) lamp++, white, label, 1);
+        say (text, 92, lampY + lampStep * (float) lamp++, white, 10.6f, 1);
     say ("MODE", second, 480);
     say ("CLEAR", second, 500, blue);
     say ("SPEED", left - 2, 602, white, 10.5f);
