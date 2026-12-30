@@ -68,6 +68,8 @@ public:
 
     void setSettings (const Settings& s) noexcept // once a block
     {
+        if (s.run && ! settings.run)
+            clock.forgetStop();
         settings = s;
         isSilent = isSilent || settings.droppedOut;
         clock.setHostSync (settings.hostSync, (double) clocksPerQuarter);

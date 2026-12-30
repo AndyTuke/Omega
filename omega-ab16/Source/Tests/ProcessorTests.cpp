@@ -199,7 +199,9 @@ void obeysMidi()
     const int notes = play ({ juce::MidiMessage::midiStart() }, 240, true); // 2.4 s: 20 steps
     CHECK (std::abs (notes - 20) <= 1);
     play ({ juce::MidiMessage::midiStop() }, 4, true);
-    CHECK (play ({}, 100, true) == 0);
+    CHECK (play ({}, 100, true) == 0 && play ({}, 150, false) == 0); // whether its clock runs on or not
+    play ({ juce::MidiMessage::midiStart() }, 4, true);
+    play ({ juce::MidiMessage::midiStop() }, 4, true);
     CHECK (std::abs (play ({ juce::MidiMessage::midiContinue() }, 120, true) - 10) <= 1);
     r.set (ids::midiTransport, 0.0f);
     play ({}, 2, true);

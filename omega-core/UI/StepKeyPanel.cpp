@@ -1,6 +1,8 @@
 #include "UI/StepKeyPanel.h"
 #include "UI/PrintedWord.h"
 
+#include <map>
+
 namespace omega::ui
 {
 namespace
@@ -19,11 +21,11 @@ int scaleIndex (int stepsPerQuarter)
     return 0;
 }
 
-// CPY and PST work between any two of these open in one program.
-std::optional<DrumPattern>& clipboard()
+// CPY and PST work between any two of the same machine open in one program; another's rows would land on the wrong drums.
+std::optional<DrumPattern>& clipboardOf (const omega::ProcessorBase& p)
 {
-    static std::optional<DrumPattern> copied;
-    return copied;
+    static std::map<juce::String, std::optional<DrumPattern>> copied;
+    return copied[p.getProductInfo().typeId];
 }
 } // namespace
 
@@ -225,9 +227,9 @@ void StepKeyPanel::barWordPressed (int key)
     if (key < maxPages)
         return showPage (key);
     if (key == 12)
-        clipboard() = processor.pattern (now);
-    else if (key == 13 && clipboard())
-        edit (*clipboard());
+        clipboardOf (processor) = processor.pattern (now);
+    else if (key == 13 && clipboardOf (processor))
+        edit (*clipboardOf (processor));
     else if (key == 14)
         edit (DrumPattern());
 }
@@ -241,7 +243,7 @@ juce::String StepKeyPanel::describePattern() const
 juce::String StepKeyPanel::stepHint (int key) const
 {
     const auto n = juce::String (page * keysPerPage + key + 1);
-    static const char* sync[] = { "INT: its own TEMPO knob", "MIDI: follow the DAW or a MIDI clock", "USB: the same as MIDI here", "TRIG: a step only when SYNC IN says so",
+    static const char* sync[] = { "INT: its own TEMPO knob, or a MIDI clock when one comes in", "MIDI: follow the DAW or a MIDI clock", "USB: the same as MIDI here", "TRIG: a step only when SYNC IN says so",
                                   "1PPS: SYNC IN has a pulse for every step", "2PPQ: SYNC IN has 2 pulses a quarter note", "24PPQ: SYNC IN has 24 pulses a quarter note", "48PPQ: SYNC IN has 48 pulses a quarter note" };
     if (armed == Armed::sync)
         return key < 8 ? juce::String (sync[key]) : juce::String ("SYNC: done");
@@ -267,7 +269,7 @@ juce::String StepKeyPanel::barHint (int key) const
     switch (key)
     {
         case 12: return "CPY: remember " + describePattern();
-        case 13: return clipboard() ? "PST: put the remembered pattern here, over " + describePattern() : juce::String ("PST: nothing has been copied yet");
+        case 13: return clipboardOf (processor) ? "PST: put the remembered pattern here, over " + describePattern() : juce::String ("PST: nothing has been copied yet");
         case 14: return "DEL: empty " + describePattern();
         default: return "For songs, which are not here yet";
     }

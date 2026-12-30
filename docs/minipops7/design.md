@@ -1,6 +1,6 @@
 # Omega Mini Pops 7: design document
 
-A clone of the Korg Mini Pops 7 (1966) with the panel, sequencer and distortion of Behringer's 2026 version (MP-7). The living design for this product; kept current as it is built. **State: first version built 2026-12-26: voices, distortion, programmable sequencer, panel, presets and rack slot, all passing their tests. Waiting for the owner's ears; no manual yet.** It loads in Omega Rack ([../rack/design.md](../rack/design.md)).
+A clone of the Korg Mini Pops 7 (1966) with the panel, sequencer and distortion of Behringer's 2026 version (MP-7). The living design for this product; kept current as it is built. **State: first version built 2026-12-26: voices, distortion, programmable sequencer, panel, presets and rack slot, all passing their tests. Manual written 2026-12-30. Waiting for the owner's ears.** It loads in Omega Rack ([../rack/design.md](../rack/design.md)).
 
 What is known and what is not is marked throughout. Circuit facts are read from Korg's own overall circuit diagram of the MP-7; the drawing itself, makers' manuals and photos stay out of this public repository.
 

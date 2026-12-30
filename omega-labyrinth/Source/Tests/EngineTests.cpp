@@ -438,6 +438,9 @@ void midiStopHaltsTheSequencersAndStartRestartsThemFromStepOne()
     CHECK (! engine.isRunning());
     CHECK (risingEdgesWithMidiClock (engine, LabyrinthEngine::outSeq1Trig, (int) rate, (int) rate / 48) == 0);
 
+    risingEdgesOn (engine, LabyrinthEngine::outClock, (int) rate * 6); // the clock goes away: still stopped
+    CHECK (! engine.isMidiClockActive() && ! engine.isRunning());
+
     engine.midiStart();
     CHECK (engine.isRunning());
     CHECK (engine.getSequencers().playHead (0) == 0);

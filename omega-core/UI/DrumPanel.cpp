@@ -214,7 +214,7 @@ void DrumPanel::turnPage (int by)
 {
     // Setting the length can go past the pattern's end; looking at it cannot.
     const int length = processor.sequencer().lengthOf (processor.selectedPattern());
-    const int pages = (armed == Armed::length ? DrumSequencer::maxSteps : length + padsPerPage - 1) / padsPerPage;
+    const int pages = ((armed == Armed::length ? DrumSequencer::maxSteps : length) + padsPerPage - 1) / padsPerPage;
     following = false;
     page = (page + by + pages) % pages;
     cursor = page * padsPerPage;
@@ -253,7 +253,7 @@ void DrumPanel::padPressed (int pad, bool secondary)
     if ((armed == Armed::copy || (armed == Armed::nothing && choiceOf ("mode") == choosePattern)) && pad >= patternsPerBank)
         return; // more pads than a bank has patterns
     if (armed == Armed::length)
-        setLength (step + 1);
+        setLength (juce::jmin (step + 1, DrumSequencer::maxSteps)); // the last page may have more pads than steps
     else if (armed == Armed::copy)
     {
         pasteInto (pattern);
@@ -294,7 +294,7 @@ juce::String DrumPanel::padHint (int pad) const
     const auto step = juce::String (page * padsPerPage + pad + 1);
     const auto pattern = pad < patternsPerBank ? processor.patternTitle (processor.selectedPattern() / patternsPerBank * patternsPerBank + pad) : juce::String();
     const auto sound = padSound (pad);
-    if (armed == Armed::length) return "LENGTH: end the pattern on step " + step;
+    if (armed == Armed::length) return "LENGTH: end the pattern on step " + juce::String (juce::jmin (page * padsPerPage + pad + 1, DrumSequencer::maxSteps));
     if (armed == Armed::copy || (armed == Armed::nothing && choiceOf ("mode") == choosePattern))
         return pattern.isEmpty() ? juce::String ("A bank has 16 patterns; BANK goes to the other one")
              : armed == Armed::copy ? "COPY: put it in " + pattern : "PATTERN " + pattern + ": click to play it";

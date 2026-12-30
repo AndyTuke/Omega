@@ -118,7 +118,10 @@ void LabyrinthEngine::prepare (double engineSampleRate)
 void LabyrinthEngine::setSettings (const Settings& newSettings)
 {
     if (newSettings.run && ! settings.run)
+    {
         timeline.relock(); // following the host, it joins on the song's step
+        midiStopped = false;
+    }
     settings = newSettings;
     smoothed.setTargets (settings.knobs);
     eg1.setRounded (settings.smooth);
@@ -161,6 +164,8 @@ void LabyrinthEngine::noteOn (int midiNote) noexcept
 
 void LabyrinthEngine::midiClockPulse() noexcept
 {
+    if (! midiClockActive)
+        midiStopped = false; // it comes back after a silence: it plays without a start
     midiClockActive = true;
     samplesSinceMidiPulse = 0;
 
@@ -187,6 +192,8 @@ void LabyrinthEngine::setHostTransport (double quarterNotePosition, double beats
     hostPpq = quarterNotePosition;
     hostPpqPerSample = beatsPerMinute / 60.0 / sampleRate;
     hostPlaying = playing;
+    if (playing && ! midiClockActive)
+        midiStopped = false; // the sender is gone and the song plays
 }
 
 float LabyrinthEngine::sequencerCv (int k) const noexcept
@@ -226,8 +233,7 @@ float LabyrinthEngine::tick() noexcept
         if (++samplesSinceMidiPulse > (int) (midiClockTimeoutSeconds * sampleRate))
         {
             midiClockActive = false; // the clock went quiet: back to the host or internal clock
-            midiStopped = false;
-            midiClockVolts = 0.0f;
+            midiClockVolts = 0.0f;      // a stop still holds, or it would go on at its own tempo
         }
     }
     else if (settings.hostSync)

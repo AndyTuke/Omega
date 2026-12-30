@@ -37,7 +37,8 @@ public:
     }
 
     // The sequencer is switched on while the host plays: place it at the next setHostTransport.
-    void relock() noexcept { timeline.relock(); }
+    void relock() noexcept { timeline.relock(); forgetStop(); }
+    void forgetStop() noexcept { midiStopped = false; } // PLAY was pressed: a MIDI stop holds no longer
     void rejoin() noexcept { timeline.rejoin(); } // its contents were replaced: see TimelineLock
 
     // The free-running clock's next pulse comes on the next sample: a START button.
@@ -58,6 +59,8 @@ public:
         hostPpq = ppq;
         hostBpm = bpm;
         hostPlaying = playing;
+        if (playing && samplesSincePulse >= forgottenAfter)
+            forgetStop(); // the sender is gone and the song plays
     }
 
     void midiClockPulse() noexcept
@@ -83,16 +86,16 @@ public:
     }
     void midiStart() noexcept { midiCount = 0; midiStopped = false; }
     void midiContinue() noexcept { midiStopped = false; }
-    void midiStop() noexcept { midiStopped = true; highSamplesLeft = 0; }
+    void midiStop() noexcept { midiStopped = samplesSincePulse < forgottenAfter; highSamplesLeft = 0; } // only from a sender whose clock it follows
 
     // True once after the host transport starts, loops or jumps while this clock follows it, with the
     // last pulse number the timeline has already played: see TimelineLock.
     bool takeTimelineLock (std::int64_t& lastPulse) noexcept { return timeline.take (lastPulse); }
 
     bool isMidiClockActive() const noexcept { return samplesSincePulse < silenceAfter; }
-    // Lasts longer than the clock itself: whether the instrument may play without a MIDI clock is worked out once a block,
-    // and until then it would start again.
-    bool isMidiStopped() const noexcept { return midiStopped && samplesSincePulse < forgottenAfter; }
+    // Lasts when the clock falls silent too, or the instrument would go on at its own tempo: until a start, a continue, a
+    // clock that comes back, PLAY, or a song that plays.
+    bool isMidiStopped() const noexcept { return midiStopped; }
 
     float next() noexcept
     {

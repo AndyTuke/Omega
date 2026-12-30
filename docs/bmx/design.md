@@ -35,7 +35,7 @@ Twenty-four pads on eight cards. **Pads on the same card cut each other off**, a
 | Perc 2 | shaker 1, 2, claps | the same | 2048 each | 18.0 | 10 kHz |
 
 - **Checked against recordings of the original (2026-12-27)**, for pitch over time, length and the share of sound in each band; the recordings themselves are not used or kept. Three things the diagrams alone had given wrongly: the hi-hat, cymbal and percussion cards ran near the slow end of their trimmers (their sounds last as long as their chips do at 18 to 20 kHz); the decay capacitor empties about six times more slowly than through the resistors above (7k on the hi-hat, 16.5k elsewhere); and the toms ring for 0.45 seconds, longer than one chip holds, so ours have four chips and hold for 5120 steps.
-- **Clock** (worked out): a 555 timer with 1k and 10k, a 10k trimmer and one capacitor (2.2 nF on the snare, 4.7 on perc 2, 3.3 on the rest). The trimmer half way gives 25.7 kHz with 3.3 nF, and its ends 19.9 and 36.4, so machines differ. Ours are set to where the published sounds are said to run, 16 to 32 kHz and mostly 24: bass 32.0, perc 2 24.0, the snare 29.8, which is as slow as its trimmer goes. TUNE covers the rest.
+- **Clock** (worked out): a 555 timer with 1k and 10k, a 10k trimmer and one capacitor (2.2 nF on the snare, 4.7 on perc 2, 3.3 on the rest). The trimmer half way gives 25.7 kHz with 3.3 nF, and its ends 19.9 and 36.4, so machines differ. Ours are set to where the published sounds are said to run, 16 to 32 kHz and mostly 24: bass 32.0, perc 2 18.0, the snare 29.8, which is as slow as its trimmer goes. TUNE covers the rest.
 - **Converter:** AM6070, 8-bit with the mu = 255 companding law, the same as the LmDrum's: quiet sounds are stored finely and loud ones coarsely, so the hiss follows the sound.
 - **Levels** (worked out): 3.7 V through 2.7k (3.6k on the hi-hat) into 5.6k. A pad pulls the point between them down through its resistor, a diode (0.5 V) and the logic chip's own 400 ohms or so. Resistors: bass 750 and 47, snare 1.5k and 15, percussion 1.5k and 30, cymbal 680 and 100, hi-hat 6.8k. The diagrams and the table of real cards disagree about which of each pair the top pad has alone; the table is used, since only it gives three clearly different levels.
 - **Tom pitches** (worked out): the same switches, with 33k and 18k, pull the timer's own control voltage down, so it runs faster.
@@ -84,7 +84,7 @@ A step holds at most one pad for each card. The sequencer has 24 rows for it, on
 | 1 | Research, then this document in full | done 2026-12-27 |
 | 2 | Voices, played by MIDI, with tests | done 2026-12-27, not yet listened to by the owner |
 | 3 | Sequencer, factory patterns, host sync | done 2026-12-27 |
-| 4 | Panel, rack slot, presets, manual | done 2026-12-27 but the manual |
+| 4 | Panel, rack slot, presets, manual | done 2026-12-27; manual written 2026-12-30 |
 
 ## Sources
 

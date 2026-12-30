@@ -347,7 +347,22 @@ void transportClockMidiClockOverridesAndStops()
     CHECK (std::abs (clocked (24) - 4) <= 1);
     clock.midiStop();
     risingEdges (clock, 30000);
-    CHECK (std::abs (clocked (24) - 4) <= 1);
+    CHECK (clock.isMidiStopped()); // a clock that falls silent does not undo its stop
+    CHECK (std::abs (clocked (24) - 4) <= 1 && ! clock.isMidiStopped());
+
+    clock.midiStop();
+    risingEdges (clock, 30000);
+    clock.setHostTransport (0.0, 120.0, false);
+    CHECK (clock.isMidiStopped());
+    clock.setHostTransport (0.0, 120.0, true); // a song that plays does, and so does PLAY
+    CHECK (! clock.isMidiStopped());
+    clocked (6);
+    clock.midiStop();
+    clock.relock();
+    CHECK (! clock.isMidiStopped());
+    risingEdges (clock, 30000);
+    clock.midiStop(); // from one whose clock it does not follow
+    CHECK (! clock.isMidiStopped());
 }
 
 void timelineLockTakesATempoChangeForATempoChange()

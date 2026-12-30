@@ -332,6 +332,22 @@ void testRhythms()
         }
     CHECK ((makeBeat (BeatRole::kick, BeatFeel::straight, 0.0f, 16, 5) & 0x1111u) == 0x1111u);
 }
+
+// A MIDI stop holds when the sender's clock falls silent, until RUN is switched off and on.
+void testAMidiStopHolds()
+{
+    auto p = made();
+    for (int step = 0; step < 16; ++step)
+        put (*p, 0, step);
+    p->transport().midiClockPulse();
+    run (*p, 500);
+    p->transport().midiStop();
+    CHECK (run (*p, 96000).empty());
+    p->setSettings ({ .run = false, .hostSync = false });
+    run (*p, 100);
+    p->setSettings ({ .run = true, .hostSync = false });
+    CHECK (run (*p, 96000).size() > 8);
+}
 } // namespace
 
 int main()
@@ -347,6 +363,7 @@ int main()
     testAClockJack();
     testPlayedByHand();
     testRhythms();
+    testAMidiStopHolds();
     std::printf (failures == 0 ? "omega-core track sequencer tests: all passed\n" : "omega-core track sequencer tests: %d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;
 }

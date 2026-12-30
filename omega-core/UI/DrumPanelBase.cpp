@@ -1,5 +1,7 @@
 #include "UI/DrumPanelBase.h"
 
+#include <map>
+
 namespace omega::ui
 {
 namespace
@@ -270,11 +272,11 @@ void DrumPanelBase::showSharedKeys()
         sendKey->setLit (channelKeysDo == ChannelKeys::send);
 }
 
-// COPY works between any two of these open in one program.
+// COPY works between any two of the same machine open in one program; another's rows would land on the wrong drums.
 std::optional<DrumPattern>& DrumPanelBase::clipboard()
 {
-    static std::optional<DrumPattern> copied;
-    return copied;
+    static std::map<juce::String, std::optional<DrumPattern>> copied;
+    return copied[processor.getProductInfo().typeId];
 }
 
 void DrumPanelBase::pasteInto (int pattern)
@@ -368,7 +370,8 @@ void DrumPanelBase::tapTempo()
     const double bpm = 60000.0 * (double) (taps.size() - 1) / (taps.back() - taps.front());
     auto* p = parameter ("tempo");
     p->beginChangeGesture();
-    p->setValueNotifyingHost (p->convertTo0to1 ((float) juce::jlimit (20.0, 240.0, bpm)));
+    const auto& range = p->getNormalisableRange();
+    p->setValueNotifyingHost (p->convertTo0to1 (juce::jlimit (range.start, range.end, (float) bpm)));
     p->endChangeGesture();
     status.show ("TEMPO:  " + p->getCurrentValueAsText());
 }

@@ -80,7 +80,7 @@ protected:
     Armed armed = Armed::nothing;
 
 private:
-    static std::optional<DrumPattern>& clipboard();
+    std::optional<DrumPattern>& clipboard();
     void channelKeyPressed (int channel, bool secondary);
     juce::String channelKeyText (int channel) const;
 

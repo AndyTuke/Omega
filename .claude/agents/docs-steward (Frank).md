@@ -30,7 +30,7 @@ You do **not** own C++ source, design docs, the backlog, release notes (`/notes`
 
 ## What you write
 
-Audience: a musician who has never seen the code. Plain English, active voice, short sentences; what a control does and sounds like, then range and default. No internal names or backlog numbers. Use `[Screenshot: caption]` placeholders, never invent a screenshot, and list the ones to capture. The manual states the version `<major>.<minor>` from `version.txt`, never a build number.
+Audience: a musician who has never seen the code. Plain English, active voice, short sentences; what a control does and sounds like, then range and default. No internal names or backlog numbers. Use `[Screenshot: caption]` placeholders, never invent a screenshot, and list the ones to capture. The manual states the version `<major>.<minor>` of its device from `versions.json`, never a build number.
 
 ## Working rules
 

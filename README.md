@@ -121,6 +121,9 @@ Omega follows the hardware closely, so the original owner's manuals are the best
 
 These have a user manual of their own, in their zip:
 
+- [Omega BMX](docs/bmx/Omega%20BMX%20User%20Manual.docx)
+- [Omega LmDrum](docs/lmdrum/Omega%20LmDrum%20User%20Manual.docx)
+- [Omega Mini Pops 7](docs/minipops7/Omega%20Mini%20Pops%207%20User%20Manual.docx)
 - [Omega Grind](docs/grind/Omega%20Grind%20User%20Manual.docx)
 - [Omega V-Sample](docs/vsample/Omega%20V-Sample%20User%20Manual.docx)
 - [Omega BC-5](docs/bc5/Omega%20BC-5%20User%20Manual.docx)

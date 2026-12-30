@@ -118,7 +118,7 @@ Laid out from the owner's picture of Behringer's machine (docs/reference/queue/l
 | 2 | Voices, played by MIDI and jacks, with tests | built 2026-12-26, good for now (owner) |
 | 3 | Sequencer (the shared `DrumSequencer.h`), swing, recording, factory patterns, host sync, the click, stereo | built 2026-12-26 |
 | 4 | Panel, wave designer, filter, repeats, autofill, mute and solo, rack slot, presets | built 2026-12-26; panel redrawn from the picture the same day |
-| 5 | The owner's look-over; a manual; songs, with the Mini Pops 7's | |
+| 5 | The owner's look-over; a manual; songs, with the Mini Pops 7's | manual written 2026-12-30 |
 
 ## Sources
 

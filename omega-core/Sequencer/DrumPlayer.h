@@ -42,6 +42,8 @@ public:
     // Once per block.
     void setSettings (const Settings& s) noexcept
     {
+        if (s.run && ! settings.run)
+            clock.forgetStop();
         settings = s;
         settings.swing = std::clamp (settings.swing, -0.5f, 0.5f);
         if (const int now = drums.stepsPerQuarter(); now != stepsPerQuarter)

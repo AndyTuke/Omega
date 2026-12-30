@@ -264,6 +264,20 @@ void keysEditThePattern()
     panel.pad (7);
     CHECK (patterns.lengthOf (0) == 32);
 
+    // LENGTH reaches the third page, whose last pads are past the longest pattern there is.
+    click (length);
+    click (forward);
+    panel.pad (3);
+    CHECK (patterns.lengthOf (0) == 52);
+    click (length);
+    panel.pad (23);
+    CHECK (patterns.lengthOf (0) == omega::DrumSequencer::maxSteps);
+    click (length);
+    click (forward); // round to the first page
+    click (forward);
+    panel.pad (7);
+    CHECK (patterns.lengthOf (0) == 32);
+
     // A bank has 16 patterns: the third row of pads does nothing in PATT, and COPY waits for a pad that can take it.
     const auto mine = patterns.pattern (0);
     click (patt);

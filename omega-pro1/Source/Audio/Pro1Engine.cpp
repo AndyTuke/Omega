@@ -98,7 +98,10 @@ void Pro1Engine::setSettings (const Settings& s)
         transpose = 0;
         restart();
         if (was.bank == bankOff)
+        {
+            clock.forgetStop();
             setRunning (true, transportPlays);
+        }
     }
     else if (isRecording() && ! was.on[record] && recordingBegun) // RECORD to PLAY and back: a rest
     {
@@ -275,7 +278,7 @@ float Pro1Engine::tick() noexcept
     const bool cabledClock = settings.on[repeatExternal] && bay.isCabled (inGateClock);
     const float songClock = clock.next();
     const bool withSong = clock.isMidiClockActive() || (settings.hostSync && transportPlays && (mode == Playing::sequence || mode == Playing::arpeggio));
-    float clockNow = cabledClock ? bay.read (inGateClock) : withSong ? songClock : lfoPhase < 0.5 ? gateVolts : 0.0f;
+    float clockNow = cabledClock ? bay.read (inGateClock) : withSong ? songClock : mode == Playing::sequence && clock.isMidiStopped() ? 0.0f : lfoPhase < 0.5 ? gateVolts : 0.0f;
 
     std::int64_t lastPulse = 0;
     if (clock.takeTimelineLock (lastPulse) && ! cabledClock && mode == Playing::sequence)
