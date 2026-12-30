@@ -34,6 +34,7 @@ Twenty-four Windows plugins modelled on hardware instruments, and **Omega Rack**
 | **Omega V-FM** | Korg volca fm (second version) | Six-voice digital FM synth with 32 sounds of its own and room for 32 of yours (it loads and saves DX7 files), an arpeggiator, chorus and reverb, and sequences of up to 64 steps |
 | **Omega V-Thump** | Korg volca kick | Kick drum and bass machine: a filter that sings by itself, a click, a drive, rolls and effects you hold down with a key, and sequences of up to 64 steps |
 | **Omega V-Perc** | Korg volca drum | Six digital drums of two layers each, a tube or string they ring through, chance, slices and accents, and sequences of up to 64 steps |
+| **Omega V-Modular** | Korg volca modular | A small modular synth: two oscillators and a wave folder, two envelopes, two low-pass gates, a sample and hold and a room, joined by fifty pins, with scales and sequences of up to 64 steps |
 | **Omega BC-5** | Cre8audio Boom Chick | Drum machine with five analogue-style voices and a patch bay; six tracks that each go round at their own length and speed, with rolls, chance and shifted steps |
 | **Omega Rack** | (all of them) | Up to eight of the synths and drum machines above in one window, with sequencers beside them to play them, patched together with cables, with a mixer; in a DAW each channel can go to its own output |
 

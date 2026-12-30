@@ -157,6 +157,7 @@ private:
 
     JackView* jackNear (juce::Point<int>, bool wantOutput) const;
     JackView* anyJackNear (juce::Point<int>) const;
+    bool isNearest (const JackView&, juce::Point<int>) const; // of the jacks that take the mouse
     juce::String describeInput (int input) const;
     juce::String describeOutput (int output) const;
     juce::String describeDrop (juce::Point<int>) const;

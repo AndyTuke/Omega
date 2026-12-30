@@ -473,7 +473,7 @@ void PanelEditor::lightRow (std::vector<juce::Point<int>> centres, juce::Colour 
     lightRows.push_back (std::move (row));
 }
 
-void PanelEditor::patchBay (const PatchBay& layout, std::initializer_list<JackPlace> jacks, bool withHeader)
+void PanelEditor::patchBay (const PatchBay& layout, const std::vector<JackPlace>& jacks, bool withHeader)
 {
     if (patchArea == nullptr)
     {

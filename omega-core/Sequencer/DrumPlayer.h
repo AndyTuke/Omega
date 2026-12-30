@@ -2,6 +2,7 @@
 
 #include <Modulation/EdgeDetector.h>
 #include <Sequencer/DrumSequencer.h>
+#include <Sequencer/Random.h>
 #include <Sequencer/TransportClock.h>
 
 #include <algorithm>
@@ -10,6 +11,10 @@
 
 namespace omega
 {
+// The order steps come in: one after another; there and then all the way back; or each time one on, two on, one back or the same
+// again, by chances that are drawn afresh whenever this begins.
+enum class StepOrder { forward, bounce, wander };
+
 // Plays a DrumSequencer in time: START and STOP, the host's timeline, MIDI clock, a sync jack or its own tempo, with
 // swing, and finds the step a drum played by hand belongs to. Audio thread only, but for the patterns themselves.
 class DrumPlayer
@@ -22,6 +27,7 @@ public:
         int repeat = 0;     // above 0, the last so many steps go round and round; the pattern counts on underneath
         int divide = 1;     // 2 or 4: half or a quarter as fast as the patterns say, whatever clock it follows
         bool warp = false;  // steps that are left out make the others longer, so that the pattern still takes as long
+        StepOrder order = StepOrder::forward; // whatever it is, the pattern counts on underneath
     };
 
     DrumSequencer& patterns() noexcept { return drums; }
@@ -46,6 +52,8 @@ public:
     {
         if (s.run && ! settings.run)
             clock.forgetStop();
+        if (s.order == StepOrder::wander && settings.order != s.order)
+            drawChances();
         settings = s;
         settings.swing = std::clamp (settings.swing, -0.5f, 0.75f);
         if (const double now = stepsWanted(); now != stepsPerQuarter)
@@ -146,6 +154,8 @@ public:
         const int step = drums.playingStep();
         if (! running || step < 0)
             return -1;
+        if (settings.order != StepOrder::forward)
+            return playingStep(); // nobody knows the next
         const int next = drums.nextStep();
         if (sinceStep * 2 <= lateness (step) + stepSamples + lateness (next))
             return step;
@@ -164,7 +174,7 @@ public:
     }
 
     bool isRunning() const noexcept { return running; }
-    int playingStep() const noexcept { return running ? drums.playingStep() : -1; }
+    int playingStep() const noexcept { return ! running ? -1 : settings.order != StepOrder::forward && drums.playingStep() >= 0 ? wandered : drums.playingStep(); }
     int currentStepSamples() const noexcept { return stepSamples; }
     double stepsPerBeat() const noexcept { return stepsPerQuarter; }
     // How many of the pattern's steps are not left out, as a share of them all.
@@ -187,6 +197,14 @@ private:
         const int whole = (int) stepsPerQuarter;
         return step % 2 == 1 && (double) whole == stepsPerQuarter && whole % 2 == 0 && whole % 3 != 0 ? (int) (settings.swing * (float) stepSamples) : 0;
     }
+    void drawChances() noexcept
+    {
+        float all = 0.0f;
+        for (auto& c : chances)
+            all += c = 0.1f + random.nextUnit();
+        for (auto& c : chances)
+            c /= all;
+    }
     // The pattern's next step.
     void advance() noexcept
     {
@@ -201,6 +219,19 @@ private:
         }
         if (repeating > 0)
             fresh = drums.hitsOn (TimelineLock::wrap (repeatFrom + repeated++ % repeating, drums.lengthOf (drums.playingPattern())));
+        const int inOrder = drums.numberOf (fresh.step), count = drums.stepsPlayed (drums.playingPattern());
+        if (settings.order == StepOrder::bounce && drums.timesRound() % 2 != 0)
+            fresh = drums.hitsOn (drums.stepNumbered (count - 1 - inOrder));
+        else if (settings.order == StepOrder::wander && wandered >= 0)
+        {
+            float left = random.nextUnit();
+            size_t move = 0;
+            while (move + 1 < chances.size() && left >= chances[move])
+                left -= chances[move++];
+            static constexpr int moves[] = { 1, 2, -1, 0 };
+            fresh = drums.hitsOn (drums.stepNumbered (TimelineLock::wrap (drums.numberOf (wandered) + moves[move], count)));
+        }
+        wandered = fresh.step;
         skipVoices = 0;
         skipStep = -1;
         if (const double now = stepsWanted(); now != stepsPerQuarter) // a new pattern with steps of another size
@@ -221,7 +252,7 @@ private:
         }
     }
     // Playing stops, or goes on from somewhere else.
-    void forget() noexcept { lateBy = earlyIn = 0; skipVoices = 0; skipStep = -1; firstStep = true; }
+    void forget() noexcept { wandered = -1; lateBy = earlyIn = 0; skipVoices = 0; skipStep = -1; firstStep = true; }
 
     DrumSequencer drums;
     TransportClock clock;
@@ -237,6 +268,9 @@ private:
     std::uint32_t skipVoices = 0;
     int skipStep = -1;
     int repeating = 0, repeated = 0, repeatFrom = 0;
+    int wandered = -1;                                      // the step played last
+    std::array<float, 4> chances { 0.4f, 0.2f, 0.2f, 0.2f }; // of one on, two on, one back and the same again
+    Random random;
     bool running = false, restartWanted = false, rateChanged = false, firstStep = true;
 };
 } // namespace omega

@@ -160,9 +160,12 @@ public:
         }
     }
 
+    bool takesMouse() const { return grabbable || lockedReason.isNotEmpty(); }
     bool hitTest (int x, int y) override
     {
-        return (grabbable || lockedReason.isNotEmpty()) && juce::Point<float> ((float) x, (float) y).getDistanceFrom ({ (float) jackWidth * 0.5f, (float) jackCentreY }) < jackRadius + 6.0f;
+        // Where jacks stand close together, as pins do, each has what is nearest to it.
+        return takesMouse() && juce::Point<float> ((float) x, (float) y).getDistanceFrom ({ (float) jackWidth * 0.5f, (float) jackCentreY }) < jackRadius + 6.0f
+            && panel.isNearest (*this, getPosition() + juce::Point<int> (x, y));
     }
 
     void mouseDown (const juce::MouseEvent& e) override { if (grabbable) panel.jackPressed (*this, e); }
@@ -782,6 +785,16 @@ PatchPanel::JackView* PatchPanel::jackNear (juce::Point<int> p, bool wantOutput)
         }
     }
     return best;
+}
+
+bool PatchPanel::isNearest (const JackView& jack, juce::Point<int> p) const
+{
+    const auto away = [p] (const JackView& v) { return v.centreInPanel().getDistanceSquaredFrom (p); };
+    for (const auto* views : { &outputViews, &inputViews })
+        for (const auto& v : *views)
+            if (v != nullptr && v.get() != &jack && v->takesMouse() && away (*v) < away (jack))
+                return false;
+    return true;
 }
 
 PatchPanel::JackView* PatchPanel::anyJackNear (juce::Point<int> p) const

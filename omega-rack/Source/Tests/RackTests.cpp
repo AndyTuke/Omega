@@ -71,6 +71,7 @@
 #include "Plugin/VFmProcessor.h"
 #include "Plugin/VThumpProcessor.h"
 #include "Plugin/VPercProcessor.h"
+#include "Plugin/VModularProcessor.h"
 #include "Plugin/Bc5Processor.h"
 #include "Plugin/Mother32Processor.h"
 #include "Plugin/LabyrinthProcessor.h"
@@ -1568,6 +1569,7 @@ std::vector<std::uint32_t> placeOf (omega::SynthProcessor& p)
     if (auto* d = dynamic_cast<omega::vfm::VFmProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
     if (auto* d = dynamic_cast<omega::vthump::VThumpProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
     if (auto* d = dynamic_cast<omega::vperc::VPercProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
+    if (auto* d = dynamic_cast<omega::vmodular::VModularProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
     CHECK (false); // a new sequenced instrument belongs in this list
     return {};
 }

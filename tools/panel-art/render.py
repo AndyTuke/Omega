@@ -1188,6 +1188,49 @@ def vperc_face():
           fixtures=[(power_socket, VS_X(249), VR_Y(107)), (dark_power_button, VS_X(128), VR_Y(102))])
     for o in bpy.data.objects:
         if o.type == 'LIGHT': o.data.energy *= 1.3
+# The V-Modular's front (VModularPrint.cpp): brushed steel, blocks of square pin sockets, and dark red and white keys in blue glass.
+VD_Y = lambda y: y * 640 / 952
+def pin_block(across, down):  # a black strip of square holes, each with a sloping mouth; a cell is 23
+    cell, W, H, top = 23.0, across * 11.5 + 1.0, down * 11.5 + 1.0, 4.2
+    m = black_plastic(0.62)
+    prism('pins', [(-W, -H), (W, -H), (W, H), (-W, H)], -1.0, top - 0.02, m)
+    for i in range(across):
+        for j in range(down):
+            cx, cy = (i - (across - 1) / 2) * cell, (j - (down - 1) / 2) * cell
+            ring = lambda r, z: [(cx - r, cy - r, z), (cx + r, cy - r, z), (cx + r, cy + r, z), (cx - r, cy + r, z)]
+            quads = [(a, (a + 1) % 4, 4 + (a + 1) % 4, 4 + a) for a in range(4)]
+            mesh('cell', ring(11.1, top) + ring(6.6, top + 1.5), quads, m, False)
+            mesh('mouth', ring(6.6, top + 1.5) + ring(3.9, top + 0.05), quads, m, False)
+            mesh('hole', ring(3.9, top + 0.05), [(0, 1, 2, 3)], dark_hole(), False)
+VD_PINS = ((248, 203, 6, 1), (533, 104, 6, 1), (542, 203, 3, 1), (707, 203, 3, 1), (542, 514, 3, 1), (707, 514, 3, 1), (697, 104, 2, 2), (911, 104, 3, 2),
+           (1038, 104, 1, 2), (882, 203, 3, 1), (1047, 203, 3, 1), (864, 434, 1, 3), (1063, 420, 1, 2), (1340, 203, 3, 1))
+def vmodular_face():
+    ink = Ink((0.012, 0.012, 0.014))
+    np = ink.np
+    def box(l, t, r, b, corner=4): return ink.box(VS_X(l), VD_Y(t), VS_X(r), VD_Y(b), corner)
+    steel = box(20, 18, 1580, 627, 5)
+    ink.print([steel], (0.800, 0.805, 0.815))
+    rows = np.random.default_rng(11).normal(0.0, 1.0, (ink.X.shape[0], ink.X.shape[1] // 260 + 2)).astype(np.float32)
+    at = ink.X[0] / (260.0 / FACE_INK)
+    k = np.clip(at.astype(int), 0, rows.shape[1] - 2)
+    streak = rows[:, k] + (rows[:, k + 1] - rows[:, k]) * (at - k)
+    ink.colour *= 1.0 + (0.022 * streak * np.clip(0.5 - steel * FACE_INK, 0, 1))[..., None]
+    ink.print([box(24, 636, 1576, 938, 5)], (0.018, 0.028, 0.110))
+    ink.print([box(24, 636, 1576, 640, 0)], (0.090, 0.110, 0.230))
+    ink.print([box(24, 856, 1576, 938, 5)], (0.030, 0.042, 0.140))
+    ink.print([box(64, 648, 1536, 852, 4)], (0.008, 0.013, 0.050))
+    X = lambda i: 117 + 90.7 * i
+    white = (1, 4, 6, 9, 11, 13)
+    ink.print([box(X(i) - 41, 667, X(i) + 41, 779, 4) for i in range(16) if i not in white], (0.330, 0.010, 0.016))
+    ink.print([box(X(i) - 41, 667, X(i) + 41, 768, 4) for i in white], (0.830, 0.835, 0.850))
+    front(ink, screws=[(VS_X(x), VD_Y(y)) for x, y in ((53, 58), (1546, 57), (52, 601), (1546, 601))], rough=0.34, metallic=0.10,
+          fixtures=[(power_socket, VS_X(248), VD_Y(107)), (blue_power_button, VS_X(126), VD_Y(103))]
+                   + [((lambda a=a, d=d: pin_block(a, d)), VS_X(x), VD_Y(y)) for x, y, a, d in VD_PINS])
+    for o in bpy.data.objects:
+        if o.type == 'LIGHT': o.data.energy *= 1.25
+def blue_power_button():  # radius 23: a flat cap of dark blue glass
+    lathe('gap', [(24.6, 0.35), (22.0, 0.35)], dark_hole(), 128)
+    lathe('cap', [(22.4, -2.0), (22.4, 4.0), (21.6, 5.6), (19.6, 6.4), (0.01, 6.6)], material('blue', (0.010, 0.014, 0.070), 0.0, 0.16, 0.8), 192, None, 50)
 def dark_power_button():  # radius 23: a flat black cap in a narrow gap
     lathe('gap', [(24.6, 0.35), (22.0, 0.35)], dark_hole(), 128)
     lathe('cap', [(22.4, -2.0), (22.4, 4.0), (21.6, 5.6), (19.6, 6.4), (0.01, 6.6)], black_plastic(0.30), 192, None, 50)
@@ -1335,7 +1378,7 @@ parts += [('plug-collar', plug_collar, 11, 11),
           ('face-rs9', rs9_face, FACE_W / 2, FACE_H / 2), ('face-monopoly', monopoly_face, FACE_W / 2, FACE_H / 2),
           ('face-td3', td3_face, FACE_W / 2, FACE_H / 2), ('face-td3mo', td3mo_face, FACE_W / 2, FACE_H / 2),
           ('face-grind', grind_face, FACE_W / 2, FACE_H / 2),
-          ('face-vsample', vsample_face, FACE_W / 2, FACE_H / 2), ('face-vbeats', vbeats_face, FACE_W / 2, FACE_H / 2), ('face-vtrio', vtrio_face, FACE_W / 2, FACE_H / 2), ('face-vtube', vtube_face, FACE_W / 2, FACE_H / 2), ('face-vkeys', vkeys_face, FACE_W / 2, FACE_H / 2), ('face-vfm', vfm_face, FACE_W / 2, FACE_H / 2), ('face-vthump', vthump_face, FACE_W / 2, FACE_H / 2), ('face-vperc', vperc_face, FACE_W / 2, FACE_H / 2), ('face-bc5', bc5_face, FACE_W / 2, FACE_H / 2),
+          ('face-vsample', vsample_face, FACE_W / 2, FACE_H / 2), ('face-vbeats', vbeats_face, FACE_W / 2, FACE_H / 2), ('face-vtrio', vtrio_face, FACE_W / 2, FACE_H / 2), ('face-vtube', vtube_face, FACE_W / 2, FACE_H / 2), ('face-vkeys', vkeys_face, FACE_W / 2, FACE_H / 2), ('face-vfm', vfm_face, FACE_W / 2, FACE_H / 2), ('face-vthump', vthump_face, FACE_W / 2, FACE_H / 2), ('face-vperc', vperc_face, FACE_W / 2, FACE_H / 2), ('face-vmodular', vmodular_face, FACE_W / 2, FACE_H / 2), ('face-bc5', bc5_face, FACE_W / 2, FACE_H / 2),
           ('face-ab16', ab16_face, FACE_W / 2, FACE_H / 2)]
 shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small', small_knob, 40, 40),
            ('shadow-knob-skirted', skirted_knob, 58, 58),

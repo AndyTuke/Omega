@@ -108,7 +108,7 @@ protected:
     IndicatorLight& lamp (int x, int y, juce::Colour, std::function<bool()> isLit, int diameter = 12);
     // A row of lights at the given centres (a sequencer's step lights); bit n of the word lights light n.
     void lightRow (std::vector<juce::Point<int>> centres, juce::Colour, std::function<std::uint32_t()> bits, int diameter = 14);
-    void patchBay (const PatchBay& layout, std::initializer_list<JackPlace> jacks, bool withHeader = true);
+    void patchBay (const PatchBay& layout, const std::vector<JackPlace>& jacks, bool withHeader = true);
     // Runs on the 20 Hz timer, for anything the product shows that is not a lamp.
     std::function<void()> onTimer;
 
