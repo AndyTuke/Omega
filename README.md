@@ -118,6 +118,9 @@ Click one to see it larger.
 <td align="center" width="50%"><a href="docs/images/rs9.jpg"><img src="docs/images/rs9.jpg" alt="Omega RS-9"></a><br><b>Omega RS-9</b></td>
 <td align="center" width="50%"><a href="docs/images/oxione.jpg"><img src="docs/images/oxione.jpg" alt="Omega OXI ONE MKII"></a><br><b>Omega OXI ONE MKII</b></td>
 </tr>
+<tr>
+<td align="center" width="50%"><a href="docs/images/sq64.jpg"><img src="docs/images/sq64.jpg" alt="Omega SQ-64"></a><br><b>Omega SQ-64</b></td>
+</tr>
 </table>
 
 ## Download and install
@@ -168,6 +171,8 @@ These have a user manual of their own, in their zip:
 - [Omega Volca Drum](docs/volcadrum/Omega%20Volca%20Drum%20User%20Manual.docx)
 - [Omega Volca Modular](docs/volcamodular/Omega%20Volca%20Modular%20User%20Manual.docx)
 - [Omega SQ-1](docs/sq1/Omega%20SQ-1%20User%20Manual.docx)
+- [Omega OXI ONE MKII](docs/oxione/Omega%20OXI%20ONE%20MKII%20User%20Manual.docx)
+- [Omega SQ-64](docs/sq64/Omega%20SQ-64%20User%20Manual.docx)
 - [Omega Rack](docs/rack/Omega%20Rack%20User%20Manual.docx)
 
 What's new in each release: [docs/release-notes.md](docs/release-notes.md).
