@@ -25,6 +25,7 @@ A family of Windows VST3 + CLAP synth and sequencer plugins, each modelled on a 
 | The Volca range | Korg volca beats, bass, keys, fm, kick, nubass, drum, modular | Eight small instruments with sequences of up to 64 steps that remember every knob. Names: [design-naming.md](design-naming.md). |
 | Grid sequencer (OXI ONE MKII) | OXI Instruments OXI ONE MKII | Eight sequencers on a 16 by 8 pad grid, each in one of nine modes, with eight voltage and eight gate sockets. No sound of its own. |
 | Bass line synth (to be written) | Roland TB-303 | One oscillator, a diode filter and a pattern sequencer with accent and slide, worked out from the original's circuit. |
+| Poly sequencer (to be written) | Korg SQ-64 | Three melody tracks of up to eight notes a step and sixteen drum tracks, 64 steps each, with voltage, gate and trigger sockets. No sound of its own. |
 | Omega Rack (owner name, 2026-12-23) | none (an Omega container) | Eight slots, each holding any Omega instrument or nothing, patched together with cables, with a basic mixer. Plugin and Standalone. See "Hosting instruments: Omega Rack" below and [rack/design.md](rack/design.md). |
 
 Product names, plugin codes and folder names are set by the owner and recorded in [design-naming.md](design-naming.md) before a product folder is created.
@@ -204,10 +205,30 @@ The patchable synths (DFAM, Subharmonicon, Mother-32) share `Plugin/SynthProcess
 - **Every mode of every sequencer is made in `prepare`**; changing mode allocates nothing.
 - **In omega-core:** `PatternShelf`; `UI/PadGrid` (lit pads in any colour, pressed, held and dragged); `UI/PixelScreen` (a small screen drawn from a grid of dots). None knows a mode. Time, scales, chance, held keys and arpeggios are the family's own `TransportClock`, `Quantizer`, `luck`, `HeldKeys` and `Arpeggiator`.
 - **In the product:** the pattern, the nine modes, modulation lanes, songs, what the pads and keys do in each view (JUCE-free, tested without a window), and the panel. A mode moves to omega-core when a second product wants it.
-- **Notes.** It calls `sendNote` itself; `playRow` is for rows of one note. `SynthProcessor` changes for it: room for a full block's notes is reserved, and when that is full a note-on is dropped, never a note-off, and nothing is allocated; `sendController` beside `sendNote`, with the modulation lanes. Two tracks holding the same note on one channel are counted by the product, so the first to end does not cut the other.
+- **Notes.** It calls `sendNote` itself; `playRow` is for rows of one note. `SynthProcessor` changes for it: room for a full block's notes is reserved, and when that is full a note-on is dropped, never a note-off, and nothing is allocated; `sendController` beside `sendNote`, with the modulation lanes. Two tracks holding the same note on one channel are counted (`HeldNotes`), so the first to end does not cut the other.
 - **Sockets:** `cv1` to `cv8`, `gate1` to `gate8`, `cvIn1`, `cvIn2`, `clockIn`, `clockOut`, and only what the picture shows. A cable carries the socket, whatever is assigned to it. 0 V is note 36, as elsewhere.
 - **In the rack** it is one device in one sequencer slot, never eight. Sequencer n sends on MIDI channel n at first, which is the channel sound slot n listens to.
 - **Notes inside the rack** (new, for every sequencer; a stage of its own in omega-rack). Today a slot's notes go nowhere there: only cables do. Chords need notes, so a sequencer's slot gets a switch, NOTES TO SLOTS, saved with the rack and off unless turned on, so that old racks do not change. On, its notes go to the sound slots by their MIDI channel setting, one engine sample later like a cable, and never to another sequencer. `sendNote` then hands the note to whoever drives the engine instead of the host's buffer; omega-core does not say who that is.
+
+**The 64-pad sequencer** (ruling 2026-12-30, for the Omega SQ-64; to be written with it). Three melody tracks and a drum track of sixteen, on four rows of sixteen keys; no sound of its own. `Sq64Processor` derives from `SequencerProcessor` and is one device in one sequencer slot of the rack. What the grid sequencer's ruling says about parameters, edits, saving, place, notes and the rack holds for it too.
+
+- **Out of the OXI ONE and into `omega-core/Sequencer/` first**, as both need them; the OXI ONE moves onto them, with its sound and its saved numbers unchanged:
+  - `Cell.h`: one atomic value any thread may read or write.
+  - `NoteSet.h`: up to eight notes in one word (`Notes` there).
+  - `ScaleOnRoot.h`: degrees and snapping, given a scale's notes as bits. The tables of scales stay in the products, as rows of the `ScaleInfo` in `Quantizer.h`; there is not to be a second `ScaleInfo`.
+  - `StepOrder.h`: which step comes after so many (forwards, reverse, both kinds of there-and-back, random, wandering), as a function of the count. The wandering takes its weights (stay, back, on, skip one), as the SQ-64's are its own.
+  - `StepConditions.h`: a chance in percent, or the n-th of every m times round and its opposite. What the OXI ONE's FLOW key does is "while a key is held" there.
+  - `ActionQueue.h`: the fixed queue from the window to the audio thread, for any kind of action.
+  - `HeldNotes.h`: how many hold each note of each channel, so that the first to end does not cut the others.
+  - `StrikeGate.h`: a gate that falls for a moment when a new note follows at once, and may be upside down.
+  - `BeatClock.h`: the beat now from a `StepClock`, and whether it jumped.
+  - `Persistence/CellText.h`: a group of cells as one line of text, and back within limits.
+- **Used as they are:** `PatternShelf`, `StepClock`, `luck`, `PixelScreen`. Not `DrumSequencer`, `TrackSequencer` or `NoteSequencer`: here every line has its own choice of sixteen patterns and its own length, speed and order, and a step holds eight notes.
+- **Nineteen lines, one kind of pattern.** Each line has a place in the `PatternShelf` and sixteen saved patterns of 64 steps. A drum line uses one note.
+- **Its own, though the OXI ONE has something like it:** the pattern and its step's words, the engine that plays them, slices, the loop (a range or any steps, with luck), the modulation lane, chains, the arpeggio, the sockets' settings, and everything the keys, knobs and screen do. The two instruments work differently there, and one class for both would be harder to read than two.
+- **The keys** are flat rubber keys with a bar of red light, not the OXI ONE's squares framed in colour: a look for `omega::ui::LitKey`, not `PadGrid`. How it looks is the `ux-steward`'s.
+- **Projects.** The one being played is in memory. The other 63 are kept as they were saved, as trees that the window's thread reads when one is loaded; the audio thread never sees them. All are in the plugin's state, empty ones left out: `PROJECT` children, each with `PATTERN` children (line, place), and the one being played beside them, since an edit is not a save.
+- **Sockets:** `modA`, `pitchA`, `gateA`, the same for B and C, `trig1` to `trig8`, `syncIn`, `syncOut`.
 
 **Sound coming in from the host** (ruling 2026-12-30, for the Omega Volca Mix, which the owner has since dropped: nothing to write until another instrument needs it). The Volca Mix is a plugin of its own, an audio effect, and also an `INSTRUMENT` the rack can hold.
 
