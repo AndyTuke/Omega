@@ -589,6 +589,12 @@ First version.
 
 - **New:** the Omega V-Thump, a kick drum and bass machine. A filter that sings by itself falls onto each note, with a click, a drive, rolls, and TOUCH FX: hold a key for a roll, a loop, an octave or silence. Its sequences have up to 64 steps that remember every turn of the knobs. (76)
 
+## Omega V-Perc
+
+### Next release · In testing
+
+- **New:** the Omega V-Perc, six digital drums built from tones and noise. Each has two layers, a bit crusher, a wave folder and an overdrive, and they ring together through a tube or a string. Steps can be left to chance, cut in slices or stressed, and each drum can go round by itself. Its sequences have up to 64 steps that remember every turn of the clear knobs. (76)
+
 ## Omega BC-5
 
 ### Next release · In testing
@@ -606,7 +612,7 @@ First version.
 ### Next release · In testing
 
 - **New:** eight sounds, each with its own mixer channel, and up to eight sequencers beside them that take none. Racks you saved before open as they were, with their sequencers in the new places. (70)
-- **New:** the Omega Grind, Omega V-Sample, Omega V-Beats, Omega V-Trio, Omega V-Tube, Omega V-Keys, Omega V-FM, Omega V-Thump, Omega BC-5 and Omega AB-16 can go in a slot. (72, 73, 74, 75, 76)
+- **New:** the Omega Grind, Omega V-Sample, Omega V-Beats, Omega V-Trio, Omega V-Tube, Omega V-Keys, Omega V-FM, Omega V-Thump, Omega V-Perc, Omega BC-5 and Omega AB-16 can go in a slot. (72, 73, 74, 75, 76)
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
 - **Improved:** an instrument that tells MIDI channels apart, such as the SY-1, now plays the same in every slot: the slot's channel counts as channel 1. Set the slot to All to send it several channels. (75)
 

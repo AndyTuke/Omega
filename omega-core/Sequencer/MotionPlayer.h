@@ -46,9 +46,18 @@ public:
     }
 
     // The pattern has moved on to a step.
-    void takeStep (MotionMemory& memory, int pattern, int step) noexcept
+    void takeStep (MotionMemory& memory, int pattern, int step) noexcept { takeStep (memory, pattern, step, [step] (int) { return step; }); }
+    // The same when voices can be on steps of their own: stepOf (voice).
+    template <typename StepOf>
+    void takeStep (MotionMemory& memory, int pattern, int step, StepOf&& stepOf) noexcept
     {
-        write (memory, step, pattern != patternNow);
+        const bool isAnother = pattern != patternNow;
+        for (int v = 0; v < (int) voices.size(); ++v)
+        {
+            const int next = stepOf (v);
+            write (memory, v, next, isAnother);
+            voices[(std::size_t) v].step = next;
+        }
         patternNow = pattern;
         stepNow = step;
         for (int v = 0; v < (int) voices.size(); ++v)
@@ -60,13 +69,13 @@ public:
             for (int k = 0; k < knobs; ++k)
             {
                 auto& knob = voice.knobs[(std::size_t) k];
-                const auto kept = memory.move (pattern, v, k, step);
+                const auto kept = memory.move (pattern, v, k, voice.step);
                 if (kept == 0 || knob.toWrite > 0)
                     continue;
                 voice.held |= 1u << k;
                 knob.from = knob.to = shareOfMotion (kept);
                 if (const int end = endLaneOf (k); end >= 0)
-                    if (const auto until = memory.move (pattern, v, end, step); until != 0)
+                    if (const auto until = memory.move (pattern, v, end, voice.step); until != 0)
                         knob.to = shareOfMotion (until);
             }
         }
@@ -84,9 +93,9 @@ public:
         if (k.toWrite == 0)
             k.toWrite = timeRound;
         memory.setOn (patternNow, voice, true);
-        memory.setMove (patternNow, voice, knob, stepNow, motionOf (share));
+        memory.setMove (patternNow, voice, knob, v.step, motionOf (share));
         if (const int end = endLaneOf (knob); end >= 0)
-            memory.setMove (patternNow, voice, end, stepNow, motionOf (share));
+            memory.setMove (patternNow, voice, end, v.step, motionOf (share));
     }
 
     bool holds (int voice, int knob) const noexcept { return (voices[(std::size_t) voice].held >> knob & 1u) != 0; }
@@ -96,23 +105,23 @@ public:
 
 private:
     struct Knob { float from = 0.0f, to = 0.0f, byHand = 0.0f; int toWrite = 0; }; // steps on which it is still to be written down
-    struct Voice { std::uint32_t held = 0; std::vector<Knob> knobs; };
+    struct Voice { std::uint32_t held = 0; int step = 0; std::vector<Knob> knobs; };
 
     // Knobs turned while recording: where they are at the start of a step and, for those that can move within it, at its end.
-    void write (MotionMemory& memory, int step, bool isAnotherPattern) noexcept
+    void write (MotionMemory& memory, int voice, int step, bool isAnotherPattern) noexcept
     {
-        for (int v = 0; v < (int) voices.size(); ++v)
-            for (int k = 0; k < knobs; ++k)
-            {
-                auto& knob = voices[(std::size_t) v].knobs[(std::size_t) k];
-                if (knob.toWrite == 0)
-                    continue;
-                const auto value = motionOf (knob.byHand);
-                if (const int end = endLaneOf (k); end >= 0 && stepNow >= 0)
-                    memory.setMove (patternNow, v, end, stepNow, value);
-                if (knob.toWrite = isAnotherPattern ? 0 : knob.toWrite - 1; knob.toWrite > 0)
-                    memory.setMove (patternNow, v, k, step, value);
-            }
+        auto& v = voices[(std::size_t) voice];
+        for (int k = 0; k < knobs; ++k)
+        {
+            auto& knob = v.knobs[(std::size_t) k];
+            if (knob.toWrite == 0)
+                continue;
+            const auto value = motionOf (knob.byHand);
+            if (const int end = endLaneOf (k); end >= 0 && stepNow >= 0)
+                memory.setMove (patternNow, voice, end, v.step, value);
+            if (knob.toWrite = isAnotherPattern ? 0 : knob.toWrite - 1; knob.toWrite > 0)
+                memory.setMove (patternNow, voice, k, step, value);
+        }
     }
 
     int knobs, lanes = 0;

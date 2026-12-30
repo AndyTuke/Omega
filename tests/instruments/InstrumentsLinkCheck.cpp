@@ -36,6 +36,7 @@
 #include "Plugin/VKeysProcessor.h"
 #include "Plugin/VFmProcessor.h"
 #include "Plugin/VThumpProcessor.h"
+#include "Plugin/VPercProcessor.h"
 #include "Plugin/Bc5Processor.h"
 #include "Plugin/DfamProcessor.h"
 #include "Plugin/LabyrinthProcessor.h"
@@ -270,6 +271,7 @@ int main()
         { [] { return std::make_unique<omega::vkeys::VKeysProcessor>(); }, omega::products::vkeys.name, "vkeys", "sync" },
         { [] { return std::make_unique<omega::vfm::VFmProcessor>(); }, omega::products::vfm.name, "vfm", "sync" },
         { [] { return std::make_unique<omega::vthump::VThumpProcessor>(); }, omega::products::vthump.name, "vthump", "sync" },
+        { [] { return std::make_unique<omega::vperc::VPercProcessor>(); }, omega::products::vperc.name, "vperc", "sync" },
         { [] { return std::make_unique<omega::bc5::Bc5Processor>(); }, omega::products::bc5.name, "bc5", "clock" },
         { [] { return std::make_unique<omega::ab16::Ab16Processor>(); }, omega::products::ab16.name, "ab16", "", false, true },
     };

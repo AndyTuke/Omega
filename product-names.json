@@ -195,6 +195,13 @@
     "panelLine2": "",
     "formerName": ""
   },
+  "vperc": {
+    "name": "Omega V-Perc",
+    "panelTitle": "V-Perc",
+    "panelLine1": "",
+    "panelLine2": "",
+    "formerName": ""
+  },
   "bc5": {
     "name": "Omega BC-5",
     "panelTitle": "BC-5",

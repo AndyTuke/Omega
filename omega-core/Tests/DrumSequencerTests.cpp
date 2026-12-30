@@ -243,6 +243,32 @@ void aVoiceCanHaveItsOwnLength()
     CHECK (s->pulse().has (1));
 }
 
+// Steps a voice leaves out by itself: it closes over them, so it goes round sooner, and is where it should be from any place in the song.
+void aVoiceCanLeaveStepsOut()
+{
+    auto s = std::make_unique<DrumSequencer>();
+    DrumPattern p;
+    p.length = 8;
+    p.hits[0] = omega::drumRow ("x.......");
+    p.hits[1] = omega::drumRow ("x..xx...");
+    p.leftOut[1] = omega::drumRow (".xx....x"); // plays 1 4 5 6 7
+    s->setPattern (0, p);
+    CHECK (s->pattern (0) == p && s->stepsPlayedBy (0, 0) == 8 && s->stepsPlayedBy (0, 1) == 5);
+    constexpr int order[] = { 0, 3, 4, 5, 6 };
+    s->rewind();
+    CHECK (s->placeNow (1) == -1);
+    for (int i = 0; i < 40; ++i)
+    {
+        const auto h = s->pulse();
+        CHECK (h.has (0) == (i % 8 == 0) && s->placeNow (0) == i % 8 && s->placeNow (1) == order[i % 5] && h.has (1) == (i % 5 < 3));
+    }
+    s->place (12);
+    CHECK (s->placeNow (1) == order[2]);
+    p.leftOut[1] = ~std::uint64_t { 0 }; // all of them: then none
+    s->setPattern (0, p);
+    CHECK (s->stepsPlayedBy (0, 1) == 8);
+}
+
 // Chance, flams and repeats: what a step asks for is what is struck, and when.
 void aStepCanAskForMore()
 {
@@ -380,6 +406,7 @@ int main()
     newPatternsJoinTheSong();
     aDrumPlayedByHandFindsItsStep();
     aVoiceCanHaveItsOwnLength();
+    aVoiceCanLeaveStepsOut();
     aStepCanAskForMore();
     aPatternClosesOverStepsLeftOut();
     aSongPlaysItsPatternsInOrder();

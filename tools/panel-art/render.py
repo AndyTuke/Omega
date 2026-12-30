@@ -1150,6 +1150,44 @@ def vthump_face():
     front(ink, screws=[(VS_X(x), VU_Y(y)) for x, y in ((55, 59), (1546, 61), (55, 605), (1546, 604))], rough=0.34,
           sockets=[(scaled(midi_socket, 1.6), VS_X(1090), VU_Y(143), 40.0)],
           fixtures=[(power_socket, VS_X(248), VU_Y(110)), (dark_power_button, VS_X(127), VU_Y(106))])
+# The V-Perc's front (VPercPrint.cpp): satin black on the left and brushed gold on the right, meeting in a bent line, a moulded
+# grey frame round the display, fine rings about the wave guide's knobs, and grey and black keys on cream.
+VR_Y = lambda y: y * 640 / 953
+def vperc_face():
+    ink = Ink((0.012, 0.012, 0.012))
+    np = ink.np
+    def box(l, t, r, b, corner=4): return ink.box(VS_X(l), VR_Y(t), VS_X(r), VR_Y(b), corner)
+    def poly(*points): return ink.poly([(VS_X(x), VR_Y(y)) for x, y in points])
+    ink.print([box(20, 18, 1580, 627, 4)], (0.0115, 0.0112, 0.0110))
+    gold = np.minimum(np.minimum(box(803, 18, 1580, 627, 4), poly((764, 200), (806, 200), (806, 349), (802, 349))), poly((802, 348), (1300, 348), (1300, 627), (700, 627)))
+    ink.print([gold], (0.700, 0.605, 0.465))
+    # Its grain: long strokes across, each row of a slightly different shade
+    rows = np.random.default_rng(7).normal(0.0, 1.0, (ink.X.shape[0], ink.X.shape[1] // 180 + 2)).astype(np.float32)
+    at = ink.X[0] / (180.0 / FACE_INK)
+    k = np.clip(at.astype(int), 0, rows.shape[1] - 2)
+    streak = rows[:, k] + (rows[:, k + 1] - rows[:, k]) * (at - k)
+    ink.colour *= 1.0 + (0.045 * streak * np.clip(0.5 - gold * FACE_INK, 0, 1))[..., None]
+    middle = (VS_X(985), VR_Y(345))
+    for i in range(6):
+        turn = 0.5 + i * math.pi / 3
+        r = np.abs(np.hypot(ink.X - middle[0] - 50 * math.cos(turn), ink.Y - middle[1] - 42 * math.sin(turn)) - (84 + 9 * (i % 3))) - 0.45
+        ink.colour += (np.array((1.0, 0.95, 0.82), np.float32) - ink.colour) * (0.55 * np.clip(0.5 - np.maximum(r, gold) * FACE_INK, 0, 1))[..., None]
+    ink.print([box(437, 16, 805, 214, 5)], (0.020, 0.020, 0.021))
+    ink.print([box(441, 20, 801, 210, 4)], (0.150, 0.152, 0.158))
+    ink.print([poly((441, 180), (801, 180), (801, 210), (441, 210))], (0.225, 0.228, 0.235))
+    ink.print([box(464, 42, 784, 186, 2)], (0.050, 0.050, 0.052))
+    ink.print([box(469, 47, 780, 181, 2)], (0.004, 0.003, 0.003))
+    ink.print([box(24, 636, 1576, 938, 5)], (0.062, 0.060, 0.058))
+    ink.print([box(24, 636, 1576, 639, 0)], (0.230, 0.225, 0.220))
+    ink.print([box(64, 645, 1538, 850, 4)], (0.930, 0.870, 0.730))
+    X = lambda i: 121 + 90.7 * i
+    ink.print([box(X(i) - 41, 658, X(i) + 41, 813, 4) for i in range(16) if i % 4], (0.420, 0.430, 0.425))
+    ink.print([box(X(i) - 41, 658, X(i) + 41, 813, 4) for i in range(0, 16, 4)], (0.008, 0.008, 0.008))
+    front(ink, screws=[(VS_X(x), VR_Y(y)) for x, y in ((55, 55), (1551, 57), (53, 600), (1551, 602))], rough=0.36, metallic=0.12,
+          sockets=[(scaled(midi_socket, 1.6), VS_X(1076), VR_Y(140), 40.0)],
+          fixtures=[(power_socket, VS_X(249), VR_Y(107)), (dark_power_button, VS_X(128), VR_Y(102))])
+    for o in bpy.data.objects:
+        if o.type == 'LIGHT': o.data.energy *= 1.3
 def dark_power_button():  # radius 23: a flat black cap in a narrow gap
     lathe('gap', [(24.6, 0.35), (22.0, 0.35)], dark_hole(), 128)
     lathe('cap', [(22.4, -2.0), (22.4, 4.0), (21.6, 5.6), (19.6, 6.4), (0.01, 6.6)], black_plastic(0.30), 192, None, 50)
@@ -1297,7 +1335,7 @@ parts += [('plug-collar', plug_collar, 11, 11),
           ('face-rs9', rs9_face, FACE_W / 2, FACE_H / 2), ('face-monopoly', monopoly_face, FACE_W / 2, FACE_H / 2),
           ('face-td3', td3_face, FACE_W / 2, FACE_H / 2), ('face-td3mo', td3mo_face, FACE_W / 2, FACE_H / 2),
           ('face-grind', grind_face, FACE_W / 2, FACE_H / 2),
-          ('face-vsample', vsample_face, FACE_W / 2, FACE_H / 2), ('face-vbeats', vbeats_face, FACE_W / 2, FACE_H / 2), ('face-vtrio', vtrio_face, FACE_W / 2, FACE_H / 2), ('face-vtube', vtube_face, FACE_W / 2, FACE_H / 2), ('face-vkeys', vkeys_face, FACE_W / 2, FACE_H / 2), ('face-vfm', vfm_face, FACE_W / 2, FACE_H / 2), ('face-vthump', vthump_face, FACE_W / 2, FACE_H / 2), ('face-bc5', bc5_face, FACE_W / 2, FACE_H / 2),
+          ('face-vsample', vsample_face, FACE_W / 2, FACE_H / 2), ('face-vbeats', vbeats_face, FACE_W / 2, FACE_H / 2), ('face-vtrio', vtrio_face, FACE_W / 2, FACE_H / 2), ('face-vtube', vtube_face, FACE_W / 2, FACE_H / 2), ('face-vkeys', vkeys_face, FACE_W / 2, FACE_H / 2), ('face-vfm', vfm_face, FACE_W / 2, FACE_H / 2), ('face-vthump', vthump_face, FACE_W / 2, FACE_H / 2), ('face-vperc', vperc_face, FACE_W / 2, FACE_H / 2), ('face-bc5', bc5_face, FACE_W / 2, FACE_H / 2),
           ('face-ab16', ab16_face, FACE_W / 2, FACE_H / 2)]
 shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small', small_knob, 40, 40),
            ('shadow-knob-skirted', skirted_knob, 58, 58),

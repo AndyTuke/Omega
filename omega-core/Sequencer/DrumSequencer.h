@@ -25,6 +25,7 @@ struct DrumPattern
     // their step (twice alone, often alone, both).
     std::array<std::uint64_t, maxVoices> maybe {}, flam {}, twice {}, often {};
     std::array<int, maxVoices> lengths {}; // of a voice that goes round by itself; 0: with the pattern
+    std::array<std::uint64_t, maxVoices> leftOut {}; // the steps a voice leaves out by itself: it closes over them, and goes round sooner than the others
     std::uint64_t skipped = 0; // steps left out: the pattern closes over them, and is that much shorter
     int stepsPerQuarter = 4; // 2 = eighths, 3 = eighth triplets, 4 = sixteenths, 6 = sixteenth triplets, 8 = thirty-seconds
 
@@ -39,7 +40,7 @@ struct DrumPattern
             return false;
         const auto first = (std::uint64_t { 1 } << length) - 1;
         const auto twiceOver = [&] (std::uint64_t& row) { row = (row & first) | (row & first) << length; };
-        for (auto* rows : { &hits, &soft, &maybe, &flam, &twice, &often })
+        for (auto* rows : { &hits, &soft, &maybe, &flam, &twice, &often, &leftOut })
             for (auto& row : *rows)
                 twiceOver (row);
         twiceOver (accents);
@@ -59,7 +60,7 @@ struct DrumPattern
             const auto in = row & all;
             row = ((way > 0 ? in << 1 | in >> (length - 1) : in >> 1 | (in & 1) << (length - 1)) & all) | (row & ~all);
         };
-        for (auto* rows : { &hits, &soft, &maybe, &flam, &twice, &often })
+        for (auto* rows : { &hits, &soft, &maybe, &flam, &twice, &often, &leftOut })
             for (auto& row : *rows)
                 turn (row);
         turn (accents);
@@ -123,6 +124,7 @@ public:
             s.flam[(size_t) v].store (p.flam[(size_t) v], std::memory_order_relaxed);
             s.twice[(size_t) v].store (p.twice[(size_t) v], std::memory_order_relaxed);
             s.often[(size_t) v].store (p.often[(size_t) v], std::memory_order_relaxed);
+            s.leftOut[(size_t) v].store (p.leftOut[(size_t) v], std::memory_order_relaxed);
             s.lengths[(size_t) v].store (std::clamp (p.lengths[(size_t) v], 0, maxSteps), std::memory_order_relaxed);
         }
         for (std::size_t i = 0; i < maxSteps; ++i)
@@ -145,6 +147,7 @@ public:
             p.flam[(size_t) v] = s.flam[(size_t) v].load (std::memory_order_relaxed);
             p.twice[(size_t) v] = s.twice[(size_t) v].load (std::memory_order_relaxed);
             p.often[(size_t) v] = s.often[(size_t) v].load (std::memory_order_relaxed);
+            p.leftOut[(size_t) v] = s.leftOut[(size_t) v].load (std::memory_order_relaxed);
             p.lengths[(size_t) v] = s.lengths[(size_t) v].load (std::memory_order_relaxed);
         }
         for (std::size_t i = 0; i < maxSteps; ++i)
@@ -174,6 +177,7 @@ public:
         setBit (at (index).often[(size_t) voice], stepIndex, times >= 4);
     }
     void setVoiceLength (int index, int voice, int steps) noexcept { at (index).lengths[(size_t) voice].store (std::clamp (steps, 0, maxSteps), std::memory_order_relaxed); }
+    void setLeftOut (int index, int voice, int stepIndex, bool on) noexcept { setBit (at (index).leftOut[(size_t) voice], stepIndex, on); } // by this voice alone
     void setAccent (int index, int stepIndex, bool on) noexcept { setBit (at (index).accents, stepIndex, on); }
     void setSkipped (int index, int stepIndex, bool on) noexcept { setBit (at (index).skipped, stepIndex, on); }
     void skipNone (int index) noexcept { at (index).skipped.store (0, std::memory_order_relaxed); }
@@ -242,6 +246,10 @@ public:
     // How many steps of a pattern are played: its length, but for the ones left out.
     int stepsPlayed (int index) const noexcept { return std::popcount (stepsOf (index)); }
 
+    // The steps the playing pattern plays, counted from 0: which of them one is, and which step is that one.
+    int numberOf (int stepIndex) const noexcept { return std::popcount (stepsOf (playing) & ((std::uint64_t { 1 } << std::clamp (stepIndex, 0, maxSteps - 1)) - 1)); }
+    int stepNumbered (int which) const noexcept { return stepNumber (stepsOf (playing), std::clamp (which, 0, stepsPlayed (playing) - 1)); }
+
     // What the playing pattern has on one of its steps; a voice with a length of its own is where that takes it.
     Hits hitsOn (int which) const noexcept { return hitsOf (playing, which, std::max<std::int64_t> (0, round)); }
 
@@ -269,12 +277,24 @@ public:
         return out;
     }
 
-    // Where a voice is in its own row while the pattern is on a step: only a length of its own makes the two differ.
+    // Where a voice is in its own row while the pattern is on a step: only a length of its own, or steps it leaves out by itself, make the two differ.
     int placeOf (int index, int voice, int which, std::int64_t timesRound) const noexcept
     {
         const auto& s = at (index);
+        const int own = s.lengths[(size_t) voice].load (std::memory_order_relaxed), length = s.length.load (std::memory_order_relaxed);
+        const auto left = s.leftOut[(size_t) voice].load (std::memory_order_relaxed);
+        if (own == 0 && left == 0)
+            return which;
+        const auto steps = keptOf (own == 0 ? length : own, left);
+        return stepNumber (steps, (int) ((timesRound * length + which) % std::popcount (steps)));
+    }
+    int placeNow (int voice) const noexcept { return step < 0 ? -1 : placeOf (playing, voice, step, std::max<std::int64_t> (0, round)); } // of the step now playing
+    int stepsPlayedBy (int index, int voice) const noexcept // before the voice begins again
+    {
+        const auto& s = at (index);
         const int own = s.lengths[(size_t) voice].load (std::memory_order_relaxed);
-        return own == 0 ? which : (int) ((timesRound * s.length.load (std::memory_order_relaxed) + which) % own);
+        const auto left = s.leftOut[(size_t) voice].load (std::memory_order_relaxed);
+        return own == 0 && left == 0 ? stepsPlayed (index) : std::popcount (keptOf (own == 0 ? lengthOf (index) : own, left));
     }
 
     // The host's timeline started, looped or jumped (TimelineLock): lastPulse is the last pulse already played, so the
@@ -302,10 +322,7 @@ public:
             ++part;
             takeUp();
         }
-        auto steps = stepsOf (playing);
-        for (left = std::min (left, std::popcount (steps) - 1); left > 0; --left)
-            steps &= steps - 1; // without its lowest
-        step = std::countr_zero (steps);
+        step = stepNumber (stepsOf (playing), std::min (left, stepsPlayed (playing) - 1));
     }
 
     void rewind() noexcept // the next pulse plays step 1
@@ -327,7 +344,7 @@ private:
 
     struct Stored
     {
-        std::array<std::atomic<std::uint64_t>, maxVoices> hits {}, soft {}, maybe {}, flam {}, twice {}, often {};
+        std::array<std::atomic<std::uint64_t>, maxVoices> hits {}, soft {}, maybe {}, flam {}, twice {}, often {}, leftOut {};
         std::array<std::atomic<int>, maxVoices> lengths {};
         std::array<std::atomic<std::uint8_t>, maxSteps> levels {};
         std::atomic<std::uint64_t> accents { 0 }, skipped { 0 };
@@ -346,10 +363,18 @@ private:
     // The steps a pattern plays, a bit each. With all of them left out, none is.
     std::uint64_t stepsOf (int index) const noexcept
     {
-        const int length = lengthOf (index);
+        return keptOf (lengthOf (index), at (index).skipped.load (std::memory_order_relaxed));
+    }
+    static std::uint64_t keptOf (int length, std::uint64_t left) noexcept // with none left, all of them
+    {
         const auto all = length >= maxSteps ? ~std::uint64_t { 0 } : (std::uint64_t { 1 } << length) - 1;
-        const auto kept = all & ~at (index).skipped.load (std::memory_order_relaxed);
-        return kept == 0 ? all : kept;
+        return (all & ~left) == 0 ? all : all & ~left;
+    }
+    static int stepNumber (std::uint64_t steps, int which) noexcept // of those there are, counted from 0
+    {
+        for (; which > 0; --which)
+            steps &= steps - 1; // without its lowest
+        return std::countr_zero (steps);
     }
     // -1 when none is left.
     int stepAfter (int which) const noexcept

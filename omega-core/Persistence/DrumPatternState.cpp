@@ -13,7 +13,7 @@ const juce::Identifier patternsType { "patterns" }, patternType { "pattern" }, n
     lengthsProperty { "voiceLengths" }, levelsProperty { "levels" };
 // Rows only some machines have.
 const struct { juce::Identifier property; std::array<std::uint64_t, DrumPattern::maxVoices> DrumPattern::* row; } extraRows[] = {
-    { "soft", &DrumPattern::soft }, { "chance", &DrumPattern::maybe }, { "flam", &DrumPattern::flam }, { "twice", &DrumPattern::twice }, { "often", &DrumPattern::often } };
+    { "soft", &DrumPattern::soft }, { "chance", &DrumPattern::maybe }, { "flam", &DrumPattern::flam }, { "twice", &DrumPattern::twice }, { "often", &DrumPattern::often }, { "leftOut", &DrumPattern::leftOut } };
 
 using Rows = std::array<std::uint64_t, DrumPattern::maxVoices>;
 

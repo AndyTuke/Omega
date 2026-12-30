@@ -2,67 +2,16 @@
 
 #include "Audio/VBeatsParams.h"
 
+#include <Sequencer/BeatWriter.h>
+
 #include <functional>
 #include <map>
-#include <string>
-#include <vector>
 
 namespace omega::vbeats
 {
 namespace
 {
-// A beat being written: one sequence after another, each starting as a copy of the one before.
-class Beat
-{
-public:
-    Beat (DrumSequencer& s, MotionMemory& m) : sequencer (s), memory (m)
-    {
-        for (int i = 0; i < numSequences; ++i)
-            sequencer.setPattern (i, {});
-        memory.clearAll();
-    }
-
-    Beat& length (int steps)
-    {
-        sequencer.setLength (now, steps);
-        return *this;
-    }
-    // Steps, x for a hit; a row shorter than the sequence goes round until it is full.
-    Beat& row (int part, std::string_view steps)
-    {
-        std::string text;
-        while ((int) text.size() < sequencer.lengthOf (now))
-            text += steps;
-        text.resize ((size_t) sequencer.lengthOf (now));
-        auto p = sequencer.pattern (now);
-        p.hits[(size_t) part] = drumRow (text.c_str());
-        sequencer.setPattern (now, p);
-        return *this;
-    }
-    // From one step on, a knob's places in hundredths of its travel; -1 leaves it alone on a step.
-    Beat& move (int whose, int knob, int from, std::initializer_list<int> values)
-    {
-        for (const int v : values)
-        {
-            if (v >= 0)
-                memory.setMove (now, whose, knob, from, motionOf (0.01f * (float) v));
-            ++from;
-        }
-        return *this;
-    }
-    Beat& next()
-    {
-        sequencer.setPattern (now + 1, sequencer.pattern (now));
-        memory.copy (now, now + 1);
-        ++now;
-        return *this;
-    }
-
-private:
-    DrumSequencer& sequencer;
-    MotionMemory& memory;
-    int now = 0;
-};
+using Beat = BeatWriter;
 
 // Two bars, or four, that are not all the same: the rows below are written in bars.
 const std::map<std::string_view, std::function<void (Beat&)>>& beats()
@@ -171,7 +120,7 @@ void playBeat (std::string_view preset, DrumSequencer& sequencer, MotionMemory& 
 {
     if (const auto found = beats().find (preset); found != beats().end())
     {
-        Beat beat (sequencer, memory);
+        Beat beat (sequencer, memory, numSequences);
         found->second (beat);
     }
 }

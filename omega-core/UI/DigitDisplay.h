@@ -11,6 +11,7 @@ public:
     static constexpr int width = 138, height = 50; // the shape four are drawn for; it fills a wider or smaller one of the same shape
     static constexpr int widthOf (int digits) { return width + (digits - 4) * 28; }
     DigitDisplay (StatusBar& s, std::function<juce::String()> h, std::function<void (int)> turned, int howMany = 4) : status (s), hint (std::move (h)), onTurn (std::move (turned)), count (howMany) {}
+    const juce::String& shown() const { return text; }
     void setOnLeft() { onLeft = true; } // words start at the first digit instead of ending at the last
     std::function<void()> onClick;
     void setColours (juce::Colour litBar, juce::Colour unlitBar) { lit = litBar; unlit = unlitBar; }
