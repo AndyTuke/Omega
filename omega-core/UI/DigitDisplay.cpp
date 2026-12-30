@@ -22,6 +22,18 @@ int segmentsOf (juce::juce_wchar c)
         case 'G': return 0x3d;
         case 'H': return 0x76;
         case 'I': return 0x06;
+        case 'i': return 0x04;
+        case 'h': return 0x74;
+        case 'K': return 0x75;
+        case 'M': return 0x37;
+        case 'm': return 0x37;
+        case 'V': return 0x3e;
+        case 'W': return 0x7e;
+        case 'X': return 0x76;
+        case 'Z': return 0x5b;
+        case 'l': return 0x38;
+        case '_': return 0x08;
+        case '\'': return 0x02;
         case 'J': return 0x1e;
         case 'L': return 0x38;
         case 'n': return 0x54;
@@ -78,7 +90,7 @@ void paintDigit (juce::Graphics& g, juce::Point<float> c, int lit, bool point, j
 
 void DigitDisplay::paint (juce::Graphics& g)
 {
-    const float shrink = (float) getWidth() / (float) width;
+    const float shrink = (float) getWidth() / (float) widthOf (count);
     g.addTransform (juce::AffineTransform::scale (shrink));
     const auto r = getLocalBounds().toFloat() / shrink;
     // A black moulded bezel, its edges turned to the light and away from it, round a dark red window set into it.
@@ -89,21 +101,23 @@ void DigitDisplay::paint (juce::Graphics& g)
     const auto window = r.reduced (8.0f, 6.0f);
     g.setGradientFill ({ juce::Colour (0xff050304), window.getX(), window.getY(), juce::Colour (0xff343032), window.getX(), window.getBottom(), false });
     g.fillRect (window.expanded (0.8f));
-    g.setGradientFill ({ juce::Colour (0xff170f10), window.getX(), window.getY(), juce::Colour (0xff261b1c), window.getRight(), window.getBottom(), false });
+    const bool isRed = unlit == colour::digitUnlit;
+    g.setGradientFill ({ isRed ? juce::Colour (0xff170f10) : juce::Colour (0xff07080c), window.getX(), window.getY(), isRed ? juce::Colour (0xff261b1c) : juce::Colour (0xff0e1015), window.getRight(), window.getBottom(), false });
     g.fillRect (window);
 
     // Right-aligned, a point belonging to the digit before it.
-    std::array<juce::juce_wchar, 4> shown { ' ', ' ', ' ', ' ' };
-    std::array<bool, 4> point {};
-    int place = 3;
+    std::array<juce::juce_wchar, 12> shown {};
+    std::array<bool, 12> point {};
+    const auto characters = [&] { int n = 0; for (int i = 0; i < text.length(); ++i) n += text[i] == '.' ? 0 : 1; return n; };
+    int place = onLeft ? std::min (count, characters()) - 1 : count - 1;
     for (int i = text.length(); --i >= 0 && place >= 0;)
         if (text[i] == '.')
             point[(size_t) place] = true;
         else
             shown[(size_t) place--] = text[i];
     constexpr float pitch = 28.0f;
-    for (int i = 0; i < 4; ++i)
-        paintDigit (g, r.getCentre().translated (((float) i - 1.5f) * pitch - 1.0f, 0.0f), segmentsOf (shown[(size_t) i]), point[(size_t) i], lit, unlit);
+    for (int i = 0; i < count; ++i)
+        paintDigit (g, r.getCentre().translated (((float) i - 0.5f * (float) (count - 1)) * pitch - 1.0f, 0.0f), segmentsOf (shown[(size_t) i]), point[(size_t) i], lit, unlit);
     // The room in the glass: a faint slanting sheen.
     juce::Path sheen;
     sheen.addQuadrilateral (window.getX(), window.getY(), window.getX() + window.getWidth() * 0.62f, window.getY(),

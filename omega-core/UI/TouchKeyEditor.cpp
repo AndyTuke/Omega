@@ -207,9 +207,9 @@ void TouchKeyEditor::addRecordKey (float x, float y, bool erases)
     };
 }
 
-void TouchKeyEditor::addDigits (juce::Rectangle<int> bounds, std::function<juce::String()> hint, std::function<void (int)> turned, std::function<void()> clicked)
+void TouchKeyEditor::addDigits (juce::Rectangle<int> bounds, std::function<juce::String()> hint, std::function<void (int)> turned, std::function<void()> clicked, int howMany)
 {
-    auto made = std::make_unique<DigitDisplay> (status, std::move (hint), std::move (turned));
+    auto made = std::make_unique<DigitDisplay> (status, std::move (hint), std::move (turned), howMany);
     digits = made.get();
     digits->onClick = std::move (clicked);
     addCustom (std::move (made), bounds);
@@ -600,7 +600,8 @@ void TouchKeyEditor::showKnobs()
     shownFunc = func;
     for (auto& [plain, withFunc] : plainPairs)
     {
-        plain->setVisible (! func);
+        if (plain != nullptr)
+            plain->setVisible (! func);
         withFunc->setVisible (func);
     }
     if (step < 0)

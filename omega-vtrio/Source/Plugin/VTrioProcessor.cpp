@@ -22,7 +22,7 @@ const juce::StringArray& laneNames()
 
 juce::String octaveText (float v, int) { return "Octave " + juce::String (octaveOf (v) + 1); }
 float octaveValue (const juce::String& t) { return juce::jlimit (0.0f, 1.0f, ((float) t.retainCharacters ("0123456789").getIntValue() - 0.5f) / (float) numOctaves); }
-juce::String pitchText (float v, int) { const float s = semitonesOf (v); return (s > 0.005f ? "+" : "") + (std::fabs (s) < 1.0f ? juce::String (juce::roundToInt (100.0f * s)) + " ct" : juce::String (juce::roundToInt (s)) + " st"); }
+juce::String pitchText (float v, int) { const float s = semitonesOf (v); return (s > 0.005f ? "+" : "") + (std::fabs (s) < 0.995f ? juce::String (juce::roundToInt (100.0f * s)) + " ct" : juce::String (juce::roundToInt (s)) + " st"); }
 float pitchValue (const juce::String& t) { return knobOfSemitones (juce::jlimit (-12.0f, 12.0f, t.getFloatValue() * (t.contains ("ct") ? 0.01f : 1.0f))); }
 } // namespace
 

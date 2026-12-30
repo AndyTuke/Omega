@@ -64,6 +64,7 @@ public:
     // True for an instrument whose two sides can differ. Never changes: a mono one is decimated once, not twice.
     virtual bool isStereo() const noexcept { return false; }
     virtual void handleMidi (const juce::MidiMessage&) = 0;  // at its sample position
+    virtual void handleLongMidi (const juce::uint8*, int) {} // SysEx, as it lies in the host's buffer: nothing is allocated
     virtual void endBlock() {}                               // publish what the panel shows
     virtual PatchBay& patchBay() noexcept = 0;               // the engine's jacks, for cables from outside
     // False for an instrument whose panel has no sockets (the LmDrum): it has no cable parameters, and

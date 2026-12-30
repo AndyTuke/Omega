@@ -328,9 +328,11 @@ void SynthProcessor::processChunk (juce::AudioBuffer<float>& buffer, int start, 
         if (metadata.samplePosition >= start + numSamples && ! lastChunk)
             break; // the next piece plays it; an event at or past the block's end plays at the end
         generateUpTo (std::min (metadata.samplePosition - start, numSamples));
-        // Only short messages matter to the instruments; a longer one (SysEx) would allocate here.
+        // A MidiMessage of more than a few bytes (SysEx) would allocate here.
         if (metadata.numBytes <= 3)
             handleMidi (metadata.getMessage());
+        else
+            handleLongMidi (metadata.data, metadata.numBytes);
     }
     generateUpTo (numSamples);
 

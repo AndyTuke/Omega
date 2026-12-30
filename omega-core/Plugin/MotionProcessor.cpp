@@ -15,6 +15,7 @@ void MotionProcessor::addSequenceParameters (juce::AudioProcessorValueTreeState:
     addChoice (layout, "syncRate", "Sync Pulse Every", { "Step", "2 Steps" }, 1);
 }
 
+void MotionProcessor::addWarpParameter (juce::AudioProcessorValueTreeState::ParameterLayout& layout) { addToggle (layout, "warp", "Warp Active Step", false); }
 void MotionProcessor::addFluxParameters (juce::AudioProcessorValueTreeState::ParameterLayout& layout)
 {
     addToggle (layout, "flux", "Flux", false);
@@ -46,6 +47,8 @@ void MotionProcessor::attach (MotionSequencer& s)
         smooth = parameterPointer ("smooth");
         divide = parameterPointer ("tempoDivide");
     }
+    if (apvts.getParameter ("warp") != nullptr)
+        warp = parameterPointer ("warp");
 }
 
 int MotionProcessor::shownSequence() const noexcept { return chosenSequence(); }
@@ -80,6 +83,7 @@ MotionSequencer::Settings MotionProcessor::sequenceSettings() noexcept
         s.smooth = smooth->load() > 0.5f;
         s.divide = 1 << juce::roundToInt (divide->load());
     }
+    s.warp = warp != nullptr && warp->load() > 0.5f;
     return s;
 }
 

@@ -45,6 +45,7 @@ protected:
     // Two of those at one place: the second is there while FUNC is lit.
     void pairWithFunc (int lane, int laneWithFunc);
     void pairWithFunc (PanelKnob& plain, PanelKnob& withFunc) { plainPairs.push_back ({ &plain, &withFunc }); }
+    void pairWithFunc (int lane, PanelKnob& withFunc) { pairWithFunc (lane, -1); plainPairs.push_back ({ nullptr, &withFunc }); }
 
     // The buttons these machines share, in keyColours. A press after FUNC, or a right-click, does what is printed under them.
     struct KeyColours { juce::Colour rest { 0xfff0f0ee }, lit { 0xffffb4aa }, strongRest { 0xffd03a2c }, strongLit { 0xffff3228 }; }; // strong: PLAY and REC
@@ -57,7 +58,7 @@ protected:
     void addPlayKey (float x, float y, int second = activeSteps);
     void addRecordKey (float x, float y, bool erases = false); // and STEP REC, or while it plays ERASE
     void addFuncAndStepKey (float x, float y); // FUNC on a panel with no STEP MODE: a right-click changes what the keys are
-    void addDigits (juce::Rectangle<int>, std::function<juce::String()> hint, std::function<void (int way)> turned, std::function<void()> clicked);
+    void addDigits (juce::Rectangle<int>, std::function<juce::String()> hint, std::function<void (int way)> turned, std::function<void()> clicked, int howMany = 4);
     // The display follows a value while it is turned: the one that has changed while the part and the sequence have not.
     void watchValue (std::function<juce::RangedAudioParameter*()> which, std::function<juce::String (float share)> text);
     void watchValue (const juce::String& id); // 0 to 127

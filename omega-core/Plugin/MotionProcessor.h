@@ -43,6 +43,7 @@ protected:
     static void addSequenceParameters (juce::AudioProcessorValueTreeState::ParameterLayout&, int numSequences, bool startsWithSteps = true); // on the keys, or as a keyboard
     // For one that writes notes down as they were played, and can play its sequence at half or a quarter of the tempo.
     static void addFluxParameters (juce::AudioProcessorValueTreeState::ParameterLayout&);
+    static void addWarpParameter (juce::AudioProcessorValueTreeState::ParameterLayout&); // steps left out make the others longer
     // For one that plays several sequences after another: from the chosen one to this one, round and round.
     static void addChainParameter (juce::AudioProcessorValueTreeState::ParameterLayout&, int numSequences);
     void attach (MotionSequencer&); // the engine's, first thing in the product's constructor
@@ -88,7 +89,7 @@ protected:
 
 private:
     MotionSequencer* machine = nullptr;
-    std::atomic<float>*sequence = nullptr, *run = nullptr, *hostSync = nullptr, *record = nullptr, *syncRate = nullptr, *chainTo = nullptr, *flux = nullptr, *smooth = nullptr, *divide = nullptr;
+    std::atomic<float>*sequence = nullptr, *run = nullptr, *hostSync = nullptr, *record = nullptr, *syncRate = nullptr, *chainTo = nullptr, *flux = nullptr, *smooth = nullptr, *divide = nullptr, *warp = nullptr;
     int chainFrom = -1, chainEnd = -1;
     struct Watched { juce::RangedAudioParameter* parameter; int voice, knob; float seen; };
     std::vector<Watched> knobs;

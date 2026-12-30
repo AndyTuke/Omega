@@ -68,6 +68,7 @@
 #include "Plugin/VTrioProcessor.h"
 #include "Plugin/VTubeProcessor.h"
 #include "Plugin/VKeysProcessor.h"
+#include "Plugin/VFmProcessor.h"
 #include "Plugin/Bc5Processor.h"
 #include "Plugin/Mother32Processor.h"
 #include "Plugin/LabyrinthProcessor.h"
@@ -1562,6 +1563,7 @@ std::vector<std::uint32_t> placeOf (omega::SynthProcessor& p)
     if (auto* d = dynamic_cast<omega::vtrio::VTrioProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
     if (auto* d = dynamic_cast<omega::vtube::VTubeProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
     if (auto* d = dynamic_cast<omega::vkeys::VKeysProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
+    if (auto* d = dynamic_cast<omega::vfm::VFmProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
     CHECK (false); // a new sequenced instrument belongs in this list
     return {};
 }
@@ -3296,6 +3298,27 @@ void checkCablesOnlyJoinOutputsToInputs()
     CHECK (model.choice (2) == from (0));
 }
 
+void checkTextsReadBackAsThemselves()
+{
+    // What a control says of its value, typed back in, gives a value that says the same (clap-validator asks for this).
+    for (const auto& i : omega::rack::instrumentTypes())
+    {
+        auto p = i.create();
+        for (auto* parameter : p->getParameters())
+            for (int n = 0; n <= 99; ++n)
+            {
+                const auto text = parameter->getText ((float) n / 99.0f, 1024);
+                const auto again = parameter->getText (parameter->getValueForText (text), 1024);
+                if (text != again)
+                {
+                    std::printf ("  %s, %s: '%s' comes back as '%s'\n", i.info->name, parameter->getName (64).toRawUTF8(), text.toRawUTF8(), again.toRawUTF8());
+                    CHECK (text == again);
+                    break;
+                }
+            }
+    }
+}
+
 void checkTogglesHoldExactValues()
 {
     // An on/off parameter holds exactly 0 or 1, whatever a host sets, so a project load gives back
@@ -4122,6 +4145,7 @@ int main (int argc, char** argv)
         { "a host's save thread does not redraw cables", checkSaveThreadDoesNotRedrawCables },
         { "cable looks edited while a host saves and loads", checkCableLooksWhileHostSavesAndLoads },
         { "on/off parameters hold exactly 0 or 1", checkTogglesHoldExactValues },
+        { "every control's text reads back as itself", checkTextsReadBackAsThemselves },
         { "cables only join an output to an input, and stack there", checkCablesOnlyJoinOutputsToInputs },
         { "the real rack window opens every instrument", checkRealWindowOpensEveryInstrument },
         { "the real rack window catches up", checkRealWindowCatchesUp },

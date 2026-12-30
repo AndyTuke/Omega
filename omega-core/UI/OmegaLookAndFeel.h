@@ -13,7 +13,7 @@ namespace omega::ui
 class OmegaLookAndFeel : public juce::LookAndFeel_V4
 {
 public:
-    enum class Body { automatic, skirted, slim, facet, bar, facetRed, barRed, silver, silverBar, ringed, endless, chrome, capped, clear, pointer, greyDrum, blackDrum, dial }; // see drawRingedKnob
+    enum class Body { automatic, skirted, slim, facet, bar, facetRed, barRed, silver, silverBar, ringed, endless, block, chrome, capped, clear, pointer, greyDrum, blackDrum, dial }; // see drawRingedKnob
     static inline const juce::Identifier bodyProperty { "omegaBody" }, capProperty { "omegaCap" }, capLineProperty { "omegaCapLine" }, litProperty { "omegaLit" };
 
     OmegaLookAndFeel();
@@ -33,7 +33,7 @@ public:
     static Body bodyIn (const juce::Slider& s) { return (Body) (int) s.getProperties().getWithDefault (bodyProperty, 0); }
     static float capAlong (const juce::Slider& s)
     {
-        return bodyIn (s) == Body::slim ? size::slimFaderCapAlong : bodyIn (s) == Body::chrome ? size::chromeFaderCapAlong : size::faderCapAlong;
+        return bodyIn (s) == Body::slim ? size::slimFaderCapAlong : bodyIn (s) == Body::chrome ? size::chromeFaderCapAlong : bodyIn (s) == Body::block ? size::blockFaderCapAlong : size::faderCapAlong;
     }
     void drawRotarySlider (juce::Graphics&, int x, int y, int width, int height, float position,
                            float startAngle, float endAngle, juce::Slider&) override;

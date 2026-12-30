@@ -142,6 +142,19 @@ PanelKnob::PanelKnob (juce::AudioProcessorValueTreeState& state, const juce::Str
     : parameter (state.getParameter (id)), status (bar)
 {
     jassert (parameter != nullptr);
+    setUp (kind);
+    attachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (state, id, slider);
+}
+
+PanelKnob::PanelKnob (StatusBar& bar, Kind kind, std::function<void (double)> turnedTo) : status (bar)
+{
+    setUp (kind);
+    slider.setRange (0.0, 1.0);
+    slider.onValueChange = [this, turnedTo = std::move (turnedTo)] { turnedTo (slider.getValue()); };
+}
+
+void PanelKnob::setUp (Kind kind)
+{
     slider.setSliderStyle (kind == Kind::knob ? juce::Slider::RotaryVerticalDrag : kind == Kind::faderUp ? juce::Slider::LinearVertical : juce::Slider::LinearHorizontal);
     slider.setSliderSnapsToMousePosition (false); // a fader moves when its cap is dragged, never by a stray click
     slider.setTextBoxStyle (juce::Slider::NoTextBox, true, 0, 0);
@@ -149,7 +162,6 @@ PanelKnob::PanelKnob (juce::AudioProcessorValueTreeState& state, const juce::Str
     slider.setMouseDragSensitivity (dragLength);
     slider.addMouseListener (this, false);
     addAndMakeVisible (slider);
-    attachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (state, id, slider);
 }
 
 void PanelKnob::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel)

@@ -80,6 +80,10 @@ class PanelKnob : public juce::Component, public art::ShadowCaster
 public:
     enum class Kind { knob, faderAcross, faderUp };
     PanelKnob (juce::AudioProcessorValueTreeState&, const juce::String& parameterId, StatusBar&, Kind = Kind::knob);
+    // One of no parameter: it tells its owner where it is turned to, from 0 to 1. It needs a description.
+    PanelKnob (StatusBar&, Kind, std::function<void (double)> turnedTo);
+    void showValue (double from0to1) { slider.setValue (from0to1, juce::dontSendNotification); }
+    bool isBeingTurned() const { return slider.isMouseButtonDown(); }
 
     void resized() override { slider.setBounds (getLocalBounds()); }
     void mouseEnter (const juce::MouseEvent&) override { announce(); }
@@ -135,6 +139,7 @@ private:
         std::vector<double> stops;
     };
 
+    void setUp (Kind);
     void announce();
 
     juce::RangedAudioParameter* parameter = nullptr;

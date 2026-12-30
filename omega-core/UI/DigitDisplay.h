@@ -4,12 +4,14 @@
 
 namespace omega::ui
 {
-// Four digits made of seven bars each, lit red behind a dark window. The wheel over it turns what it shows.
+// Digits made of seven bars each, four unless told otherwise, lit red behind a dark window. The wheel over it turns what it shows.
 class DigitDisplay : public juce::Component
 {
 public:
-    static constexpr int width = 138, height = 50; // the shape it is drawn for; it fills a wider or smaller one of the same shape
-    DigitDisplay (StatusBar& s, std::function<juce::String()> h, std::function<void (int)> turned) : status (s), hint (std::move (h)), onTurn (std::move (turned)) {}
+    static constexpr int width = 138, height = 50; // the shape four are drawn for; it fills a wider or smaller one of the same shape
+    static constexpr int widthOf (int digits) { return width + (digits - 4) * 28; }
+    DigitDisplay (StatusBar& s, std::function<juce::String()> h, std::function<void (int)> turned, int howMany = 4) : status (s), hint (std::move (h)), onTurn (std::move (turned)), count (howMany) {}
+    void setOnLeft() { onLeft = true; } // words start at the first digit instead of ending at the last
     std::function<void()> onClick;
     void setColours (juce::Colour litBar, juce::Colour unlitBar) { lit = litBar; unlit = unlitBar; }
     // Numbers, a point after any of them, and the letters seven bars can make.
@@ -31,6 +33,8 @@ private:
     StatusBar& status;
     std::function<juce::String()> hint;
     std::function<void (int)> onTurn;
+    int count;
+    bool onLeft = false;
     juce::String text;
     juce::Colour lit { colour::digitLit }, unlit { colour::digitUnlit };
 };

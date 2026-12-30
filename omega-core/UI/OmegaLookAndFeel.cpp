@@ -194,7 +194,36 @@ void OmegaLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int wi
 {
     const bool upright = slider.isVertical();
     const auto middle = juce::Rectangle<int> (x, y, width, height).toFloat().getCentre();
-    if (const auto body = bodyIn (slider); body == Body::slim || body == Body::chrome)
+    if (bodyIn (slider) == Body::block)
+    {
+        // A black block standing on its rail: a shadow, the sides, a satin top that slopes away at both ends, and the stripe.
+        const auto at = middle.withY (position);
+        const auto stripe = juce::Colour ((juce::uint32) (juce::int64) slider.getProperties().getWithDefault (capProperty, (juce::int64) 0xffffffff));
+        const auto cap = juce::Rectangle<float> (34.0f, size::blockFaderCapAlong).withCentre (at);
+        for (int i = 5; i > 0; --i)
+        {
+            g.setColour (juce::Colours::black.withAlpha (0.13f));
+            g.fillRoundedRectangle (cap.expanded ((float) i * 0.9f).translated (0.0f, 3.0f), 2.0f + (float) i);
+        }
+        g.setColour (juce::Colour (0xff050506));
+        g.fillRoundedRectangle (cap.expanded (0.8f), 2.4f);
+        const auto top = cap.reduced (0.6f);
+        juce::ColourGradient face (juce::Colour (0xff4a4a50), 0.0f, top.getY(), juce::Colour (0xff101012), 0.0f, top.getBottom(), false);
+        face.addColour (0.10, juce::Colour (0xff2b2b30));
+        face.addColour (0.33, juce::Colour (0xff1b1b1f));
+        face.addColour (0.36, juce::Colour (0xff34343a));
+        face.addColour (0.64, juce::Colour (0xff26262b));
+        face.addColour (0.67, juce::Colour (0xff17171a));
+        g.setGradientFill (face);
+        g.fillRoundedRectangle (top, 1.8f);
+        const auto line = juce::Rectangle<float> (top.getWidth(), 5.0f).withCentre (at);
+        juce::ColourGradient lit (stripe.brighter (0.35f), 0.0f, line.getY(), stripe.darker (0.35f), 0.0f, line.getBottom(), false);
+        g.setGradientFill (lit);
+        g.fillRect (line);
+        g.setColour (juce::Colours::white.withAlpha (0.16f));
+        g.drawRoundedRectangle (top.reduced (0.4f), 1.6f, 0.7f);
+    }
+    else if (const auto body = bodyIn (slider); body == Body::slim || body == Body::chrome)
     {
         const auto at = middle.withY (position);
         const auto light = juce::Colour ((juce::uint32) (juce::int64) slider.getProperties().getWithDefault (capProperty, 0));

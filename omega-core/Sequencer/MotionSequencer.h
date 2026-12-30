@@ -22,6 +22,7 @@ public:
         bool asPlayed = false;              // notes are written down where in the step they were played
         bool erasing = false;               // every step that is played is emptied
         int divide = 1;                     // as DrumPlayer's
+        bool warp = false;                  // and this
     };
 
     MotionSequencer (int patternCount, int voiceCount, int knobCount, std::uint32_t smoothKnobs)
@@ -42,7 +43,7 @@ public:
     void setSettings (const Settings& s) noexcept // once a block; which pattern plays is asked of patterns()
     {
         settings = s;
-        player.setSettings ({ .run = s.run, .hostSync = s.hostSync, .swing = s.shuffle, .divide = s.divide });
+        player.setSettings ({ .run = s.run, .hostSync = s.hostSync, .swing = s.shuffle, .divide = s.divide, .warp = s.warp });
         if (! s.recording)
             moves.stopWriting();
         if (! player.isRunning())
@@ -53,7 +54,7 @@ public:
     bool tick (double bpm, bool syncIsCabled, float syncVolts) noexcept
     {
         const bool wasRunning = player.isRunning();
-        const float steps = syncSteps.next (syncEdge.process (syncVolts), (settings.syncEverySecondStep ? 2.0 : 1.0) / settings.divide, clockHighVolts);
+        const float steps = syncSteps.next (syncEdge.process (syncVolts), (settings.syncEverySecondStep ? 2.0 : 1.0) / settings.divide * (settings.warp ? player.activeShare() : 1.0), clockHighVolts);
         sinceStep = std::min (sinceStep + 1, 1 << 28);
         const bool begins = player.next (bpm, syncIsCabled, steps);
         if (begins)
@@ -83,6 +84,7 @@ public:
     bool isRunning() const noexcept { return player.isRunning(); }
     int playingStep() const noexcept { return player.playingStep(); }
     int stepSamples() const noexcept { return stepLength; }
+    double stepsPerBeat() const noexcept { return player.stepsPerBeat(); }
     float throughStep() const noexcept { return std::min (1.0f, (float) std::max (0, sinceStep) / (float) stepLength); }
 
     // A knob turned by hand: heard at once, whatever was recorded for it on this step, and written down while recording.

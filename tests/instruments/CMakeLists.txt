@@ -31,6 +31,7 @@ target_link_libraries(omega-instruments-link-check PRIVATE
     omega-vtrio-instrument
     omega-vtube-instrument
     omega-vkeys-instrument
+    omega-vfm-instrument
     omega-bc5-instrument
     omega-ab16-instrument
     juce::juce_recommended_config_flags

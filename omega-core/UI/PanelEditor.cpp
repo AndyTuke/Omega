@@ -306,6 +306,14 @@ PanelKnob& PanelEditor::slimFader (const juce::String& id, int x, int y, int len
     return f;
 }
 
+PanelKnob& PanelEditor::blockFader (const juce::String& id, int x, int y, int length)
+{
+    auto& f = fader (id, x, y, length, true);
+    f.setBody (OmegaLookAndFeel::Body::block);
+    f.setBounds (juce::Rectangle<int> (size::blockFaderWidth, length + 2 * OmegaLookAndFeel::faderCapRoom (size::blockFaderCapAlong)).withCentre ({ x, y }));
+    return f;
+}
+
 PanelKnob& PanelEditor::chromeFader (const juce::String& id, int x, int y, int length)
 {
     auto& f = fader (id, x, y, length, true);
