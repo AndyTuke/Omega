@@ -1,6 +1,6 @@
 # Omega V-Sample: design
 
-A sample drum machine with ten parts, a hundred sounds and a 16-step sequencer that remembers every knob, after the Korg volca sample. Laid out from the owner's picture of the front and built from what the maker publishes about it; no photo, manual, firmware or Korg sound is in this repository.
+A sample drum machine with ten parts, a hundred sounds and a sequencer of up to 64 steps that remembers every knob, after the Korg volca sample. Laid out from the owner's picture of the front and built from what the maker publishes about it; no photo, manual, firmware or Korg sound is in this repository.
 
 ## Status
 
@@ -13,7 +13,7 @@ First version, 30 December 2026: sound, sequencer, songs, panel, your own sample
 - **The hundred sounds** (`Audio/VSampleRecordings`) are made in code when a sequence first needs one: twelve kicks, ten snares, claps and rims, hats, toms, percussion, cymbals, basses, stabs and chords, keys, voices and effects.
 - **Your own sounds** (`omega-core/Persistence/SampleBank`): drop a sound file on the panel, or on a part's key, or use the list behind the display. It is brought to 31.25 kHz mono and saved in the project, up to 4 MB in all, as much as the original's memory.
 - **Presets and your own sounds:** a factory preset, and Init, leave your own sounds where they are; a preset you saved brings its own.
-- **Sequences:** ten, each with sixteen steps, its own ten sounds and a place for every knob on every step (motion). Steps can be left out, and the sequence closes over them. LEVEL, PAN and SPEED move smoothly within a step.
+- **Sequences:** ten, each with 1 to 64 steps (the original has 16), its own ten sounds and a place for every knob on every step (motion). LENGTH, DOUBLE and the page keys are ours, on the bare strip under the sixteen keys. Steps can be left out, and the sequence closes over them. LEVEL, PAN and SPEED move smoothly within a step.
 - **Songs:** six, each up to sixteen sequences in a row.
 - **Isolator:** BASS and TREBLE from nothing to +6 dB, at the host's rate, as it is the one analogue part.
 - **Sockets:** SYNC IN, SYNC OUT and PHONES, a pulse every second step (or every step, from the display's menu).
@@ -40,4 +40,5 @@ First version, 30 December 2026: sound, sequencer, songs, panel, your own sample
 | 2026-12-29 | The part knobs and the host | The parameters stand for the sequence shown; the memory holds all ten. Its values are atomic, so any thread may change them, like the steps |
 | 2026-12-30 | Keys | Flat pads on the panel's face with a lamp each, as in the picture; a part, a lamp and lettering shared with the family (`LedButton::Look::touch`) |
 | 2026-12-30 | A new instrument | Starts with a plain beat in sequence 1; the other nine are empty |
+| 2026-12-30 | 64 steps (owner) | The original chains sequences of 16, and cannot record motion over the chain. Every device of this range gets single sequences of up to 64, with motion on all of them, and a LENGTH key and page arrows in the panel's own style, always on the strip under the keys |
 | 2026-12-30 | While a song plays | The knobs stay as they were: the sequences go by too fast to show |

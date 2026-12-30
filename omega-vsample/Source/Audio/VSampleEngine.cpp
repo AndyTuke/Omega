@@ -70,7 +70,7 @@ void VSampleEngine::setSettings (const Settings& s)
     sequencer().selectPattern (s.sequence);
 
     // The song without the places left out of it.
-    std::array<int, numSteps> order {};
+    std::array<int, numSongPlaces> order {};
     size_t count = 0;
     if (s.song >= 0)
         for (const int sequence : sounds.song (s.song))
@@ -104,7 +104,7 @@ void VSampleEngine::takeKnobs() noexcept
 void VSampleEngine::takeStep (int step) noexcept
 {
     sequenceNow = sequencer().playingPattern();
-    stepNow = step % numSteps;
+    stepNow = step % stepCount;
     for (int i = 0; i < numParts; ++i)
     {
         auto& p = parts[(size_t) i];
@@ -141,7 +141,7 @@ void VSampleEngine::writeMotion (int step) noexcept
             if (const int end = endLaneOf (k); end >= 0)
                 sounds.setMove (sequenceNow, i, end, stepNow, value);
             if (left = isAnother ? 0 : left - 1; left > 0)
-                sounds.setMove (sequenceNow, i, k, step % numSteps, value);
+                sounds.setMove (sequenceNow, i, k, step % stepCount, value);
         }
 }
 

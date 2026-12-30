@@ -11,7 +11,7 @@ using namespace omega::ui;
 namespace
 {
 constexpr float turn = juce::MathConstants<float>::pi / 180.0f * 145.0f; // a knob's travel, either way from the top
-constexpr int smallKnob = 37, bigKnob = 64, keyHeight = 78, buttonHeight = 36;
+constexpr int smallKnob = 37, bigKnob = 64, keyHeight = 78, pageKeyHeight = 25;
 constexpr int messageTurns = 24, stepsPerTurnOfWheel = 3;
 const juce::Colour black (0xff1a1a1b), lineWhite (0xfff1f1ee), knobRed (0xffff5f58), keyWhite (0xfff0f0ee), red (0xffff3228), warm (0xffffb4aa), darkRed (0xffd03a2c);
 constexpr const char* soundFiles = "*.wav;*.aif;*.aiff;*.flac;*.mp3;*.ogg";
@@ -35,6 +35,7 @@ VSampleEditor::VSampleEditor (VSampleProcessor& p) : PanelEditor (p), synth (p)
     addKnobs();
     addButtons();
     addKeys();
+    addPages();
     addDisplay();
 
     static const PatchBay sockets = VSampleEngine::makePatchBay();
@@ -106,10 +107,10 @@ void VSampleEditor::addKnobs()
     }
 }
 
-LedButton& VSampleEditor::button (float x, float y, juce::Colour rest, juce::Colour lit, std::function<juce::String()> hint)
+LedButton& VSampleEditor::button (float x, float y, juce::Colour rest, juce::Colour lit, std::function<juce::String()> hint, int height)
 {
     const auto at = picture.spot (x, y);
-    auto& b = led ("", at.x, at.y, LedButton::Look::keyBroad, lit, buttonHeight, juce::roundToInt ((float) buttonHeight * 52.0f / 30.0f));
+    auto& b = led ("", at.x, at.y, LedButton::Look::keyBroad, lit, height, juce::roundToInt ((float) height * 52.0f / 30.0f));
     b.setRestColour (rest);
     b.setHint (std::move (hint), &status);
     b.setBare();
@@ -144,7 +145,7 @@ void VSampleEditor::addButtons()
         return "MEMORY:  " + (song >= 0 ? "song " + juce::String (song + 1) : "sequence " + juce::String (synth.shownSequence() + 1)) + "  |  then a key: 1 to 10 for a sequence, 11 to 16 for one of the six songs. With FUNC, WRITE: copies this one there";
     });
     memoryKey->onDown = [this] (bool secondary) { setKeys (takeFunc (secondary) ? Keys::save : Keys::load); };
-    stepModeKey = &button (right[1], buttonRows[1], keyWhite, warm, fixed ("STEP MODE:  lit, the keys are the part's sixteen steps; not lit, keys 1 to 10 play the parts. With FUNC, STEP JUMP: a key makes the sequence jump to its step"));
+    stepModeKey = &button (right[1], buttonRows[1], keyWhite, warm, fixed ("STEP MODE:  lit, the keys are the part's steps, sixteen at a time; not lit, keys 1 to 10 play the parts. With FUNC, STEP JUMP: a key makes the sequence jump to its step"));
     stepModeKey->onDown = [this] (bool secondary)
     {
         if (takeFunc (secondary))
@@ -183,7 +184,7 @@ void VSampleEditor::addKeys()
 {
     using namespace place;
     std::vector<juce::Point<int>> places;
-    for (int i = 0; i < numSteps; ++i)
+    for (int i = 0; i < numKeys; ++i)
     {
         const auto at = picture.spot (keyX + keyStep * (float) i, keyY);
         auto& k = led ("", at.x, at.y, LedButton::Look::touch, red, keyHeight, 64);
@@ -200,6 +201,44 @@ void VSampleEditor::addKeys()
         places.push_back (picture.spot (keyX + keyStep * (float) i, lampY));
     }
     lightRow (places, red, [this] { return lowerLights(); }, 9);
+}
+
+// Ours: up to 64 steps, where the original has sixteen.
+void VSampleEditor::addPages()
+{
+    using namespace place;
+    lengthKey = &button (lengthX, pageY, keyWhite, warm, [this]
+    {
+        return "LENGTH:  " + juce::String (lengthNow()) + " steps  |  click, go to a page with the arrows, then press the last step's key: 1 to 64. With FUNC, or a right-click, DOUBLE: twice as long, with everything in it copied";
+    }, pageKeyHeight);
+    lengthKey->onDown = [this] (bool secondary)
+    {
+        if (takeFunc (secondary))
+            return doubleLength();
+        setKeys (Keys::length);
+    };
+    for (const int way : { -1, 1 })
+        button (pageKeys[way < 0 ? 0 : 1], pageY, keyWhite, warm, [this, way]
+        {
+            return juce::String (way < 0 ? "PAGE <" : "PAGE >") + ":  the keys are now steps " + juce::String (page * numKeys + 1) + " to " + juce::String ((page + 1) * numKeys) + ". With FUNC, or a right-click, the page follows the step now playing: " + (following ? "on" : "off");
+        }, pageKeyHeight).onDown = [this, way] (bool secondary)
+        {
+            if (takeFunc (secondary))
+                following = ! following;
+            else
+                turnPage (way);
+            refresh();
+        };
+
+    // The page shown is lit; the one now playing blinks.
+    std::vector<juce::Point<int>> places;
+    for (int i = 0; i < numPages; ++i)
+        places.push_back (picture.spot (pageLampX + pageLampStep * (float) i, pageLampY));
+    lightRow (places, red, [this]
+    {
+        const int playing = songNow() >= 0 ? -1 : synth.playingStep();
+        return 1u << page ^ (playing >= 0 && playing / numKeys != page && turnsOfTimer / 4 % 2 == 0 ? 1u << playing / numKeys : 0u);
+    }, 9);
 }
 
 void VSampleEditor::addDisplay()
@@ -230,6 +269,43 @@ void VSampleEditor::setKeys (Keys k)
     refresh();
 }
 
+int VSampleEditor::lengthNow() const { return synth.sequencer().lengthOf (synth.shownSequence()); }
+int VSampleEditor::stepOf (int key) const { return songNow() >= 0 ? key : page * numKeys + key; }
+
+void VSampleEditor::turnPage (int way)
+{
+    // Setting the length can go past the sequence's end; looking at it cannot.
+    const int pages = keysAre == Keys::length ? numPages : (lengthNow() + numKeys - 1) / numKeys;
+    following = false;
+    page = (page + way + pages) % pages;
+    hold (-1);
+    if (keysAre == Keys::stepRecord)
+        recordStep = page * numKeys;
+}
+
+// Twice as long, the second half the same as the first: the steps, what is left out and every recorded knob.
+void VSampleEditor::doubleLength()
+{
+    const int now = synth.shownSequence(), length = lengthNow();
+    if (2 * length > stepCount)
+        return say ("FuLL");
+    auto pattern = synth.sequencer().pattern (now);
+    const auto first = (std::uint64_t { 1 } << length) - 1;
+    const auto twice = [&] (std::uint64_t& row) { row = (row & first) | (row & first) << length; };
+    for (auto& row : pattern.hits)
+        twice (row);
+    twice (pattern.skipped);
+    pattern.length = 2 * length;
+    auto& m = synth.memory();
+    for (int p = 0; p < numParts; ++p)
+        for (int l = 0; l < numLanes; ++l)
+            for (int i = 0; i < length; ++i)
+                m.setMove (now, p, l, i + length, m.move (now, p, l, i));
+    synth.sequencer().setPattern (now, pattern);
+    synth.edited();
+    say ("L." + juce::String (2 * length));
+}
+
 void VSampleEditor::movePart (int way)
 {
     if (keysAre == Keys::stepRecord)
@@ -240,14 +316,16 @@ void VSampleEditor::movePart (int way)
 
 void VSampleEditor::goToRecordStep (int step)
 {
-    recordStep = (step + numSteps) % numSteps;
+    recordStep = (step + lengthNow()) % lengthNow();
+    page = recordStep / numKeys;
     refresh();
 }
 
 void VSampleEditor::pressKey (int key, bool secondary)
 {
     auto& steps = synth.sequencer();
-    const int now = synth.shownSequence(), song = songNow();
+    const int now = synth.shownSequence(), song = songNow(), step = stepOf (key);
+    const bool isPast = song < 0 && step >= lengthNow();
     if (func)
     {
         func = false;
@@ -260,7 +338,7 @@ void VSampleEditor::pressKey (int key, bool secondary)
         case Keys::mute:
             if (key < numParts)
                 toggle (partId (key, "Mute"));
-            else if (key == numSteps - 1)
+            else if (key == numKeys - 1)
                 for (int p = 0; p < numParts; ++p)
                     setChoice (partId (p, "Mute"), 0);
             return;
@@ -270,9 +348,16 @@ void VSampleEditor::pressKey (int key, bool secondary)
                     setChoice (partId (p, "Mute"), p == key ? 0 : 1);
             return;
         case Keys::activeSteps:
-            steps.setSkipped (now, key, ! steps.isSkipped (now, key));
+            if (isPast)
+                return;
+            steps.setSkipped (now, step, ! steps.isSkipped (now, step));
             return synth.edited();
-        case Keys::jump: return steps.jumpTo (key);
+        case Keys::jump: return steps.jumpTo (step);
+        case Keys::length:
+            steps.setLength (now, step + 1);
+            synth.edited();
+            setKeys (Keys::usual);
+            return say ("L." + juce::String (step + 1).paddedLeft ('0', 2));
         case Keys::stepRecord:
             if (key >= numParts)
                 return;
@@ -293,12 +378,14 @@ void VSampleEditor::pressKey (int key, bool secondary)
         }
         return;
     }
+    if (isPast)
+        return;
     if (secondary)
-        return hold (held == key ? -1 : key);
+        return hold (held == step ? -1 : step);
     if (song >= 0)
         synth.memory().setSongPlace (song, key, synth.memory().song (song)[(size_t) key] >= 0 ? -1 : now);
     else
-        steps.setHit (now, part(), key, (steps.pattern (now).hits[(size_t) part()] >> key & 1) == 0);
+        steps.setHit (now, part(), step, (steps.pattern (now).hits[(size_t) part()] >> step & 1) == 0);
     synth.edited();
 }
 
@@ -308,7 +395,7 @@ void VSampleEditor::pressWithFunc (int key)
     const int now = synth.shownSequence(), p = part();
     const auto empty = [&] (int which)
     {
-        for (int i = 0; i < numSteps; ++i)
+        for (int i = 0; i < stepCount; ++i)
             steps.setHit (now, which, i, false);
         synth.memory().clearMoves (now, which);
     };
@@ -402,7 +489,9 @@ void VSampleEditor::turnSongPlace (int steps)
 
 juce::String VSampleEditor::keyHint (int key) const
 {
-    const auto number = juce::String (key + 1);
+    const auto number = juce::String (key + 1), step = juce::String (stepOf (key) + 1);
+    const bool isPast = songNow() < 0 && stepOf (key) >= lengthNow();
+    const auto past = "STEP " + step + ":  after the sequence's end; LENGTH makes it longer";
     static constexpr const char* functions[] = { "LOOP:  the part goes round and round until it is played again", "MOTION SEQ:  whether the part's recorded knobs play", "MOTION SEQ CLEAR:  forgets the part's recorded knobs",
                                                  "CLEAR ACT.STEP:  no step is left out any more", "CLEAR PART:  the part's steps and recorded knobs", "CLEAR ALL:  every part's steps and recorded knobs" };
     if (func)
@@ -411,10 +500,11 @@ juce::String VSampleEditor::keyHint (int key) const
     {
         case Keys::load: return key < numSequences ? "SEQUENCE " + number : "SONG " + juce::String (key - numSequences + 1);
         case Keys::save: return key < numSequences ? "copies this sequence to sequence " + number : "copies this song to song " + juce::String (key - numSequences + 1);
-        case Keys::mute: return key < numParts ? "PART " + number + ":  silent, or heard (lit)" : key == numSteps - 1 ? juce::String ("lets every part back in") : juce::String();
+        case Keys::mute: return key < numParts ? "PART " + number + ":  silent, or heard (lit)" : key == numKeys - 1 ? juce::String ("lets every part back in") : juce::String();
         case Keys::solo: return key < numParts ? "PART " + number + " alone" : juce::String();
-        case Keys::activeSteps: return "STEP " + number + ":  played (lit), or left out";
-        case Keys::jump: return "the sequence jumps to STEP " + number;
+        case Keys::activeSteps: return isPast ? past : "STEP " + step + ":  played (lit), or left out";
+        case Keys::jump: return "the sequence jumps to STEP " + step;
+        case Keys::length: return "LENGTH:  the sequence ends after step " + step;
         case Keys::stepRecord: return key < numParts ? "PART " + number + ":  puts it on step " + juce::String (recordStep + 1) + " and goes on. PART > leaves the step as it is, PART < goes back, REC empties it, FUNC ends" : juce::String();
         case Keys::usual: break;
     }
@@ -425,7 +515,9 @@ juce::String VSampleEditor::keyHint (int key) const
         const int plays = synth.memory().song (songNow())[(size_t) key];
         return "SONG " + juce::String (songNow() + 1) + ", PLACE " + number + ":  " + (plays < 0 ? juce::String ("empty") : "sequence " + juce::String (plays + 1)) + "  |  on or off. Right-click to hold it: the SAMPLE knob then picks its sequence";
     }
-    return "STEP " + number + ":  on or off for part " + juce::String (part() + 1) + ". Right-click to hold it: the knobs then set this step alone";
+    if (isPast)
+        return past;
+    return "STEP " + step + ":  on or off for part " + juce::String (part() + 1) + ". Right-click to hold it: the knobs then set this step alone";
 }
 
 std::uint32_t VSampleEditor::keyLights() const
@@ -433,6 +525,8 @@ std::uint32_t VSampleEditor::keyLights() const
     const auto& steps = synth.sequencer();
     const int now = synth.shownSequence(), song = songNow();
     const auto playing = synth.playingStep();
+    const int first = stepOf (0), length = lengthNow();
+    const auto onPage = [first] (int step) { return step >= first && step < first + numKeys ? 1u << (step - first) : 0u; };
     std::uint32_t lights = 0;
     const auto light = [&lights] (int i, bool on) { lights |= on ? 1u << i : 0u; };
     switch (keysAre)
@@ -445,11 +539,15 @@ std::uint32_t VSampleEditor::keyLights() const
                 light (p, choiceOf (partId (p, "Mute")) == 0);
             return lights;
         case Keys::activeSteps:
-            for (int i = 0; i < numSteps; ++i)
-                light (i, ! steps.isSkipped (now, i));
+            for (int i = 0; i < numKeys; ++i)
+                light (i, first + i < length && ! steps.isSkipped (now, first + i));
             return lights;
-        case Keys::jump: return playing >= 0 ? 1u << playing : 0u;
-        case Keys::stepRecord: return 1u << recordStep;
+        case Keys::length:
+            for (int i = 0; i < numKeys; ++i)
+                light (i, first + i < length);
+            return lights;
+        case Keys::jump: return onPage (playing);
+        case Keys::stepRecord: return onPage (recordStep);
         case Keys::usual: break;
     }
     if (choiceOf ("stepMode") == 0)
@@ -457,13 +555,16 @@ std::uint32_t VSampleEditor::keyLights() const
     if (song >= 0)
     {
         const auto order = synth.memory().song (song);
-        for (int i = 0; i < numSteps; ++i)
+        for (int i = 0; i < numKeys; ++i)
             light (i, order[(size_t) i] >= 0);
     }
     else
-        lights = (std::uint32_t) (steps.pattern (now).hits[(size_t) part()] & 0xffff);
-    if (song < 0 && playing >= 0) // the step now playing shows against the others
-        lights ^= 1u << playing;
+    {
+        const auto pattern = steps.pattern (now);
+        for (int i = 0; i < numKeys; ++i)
+            light (i, first + i < length && (pattern.hits[(size_t) part()] >> (first + i) & 1) != 0);
+        lights ^= onPage (playing); // the step now playing shows against the others
+    }
     return lights;
 }
 
@@ -560,6 +661,13 @@ void VSampleEditor::refresh()
     if (digits == nullptr) // still being made
         return;
     showChangedValue();
+    ++turnsOfTimer;
+    const int playing = synth.playingStep(), lastPage = keysAre == Keys::length ? numPages - 1 : (lengthNow() - 1) / numKeys;
+    if (following && songNow() < 0 && playing >= 0 && held < 0 && keysAre == Keys::usual)
+        page = playing / numKeys;
+    if (songNow() < 0 && held >= lengthNow())
+        held = -1;
+    page = std::min (page, lastPage);
     if (messageFor > 0 && --messageFor > 0)
         digits->show (message);
     else
@@ -575,6 +683,7 @@ void VSampleEditor::refresh()
             case Keys::activeSteps: usual = "Act"; break;
             case Keys::jump:        usual = "JunP"; break;
             case Keys::stepRecord:  usual = "r." + juce::String (recordStep + 1).paddedLeft ('0', 2); break;
+            case Keys::length:      usual = "L." + juce::String (lengthNow()).paddedLeft ('0', 2); break;
             case Keys::usual:       break;
         }
         digits->show (usual);
@@ -584,14 +693,16 @@ void VSampleEditor::refresh()
     showKnobs();
 
     const auto lights = keyLights();
-    for (int i = 0; i < numSteps; ++i)
+    for (int i = 0; i < numKeys; ++i)
     {
-        keys[(size_t) i]->setLit ((lights >> i & 1u) != 0 || i == held);
-        keys[(size_t) i]->setLitColour (i == held ? juce::Colour (0xffffe0d0) : red);
+        const bool isHeld = held >= 0 && stepOf (i) == held;
+        keys[(size_t) i]->setLit ((lights >> i & 1u) != 0 || isHeld);
+        keys[(size_t) i]->setLitColour (isHeld ? juce::Colour (0xffffe0d0) : red);
     }
     funcKey->setLit (func);
     muteKey->setLit (keysAre == Keys::mute || keysAre == Keys::solo);
     memoryKey->setLit (keysAre == Keys::load || keysAre == Keys::save);
+    lengthKey->setLit (keysAre == Keys::length);
     stepModeKey->setLit (choiceOf ("stepMode") != 0);
     playKey->setLit (synth.runIsOn());
     recordKey->setLit (choiceOf ("record") != 0 || keysAre == Keys::stepRecord);

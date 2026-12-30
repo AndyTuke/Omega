@@ -19,7 +19,7 @@ struct PartSound
     int sample = 0;                                  // 0 to 99
     std::array<float, numPartKnobs> knobs {};        // in each knob's own units
     std::array<bool, numPartSwitches> switches {};
-    std::array<std::array<std::uint8_t, numSteps>, numLanes> moves {}; // 0: the knob is left alone on the step, else as stored
+    std::array<std::array<std::uint8_t, stepCount>, numLanes> moves {}; // 0: the knob is left alone on the step, else as stored
 
     static constexpr std::uint8_t stored (float share) noexcept { return (std::uint8_t) (1.5f + 127.0f * std::clamp (share, 0.0f, 1.0f)); } // 128 places, as on the original
     static constexpr float shareOf (std::uint8_t value) noexcept { return (float) (value - 1) / 127.0f; }
@@ -66,7 +66,7 @@ public:
         for (size_t w = 0; w < numPartSwitches; ++w)
             out.switches[w] = s.switches[w].load (relaxed);
         for (size_t l = 0; l < numLanes; ++l)
-            for (size_t i = 0; i < numSteps; ++i)
+            for (size_t i = 0; i < stepCount; ++i)
                 out.moves[l][i] = s.moves[l][i].load (relaxed);
         return out;
     }
@@ -78,7 +78,7 @@ public:
         for (int w = 0; w < numPartSwitches; ++w)
             setSwitch (sequence, part, w, from.switches[(size_t) w]);
         for (int l = 0; l < numLanes; ++l)
-            for (int i = 0; i < numSteps; ++i)
+            for (int i = 0; i < stepCount; ++i)
                 setMove (sequence, part, l, i, from.moves[(size_t) l][(size_t) i]);
     }
 
@@ -98,7 +98,7 @@ public:
     void clearMoves (int sequence, int part) noexcept
     {
         for (int l = 0; l < numLanes; ++l)
-            for (int i = 0; i < numSteps; ++i)
+            for (int i = 0; i < stepCount; ++i)
                 setMove (sequence, part, l, i, 0);
     }
     bool hasMoves (int sequence, int part) const noexcept
@@ -111,7 +111,7 @@ public:
     }
 
     // A song: up to sixteen sequences in order; one below 0 is a place left out.
-    using Song = std::array<std::int8_t, numSteps>;
+    using Song = std::array<std::int8_t, numSongPlaces>;
     static constexpr Song noSong() noexcept
     {
         Song s {};
@@ -136,7 +136,7 @@ public:
     }
     void setSong (int which, const Song& s) noexcept
     {
-        for (int i = 0; i < numSteps; ++i)
+        for (int i = 0; i < numSongPlaces; ++i)
             setSongPlace (which, i, s[(size_t) i]);
     }
     void setSongPlace (int which, int place, int sequence) noexcept { songs[(size_t) which][(size_t) place].store ((std::int8_t) std::clamp (sequence, -1, numSequences - 1), relaxed); }
@@ -148,12 +148,12 @@ private:
         std::atomic<int> sample { 0 };
         std::array<std::atomic<float>, numPartKnobs> knobs {};
         std::array<std::atomic<bool>, numPartSwitches> switches {};
-        std::array<std::array<std::atomic<std::uint8_t>, numSteps>, numLanes> moves {};
+        std::array<std::array<std::atomic<std::uint8_t>, stepCount>, numLanes> moves {};
     };
     Part& at (int sequence, int part) noexcept { return parts[(size_t) (sequence * numParts + part)]; }
     const Part& at (int sequence, int part) const noexcept { return parts[(size_t) (sequence * numParts + part)]; }
 
     std::array<Part, (size_t) (numSequences * numParts)> parts {};
-    std::array<std::array<std::atomic<std::int8_t>, numSteps>, numSongs> songs {};
+    std::array<std::array<std::atomic<std::int8_t>, numSongPlaces>, numSongs> songs {};
 };
 } // namespace omega::vsample

@@ -7,7 +7,8 @@
 
 namespace omega::vsample
 {
-inline constexpr int numParts = 10, numPlaces = 100, numSequences = 10, numSongs = 6, numSteps = 16;
+inline constexpr int numParts = 10, numPlaces = 100, numSequences = 10, numSongs = 6, numSongPlaces = 16;
+inline constexpr int numKeys = 16, numPages = 4, stepCount = numKeys * numPages; // the sixteen keys are a page of the steps at a time
 
 // The knobs in the panel's grey field. Every part has all of them, in every sequence, and each can be recorded step by step.
 enum PartKnob { start, length, hiCut, speed, pitchAmount, pitchAttack, pitchDecay, level, pan, ampAttack, ampDecay, numPartKnobs };

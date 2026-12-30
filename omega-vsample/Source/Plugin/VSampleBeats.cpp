@@ -63,8 +63,7 @@ public:
     }
     Beat& length (int count)
     {
-        for (int i = 0; i < numSteps; ++i)
-            sequencer.setSkipped (now, i, i >= count);
+        sequencer.setLength (now, count);
         return *this;
     }
     Beat& next()

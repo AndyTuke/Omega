@@ -551,6 +551,7 @@ First version.
 ### Next release · In testing
 
 - **New:** a ten-part sample player with the grainy sound of its old converter, a hundred sounds of its own, room for yours, and knob movements recorded into the pattern. (73)
+- **New:** sequences of up to 64 steps, with knob movements recorded over all of them. LENGTH, DOUBLE and the page keys are under the sixteen keys. (77)
 
 ## Omega BC-5
 

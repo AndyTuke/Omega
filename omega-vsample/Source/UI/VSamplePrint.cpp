@@ -135,5 +135,16 @@ void printPanel (juce::Graphics& g, const juce::String& title)
     say ("ACT.STEP", x (13), 943, small, ink);
     say ("PART", x (14), 943, small, ink);
     say ("ALL", x (15), 943, small, ink);
+
+    // Under them, the length and the pages, lettered as the rest
+    say ("LENGTH", lengthX - 42, pageY, name, grey, -1);
+    say ("DOUBLE", lengthX + 42, pageY, small, grey, 1);
+    for (const int way : { 1, -1 })
+    {
+        const float at = way > 0 ? pageKeys[0] - 52 : pageKeys[1] + 52;
+        p.line ({ { at + (float) way * 7, pageY - 9 }, { at - (float) way * 7, pageY }, { at + (float) way * 7, pageY + 9 } }, grey, 1.6f);
+    }
+    for (int i = 0; i < numPages; ++i)
+        say (juce::String (i + 1).toRawUTF8(), pageLampX + pageLampStep * (float) i, pageLampY - 21, small, grey);
 }
 } // namespace omega::vsample

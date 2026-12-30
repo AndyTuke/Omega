@@ -91,7 +91,7 @@ Br
 
 # -- 1. Introduction -----------------------------------------------------------------
 H1 "1. Introduction"
-P "$name is a drum machine that plays samples: short recordings of drums, basses, chords, voices and noises. It has ten parts, a hundred sounds of its own and room for yours, and a sequencer of sixteen steps that can remember where every knob was on every step."
+P "$name is a drum machine that plays samples: short recordings of drums, basses, chords, voices and noises. It has ten parts, a hundred sounds of its own and room for yours, and a sequencer of up to 64 steps that can remember where every knob was on every step."
 P "It has the rough sound of an early sampler. Samples play at 31.25 kHz, and nothing smooths them when you change their speed. Slow one down and it gets dull and buzzy; speed one up and it gets harsh. Use that as much as the sounds themselves."
 P "Its own hundred sounds are ours, made for this instrument."
 
@@ -220,7 +220,7 @@ P "To go back, click the display and choose Put the original sound back there."
 
 # -- 7. Sequences ----------------------------------------------------------------------
 H1 "7. Sequences"
-P "There are ten sequences of sixteen steps, each a sixteenth note. Every sequence has its own ten sounds, with their knobs, as well as its steps. Whatever you change is kept at once; there is no need to save it."
+P "There are ten sequences of 1 to 64 steps, each a sixteenth note. A new one has sixteen. Every sequence has its own ten sounds, with their knobs, as well as its steps. Whatever you change is kept at once; there is no need to save it."
 
 H2 "Choosing and Copying"
 Bullet "To choose: click MEMORY, then a key from 1 to 10. While one plays, the new one starts when it comes to its end."
@@ -228,10 +228,17 @@ Bullet "To copy: right-click MEMORY (WRITE), then the key to copy to. It replace
 P "A new instrument has a plain beat in sequence 1. The others are empty."
 
 H2 "Writing Steps"
-P "Click STEP MODE so that it lights; the display shows StEP. The sixteen keys are now the steps of the chosen part. Click a key to switch its step on or off. The step now playing shows against the others."
+P "Click STEP MODE so that it lights; the display shows StEP. The sixteen keys are now the steps of the chosen part, a page of sixteen at a time. Click a key to switch its step on or off. The step now playing shows against the others."
 
 H2 "Recording"
 P "Click REC while the sequence plays. With STEP MODE dark, keys 1 to 10 play the parts, and what you play goes on the nearest step. You can play by MIDI too. New hits are added to what is there. Click REC again when you are done."
+
+H2 "Longer Sequences"
+P "The keys under the sixteen are for sequences longer than one page. The original machine has sixteen steps; this one has up to 64, and recorded knob movements reach all of them."
+Bullet "LENGTH: click it, go to a page with < and >, then click the key of the last step. The display shows L. and the number of steps."
+Bullet "DOUBLE: right-click LENGTH. The sequence is now twice as long, and the second half starts as a copy of the first, movements included. Good for a variation. It does nothing over 64 steps."
+Bullet "< and >: choose the page, steps 1 to 16, 17 to 32, 33 to 48 or 49 to 64. The light under its number shows it. The page that is playing blinks."
+Bullet "Right-click < or >: the page follows the step that is playing. Right-click again, or click an arrow, to stay on one page."
 
 H2 "Step Recording"
 P "With the sequence stopped, right-click REC (STEP REC). The display shows r. and the number of the step."
@@ -304,6 +311,7 @@ $display = @(
     @("SonG", "A song is chosen"),
     @("nnut; SoLo", "MUTE; SOLO"),
     @("Act; JunP", "ACTIVE STEP; STEP JUMP"),
+    @("L. and a number", "The sequence's length, in steps"),
     @("St. and a number", "The knobs are for this step alone"),
     @("r. and a number", "Step recording, at this step"),
     @("CLr", "Cleared"),

@@ -24,7 +24,7 @@ public:
 
 private:
     // What the sixteen keys are for, when it is not their usual work.
-    enum class Keys { usual, load, save, mute, solo, activeSteps, jump, stepRecord };
+    enum class Keys { usual, load, save, mute, solo, activeSteps, jump, stepRecord, length };
     struct RightClick : juce::MouseListener
     {
         std::function<void()> act;
@@ -34,13 +34,14 @@ private:
     void addKnobs();
     void addButtons();
     void addKeys();
+    void addPages();
     void addDisplay();
     void refresh();
     void showKnobs();
     void showChangedValue();
     void say (const juce::String& fourDigits); // on the display, for a moment
 
-    omega::ui::LedButton& button (float x, float y, juce::Colour rest, juce::Colour lit, std::function<juce::String()> hint);
+    omega::ui::LedButton& button (float x, float y, juce::Colour rest, juce::Colour lit, std::function<juce::String()> hint, int height = 36);
     void toggle (const juce::String& id) { setChoice (id, 1 - choiceOf (id)); }
     bool takeFunc (bool secondary);
     void setKeys (Keys); // or back to their usual work
@@ -52,6 +53,10 @@ private:
     void turnSongPlace (int steps);
     void movePart (int way);
     void goToRecordStep (int step);
+    int lengthNow() const;
+    int stepOf (int key) const; // on the page the keys show; a song has one page
+    void turnPage (int way);
+    void doubleLength();
     juce::String keyHint (int key) const;
     std::uint32_t keyLights() const;
     std::uint32_t lowerLights() const;
@@ -66,8 +71,8 @@ private:
     VSampleProcessor& synth;
     std::array<std::array<omega::ui::PanelKnob*, 1 + numPartKnobs>, numParts> partKnobSets {}; // the sample, then the knobs
     std::array<omega::ui::EndlessKnob*, 1 + numPartKnobs> heldKnobs {};
-    std::array<omega::ui::LedButton*, numSteps> keys {};
-    omega::ui::LedButton *funcKey = nullptr, *muteKey = nullptr, *memoryKey = nullptr, *stepModeKey = nullptr, *playKey = nullptr, *recordKey = nullptr;
+    std::array<omega::ui::LedButton*, numKeys> keys {};
+    omega::ui::LedButton *funcKey = nullptr, *muteKey = nullptr, *memoryKey = nullptr, *stepModeKey = nullptr, *playKey = nullptr, *recordKey = nullptr, *lengthKey = nullptr;
     omega::ui::DigitDisplay* digits = nullptr;
     std::unique_ptr<juce::FileChooser> chooser;
     RightClick sampleClick;
@@ -75,6 +80,9 @@ private:
     Keys keysAre = Keys::usual;
     bool func = false;
     int held = -1, recordStep = 0;
+    int page = 0;
+    bool following = false; // the page goes with the step now playing
+    unsigned turnsOfTimer = 0;
     int shownPart = -1, shownHeld = -1, shownSong = -1;
     juce::String message;
     int messageFor = 0; // more turns of the timer

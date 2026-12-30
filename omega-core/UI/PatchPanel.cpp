@@ -966,7 +966,8 @@ PatchPanel::Plan PatchPanel::planDrop (const JackView* target, juce::Point<int> 
         case Drag::none:
             break;
     }
-    if (plan.lead >= 0 && plan.onLead >= 0 && wouldLoop (plan.lead, plan.onLead))
+    // Only a cable already in its place can have others on it: a link left over to an empty place counts for nothing.
+    if (plan.lead >= 0 && plan.onLead >= 0 && isPatched (plan.lead) && wouldLoop (plan.lead, plan.onLead))
         plan = { -1, 0, -1, "Can't stack a cable on itself" };
     return plan;
 }
@@ -1292,6 +1293,7 @@ void PatchPanel::drop (juce::Point<int> at)
         for (int m : patchedLeads())
             if (stackedOn (m) == from)
                 riders.push_back (m);
+        clearLinksOnto (lead);
         model.setChoice (lead, plan.choice);
         for (int m : riders)
             model.setLink (m, lead);

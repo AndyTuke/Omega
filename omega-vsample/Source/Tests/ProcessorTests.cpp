@@ -2,6 +2,7 @@
 
 #include "Plugin/VSampleFactoryPresets.h"
 #include "Plugin/VSampleProcessor.h"
+#include "UI/VSamplePrint.h"
 
 #include <UI/PanelEditor.h>
 
@@ -112,6 +113,9 @@ void projectsKeepEverything()
     a->sequencer().setSkipped (3, 9, true);
     a->memory().setKnob (4, 9, pan, -0.5f);
     a->memory().setMove (3, 1, hiCut, 7, 90);
+    a->memory().setMove (3, 1, hiCut, 63, 12);
+    a->sequencer().setLength (3, 64);
+    a->sequencer().setHit (3, 1, 61, true);
     a->memory().setSong (2, { 3, 4, 4 });
     CHECK (a->loadSample (41, file).wasOk());
     CHECK (a->hasOwnSample (41));
@@ -324,6 +328,63 @@ void nothingOverlaps()
         for (const auto& o : editor->overlaps())
             std::printf ("overlap: %s\n", o.toRawUTF8());
 }
+
+// The mouse on the panel: LENGTH, the pages, and the keys on each of them.
+void keysReachAllSteps()
+{
+    auto p = make();
+    set (*p, "stepMode", 1.0f);
+    set (*p, "part", 0.0f);
+    std::unique_ptr<juce::AudioProcessorEditor> window (p->createEditor());
+    const auto click = [&] (float px, float py, bool right = false)
+    {
+        auto* content = window->getChildComponent (0);
+        const auto at = picture.spot (px, py);
+        auto* target = content->getComponentAt (at);
+        CHECK (target != nullptr && target != content);
+        if (target == nullptr)
+            return;
+        const auto local = target->getLocalPoint (content, at).toFloat();
+        const auto time = juce::Time::getCurrentTime();
+        const juce::MouseEvent e (juce::Desktop::getInstance().getMainMouseSource(), local, right ? juce::ModifierKeys::rightButtonModifier : juce::ModifierKeys::leftButtonModifier,
+                                  0.0f, 0.0f, 0.0f, 0.0f, 0.0f, target, target, time, local, time, 1, false);
+        target->mouseDown (e);
+        target->mouseUp (e);
+    };
+    const auto key = [&] (int k) { click (place::keyX + place::keyStep * (float) k, place::keyY); };
+    const auto length = [&] (bool right = false) { click (place::lengthX, place::pageY, right); };
+    const auto turn = [&] (int way) { click (place::pageKeys[way < 0 ? 0 : 1], place::pageY); };
+    auto& steps = p->sequencer();
+    omega::DrumPattern empty;
+    steps.setPattern (0, empty);
+    const auto row = [&] { return steps.pattern (0).hits[0]; };
+    const auto bit = [] (int step) { return std::uint64_t { 1 } << step; };
+
+    turn (1); // sixteen steps are one page
+    key (2);
+    CHECK (row() == bit (2));
+    length();
+    turn (1);
+    key (3); // 20 steps
+    CHECK (steps.lengthOf (0) == 20 && row() == bit (2));
+    key (3);
+    key (4); // after the end
+    CHECK (row() == (bit (2) | bit (19)));
+
+    p->memory().setMove (0, 3, pan, 19, 100);
+    length (true); // DOUBLE
+    CHECK (steps.lengthOf (0) == 40 && row() == (bit (2) | bit (19) | bit (22) | bit (39)));
+    CHECK (p->memory().move (0, 3, pan, 39) == 100);
+    length (true); // 80 would be too long
+    CHECK (steps.lengthOf (0) == 40);
+    length();
+    turn (-1); // from the second page round to the last
+    turn (-1);
+    key (15);
+    CHECK (steps.lengthOf (0) == 64);
+    key (15);
+    CHECK ((row() & bit (63)) != 0);
+}
 } // namespace
 
 int main()
@@ -337,6 +398,7 @@ int main()
     notesPlayTheParts();
     everyPresetPlays();
     nothingOverlaps();
+    keysReachAllSteps();
     if (failures == 0)
         std::printf ("All V-Sample processor tests passed\n");
     return failures == 0 ? 0 : 1;

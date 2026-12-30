@@ -39,7 +39,7 @@ void writeSounds (juce::ValueTree& state, const VSampleMemory& memory, int onPan
                 switches |= sound.switches[(size_t) w] ? 1 << w : 0;
             one.setProperty (switchesProperty, switches, nullptr);
             for (int l = 0; l < numLanes; ++l)
-                if (const auto& row = sound.moves[(size_t) l]; row != std::array<std::uint8_t, numSteps> {})
+                if (const auto& row = sound.moves[(size_t) l]; row != std::array<std::uint8_t, stepCount> {})
                     one.setProperty (laneId (l), juce::String::toHexString (row.data(), (int) row.size(), 0), nullptr);
             all.appendChild (one, nullptr);
         }
@@ -71,7 +71,7 @@ void readSounds (const juce::ValueTree& state, VSampleMemory& memory)
         if (one.hasType (songType) && juce::isPositiveAndBelow (number, numSongs))
         {
             const auto order = juce::StringArray::fromTokens (one[orderProperty].toString(), " ", {});
-            for (int i = 0; i < std::min (numSteps, order.size()); ++i)
+            for (int i = 0; i < std::min (numSongPlaces, order.size()); ++i)
                 songs[(size_t) number][(size_t) i] = (std::int8_t) juce::jlimit (-1, numSequences - 1, order[i].getIntValue() - 1);
         }
         const int sequence = (int) one[sequenceProperty] - 1;
@@ -88,8 +88,8 @@ void readSounds (const juce::ValueTree& state, VSampleMemory& memory)
         {
             juce::MemoryBlock row;
             row.loadFromHexString (one[laneId (l)].toString());
-            if (row.getSize() == numSteps)
-                std::copy_n (static_cast<const std::uint8_t*> (row.getData()), numSteps, sound.moves[(size_t) l].begin());
+            if (row.getSize() <= stepCount) // the first version had sixteen
+                std::copy_n (static_cast<const std::uint8_t*> (row.getData()), row.getSize(), sound.moves[(size_t) l].begin());
         }
     }
     for (int s = 0; s < numSequences; ++s)

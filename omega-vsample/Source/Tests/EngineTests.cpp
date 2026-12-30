@@ -514,6 +514,34 @@ void turnedKnobsAreWrittenDown()
     CHECK (at (pan, 3) == 0.0f && at (pan, 9) == 1.0f);
 }
 
+// All 64 steps keep what a knob does, and the sequence goes through them before it comes round.
+void motionsReachAllSteps()
+{
+    Playing r;
+    auto& e = *r.engine;
+    e.sequencer().setLength (0, stepCount);
+    for (const int s : { 0, 17, 40, 63 })
+        e.sequencer().setHit (0, 0, s, true);
+    r.settings.recording = true;
+    r.run (true);
+    r.play (4000);
+    e.turn (1, hiCut, 0.0f); // on the first step
+    r.play (39 * Playing::step);
+    e.turn (1, hiCut, 1.0f); // on the fortieth
+    r.play (30 * Playing::step);
+    for (int s = 0; s < stepCount; ++s)
+        CHECK (e.memory().move (0, 1, hiCut, s) == PartSound::stored (s < 39 ? 0.0f : 1.0f));
+
+    Playing t;
+    t.engine->sequencer().setPattern (0, e.sequencer().pattern (0));
+    t.engine->memory().setMove (0, 0, level, 40, PartSound::stored (0.0f));
+    t.run (true);
+    std::string wanted (66, '.');
+    for (const int s : { 0, 17, 63, 64 })
+        wanted[(size_t) s] = 'x';
+    CHECK (onsets (t.play (66 * Playing::step), Playing::step) == wanted);
+}
+
 void padsAreRecorded()
 {
     Playing r;
@@ -628,18 +656,18 @@ void safeAtEverySetting()
         {
             case 0: r.engine->play (part); break;
             case 1: r.engine->turn (part, roll (numPartKnobs), (float) (roll (2001) - 1000) / (roll (4) == 0 ? 10.0f : 1000.0f)); break;
-            case 2: m.setMove (sequence, part, roll (numLanes), roll (numSteps), (std::uint8_t) roll (256)); break;
+            case 2: m.setMove (sequence, part, roll (numLanes), roll (stepCount), (std::uint8_t) roll (256)); break;
             case 3: m.setSample (sequence, part, roll (numPlaces)); break;
             case 4: m.setSwitch (sequence, part, roll (numPartSwitches), roll (2) != 0); break;
-            case 5: q.setHit (sequence, part, roll (numSteps), roll (3) != 0); break;
-            case 6: q.setSkipped (sequence, roll (numSteps), roll (3) == 0); break;
+            case 5: q.setHit (sequence, part, roll (stepCount), roll (3) != 0); break;
+            case 6: q.setSkipped (sequence, roll (stepCount), roll (3) == 0); break;
             case 7: r.settings.sequence = sequence; break;
             case 8: r.settings.song = roll (3) == 0 ? roll (numSongs) : -1; break;
-            case 9: m.setSongPlace (roll (numSongs), roll (numSteps), roll (numSequences + 2) - 1); break;
+            case 9: m.setSongPlace (roll (numSongs), roll (numSongPlaces), roll (numSequences + 2) - 1); break;
             case 10: r.settings.recording = roll (2) != 0; r.settings.syncEverySecondStep = roll (2) != 0; break;
             case 11: r.settings.run = roll (5) != 0; break;
             case 12: { const int k = roll (numKnobs); r.settings.knobs[(size_t) k] = knobSpecs[k].min + (knobSpecs[k].max - knobSpecs[k].min) * (float) roll (101) * 0.01f; break; }
-            default: q.jumpTo (roll (numSteps)); r.settings.muted = (std::uint32_t) roll (1024) & (std::uint32_t) roll (1024); break;
+            default: q.jumpTo (roll (stepCount)); r.settings.muted = (std::uint32_t) roll (1024) & (std::uint32_t) roll (1024); break;
         }
         r.update();
         for (int i = roll (500); i >= 0; --i)
@@ -660,7 +688,7 @@ int main (int count, char** arguments)
         { "the recordings", everyRecordingIsASound }, { "a sample as it is", aSampleComesOutAsItWentIn }, { "speed", speedFollowsSemitones }, { "grain", slowedDownItKeepsItsGrain },
         { "start, length, reverse and loop", startLengthAndReverse }, { "envelopes and hi cut", envelopesAndFilter }, { "pan and reverb", panAndReverb }, { "the isolator", isolatorPartsTheSound },
         { "new hits", newHitsDoNotClick }, { "punch", hitsKeepTheirPunch }, { "knobs", knobsDoNotClick }, { "eight at once", ninthAndTenthTakeTurnsAndEightSound }, { "a new sample", aNewSampleIsTakenAtOnce },
-        { "patterns", patternsPlayAndCloseUp }, { "motions", motionsPlay }, { "recording motions", turnedKnobsAreWrittenDown }, { "recording pads", padsAreRecorded }, { "songs", songsPlayTheirSequencesWithTheirSounds },
+        { "patterns", patternsPlayAndCloseUp }, { "motions", motionsPlay }, { "recording motions", turnedKnobsAreWrittenDown }, { "motions on 64 steps", motionsReachAllSteps }, { "recording pads", padsAreRecorded }, { "songs", songsPlayTheirSequencesWithTheirSounds },
         { "the SYNC sockets", syncSocketsWork }, { "with the song", followsTheSong }, { "any setting", safeAtEverySetting } };
     for (const auto& [name, test] : tests)
     {

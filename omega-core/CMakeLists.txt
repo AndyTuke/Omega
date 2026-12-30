@@ -96,3 +96,11 @@ target_link_libraries(omega-effects-tests PRIVATE omega-effects)
 add_test(NAME omega-effects-tests COMMAND omega-effects-tests)
 set_tests_properties(omega-effects-tests PROPERTIES TIMEOUT 300)
 set_tests_properties(omega-audio-tests PROPERTIES TIMEOUT 300) # a Debug assertion dialog must not hang ctest
+
+# The patch cables under the mouse. It compiles the shared platform once more, with JUCE.
+juce_add_console_app(omega-patch-panel-tests PRODUCT_NAME "omega-patch-panel-tests")
+target_sources(omega-patch-panel-tests PRIVATE Tests/PatchPanelTests.cpp)
+target_link_libraries(omega-patch-panel-tests PRIVATE omega-core juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+target_compile_definitions(omega-patch-panel-tests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+add_test(NAME omega-patch-panel-tests COMMAND omega-patch-panel-tests)
+set_tests_properties(omega-patch-panel-tests PROPERTIES TIMEOUT 300) # a Debug assertion dialog must not hang ctest
