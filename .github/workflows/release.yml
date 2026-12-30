@@ -4,10 +4,11 @@ name: Release
 # once, and packaged as one zip (VST3 + CLAP + Standalone + licence files) by scripts/package-release.ps1; then the GitHub
 # Release named by the day is created or added to. Each device has its own version, from the committed versions.json.
 # Push that before dispatching:
-#   gh workflow run release.yml --ref main                       every device
-#   gh workflow run release.yml --ref main -f devices="rd8 rd9"  only these; the other zips stay as they are
+#   gh workflow run release.yml --ref main -f names_agreed=true                       every device
+#   gh workflow run release.yml --ref main -f names_agreed=true -f devices="rd8 rd9"  only these; the other zips stay as they are
 # The README's download link goes to the newest release, so one that builds only some devices takes the others' zips over from
 # the release before.
+# names_agreed: only after the owner has said that the names in product-names.json may be published; without it nothing is built.
 # MANUAL ONLY: never add push or pull_request triggers.
 on:
   workflow_dispatch:
@@ -15,6 +16,10 @@ on:
       devices:
         description: "Names from versions.json, with spaces between. Empty: every device"
         default: ""
+      names_agreed:
+        description: "The owner has said that the names in product-names.json may be published"
+        type: boolean
+        default: false
 
 jobs:
   choose:
@@ -28,7 +33,14 @@ jobs:
         env:
           WANTED: ${{ inputs.devices }}
           GH_TOKEN: ${{ github.token }}
+          NAMES_AGREED: ${{ inputs.names_agreed }}
         run: |
+          # The devices carry their originals' names while they are worked on; the owner changes them before they are shared.
+          if [ "$NAMES_AGREED" != "true" ]; then
+            echo "Not released. These are the names people would see:"
+            jq -r '.[] | .name? // empty' product-names.json
+            echo "Ask the owner whether they may be published. If so, run it again with -f names_agreed=true"; exit 1
+          fi
           all=$(jq -c 'keys_unsorted' versions.json)
           chosen=$(jq -cn --arg w "$WANTED" --argjson all "$all" '($w | gsub(","; " ") | split(" ") | map(select(. != ""))) as $d | if $d == [] then $all else $d end')
           unknown=$(jq -cn --argjson c "$chosen" --argjson all "$all" '$c - $all')
