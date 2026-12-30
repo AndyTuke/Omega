@@ -29,7 +29,7 @@ public:
         through = 1.0;
         sincePulse = never;
         pulseSamples = pulseCount = sinceStep = 0;
-        halfOwed = midiStepSeen = false;
+        halfOwed = midiStepSeen = going = false;
     }
 
     void setSource (int newSource, int newDivider, bool hasHost) noexcept
@@ -46,14 +46,15 @@ public:
     }
 
     // Three steps to a beat instead of four; changed while it follows the song, it takes its place there again.
-    void setTriplets (bool on) noexcept
+    void setTriplets (bool on) noexcept { setStepsPerBeat (on ? 3.0 : 4.0); }
+    void setStepsPerBeat (double steps) noexcept
     {
-        if (std::exchange (triplets, on) == on)
+        if (std::exchange (beatSteps, steps) == steps)
             return;
         transport.setHostSync (song, stepsPerBeat());
         transport.rejoin();
     }
-    double stepsPerBeat() const noexcept { return triplets ? 3.0 : 4.0; }
+    double stepsPerBeat() const noexcept { return beatSteps; }
 
     void setHostTransport (double newPpq, double newBpm, bool playing) noexcept
     {
@@ -65,7 +66,34 @@ public:
     const TransportClock& midi() const noexcept { return transport; }
 
     bool followsSong() const noexcept { return song; }
-    void relock() noexcept { transport.relock(); } // started: it joins on the song's step
+
+    // START, and whether the song lets it run now. True when it starts with no song to join: the engine goes to its first step.
+    bool setRunning (bool on, bool transportNow) noexcept
+    {
+        const bool started = transportNow && ! transportPlays, was = switchedOn && transportPlays;
+        switchedOn = on;
+        transportPlays = transportNow;
+        if (! (switchedOn && transportPlays) || was)
+            return false;
+        transport.relock(); // following the song, it joins on the song's step
+        joining = true;
+        return started && ! song;
+    }
+    bool pressStart() noexcept { return setRunning (! switchedOn, transportPlays); }
+    void setSwitchedOn (bool on) noexcept { switchedOn = on; }
+    void stop() noexcept { switchedOn = going = false; }
+    bool isSwitchedOn() const noexcept { return switchedOn; }
+    bool mayPlay() const noexcept { return transportPlays; }
+    bool isRunning() const noexcept { return going; }
+
+    // Once a sample, before next(): whether it runs now.
+    bool run() noexcept
+    {
+        const bool was = std::exchange (going, switchedOn && transportPlays && ! transport.isMidiStopped());
+        if (going && ! was && ! std::exchange (joining, false) && song)
+            transport.relock();
+        return going;
+    }
     void rejoin() noexcept { transport.rejoin(); }
 
     // Moves on one sample; true when a step begins. ownHz: its own clock's steps a second. Its own clock begins a step the
@@ -96,7 +124,7 @@ public:
 
 private:
     static constexpr int never = 1 << 30;
-    int pulsesPerStep() const noexcept { return divider == perQuarter24 ? (triplets ? 8 : 6) : divider == perQuarter48 ? (triplets ? 16 : 12) : 1; }
+    int pulsesPerStep() const noexcept { return divider == perQuarter24 ? (int) std::lround (24.0 / beatSteps) : divider == perQuarter48 ? (int) std::lround (48.0 / beatSteps) : 1; }
 
     bool step (float syncVolts, double ownHz, bool running) noexcept
     {
@@ -184,7 +212,9 @@ private:
     EdgeDetector songEdge, syncEdge;
     int source = fromSong, divider = perStep, sinceStep = 0, sincePulse = never, pulseSamples = 0, pulseCount = 0;
     std::int64_t placeAt = 0;
-    double sampleRate = 96000.0, through = 1.0, stepSamples = 12000.0, ppq = 0.0, bpm = 120.0;
-    bool triplets = false, song = false, placed = false, halfOwed = false, midiStepSeen = false;
+    double sampleRate = 96000.0, through = 1.0, stepSamples = 12000.0, ppq = 0.0, bpm = 120.0, beatSteps = 4.0;
+    bool switchedOn = false, transportPlays = true, going = false;
+    bool joining = false; // told already to take its place in the song
+    bool song = false, placed = false, halfOwed = false, midiStepSeen = false;
 };
 } // namespace omega

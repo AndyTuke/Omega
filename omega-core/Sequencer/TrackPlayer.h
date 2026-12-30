@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Modulation/EdgeDetector.h>
+#include <Sequencer/Random.h>
 #include <Sequencer/TrackSequencer.h>
 #include <Sequencer/TransportClock.h>
 
@@ -189,16 +190,6 @@ private:
     };
 
     void forget() noexcept { timers.fill ({}); since = 0; isFirstClock = true; }
-
-    // A number from 0 to 1 that depends only on the clock, the track and what it is for.
-    static float luck (std::int64_t c, int track, std::uint32_t purpose) noexcept
-    {
-        std::uint64_t x = (std::uint64_t) c * 0x9E3779B97F4A7C15ull + (std::uint64_t) (track + 1) * 0xBF58476D1CE4E5B9ull + purpose * 0x94D049BB133111EBull;
-        x ^= x >> 30; x *= 0xBF58476D1CE4E5B9ull;
-        x ^= x >> 27; x *= 0x94D049BB133111EBull;
-        x ^= x >> 31;
-        return (float) (x >> 40) / 16777216.0f;
-    }
 
     // What plays on a clock: which slot, and the clock that slot began on.
     struct Playing { int slot = Sequencer::working; std::int64_t start = 0; int part = 0; };

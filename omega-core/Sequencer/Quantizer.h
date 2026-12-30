@@ -62,16 +62,16 @@ inline constexpr std::array<ScaleInfo, (size_t) Scale::count> scaleTable
 class Quantizer
 {
 public:
-    void setScale (Scale s) noexcept { scale = s; }
+    void setScale (Scale s) noexcept { scale = s; notes = scaleTable[(size_t) s].noteMask; }
     Scale getScale() const noexcept { return scale; }
+    void setNotes (unsigned noteMask) noexcept { notes = noteMask; } // a scale of one's own, as ScaleInfo's
 
     // Semitones above the nominal root; may be fractional or negative.
     void setRootSemitones (float semitones) noexcept { root = semitones; }
 
     float process (float volts) const noexcept
     {
-        const unsigned mask = scaleTable[(size_t) scale].noteMask;
-        if (mask == 0)
+        if (notes == 0)
             return volts;
 
         const float fromRoot = volts * 12.0f - root;
@@ -82,7 +82,7 @@ public:
         float bestDistance = 1.0e9f;
         for (int note = 0; note <= 12; ++note)
         {
-            if (! (mask & (1u << (note % 12))))
+            if (! (notes & (1u << (note % 12))))
                 continue;
 
             const float distance = std::fabs (within - (float) note);
@@ -97,6 +97,7 @@ public:
 
 private:
     Scale scale = Scale::major;
+    unsigned notes = scaleTable[(size_t) Scale::major].noteMask;
     float root = 0.0f;
 };
 } // namespace omega

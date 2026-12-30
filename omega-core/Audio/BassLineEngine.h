@@ -107,18 +107,11 @@ public:
     bool isMidiClockActive() const noexcept { return clock.midi().isMidiClockActive(); }
     void rejoinHost() noexcept { clock.rejoin(); }
 
-    bool isSwitchedOn() const noexcept { return switchedOn; }
-    void pressStart() noexcept { setRunning (! switchedOn, transportPlays); }
+    bool isSwitchedOn() const noexcept { return clock.isSwitchedOn(); }
+    void pressStart() noexcept { setRunning (! clock.isSwitchedOn(), clock.mayPlay()); }
     void setRunning (bool on, bool transport) noexcept
     {
-        const bool started = transport && ! transportPlays, was = switchedOn && transportPlays;
-        switchedOn = on;
-        transportPlays = transport;
-        if (! (switchedOn && transportPlays) || was)
-            return;
-        clock.relock(); // following the song, it joins on the song's step
-        joining = true;
-        if (started && ! clock.followsSong())
+        if (clock.setRunning (on, transport))
             player.toFirst();
     }
 
@@ -155,7 +148,7 @@ public:
 
         // ---- The clock and the pattern
         const bool was = going;
-        going = switchedOn && transportPlays && ! clock.midi().isMidiStopped();
+        going = clock.run();
         if (going != was)
         {
             player.setMoving (going);
@@ -163,8 +156,6 @@ public:
             if (! going)
                 step = {};
         }
-        if (going && ! was && ! std::exchange (joining, false) && clock.followsSong())
-            clock.relock();
         clock.setTriplets (player.hasTriplets());
         const bool begins = clock.next (volts (inSync), (double) k[tempo] / 60.0 * clock.stepsPerBeat(), going);
         std::int64_t lastPulse = 0;
@@ -336,7 +327,7 @@ private:
     CornerRounder loudness;
     SwitchFade sawOn, squareOn, subFade, dirtOn, muffled, moreMuffled;
 
-    bool switchedOn = false, transportPlays = true, joining = false, going = false, gate = false, outsideWas = false, accented = false, sliding = false, attacking = false;
+    bool going = false, gate = false, outsideWas = false, accented = false, sliding = false, attacking = false;
     int heardFor = 0;
     float target = 0.0f, pitchVolts = 0.0f, bend = 0.0f, bendTarget = 0.0f, slowShare = 0.01f;
     float amp = 0.0f, mainRaw = 0.0f, mainEnv = 0.0f, sweep = 0.0f, accentLoud = 0.0f, lastOut = 0.0f, muffleLow = 0.0f, subGain = 0.65f;

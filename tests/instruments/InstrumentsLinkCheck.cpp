@@ -258,6 +258,7 @@ int main()
         { [] { return std::make_unique<omega::grind::GrindProcessor>(); }, omega::products::grind.name, "grind", "vOct", false, false },
         { [] { return std::make_unique<omega::vsample::VSampleProcessor>(); }, omega::products::vsample.name, "vsample", "sync" },
         { [] { return std::make_unique<omega::bc5::Bc5Processor>(); }, omega::products::bc5.name, "bc5", "clock" },
+        { [] { return std::make_unique<omega::ab16::Ab16Processor>(); }, omega::products::ab16.name, "ab16", "", false, true },
     };
 
     // A saved rack names its instruments by type id, so no two may share one.

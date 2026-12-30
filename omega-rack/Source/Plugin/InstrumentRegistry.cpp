@@ -13,6 +13,7 @@
 #include "Plugin/Rd9Processor.h"
 #include "Plugin/Seq1601Processor.h"
 #include "Plugin/Bq10Processor.h"
+#include "Plugin/Ab16Processor.h"
 #include "Plugin/Sy1Processor.h"
 #include "Plugin/Rs9Processor.h"
 #include "Plugin/MonoPolyProcessor.h"
@@ -52,6 +53,7 @@ const std::vector<InstrumentType>& instrumentTypes()
         { InstrumentType::synths, &grind::GrindProcessor::product,                 [] { return std::make_unique<grind::GrindProcessor>(); } },
         { InstrumentType::drums, &vsample::VSampleProcessor::product,             [] { return std::make_unique<vsample::VSampleProcessor>(); } },
         { InstrumentType::drums, &bc5::Bc5Processor::product,                     [] { return std::make_unique<bc5::Bc5Processor>(); } },
+        { InstrumentType::sequencers, &ab16::Ab16Processor::product,                   [] { return std::make_unique<ab16::Ab16Processor>(); } },
     };
     return types;
 }

@@ -10,15 +10,10 @@ namespace omega::bq10
 namespace
 {
 constexpr float gateVolts = 10.0f, railVolts = 15.0f, threshold = 2.5f;
-constexpr int lowestNote = 36; // 0 V as a note going out; a row at eight volts is in volts for hertz, where it is 1 V
-constexpr int settling = 4;    // samples: a cable that sends a step back to the first does it before the step's note is sent
 constexpr double slowestClock = 20.0, fastestClock = 500.0;
 
-int noteOf (float volts, bool isHertz) noexcept
-{
-    const float octaves = isHertz ? std::log2 (std::max (volts, 1.0f)) : volts;
-    return std::clamp (lowestNote + (int) std::lround (octaves * 12.0f), 0, 127);
-}
+// A row at eight volts is in volts for hertz, where the lowest note is 1 V.
+int noteOf (float volts, bool isHertz) noexcept { return omega::noteFromVolts (isHertz ? std::log2 (std::max (volts, 1.0f)) : volts); }
 float within (float volts, float limit) noexcept { return std::clamp (volts, -limit, limit); }
 } // namespace
 
@@ -56,9 +51,8 @@ void Bq10Engine::prepare (double engineSampleRate)
     startStopEdge.reset();
     resetEdge.reset();
     bay.clear();
-    settle = 0;
-    going = clockHigh = stepPressed = stepHeld = false;
-    notes = { -1, -1 };
+    clockHigh = stepPressed = stepHeld = false;
+    notes.reset();
     toFirst();
     glided = { knobVolts (0, 0), knobVolts (1, 0) };
 }
@@ -78,19 +72,12 @@ void Bq10Engine::setSettings (const Settings& s)
 
 void Bq10Engine::pressStart() noexcept
 {
-    setRunning (! switchedOn, transportPlays);
+    setRunning (! clock.isSwitchedOn(), clock.mayPlay());
 }
 
 void Bq10Engine::setRunning (bool on, bool transport) noexcept
 {
-    const bool started = transport && ! transportPlays, was = switchedOn && transportPlays;
-    switchedOn = on;
-    transportPlays = transport;
-    if (! (switchedOn && transportPlays) || was)
-        return;
-    clock.relock(); // following the song, it joins on the song's step
-    joining = true;
-    if (started && ! clock.followsSong())
+    if (clock.setRunning (on, transport))
         toFirst();
 }
 
@@ -139,7 +126,7 @@ void Bq10Engine::advance() noexcept
     if (settings.mode == single && steps >= length()) // through once, and it stops
     {
         toFirst();
-        switchedOn = going = false;
+        clock.stop();
         return;
     }
     place = placeOf (steps);
@@ -154,18 +141,15 @@ void Bq10Engine::tick() noexcept
 {
     // ---- Starting and stopping
     if (startStopEdge.process (bay.read (inStartStop)))
-        switchedOn = ! switchedOn;
-    const bool was = going;
-    going = switchedOn && transportPlays && ! clock.midi().isMidiStopped();
-    if (going && ! was && ! std::exchange (joining, false) && clock.followsSong())
-        clock.relock();
+        clock.setSwitchedOn (! clock.isSwitchedOn());
+    clock.run();
 
     // ---- Stepping
     double beats = settings.knobs[clockRate];
     if (bay.isCabled (inSpeed))
         beats = slowestClock + (fastestClock - slowestClock) * std::clamp (bay.read (inSpeed), 0.0f, 5.0f) / 5.0;
     beats *= std::exp2 ((double) within (bay.read (inSpeedUp), 5.0f) - (double) within (bay.read (inSpeedDown), 5.0f));
-    const bool pulse = clock.next (bay.read (inSync), beats / 60.0 * clock.stepsPerBeat(), going);
+    const bool pulse = clock.next (bay.read (inSync), beats / 60.0 * clock.stepsPerBeat(), clock.isRunning());
     std::int64_t lastPulse = 0;
     if (clock.takePlace (lastPulse) && settings.mode != single && ! waitsForStep())
     {
@@ -174,12 +158,13 @@ void Bq10Engine::tick() noexcept
         fresh = false;
     }
     const bool byHand = stepEdge.process (bay.read (inStep)) || std::exchange (stepPressed, false);
-    const bool stepNow = (pulse && going && ! waitsForStep()) || byHand;
+    const bool stepNow = (pulse && clock.isRunning() && ! waitsForStep()) || byHand;
     if (stepNow)
     {
         advance();
-        settle = settling;
+        notes.stepped();
     }
+    const bool going = clock.isRunning(); // it may have come to its end
     if (resetEdge.process (bay.read (inReset)))
     {
         toFirst();
@@ -219,15 +204,13 @@ void Bq10Engine::tick() noexcept
     bay.write (outSum, within (bay.read (inAdd1) * settings.knobs[addLevel1] + bay.read (inAdd2) * settings.knobs[addLevel2], gateVolts));
 
     // ---- The notes: rows A and B, each on its own or taking turns as A
-    const bool strikeNow = settle > 0 && --settle == 0;
-    for (size_t row = 0; row < 2 && settle == 0; ++row)
+    std::array<int, 2> sounding { -1, -1 };
+    for (size_t row = 0; row < 2; ++row)
     {
-        const bool sounds = high && (row == 0 || rowsApart());
         const int from = rowsApart() ? (int) row : place.row;
-        const int now = sounds ? noteOf (volts[row], settings.ranges[(size_t) from] == hertzPerVolt) : -1;
-        if (now >= 0 && (now != notes[row] || strikeNow))
-            ++strikes[row];
-        notes[row] = now;
+        if (high && (row == 0 || rowsApart()))
+            sounding[row] = noteOf (volts[row], settings.ranges[(size_t) from] == hertzPerVolt);
     }
+    notes.process (sounding);
 }
 } // namespace omega::bq10

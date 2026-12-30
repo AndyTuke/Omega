@@ -70,6 +70,7 @@
 #include "Plugin/LmDrumProcessor.h"
 #include "Plugin/BmxProcessor.h"
 #include "Plugin/Bq10Processor.h"
+#include "Plugin/Ab16Processor.h"
 #include "Plugin/Seq1601Processor.h"
 #include "Plugin/Rd78Processor.h"
 #include "Plugin/MiniPopsProcessor.h"
@@ -1181,7 +1182,7 @@ void checkSequencersPlaySynthsByCable()
         const int wanted = cycleOf (played[mainLeft], 9600);
         CHECK (wanted > 0);
 
-        for (const auto& from : { Sequencer { "seq1601", "seqA", "clockedGate" }, { "bq10", "chA", "multipleTrig" } })
+        for (const auto& from : { Sequencer { "seq1601", "seqA", "clockedGate" }, { "bq10", "chA", "multipleTrig" }, { "ab16", "cvA", "gateA" } })
         {
             const auto patched = [&]
             {
@@ -1234,7 +1235,7 @@ void checkSequencersPlayWhatHasNone()
 {
     struct Sequencer { const char *type, *gate; };
     struct Player { const char *type, *gate; };
-    for (const auto& from : { Sequencer { "seq1601", "clockedGate" }, { "bq10", "multipleTrig" }, { "rs9", "trig1" } })
+    for (const auto& from : { Sequencer { "seq1601", "clockedGate" }, { "bq10", "multipleTrig" }, { "rs9", "trig1" }, { "ab16", "gateA" } })
         for (const auto& to : { Player { "monopoly", "trigIn" }, { "sy1", "trig1" }, { "sds3", "mic1" } })
         {
             auto rack = makeRack ({ to.type });
@@ -1266,9 +1267,9 @@ void checkSequencersTakeNoChannel()
         for (auto* r : { rack.get(), plain.get() })
             putPlaying (*r, n, n % 2 == 0 ? "dfam" : "mother32");
     CHECK (rack->freeSlotFor (false) == -1 && rack->freeSlotFor (true) == numChannels);
-    for (const auto* type : { "seq1601", "bq10", "rs9" })
+    for (const auto* type : { "seq1601", "bq10", "rs9", "ab16" })
         putPlaying (*rack, rack->freeSlotFor (true), type);
-    CHECK (rack->freeSlotFor (true) == numChannels + 3);
+    CHECK (rack->freeSlotFor (true) == numChannels + 4);
     for (auto* r : { rack.get(), plain.get() })
         ownOutputs (*r);
     const auto with = render (*rack), without = render (*plain);
@@ -1521,6 +1522,7 @@ std::vector<std::uint32_t> placeOf (omega::SynthProcessor& p)
     if (auto* d = dynamic_cast<omega::bassline::BassLineProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
     if (auto* d = dynamic_cast<omega::seq1601::Seq1601Processor*> (&p)) return { (std::uint32_t) d->position (0), (std::uint32_t) d->position (1) };
     if (auto* d = dynamic_cast<omega::bq10::Bq10Processor*> (&p)) return { (std::uint32_t) d->column() };
+    if (auto* d = dynamic_cast<omega::ab16::Ab16Processor*> (&p)) return { (std::uint32_t) d->litSteps() };
     if (auto* d = dynamic_cast<omega::grind::GrindProcessor*> (&p)) return { (std::uint32_t) d->view().playStep };
     if (auto* d = dynamic_cast<omega::bc5::Bc5Processor*> (&p)) return { (std::uint32_t) d->playingStep (omega::bc5::kickTrack), (std::uint32_t) d->playingStep (omega::bc5::closedTrack) };
     if (auto* d = dynamic_cast<omega::vsample::VSampleProcessor*> (&p)) return { (std::uint32_t) d->playingStep(), (std::uint32_t) d->shownSequence() };
@@ -3556,7 +3558,7 @@ void checkThreeThreadsAtOnce()
     {
         juce::Random random (37);
         const char* const types[] = { "dfam", "mother32", "subharmonicon", "labyrinth", "" };
-        const char* const sequencers[] = { "seq1601", "bq10", "rs9", "" };
+        const char* const sequencers[] = { "seq1601", "bq10", "rs9", "ab16", "" };
         const char* const outputs[] = { "vcaEg", "vca", "vco1", "vco2", "vcoSaw", "lfoTri", "pitch", "vcfEg" };
         const char* const inputs[] = { "vco1VOct", "vcfCutoff", "vcfRes", "extAudio", "vcaCv", "vco1Cv", "mixCv", "out1", "out5" };
         const auto until = std::chrono::steady_clock::now() + std::chrono::seconds (3);
@@ -3566,7 +3568,7 @@ void checkThreeThreadsAtOnce()
             switch (random.nextInt (7))
             {
                 case 0:
-                    rack->setInstrument (slot, isSequencerSlot (slot) ? sequencers[random.nextInt (4)] : types[random.nextInt (5)]);
+                    rack->setInstrument (slot, isSequencerSlot (slot) ? sequencers[random.nextInt (5)] : types[random.nextInt (5)]);
                     break;
                 case 1:
                 case 2:

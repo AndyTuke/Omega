@@ -10,14 +10,12 @@ namespace
 {
 constexpr float gateVolts = 10.0f, sliderVolts = 5.0f;
 constexpr float quantizedShare = 0.4f; // a slider's five volts are two octaves
-constexpr int notesPerOctave = 12, lowestNote = 36; // 0 V as a note going out
-constexpr int settling = 4; // samples: a cable that sends a step back to the first does it before the step's note is sent
+constexpr int notesPerOctave = 12;
 
 float quantized (float volts) noexcept
 {
     return std::round (std::clamp (volts * quantizedShare, 0.0f, 2.0f) * (float) notesPerOctave) / (float) notesPerOctave;
 }
-int noteOf (float volts) noexcept { return std::clamp (lowestNote + (int) std::lround (volts * (float) notesPerOctave), 0, 127); }
 } // namespace
 
 PatchBay Seq1601Engine::makePatchBay()
@@ -53,9 +51,8 @@ void Seq1601Engine::prepare (double engineSampleRate)
         e->reset();
     bay.clear();
     pulses = 0;
-    settle = 0;
-    going = clockHigh = stepPressed = stepHeld = false;
-    notes = { -1, -1 };
+    clockHigh = stepPressed = stepHeld = false;
+    notes.reset();
     toFirst();
 }
 
@@ -63,7 +60,7 @@ void Seq1601Engine::setSettings (const Settings& s)
 {
     const bool rowsChanged = settings.rows != s.rows;
     if (settings.startIsGate && ! s.startIsGate)
-        switchedOn = false; // letting go of a held START, in effect
+        clock.setSwitchedOn (false); // letting go of a held START, in effect
     settings = s;
     clock.setSource (s.source, s.divider, s.hasHost);
     if (rowsChanged)
@@ -78,19 +75,12 @@ void Seq1601Engine::pressStart() noexcept
 {
     if (settings.startIsGate)
         return;
-    setRunning (! switchedOn, transportPlays);
+    setRunning (! clock.isSwitchedOn(), clock.mayPlay());
 }
 
 void Seq1601Engine::setRunning (bool on, bool transport) noexcept
 {
-    const bool started = transport && ! transportPlays, was = switchedOn && transportPlays;
-    switchedOn = on;
-    transportPlays = transport;
-    if (! (switchedOn && transportPlays) || was)
-        return;
-    clock.relock(); // following the song, it joins on the song's step
-    joining = true;
-    if (started && ! clock.followsSong())
+    if (clock.setRunning (on, transport))
         toFirst();
 }
 
@@ -163,14 +153,14 @@ void Seq1601Engine::advance() noexcept
 void Seq1601Engine::goToFirst() noexcept
 {
     toFirst();
-    fresh = ! going; // while it runs the first step sounds at once, and the second comes with the clock
+    fresh = ! clock.isRunning(); // while it runs the first step sounds at once, and the second comes with the clock
 }
 
 // ---------------------------------------------------------------- What comes out
 
 bool Seq1601Engine::gateStepIsHigh (int bus) const noexcept
 {
-    if (! going && ! stepHeld)
+    if (! clock.isRunning() && ! stepHeld)
         return false; // stopped, it lets go of what it plays
     if (settings.gates[(size_t) places[0]] == bus)
         return true;
@@ -183,20 +173,17 @@ void Seq1601Engine::tick() noexcept
     const float startVolts = bay.read (inStart), bothVolts = bay.read (inStartStop);
     const bool startNow = startEdge.process (startVolts), bothNow = startStopEdge.process (bothVolts);
     if (settings.startIsGate)
-        switchedOn = settings.startHeld || startEdge.isHigh() || startStopEdge.isHigh();
+        clock.setSwitchedOn (settings.startHeld || startEdge.isHigh() || startStopEdge.isHigh());
     else
     {
         if (startNow)
-            switchedOn = true;
+            clock.setSwitchedOn (true);
         if (bothNow)
-            switchedOn = ! switchedOn;
+            clock.setSwitchedOn (! clock.isSwitchedOn());
     }
     if (stopEdge.process (bay.read (inStop)))
-        switchedOn = false;
-    const bool was = going;
-    going = switchedOn && transportPlays && ! clock.midi().isMidiStopped();
-    if (going && ! was && ! std::exchange (joining, false) && clock.followsSong())
-        clock.relock();
+        clock.setSwitchedOn (false);
+    const bool going = clock.run();
 
     // ---- Stepping
     const double fm = settings.sliders[clockFm] * std::clamp (bay.read (inClockFm), 0.0f, 10.0f) * 0.1f;
@@ -209,7 +196,7 @@ void Seq1601Engine::tick() noexcept
     if (stepped)
     {
         advance();
-        settle = settling;
+        notes.stepped();
     }
     if (resetEdge.process (bay.read (inReset)))
         goToFirst();
@@ -243,14 +230,10 @@ void Seq1601Engine::tick() noexcept
         bay.write (out, bay.read (inMultiple));
 
     // ---- The notes: a step on GATE BUS 1 plays, as long as the clock is high
-    const bool strikes = settle > 0 && --settle == 0;
-    for (size_t row = 0; row < 2 && settle == 0; ++row)
-    {
-        const bool sounds = clocked && (row == 0 || two) && settings.gates[row * rowLength + (size_t) places[row]] == bus1;
-        const int now = sounds ? noteOf (tuned[row]) : -1;
-        if (now >= 0 && (now != notes[row] || strikes))
-            ++strikeCount[row];
-        notes[row] = now;
-    }
+    std::array<int, 2> sounding { -1, -1 };
+    for (size_t row = 0; row < 2; ++row)
+        if (clocked && (row == 0 || two) && settings.gates[row * rowLength + (size_t) places[row]] == bus1)
+            sounding[row] = omega::noteFromVolts (tuned[row]);
+    notes.process (sounding);
 }
 } // namespace omega::seq1601

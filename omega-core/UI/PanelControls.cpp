@@ -269,6 +269,7 @@ art::Key LedButton::keyShape() const
         case Look::framedMini:   return art::Key::framedMini;
         case Look::framedWide:   return art::Key::framedWide;
         case Look::framedBroad:  return art::Key::framedBroad;
+        case Look::framedOblong: return art::Key::framedOblong;
         case Look::keyStep:      return art::Key::step;
         case Look::keyLamped:    return art::Key::lamped;
         case Look::touch:        return art::Key::touch;
@@ -319,6 +320,8 @@ void LedButton::paintShadow (juce::Graphics& g) const
         art::blackButtonShadow (g, buttonCentre(), r);
     else if (look == Look::pad)
         art::padShadow (g, buttonCentre(), r);
+    else if (look == Look::dome)
+        art::domeButtonShadow (g, buttonCentre(), r);
     else
         art::keyShadow (g, buttonCentre(), (float) diameter, keyShape());
 }
@@ -357,6 +360,9 @@ void LedButton::paint (juce::Graphics& g)
             break;
         case Look::pad:
             art::pad (g, c, r, colour, bright);
+            break;
+        case Look::dome:
+            art::domeButton (g, c, down ? r * 0.97f : r);
             break;
         default:
             if (look == Look::keyStep)
@@ -506,7 +512,7 @@ void IndicatorLight::paint (juce::Graphics& g)
             g.setColour (colour.withAlpha (strength::glow));
             g.fillRoundedRectangle (window.expanded ((float) halo), 3.0f);
         }
-        g.setColour (lit ? colour : colour::windowOff);
+        g.setColour (lit ? colour : hasOwnUnlit ? unlit : colour::windowOff);
         g.fillRoundedRectangle (window, 1.0f);
         g.setColour (juce::Colours::black.withAlpha (strength::panelEdgeShade));
         g.drawRoundedRectangle (window, 1.0f, 1.0f);

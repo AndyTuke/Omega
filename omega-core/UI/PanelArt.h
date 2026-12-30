@@ -18,6 +18,8 @@ void cappedKnob (juce::Graphics&, juce::Point<float> centre, float footRadius, j
 void cappedKnobShadow (juce::Graphics&, juce::Point<float> centre, float footRadius);
 void pointerKnob (juce::Graphics&, juce::Point<float> centre, float footRadius, float angle, juce::Colour cap); // a small cap with a pointer on a round black foot: no line needed
 void clearKnob (juce::Graphics&, juce::Point<float> centre, float footRadius, juce::Colour light); // clear plastic lit from below; its shadow is the capped one's
+void dialKnob (juce::Graphics&, juce::Point<float> centre, float footRadius); // a big matt black selector with a flat top; its lines are the caller's
+void dialKnobShadow (juce::Graphics&, juce::Point<float> centre, float footRadius);
 void drumKnob (juce::Graphics&, juce::Point<float> centre, float radius, bool black); // tall, grey or black, seen a little from the front
 juce::Point<float> drumKnobCap (juce::Point<float> centre, float radius); // the middle of its flat cap; its mark is the caller's
 void drumKnobShadow (juce::Graphics&, juce::Point<float> centre, float radius);
@@ -62,14 +64,16 @@ void screw (juce::Graphics&, juce::Point<float> centre, float radius);
 void blackButton (juce::Graphics&, juce::Point<float> centre, float radius);
 void colouredButton (juce::Graphics&, juce::Point<float> centre, float radius, juce::Colour, bool lit);
 void pad (juce::Graphics&, juce::Point<float> centre, float radius, juce::Colour, bool lit);
+void domeButton (juce::Graphics&, juce::Point<float> centre, float radius); // a big pebbled black dome in a sunken ring
+void domeButtonShadow (juce::Graphics&, juce::Point<float> centre, float radius);
 void blackButtonShadow (juce::Graphics&, juce::Point<float> centre, float radius);
 void colouredButtonShadow (juce::Graphics&, juce::Point<float> centre, float radius);
 void padShadow (juce::Graphics&, juce::Point<float> centre, float radius);
 
 // A key of the given height. Rubber: 1.1 times as wide, 1.8 times as wide, or an arrow. Tall, broad, block: hard plastic
 // with a flat top, 30 x 52, 52 x 30 and 52 x 52. Soft: silicone, 58 x 56. Step: 42 x 58, its top end low for a lamp. Framed: black in a frame that lights up, round it too; 58 square with a
-// tab for a number, 58 square, 42 x 27, 27 square, 73 x 27 and 73 x 58.
-enum class Key { square, wide, left, right, tall, broad, block, soft, step, lamped, lettering, touch, framedPad, framedSquare, framedSmall, framedMini, framedWide, framedBroad };
+// tab for a number, 58 square, 42 x 27, 27 square, 73 x 27, 73 x 58 and, in a thicker frame, 90 x 50.
+enum class Key { square, wide, left, right, tall, broad, block, soft, step, lamped, lettering, touch, framedPad, framedSquare, framedSmall, framedMini, framedWide, framedBroad, framedOblong };
 constexpr bool isFramed (Key k) { return k >= Key::framedPad; }
 float keyWidth (Key, float height);
 void key (juce::Graphics&, juce::Point<float> centre, float height, Key, juce::Colour, bool lit);

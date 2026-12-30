@@ -2,6 +2,9 @@
 
 #include <Sequencer/Clock.h>
 #include <Sequencer/Quantizer.h>
+#include <Sequencer/Random.h>
+#include <Sequencer/RowNotes.h>
+#include <Sequencer/StepClock.h>
 #include <Sequencer/TimelineLock.h>
 #include <Sequencer/TransportClock.h>
 #include <Sequencer/TuningQuantizer.h>
@@ -409,6 +412,67 @@ void transportClockLeavesTheTimelineAloneUnderMidiClock()
     unsynced.setHostTransport (8.0, 120.0, true);
     CHECK (! unsynced.takeTimelineLock (lastPulse));
 }
+
+void aScaleOfOnesOwnKeepsToItsNotes()
+{
+    omega::Quantizer q;
+    q.setNotes ((1u << 0) | (1u << 7));
+    CHECK (near (q.process (3.0f * semitone), 0.0f) && near (q.process (4.0f * semitone), 7.0f * semitone) && near (q.process (10.0f * semitone), 1.0f));
+    q.setNotes (0);
+    CHECK (q.process (0.1234f) == 0.1234f);
+}
+
+// The same place in the song, the same number; another place, track or purpose, another.
+void luckDependsOnlyOnThePlace()
+{
+    double sum = 0.0;
+    for (int i = 0; i < 4000; ++i)
+    {
+        const float l = omega::luck (i, 1, 7);
+        CHECK (l >= 0.0f && l < 1.0f && l == omega::luck (i, 1, 7));
+        sum += (double) l;
+    }
+    CHECK (std::fabs (sum / 4000.0 - 0.5) < 0.02);
+    CHECK (omega::luck (5, 0, 7) != omega::luck (5, 1, 7) && omega::luck (5, 0, 7) != omega::luck (5, 0, 8));
+}
+
+void rowNotesStrikeOncePerStep()
+{
+    omega::RowNotes rows;
+    const auto run = [&rows] (int a, int b) { for (int i = 0; i < 10; ++i) rows.process ({ a, b }); };
+    rows.stepped();
+    run (40, -1);
+    CHECK (rows.note (0) == 40 && rows.note (1) == -1 && rows.strike (0) == 1 && rows.strike (1) == 0);
+    run (40, -1);
+    CHECK (rows.strike (0) == 1);
+    rows.stepped(); // the same note again
+    run (40, 52);
+    CHECK (rows.strike (0) == 2 && rows.strike (1) == 1);
+    run (41, -1); // a knob turned while it sounds
+    CHECK (rows.note (0) == 41 && rows.strike (0) == 3 && rows.note (1) == -1);
+    CHECK (omega::noteFromVolts (0.0f) == omega::noteAtZeroVolts && omega::noteFromVolts (-9.0f) == 0 && omega::noteFromVolts (20.0f) == 127);
+}
+
+// One, two or four steps to a beat of the song.
+void stepClockCountsStepsToABeat()
+{
+    for (const double steps : { 1.0, 2.0, 4.0 })
+    {
+        omega::StepClock clock;
+        clock.prepare (48000.0);
+        clock.setStepsPerBeat (steps);
+        clock.setSource (omega::StepClock::fromSong, omega::StepClock::perStep, true);
+        clock.setRunning (true, true);
+        int count = 0;
+        for (int block = 0; block < 400; ++block) // eight beats at 120
+        {
+            clock.setHostTransport (block * 0.02, 120.0, true);
+            for (int i = 0; i < 480; ++i)
+                count += clock.next (0.0f, 1.0, clock.run());
+        }
+        CHECK (std::abs (count - (int) (8.0 * steps)) <= 1);
+    }
+}
 } // namespace
 
 int main()
@@ -438,6 +502,10 @@ int main()
     timelineLockTakesATempoChangeForATempoChange();
     transportClockTakesATempoStepForATempoChange();
     transportClockLeavesTheTimelineAloneUnderMidiClock();
+    aScaleOfOnesOwnKeepsToItsNotes();
+    luckDependsOnlyOnThePlace();
+    rowNotesStrikeOncePerStep();
+    stepClockCountsStepsToABeat();
 
     std::printf (failures == 0 ? "All sequencer core tests passed\n" : "%d check(s) failed\n", failures);
     return failures == 0 ? 0 : 1;

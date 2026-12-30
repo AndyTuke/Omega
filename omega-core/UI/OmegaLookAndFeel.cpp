@@ -100,6 +100,15 @@ void OmegaLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
     }
     if (body == Body::ringed || body == Body::endless)
         return drawRingedKnob (g, centre, outer * skirtedFill, body == Body::ringed ? std::optional (angle) : std::nullopt, slider.findColour (pointerColourId, true));
+    if (body == Body::dial) // a line on its flat top, and its end again on the skirt below
+    {
+        const float r = outer * skirtedFill;
+        art::dialKnob (g, centre, r);
+        g.setColour (slider.findColour (pointerColourId, true));
+        for (const auto& [from, to, thick] : { std::tuple { 0.06f, 0.70f, 0.15f }, std::tuple { 0.80f, 0.97f, 0.13f } })
+            g.drawLine ({ onCircle (centre, angle, r * from), onCircle (centre, angle, r * to) }, r * thick);
+        return;
+    }
     if (body == Body::capped || body == Body::clear || body == Body::pointer || body == Body::greyDrum || body == Body::blackDrum)
     {
         const auto colourOf = [&slider] (const juce::Identifier& id) { return juce::Colour ((juce::uint32) (juce::int64) slider.getProperties()[id]); };
@@ -212,6 +221,8 @@ void OmegaLookAndFeel::drawKnobShadow (juce::Graphics& g, juce::Point<float> cen
         art::ringedKnobShadow (g, centre, outer * skirtedFill);
     else if (body == Body::capped || body == Body::clear || body == Body::pointer)
         art::cappedKnobShadow (g, centre, outer * skirtedFill);
+    else if (body == Body::dial)
+        art::dialKnobShadow (g, centre, outer * skirtedFill);
     else if (body == Body::greyDrum || body == Body::blackDrum)
         art::drumKnobShadow (g, centre, outer * skirtedFill);
     else if (body == Body::skirted)

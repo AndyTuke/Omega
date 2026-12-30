@@ -28,6 +28,7 @@ target_link_libraries(omega-instruments-link-check PRIVATE
     omega-grind-instrument
     omega-vsample-instrument
     omega-bc5-instrument
+    omega-ab16-instrument
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 # The same JUCE switches omega_add_plugin gives every plugin.

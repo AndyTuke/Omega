@@ -172,7 +172,9 @@ public:
         framedSmall,  // ... small and wide
         framedMini,   // ... small and square
         framedWide,   // ... as high as the small one, and wider
-        framedBroad   // ... as high as the square one, and wider
+        framedBroad,  // ... as high as the square one, and wider
+        framedOblong, // ... 90 x 50, in a thicker frame
+        dome          // a big black dome with nothing on it
     };
 
     LedButton (const juce::String& label, juce::Colour colour, Look look, int diameter);
@@ -231,7 +233,7 @@ private:
     juce::Point<float> buttonCentre() const;
     art::Key keyShape() const;
     bool isFramed() const { return art::isFramed (keyShape()); }
-    bool printedOnKey() const { return look == Look::keyNamed || look == Look::keyWide || look == Look::keyStep || look == Look::keyLamped || look == Look::keySoft || look == Look::touch || look == Look::lettering || isFramed(); }
+    bool printedOnKey() const { return look == Look::keyNamed || look == Look::keyWide || look == Look::keyStep || look == Look::keyLamped || look == Look::keySoft || look == Look::touch || look == Look::lettering || look == Look::dome || isFramed(); }
     void paintFramedName (juce::Graphics&, juce::Point<float> centre, bool bright) const;
 
     juce::String label, readout, hint;
@@ -251,7 +253,7 @@ public:
     explicit IndicatorLight (juce::Colour litColour) : colour (litColour) { setInterceptsMouseClicks (false, false); }
     void setLit (bool);
     void setOblong() { oblong = true; } // a small window level with the panel instead of a dome
-    void setUnlit (juce::Colour c) { unlit = c; repaint(); } // clear plastic of a colour of its own while dark
+    void setUnlit (juce::Colour c) { unlit = c; hasOwnUnlit = true; repaint(); } // clear plastic of a colour of its own while dark
 
     // A light of this diameter centred there, with room round it for its glow.
     static constexpr int halo = 2; // the lit glow reaches this far outside the light (paint)
@@ -264,7 +266,7 @@ public:
 
 private:
     juce::Colour colour, unlit { colour.interpolatedWith (omega::ui::colour::ledOff, strength::lampOff) };
-    bool lit = false, oblong = false;
+    bool lit = false, oblong = false, hasOwnUnlit = false;
 };
 
 // A knob that turns without end and has no value of its own: it steps whatever the panel is showing. Drag up or down, or

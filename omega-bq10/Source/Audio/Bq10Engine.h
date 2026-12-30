@@ -4,6 +4,7 @@
 
 #include <Modulation/EdgeDetector.h>
 #include <Modulation/PatchBay.h>
+#include <Sequencer/RowNotes.h>
 #include <Sequencer/StepClock.h>
 
 #include <array>
@@ -56,17 +57,17 @@ public:
     void tick() noexcept;
 
     // START, and whether the song lets it run now.
-    bool isSwitchedOn() const noexcept { return switchedOn; }
+    bool isSwitchedOn() const noexcept { return clock.isSwitchedOn(); }
     void setRunning (bool on, bool transport) noexcept;
     void rejoinHost() noexcept { clock.rejoin(); }
 
     // For the panel, the notes and the tests. A row's note is -1 while it is silent; its strike goes up at each new one.
     int column() const noexcept { return place.column; }
     bool rowIsOn (int row) const noexcept { return row == 2 || rowsApart() || place.row == row; }
-    bool isRunning() const noexcept { return going; }
+    bool isRunning() const noexcept { return clock.isRunning(); }
     bool clockIsHigh() const noexcept { return clockHigh; }
-    int note (int row) const noexcept { return notes[(size_t) row]; }
-    unsigned strike (int row) const noexcept { return strikes[(size_t) row]; }
+    int note (int row) const noexcept { return notes.note (row); }
+    unsigned strike (int row) const noexcept { return notes.strike (row); }
 
 private:
     struct Place { int row = 0, column = 0, columnC = 0; };
@@ -88,12 +89,8 @@ private:
     std::int64_t steps = 0; // since the first
     Place place;
     bool fresh = true;      // the next step is the first, instead of the one after
-    bool joining = false;    // the clock has been told already to take its place in the song
-    bool switchedOn = false, transportPlays = true, going = false, clockHigh = false, stepPressed = false, stepHeld = false;
-    int settle = 0;         // samples until the step's note is sent
+    bool clockHigh = false, stepPressed = false, stepHeld = false;
     std::array<float, 2> glided {};
-
-    std::array<int, 2> notes { -1, -1 };
-    std::array<unsigned, 2> strikes {};
+    omega::RowNotes notes;
 };
 } // namespace omega::bq10

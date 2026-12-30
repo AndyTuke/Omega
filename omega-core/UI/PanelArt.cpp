@@ -185,7 +185,7 @@ void shadow (juce::Graphics& g, const juce::String& name, juce::Point<float> cen
 
 // The radii the models were built with (render.py).
 constexpr float bigKnobRadius = 40.0f, smallKnobRadius = 17.0f, skirtedKnobRadius = 23.0f, screwRadius = 8.0f, buttonRadius = 10.0f, padRadius = 22.0f,
-                lensRadius = 8.0f, jackNutRadius = 17.6f, plugCollarRadius = 10.0f, boardLength = 640.0f, boardWidth = 22.0f;
+                lensRadius = 8.0f, jackNutRadius = 17.6f, plugCollarRadius = 10.0f, boardLength = 640.0f, boardWidth = 22.0f, domeRadius = 31.0f;
 const juce::Point<float> drumCap { -4.0f, -7.6f }; // from a drum knob's middle
 constexpr float switchScale = size::switchNutRadius / 13.0f;
 constexpr float jackScale = size::jackNutRadius / jackNutRadius, plugScale = size::plugRadius / plugCollarRadius;
@@ -229,6 +229,7 @@ KeyPicture keyPicture (Key k)
         case Key::framedMini: return { "frame-mini", 27.0f, 27.0f };
         case Key::framedWide: return { "frame-wide", 73.0f, 27.0f };
         case Key::framedBroad: return { "frame-broad", 73.0f, 58.0f };
+        case Key::framedOblong: return { "frame-oblong", 90.0f, 50.0f };
         case Key::step: return { "key-step", 42.0f, 58.0f };
         case Key::lamped: return { "key-lamped", 52.0f, 52.0f };
         case Key::lettering: return { nullptr, 94.0f, 27.0f };
@@ -296,6 +297,8 @@ void pointerKnob (juce::Graphics& g, juce::Point<float> c, float r, float angle,
 }
 void clearKnob (juce::Graphics& g, juce::Point<float> c, float r, juce::Colour light) { place (g, Store::getInstance()->tinted ("knob-clear", light, 1.0f), partScale, c, r / bigKnobRadius); }
 void cappedKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-capped", c, r / bigKnobRadius); }
+void dialKnob (juce::Graphics& g, juce::Point<float> c, float r) { part (g, "knob-dial", c, r / bigKnobRadius); }
+void dialKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-dial", c, r / bigKnobRadius); }
 void drumKnob (juce::Graphics& g, juce::Point<float> c, float r, bool black) { part (g, black ? "knob-drum-black" : "knob-drum-grey", c, r / bigKnobRadius); }
 juce::Point<float> drumKnobCap (juce::Point<float> c, float r) { return c + drumCap * (r / bigKnobRadius); }
 void drumKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-drum", c, r / bigKnobRadius); }
@@ -375,6 +378,8 @@ void screw (juce::Graphics& g, juce::Point<float> c, float r)
 void blackButton (juce::Graphics& g, juce::Point<float> c, float r) { part (g, "button-black", c, r / buttonRadius); }
 void colouredButton (juce::Graphics& g, juce::Point<float> c, float r, juce::Colour colour, bool lit) { button (g, "cap", c, r / buttonRadius, colour, lit, r); }
 void pad (juce::Graphics& g, juce::Point<float> c, float r, juce::Colour colour, bool lit) { button (g, "pad", c, r / padRadius, colour, lit, r); }
+void domeButton (juce::Graphics& g, juce::Point<float> c, float r) { part (g, "button-dome", c, r / domeRadius); }
+void domeButtonShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "button-dome", c, r / domeRadius); }
 void blackButtonShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "button-black", c, r / buttonRadius); }
 void colouredButtonShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "cap", c, r / buttonRadius); }
 void padShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "pad", c, r / padRadius); }

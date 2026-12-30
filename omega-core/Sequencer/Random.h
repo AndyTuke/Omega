@@ -35,4 +35,15 @@ public:
 private:
     std::uint32_t state = 0x2545F491u;
 };
+
+// A number from 0 to just under 1 that depends only on the count, the track and what it is for: the same at the same place
+// in the song every time.
+inline float luck (std::int64_t count, int track, std::uint32_t purpose) noexcept
+{
+    std::uint64_t x = (std::uint64_t) count * 0x9E3779B97F4A7C15ull + (std::uint64_t) (track + 1) * 0xBF58476D1CE4E5B9ull + purpose * 0x94D049BB133111EBull;
+    x ^= x >> 30; x *= 0xBF58476D1CE4E5B9ull;
+    x ^= x >> 27; x *= 0x94D049BB133111EBull;
+    x ^= x >> 31;
+    return (float) (x >> 40) / 16777216.0f;
+}
 } // namespace omega

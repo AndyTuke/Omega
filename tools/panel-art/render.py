@@ -439,13 +439,13 @@ def chrome_fader():  # a drum machine's slider: a wide metal bar, 39 across the 
     socket(p, 'Emission').default_value = (0.35, 0.35, 0.37, 1)
     moulded(box(w - 0.5, 1.2), 0.3, [(0.0, 5.0), (0.0, 7.6), (0.2, 7.8)], line)
 
-def framed_key(kind, w, h, tab):  # a glossy black key in a thick moulded frame that lights up; a pad's frame has a tab for its number
-    band, corner = 3.6, 3.6
+def framed_key(kind, w, h, tab, band=3.6):  # a glossy black key in a thick moulded frame that lights up; a pad's frame has a tab for its number
+    corner = band
     def rect(l, b, r, t, q): return [(l + q, b + q), (r - q, b + q), (r - q, t - q), (l + q, t - q)]
     light = tinted(kind, 0.34)
     # Up a rounded shoulder, over a flat ridge and down a bevel to the key, which lies lower.
     moulded(rect(-w / 2, -h / 2, w / 2, h / 2, corner), corner,
-            [(0.0, 0.0), (0.0, 2.2), (0.3, 3.3), (0.8, 4.1), (1.4, 4.4), (2.3, 4.4), (2.9, 3.9), (band, 2.2), (band, 0.4)], light, 70)
+            [(0.0, 0.0), (0.0, 2.2), (0.3, 3.3), (0.8, 4.1), (1.4, 4.4), (band - 1.3, 4.4), (band - 0.7, 3.9), (band, 2.2), (band, 0.4)], light, 70)
     if kind == 'body':  # the gap, and the key's edge, which stay black
         moulded(rect(-w / 2 + band - 0.1, -h / 2 + band - 0.1, w / 2 - band + 0.1, h / 2 - band + 0.1, 0.9), 0.9, [(0.0, 0.5), (0.0, 0.6)], dark_hole())
     face = emission('unlit', (0, 0, 0), 1.0) if kind == 'body' else material('face', (0.010, 0.010, 0.011), 0.0, 0.34, 0.13, bump=('noise', 2.6, 0.06, 0.05))
@@ -486,6 +486,17 @@ def capped_knob(kind):  # radius 40: a black toothed foot and a flat cap in any 
     lathe('foot', [(40.0, 0.0), (40.0, 5.0), (39.0, 7.5), (36.0, 9.5), (33.6, 12.0), (32.8, 24.0), (32.0, 25.0)], foot, 480,
           lambda a, r, z: r - 1.6 * (0.5 - 0.5 * math.cos(40 * a)) if r > 32.5 else r, 30)
     lathe('cap', [(31.8, 18.0), (31.8, 25.2), (31.2, 26.6), (29.8, 27.2), (26.0, 27.3), (0.01, 27.1)], tinted(kind, 0.42), 256, None, 60)
+
+def dial_knob():  # radius 40: a wide black skirt, a grip with broad flats cut round it and a flat matt top. The lines are the plugin's
+    m = material('dial', (0.016, 0.016, 0.017), 0.0, 0.46, 0.45, bump=('noise', 3.0, 0.10, 0.08))
+    lathe('skirt', [(40.0, 0.0), (40.0, 2.4), (39.3, 3.6), (37.5, 4.4), (33.5, 6.2), (33.0, 7.0)], m, 256, None, 60)
+    lathe('grip', [(33.0, 6.0), (32.0, 22.0), (31.4, 24.0), (30.2, 25.0), (28.6, 25.4), (0.01, 25.2)], m, 480,
+          lambda a, r, z: r - 1.1 * abs(math.sin(9 * a)) if r > 31.0 and z < 24.5 else r, 26)
+
+def dome_button():  # radius 31: a pebbled black dome in a sunken ring
+    lathe('ring', [(33.5, 0.0), (33.3, 1.0), (32.6, 1.5), (31.6, 1.2), (31.2, 0.2)], black_plastic(0.35), 192, None, 50)
+    dome = [(29.6 * math.cos(q), 3.0 + 9.0 * math.sin(q)) for q in [PI / 2 * i / 20 for i in range(20)]] + [(0.01, 12.0)]
+    lathe('dome', [(29.6, 0.0)] + dome, material('pebbled', (0.016, 0.016, 0.017), 0.0, 0.40, 0.5, bump=('noise', 1.6, 0.35, 0.30)), 256, None, 80)
 
 def pointer_knob(kind, turn):  # radius 40: a round black foot and body, and on it a small cap in any colour that runs out into a pointer
     black = emission('unlit', (0, 0, 0), 1.0) if kind == 'body' else material('rubber', (0.010, 0.010, 0.011), 0.0, 0.62, 0.24)
@@ -775,13 +786,13 @@ def meter_window():  # 20 x 60: smoked glass let into the panel; its corners sta
     recess(rounded, 1.8, material('edge', (0.035, 0.035, 0.037), 0.0, 0.28, 0.6), material('glass', (0.0025, 0.0027, 0.003), 0.0, 0.25, 0.12))
 
 FACE_SCREWS = [(x, y) for y in (17, 623) for x in (76, 568, 960, 1454)]
-def front(ink, slots=(), sockets=(), screws=FACE_SCREWS, metallic=0.0, rough=0.42, gold=None, fixtures=(), rails=True, leather=False):
+def front(ink, slots=(), sockets=(), screws=FACE_SCREWS, metallic=0.0, rough=0.42, gold=None, fixtures=(), rails=True, leather=False, shine=0.34):
     # slots: outlines cut through, each with a fader's rail behind it. sockets: (model, x, y, radius). fixtures: (model, x, y),
     # standing on the panel. gold: a moulded case of this colour instead of a plate between black lips, its front edge
     # sloping away from this far down. leather: its surface is a coarse pebbled one, smooth where there is ink.
     at = lambda x, y: (x - 750, 320 - y)
     colour, height = ink.images()
-    m = material('ink', (0, 0, 0), metallic, rough, 0.34)
+    m = material('ink', (0, 0, 0), metallic, rough, shine)
     n, l = m.node_tree.nodes, m.node_tree.links
     p = n['Principled BSDF']
     c, mp = n.new('ShaderNodeTexCoord'), n.new('ShaderNodeMapping')
@@ -1031,6 +1042,19 @@ def bc5_face():
     ink.print([box(61, 70, 1712, 1108, 5)], (0.0145, 0.0145, 0.0155))
     front(ink, screws=[(BC_X(x), BC_Y(y)) for x, y in ((100, 96), (1676, 96), (100, 1084), (1676, 1084))], rough=0.46)
 
+# The AB-16's front (Ab16Editor.cpp): a satin black plate, four bright screws with a hexagon in each, and a thick black collar
+# round every socket.
+AB_X, AB_Y = (lambda x: 22 + (x - 6) * 1456 / 1489), (lambda y: (y - 133) * 640 / 639)
+def socket_screw():  # radius 15
+    lathe('head', [(17.5, 0.0), (17.5, 0.9), (16.0, 1.2), (15.0, 1.0), (15.0, 5.0), (14.2, 6.4), (12.6, 7.0), (8.4, 7.0), (7.4, 6.2)], chrome(0.24), 128, None, 50)
+    lathe('hole', [(7.6, 6.4), (6.8, 2.0), (0.01, 2.0)], material('inside', (0.10, 0.10, 0.10), 1.0, 0.35), 6, None, 20)
+def jack_collar():  # radius 33, with a socket in the middle of it
+    lathe('collar', [(33.0, 0.0), (33.0, 2.6), (32.2, 4.2), (30.4, 5.2), (27.4, 5.6), (22.0, 5.0), (18.6, 3.6), (17.6, 0.4), (0.01, 0.4)], black_plastic(0.30), 256, None, 60)
+def ab16_face():
+    ink = Ink((0.0045, 0.0060, 0.0072))
+    jacks = [(jack_collar, AB_X(x), AB_Y(226)) for x in (570, 690, 797, 884, 976, 1062, 1153, 1239)]
+    front(ink, screws=(), rough=0.48, shine=0.15, fixtures=jacks + [(socket_screw, AB_X(x), AB_Y(y)) for x, y in ((59, 180), (1443, 179), (59, 727), (1443, 726))])
+
 # The walnut ends: a real board, 22 wide, with its outer edge rounded over, lit like everything else.
 def wood(left):
     m = material('walnut', (0.2, 0.1, 0.05), 0.0, 0.36, 0.45)
@@ -1117,7 +1141,7 @@ for name, model, half in (('cap', round_button, 13), ('pad', pad, 25), ('lens', 
     parts += [(name + '-' + kind, lambda model=model, kind=kind: model(kind), half, half) for kind in ('body', 'shine')]
 parts += [('key-wide-' + kind, lambda kind=kind: key(kind, WIDE), 20, 13) for kind in ('body', 'shine')]
 FRAMED = {'pad': (58, 58, True), 'square': (58, 58, False), 'small': (42, 27, False), 'mini': (27, 27, False),
-          'wide': (73, 27, False), 'broad': (73, 58, False)}
+          'wide': (73, 27, False), 'broad': (73, 58, False), 'oblong': (90, 50, False, 6.6)}
 parts += [('frame-%s-%s' % (name, kind), lambda kind=kind, q=q: framed_key(kind, *q), q[0] / 2 + 2, q[1] / 2 + 2) for name, q in FRAMED.items() for kind in ('body', 'shine')]
 parts += [('fader-slim', slim_fader, 6, 12), ('fader-chrome', chrome_fader, 21, 8), ('knob-ringed', ringed_knob, 42, 42), ('socket-midi', midi_socket, 30, 30)]
 FLAT = {'tall': (30, 52), 'broad': (52, 30), 'block': (52, 52)}
@@ -1132,7 +1156,8 @@ parts += [('knob-facet-%d' % i, lambda i=i: facet_knob(math.radians(10 * i)), 42
 parts += [('knob-bar-%d' % i, lambda i=i: bar_knob(math.radians(15 * i)), 42, 42) for i in range(24)]
 parts += [('knob-silver-%d' % i, lambda i=i: facet_knob(math.radians(10 * i), True), 42, 42) for i in range(36)]
 parts += [('knob-slab-%d' % i, lambda i=i: bar_knob(math.radians(15 * i), True), 42, 42) for i in range(24)]
-parts += [('lever-up', lambda: lever(1), 12, 46), ('lever-down', lambda: lever(-1), 12, 46), ('slide-cap', slide_cap, 12, 14), ('jack-round', round_jack, 18, 18)]
+parts += [('lever-up', lambda: lever(1), 12, 46), ('lever-down', lambda: lever(-1), 12, 46), ('slide-cap', slide_cap, 12, 14), ('jack-round', round_jack, 18, 18),
+          ('knob-dial', dial_knob, 42, 42), ('button-dome', dome_button, 35, 35)]
 TOGGLES = {'left': -1, 'middle': 0, 'right': 1}
 parts += [('toggle-round-' + side, lambda way=way: round_toggle(way), 17, 15) for side, way in TOGGLES.items()]
 parts += [('lever-steel-' + way, lambda q=q: steel_lever(*q), 13 + abs(q[0]), 13 + abs(q[1])) for way, q in STEEL.items()]
@@ -1150,7 +1175,8 @@ parts += [('plug-collar', plug_collar, 11, 11),
           ('face-rs9', rs9_face, FACE_W / 2, FACE_H / 2), ('face-monopoly', monopoly_face, FACE_W / 2, FACE_H / 2),
           ('face-td3', td3_face, FACE_W / 2, FACE_H / 2), ('face-td3mo', td3mo_face, FACE_W / 2, FACE_H / 2),
           ('face-grind', grind_face, FACE_W / 2, FACE_H / 2),
-          ('face-vsample', vsample_face, FACE_W / 2, FACE_H / 2), ('face-bc5', bc5_face, FACE_W / 2, FACE_H / 2)]
+          ('face-vsample', vsample_face, FACE_W / 2, FACE_H / 2), ('face-bc5', bc5_face, FACE_W / 2, FACE_H / 2),
+          ('face-ab16', ab16_face, FACE_W / 2, FACE_H / 2)]
 shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small', small_knob, 40, 40),
            ('shadow-knob-skirted', skirted_knob, 58, 58),
            ('shadow-toggle-up', lambda: toggle(1), 36, 40), ('shadow-toggle-middle', lambda: toggle(0), 36, 40),
@@ -1163,7 +1189,8 @@ shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small
            ('shadow-knob-facet', lambda: facet_knob(0), 70, 70), ('shadow-lever-up', lambda: lever(1), 40, 62), ('shadow-lever-down', lambda: lever(-1), 40, 62),
            ('shadow-slide-cap', slide_cap, 26, 28), ('shadow-jack-round', round_jack, 28, 28), ('shadow-plug', plug_collar, 34, 34),
            ('shadow-key-step', lambda: step_key('body'), 35, 43), ('shadow-knob-capped', lambda: capped_knob('body'), 70, 70),
-           ('shadow-key-lamped', lambda: lamped_key('body'), 40, 40), ('shadow-key-soft', lambda: soft_key('body'), 43, 42), ('shadow-knob-drum', grey_drum, 70, 70)]
+           ('shadow-key-lamped', lambda: lamped_key('body'), 40, 40), ('shadow-key-soft', lambda: soft_key('body'), 43, 42), ('shadow-knob-drum', grey_drum, 70, 70),
+           ('shadow-knob-dial', dial_knob, 70, 70), ('shadow-button-dome', dome_button, 52, 52)]
 shadows += [('shadow-toggle-round-' + side, lambda way=way: round_toggle(way), 32, 32) for side, way in TOGGLES.items()]
 shadows += [('shadow-lever-steel-' + way, lambda q=q: steel_lever(*q), 30 + abs(q[0]), 30 + abs(q[1])) for way, q in STEEL.items()]
 shadows += [('shadow-key-' + name, lambda w=w, h=h: flat_key('body', w, h), w / 2 + 14, h / 2 + 14) for name, (w, h) in FLAT.items()]

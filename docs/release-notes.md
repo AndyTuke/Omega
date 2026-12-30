@@ -537,12 +537,18 @@ Nothing yet.
 
 - **New:** an analogue-style drum machine with six drums, a 64-step sequencer with chance and repeats, and beats it makes up for you. (74)
 
+## Omega AB-16
+
+### Next release · In testing
+
+- **New:** a small two-row, eight-step sequencer with eight ways through its steps, slides and scales of your own. It makes no sound itself: it plays your other instruments. (75)
+
 ## Omega Rack
 
 ### Next release · In testing
 
 - **New:** eight sounds, each with its own mixer channel, and up to eight sequencers beside them that take none. Racks you saved before open as they were, with their sequencers in the new places. (70)
-- **New:** the Omega Grind, Omega V-Sample and Omega BC-5 can go in a slot. (72, 73, 74)
+- **New:** the Omega Grind, Omega V-Sample, Omega BC-5 and Omega AB-16 can go in a slot. (72, 73, 74, 75)
 
 ### v1.0.0.144 · released 28 December 2026
 

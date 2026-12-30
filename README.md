@@ -1,6 +1,6 @@
 # Omega
 
-Twenty-three Windows plugins modelled on hardware instruments, and **Omega Rack** to play them together: Moog's four semi-modulars, five more synths, two drum synths, eight drum machines, a sample player and three sequencers. Most have a sequencer that follows your DAW's transport (play the others from MIDI, or from another instrument's triggers in the rack). The semi-modulars have a full patch bay you can drag cables around.
+Twenty-four Windows plugins modelled on hardware instruments, and **Omega Rack** to play them together: Moog's four semi-modulars, five more synths, two drum synths, eight drum machines, a sample player and four sequencers. Most have a sequencer that follows your DAW's transport (play the others from MIDI, or from another instrument's triggers in the rack). The semi-modulars have a full patch bay you can drag cables around.
 
 | Plugin | Modelled on | What it is |
 |---|---|---|
@@ -11,6 +11,7 @@ Twenty-three Windows plugins modelled on hardware instruments, and **Omega Rack*
 | **Omega Pro-1** | Behringer Pro-1, after the Sequential Circuits Pro-One | One-voice synth: two oscillators with sync, deep modulation, an arpeggiator and a two-bank note sequencer |
 | **Omega 1601** | Behringer 1601, after the ARP 1601 | Sixteen-step voltage sequencer with gate busses and quantizers; plays other instruments, makes no sound itself |
 | **Omega BQ-10** | Behringer BQ-10, after the Korg SQ-10 | Three-row, eight-step voltage sequencer with maths and trigger circuits; plays other instruments, makes no sound itself |
+| **Omega AB-16** | Korg SQ-1 mk2 | Small two-row, eight-step sequencer with eight ways through its steps, slides, scales of your own and MIDI to CV; plays other instruments, makes no sound itself |
 | **Omega SY-1** | Behringer Syncussion SY-1, after the Pearl Syncussion | Two channels of analogue percussion: zaps, falling toms, bells, noise and random notes |
 | **Omega RS-9** | Behringer RS-9, the RD-9's sequencer on its own | Ten tracks of triggers, accents and notes, up to 64 steps, with probability, flams, repeats and a recorded control voltage; plays other instruments, makes no sound itself |
 | **Omega MonoPoly** | Behringer MonoPoly, after the Korg Mono/Poly | Four oscillators shared among the keys in four ways, with sync and cross-modulation between them, one filter, an arpeggiator that takes the oscillators in turn, and chord memory |
