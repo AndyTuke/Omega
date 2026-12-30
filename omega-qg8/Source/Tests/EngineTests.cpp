@@ -1,0 +1,482 @@
+// Unit tests for the QG-8's engine and patterns: JUCE-free, so a plain executable run by CTest.
+
+#include "Audio/Qg8Engine.h"
+
+#include <Tests/TestSupport.h>
+
+#include <cmath>
+#include <cstdio>
+#include <map>
+#include <vector>
+
+namespace
+{
+using namespace omega::qg8;
+constexpr double rate = 48000.0;
+int failures = 0;
+
+void check (bool ok, const char* what)
+{
+    std::printf ("%s  %s\n", ok ? "pass" : "FAIL", what);
+    std::fflush (stdout); // a crash after it must not swallow it
+    failures += ok ? 0 : 1;
+}
+
+struct Event { double beat; int channel, note, velocity; bool on; };
+
+// At 120 beats a minute by its own clock: a sixteenth is an eighth of a second.
+struct Rig : Qg8Engine::Listener
+{
+    Project project;
+    Qg8Engine engine { project, *this };
+    Settings s;
+    std::vector<Event> events;
+    std::map<int, int> held; // channel * 128 + note: how often it is on
+    bool everDoubled = false;
+    double songBeat = -1.0;  // from 0: a host plays from there
+
+    explicit Rig (bool start = true)
+    {
+        s.source = omega::StepClock::fromClock;
+        engine.prepare (rate);
+        engine.beginBlock (s);
+        engine.setRunning (start, true);
+    }
+    void noteChanged (int channel, int note, bool on, int velocity) override
+    {
+        events.push_back ({ engine.beatNow(), channel, note, velocity, on });
+        auto& h = held[channel * 128 + note];
+        everDoubled = everDoubled || (on ? h != 0 : h != 1);
+        h += on ? 1 : -1;
+    }
+    void followSong (double from) { s.source = omega::StepClock::fromSong; songBeat = from; }
+    void run (double beats)
+    {
+        for (int left = (int) std::lround (beats * 0.5 * rate); left > 0;)
+        {
+            const int block = std::min (left, 256);
+            engine.beginBlock (s);
+            if (songBeat >= 0.0)
+                engine.setHostTransport (songBeat, 120.0, true);
+            for (int i = 0; i < block; ++i)
+                engine.tick();
+            if (songBeat >= 0.0)
+                songBeat += block / rate * 2.0;
+            left -= block;
+        }
+    }
+    Pattern& pattern (int q = 0) { return project.playing.edited ((size_t) q); }
+    Step& step (int at, int row = 0, int q = 0) { return pattern (q).steps[(size_t) row][(size_t) at]; }
+    void put (int at, int note, int row = 0, int q = 0) { step (at, row, q).notes = Notes::with (step (at, row, q).notes, note, 8); }
+    std::vector<Event> ons (int channel = 0) const
+    {
+        std::vector<Event> out;
+        for (const auto& e : events)
+            if (e.on && (channel == 0 || e.channel == channel))
+                out.push_back (e);
+        return out;
+    }
+    std::vector<int> notes (int channel = 0) const { std::vector<int> n; for (const auto& e : ons (channel)) n.push_back (e.note); return n; }
+    double endOf (int note) const { for (const auto& e : events) if (! e.on && e.note == note) return e.beat; return -1.0; }
+    bool silent() const { for (const auto& h : held) if (h.second != 0) return false; return true; }
+};
+bool near (double a, double b, double within = 0.002) { return std::abs (a - b) < within; }
+
+void checkWords()
+{
+    Sound s;
+    s.velocity = 1; s.gate = gate::legato; s.trig = when::numConditions - 1; s.repeats = 15; s.duration = 15; s.repeatChance = 0; s.offset = -45; s.range = 24; s.glide = 100; s.muted = true;
+    const auto t = Sound::from (s.packed());
+    check (t.packed() == s.packed() && t.offset == -45 && t.range == 24 && t.glide == 100 && t.muted && t.repeats == 15 && t.trig == when::numConditions - 1, "a step's sound comes out as it went in");
+    Climb c;
+    c.amount = -24; c.up = 24; c.down = 24; c.mode = 3; c.what = 2; c.chance = 100; c.skips = true; c.ramp = -70;
+    check (Climb::from (c.packed()).packed() == c.packed() && Climb::from (c.packed()).ramp == -70, "and so does its climb");
+    const auto wild = Sound::from (~0ull);
+    check (wild.velocity <= 127 && wild.gate <= gate::legato && wild.trig < when::numConditions && wild.offset <= 45 && wild.range <= 24, "nonsense comes out within range");
+    auto n = Notes::with (Notes::with (Notes::with (0, 60, 3), 64, 3), 67, 3);
+    check (Notes::count (n) == 3 && Notes::count (Notes::with (n, 72, 3)) == 3 && ! Notes::has (Notes::with (n, 72, 3), 60), "a note too many puts out the first");
+    check (Notes::count (Notes::without (n, 64)) == 2 && Notes::at (Notes::without (n, 64), 1) == 67, "one taken out leaves no gap");
+}
+
+void checkScales()
+{
+    const ScaleOnRoot minor (2, 57); // A minor
+    check (minor.has (57) && minor.has (60) && ! minor.has (61), "A minor has C, not C sharp");
+    check (minor.moved (57, 2) == 60 && minor.moved (57, 7) == 69 && minor.moved (57, -1) == 55, "notes move along the scale");
+    check (minor.note (minor.degree (45)) == 45 && minor.snapped (61) == 60, "and snap to it");
+}
+
+void checkClimbs()
+{
+    const auto run = [] (Climb c, int n) { std::vector<int> v; for (int i = 0; i < n; ++i) v.push_back (c.after (i)); return v; };
+    Climb c;
+    c.amount = 3; c.up = 6; c.down = 2;
+    check (run (c, 7) == std::vector<int> ({ 0, 3, 6, 0, 3, 6, 0 }) , "wrap goes round from the other limit");
+    c.mode = Climb::hold;
+    check (run (c, 5) == std::vector<int> ({ 0, 3, 6, 6, 6 }), "hold stays at the limit");
+    c.mode = Climb::pendulum; c.amount = 1; c.up = 2; c.down = 0;
+    check (run (c, 6) == std::vector<int> ({ 0, 1, 2, 1, 0, 1 }), "pendulum turns round at both");
+    c.mode = Climb::clip; c.amount = 2; c.up = 4; c.down = 2;
+    check (run (c, 7) == std::vector<int> ({ 0, 2, 4, -2, 0, 2, 4 }), "clip starts again from the other limit");
+    bool within = true;
+    for (int mode = 0; mode < Climb::numModes; ++mode)
+        for (int a = -24; a <= 24; ++a)
+            for (int up = 0; up <= 24; up += 3)
+                for (int down = 0; down <= 24; down += 4)
+                {
+                    Climb x; x.mode = mode; x.amount = a; x.up = up; x.down = down;
+                    for (int n = 0; n < 60; ++n)
+                        within = within && x.after (n) <= std::max (up, 0) && x.after (n) >= -down;
+                }
+    check (within, "no climb ever leaves its limits");
+}
+
+void checkDirections()
+{
+    const auto run = [] (Direction d, int n) { std::vector<int> v; for (int i = 0; i < n; ++i) v.push_back (stepAt (d, i, 4, 0)); return v; };
+    check (run (Direction::reverse, 5) == std::vector<int> ({ 3, 2, 1, 0, 3 }), "reverse");
+    check (run (Direction::pendulum, 9) == std::vector<int> ({ 0, 1, 2, 3, 3, 2, 1, 0, 0 }), "pendulum plays its ends twice");
+    check (run (Direction::pong, 7) == std::vector<int> ({ 0, 1, 2, 3, 2, 1, 0 }), "pong once");
+    int seen = 0, on = 0;
+    for (int i = 0; i < 400; ++i)
+        seen |= 1 << stepAt (Direction::random, i, 4, 0);
+    for (int i = 1; i < 400; ++i)
+        on += (stepAt (Direction::drunk, i, 4, 0) - stepAt (Direction::drunk, i - 1, 4, 0) + 4) % 4 == 1 ? 1 : 0;
+    check (seen == 15 && on > 120 && on < 280, "random finds every step; drunk mostly goes on");
+}
+
+void checkPlaying()
+{
+    Rig r;
+    for (int i = 0; i < 4; ++i)
+        r.put (i * 4, 60 + i);
+    r.run (4.01);
+    const auto on = r.ons();
+    check (on.size() == 5 && r.notes() == std::vector<int> ({ 60, 61, 62, 63, 60 }), "sixteen sixteenths, round and round");
+    check (on.size() == 5 && near (on[1].beat, 1.0) && near (on[4].beat, 4.0) && on[0].velocity == 75 && on[0].channel == 1, "each in time, at velocity 75, on channel 1");
+    check (near (r.endOf (60), 0.125), "for half a step");
+    r.engine.setRunning (false, true);
+    r.run (0.1);
+    check (r.silent() && ! r.everDoubled, "stopping leaves nothing sounding");
+}
+
+void checkGates()
+{
+    Rig r;
+    r.put (0, 60); r.put (1, 60); r.put (2, 60); r.put (4, 62); r.put (5, 64); r.put (8, 65);
+    for (int i : { 0, 1 })
+        r.step (i).changeSound ([] (Sound& s) { s.gate = gate::tie; });
+    r.step (4).changeSound ([] (Sound& s) { s.gate = gate::tie; });
+    r.step (5).changeSound ([] (Sound& s) { s.gate = gate::legato; });
+    r.run (3.5);
+    check (r.ons().size() == 4 && near (r.endOf (60), 0.625), "a tied note is struck once and lasts to the end of the last step");
+    check (near (r.endOf (62), 1.25), "a tie to another note ends where that begins");
+    check (near (r.endOf (64), 1.5), "and one with nothing after it at the next step");
+    size_t on = 0, off = 0;
+    for (size_t i = 0; i < r.events.size(); ++i)
+    {
+        if (r.events[i].on && r.events[i].note == 64) on = i;
+        if (! r.events[i].on && r.events[i].note == 62) off = i;
+    }
+    check (on < off, "legato: the new note begins before the old one ends");
+}
+
+void checkTiming()
+{
+    Rig r;
+    for (int i = 0; i < 4; ++i)
+        r.put (i, 60 + i);
+    r.pattern().swing = 75;
+    r.step (2).changeSound ([] (Sound& s) { s.offset = -20; });
+    r.run (0.99);
+    const auto on = r.ons();
+    check (on.size() == 4 && near (on[1].beat, 0.375) && near (on[2].beat, 0.45) && near (on[3].beat, 0.875), "swing makes every other step late, and an offset moves one");
+
+    Rig n;
+    n.put (0, 60); n.put (0, 48, 0, 1);
+    n.project.nudge[1] = 50; // ms: a tenth of a beat
+    n.run (0.5);
+    check (n.ons (2).size() == 1 && near (n.ons (2)[0].beat, 0.1), "a nudged sequencer is late by as much");
+
+    Rig d;
+    d.pattern().tracks[0].division = 3; d.pattern().tracks[0].init = 2; d.pattern().tracks[0].end = 4;
+    for (int i = 0; i < 16; ++i)
+        d.put (i, 40 + i);
+    d.run (2.4);
+    check (d.notes() == std::vector<int> ({ 42, 43, 44, 42, 43 }) && near (d.ons()[1].beat, 0.5), "eighths, from its start to its end");
+}
+
+void checkConditions()
+{
+    Rig r;
+    r.pattern().tracks[0].end = 3;
+    for (int i = 0; i < 4; ++i)
+        r.put (i, 60 + i);
+    r.step (0).changeSound ([] (Sound& s) { s.trig = when::firstRatio + 1; }); // 2:2
+    r.step (1).changeSound ([] (Sound& s) { s.trig = when::before; });
+    r.step (2).changeSound ([] (Sound& s) { s.trig = when::first; });
+    r.step (3).changeSound ([] (Sound& s) { s.trig = when::flow; });
+    r.run (3.9);
+    check (r.notes() == std::vector<int> ({ 62, 60, 61, 60, 61 }), "2:2, as the one before, and the first time only");
+    r.project.flowHeld = 1;
+    r.run (1.0);
+    check (r.notes().back() == 63, "a FLOW step plays while FLOW is held");
+
+    Rig c;
+    for (int i = 0; i < 16; ++i)
+    {
+        c.put (i, 60);
+        c.step (i).changeSound ([] (Sound& s) { s.trig = 30; });
+    }
+    c.run (100.0);
+    check (c.ons().size() > 90 && c.ons().size() < 150, "30 percent of 400 steps play");
+}
+
+void checkRepeats()
+{
+    Rig r;
+    r.put (0, 60);
+    r.step (0).changeSound ([] (Sound& s) { s.repeats = 4; s.duration = 2; });
+    r.step (0).changeClimb ([] (Climb& c) { c.ramp = -60; });
+    r.run (2.0);
+    const auto on = r.ons();
+    check (on.size() == 4 && near (on[1].beat, 0.125) && near (on[3].beat, 0.375), "four in the time of two steps");
+    check (on.size() == 4 && on[0].velocity == 75 && on[3].velocity == 30 && r.silent(), "each softer than the last");
+
+    Rig a;
+    a.pattern().tracks[0].end = 3;
+    a.pattern().scale = 1;
+    a.put (0, 48);
+    a.step (0).changeClimb ([] (Climb& c) { c.amount = 1; c.up = 3; });
+    a.run (4.9);
+    check (a.notes() == std::vector<int> ({ 48, 50, 52, 53, 48 }), "a note climbs the scale each time round");
+}
+
+void checkModes()
+{
+    Rig p;
+    p.pattern().mode = (std::uint8_t) Mode::poly;
+    for (int n : { 60, 64, 67 })
+        p.put (0, n);
+    p.put (4, 64);
+    p.run (3.9);
+    check (p.ons().size() == 4 && near (p.ons()[2].beat, 0.0) && p.silent(), "a chord in poly");
+
+    Rig m;
+    m.pattern().mode = (std::uint8_t) Mode::multitrack;
+    m.pattern().tracks[1].end = 2;
+    m.pattern().tracks[1].channel = 9;
+    m.put (0, 36, 0); m.put (0, 38, 1);
+    m.put (2, 36, 2); // the same drum from a third line
+    m.step (0, 0).changeSound ([] (Sound& s) { s.gate = 99; s.repeats = 1; });
+    m.run (3.9);
+    check (m.ons (10).size() == 6 && near (m.ons (10)[1].beat, 0.75), "each line has a length and a channel of its own");
+    check (m.ons (1).size() == 2 && ! m.everDoubled && m.silent(), "two lines share a drum");
+
+    Rig t;
+    t.pattern().scale = 1;
+    t.put (0, 52);
+    t.s.transpose[0] = 1;
+    t.run (0.5);
+    check (t.notes() == std::vector<int> ({ 53 }), "transposed, it keeps to the scale");
+    Rig q;
+    q.put (0, 60); q.put (0, 48, 0, 1);
+    q.s.muted[0] = true;
+    q.run (0.5);
+    check (q.ons (1).empty() && q.ons (2).size() == 1, "MUTE silences one sequencer");
+}
+
+void checkSong()
+{
+    // One copy from the start and one that joins in the middle play the same from there on.
+    const auto fill = [] (Rig& r)
+    {
+        r.pattern().tracks[0].end = 6;
+        for (int i = 0; i < 7; ++i)
+        {
+            r.put (i, 60 + i);
+            r.step (i).changeSound ([i] (Sound& s) { s.trig = 60; s.range = 3; s.repeats = 1 + i % 3; });
+            r.step (i).changeClimb ([] (Climb& c) { c.amount = 1; });
+        }
+        r.pattern().tracks[0].direction = (std::uint8_t) Direction::drunk;
+    };
+    Rig whole, late;
+    fill (whole);
+    fill (late);
+    whole.followSong (0.0);
+    whole.run (32.0);
+    late.followSong (16.1);
+    late.run (15.9);
+    std::vector<Event> a, b;
+    for (const auto& e : whole.ons()) if (e.beat > 17.1 && e.beat < 31.0) a.push_back (e);
+    for (const auto& e : late.ons())  if (e.beat > 17.1 && e.beat < 31.0) b.push_back (e);
+    bool same = a.size() == b.size() && a.size() > 10;
+    for (size_t i = 0; same && i < a.size(); ++i)
+        same = a[i].note == b[i].note && near (a[i].beat, b[i].beat, 0.003);
+    check (same, "joining in the middle of a song, it plays what it would have");
+
+    Rig j;
+    j.put (0, 60); j.put (8, 62);
+    j.followSong (0.0);
+    j.run (1.0);
+    j.songBeat = 2.0;
+    j.run (0.5);
+    check (j.notes() == std::vector<int> ({ 60, 62 }), "a jump lands on the song's step");
+}
+
+void checkSwapping()
+{
+    Rig r;
+    r.put (0, 60);
+    r.run (1.0);
+    auto fresh = std::make_unique<Pattern>();
+    fresh->steps[0][0].notes = Notes::only (72);
+    fresh->tracks[0].end = 3;
+    r.project.playing.launch (0, std::move (fresh));
+    check (r.project.playing.isWaiting (0) && r.pattern().tracks[0].end == 15, "until it is launched the old pattern is the one to edit");
+    r.run (4.5);
+    check (r.notes() == std::vector<int> ({ 60, 72, 72 }) && near (r.ons()[1].beat, 4.0) && r.pattern().tracks[0].end == 3, "a pattern waits for the end of the one before it");
+
+    r.project.launch = launchAt::bar;
+    for (int note : { 50, 51 }) // the second takes the first one's place
+    {
+        fresh = std::make_unique<Pattern>();
+        fresh->steps[0][0].notes = Notes::only (note);
+        r.project.playing.launch (0, std::move (fresh));
+    }
+    r.run (3.4);
+    check (r.notes().back() == 51 && near (r.ons().back().beat, 8.0), "or for the bar, and the last one chosen wins");
+
+    r.run (0.5);
+    fresh = std::make_unique<Pattern>();
+    fresh->steps[0][8].notes = Notes::only (40);
+    r.project.playing.put (0, std::move (fresh));
+    check (r.pattern().steps[0][8].isOn(), "one put in at once is edited at once");
+    r.run (1.2);
+    check (r.notes().back() == 40 && near (r.ons().back().beat, 10.0), "and plays in place");
+    r.engine.setRunning (false, true);
+    r.run (0.1);
+    check (r.silent() && ! r.everDoubled, "with nothing left behind");
+}
+
+void checkRecording()
+{
+    Rig r;
+    r.project.recording = 1;
+    r.run (0.97); // just before the fifth step
+    r.engine.keyDown (0, 0, 64, 100);
+    r.run (0.6);
+    r.engine.keyUp (0, 0, 64);
+    check (r.step (4).isOn() && r.step (4).getSound().velocity == 100 && r.step (4).getSound().gate == gate::tie && r.step (6).isOn() && ! r.step (7).isOn(), "a key played is written to the nearest step, as long as it was held");
+    check (r.ons().size() == 1, "and is not played a second time when that step comes");
+    r.run (4.0);
+    check (r.ons().size() == 2 && near (r.ons()[1].beat, 5.0), "it plays the next time round");
+
+    Rig s (false);
+    s.project.stepRecording = 1;
+    for (int n : { 60, 62, 64 })
+    {
+        s.engine.keyDown (0, 0, n, 90);
+        s.engine.keyUp (0, 0, n);
+    }
+    check (Notes::has (s.step (0).notes, 60) && Notes::has (s.step (2).notes, 64) && s.project.recordStep == 3 && s.silent(), "step by step, while it stands still");
+}
+
+void checkSockets()
+{
+    Rig r;
+    r.put (0, 48); r.put (4, 60); r.put (5, 60);
+    r.step (4).changeSound ([] (Sound& s) { s.gate = 99; s.velocity = 127; s.glide = 100; });
+    r.project.cvs[1].sequencer = 1;
+    r.project.cvs[1].type = CvSocket::velocity;
+    const auto out = [&r] (int o) { return r.engine.patchBay().readOutput (o); };
+    r.run (0.05);
+    check (near (out (outCv1), 1.0) && out (outGate1) > 4.0f, "48 is 1 V, with its gate");
+    r.run (0.5);
+    check (near (out (outCv1), 1.0) && out (outGate1) < 0.1f, "the pitch stays when the gate falls");
+    r.run (0.575);
+    check (out (outCv1) > 1.3f && out (outCv1) < 1.7f, "a glide is half way at half the step");
+    r.run (0.12);
+    check (near (out (outCv1), 2.0, 0.02) && near (out (outCv1 + 1), 5.0), "and there at its end; velocity 127 is 5 V");
+    int falls = 0;
+    bool was = true;
+    for (int i = 0; i < 2000; ++i)
+    {
+        r.engine.tick();
+        const bool now = out (outGate1) > 2.5f;
+        falls += was && ! now ? 1 : 0;
+        was = now;
+    }
+    check (falls >= 1, "the gate falls between two notes that touch");
+
+    Rig c;
+    c.project.clockOut = 1;
+    int pulses = 0;
+    was = false;
+    for (int i = 0; i < (int) (rate * 1.99); ++i)
+    {
+        c.engine.tick();
+        const bool now = c.engine.patchBay().readOutput (outClock) > 2.5f;
+        pulses += now && ! was ? 1 : 0;
+        was = now;
+    }
+    check (pulses == 16, "CLOCK OUT: four pulses a beat");
+}
+
+// Everything at once, thrown at random: nothing may hang, sound for ever or run away.
+void checkRandomUse()
+{
+    Rig r;
+    omega::Random random (77);
+    const auto upTo = [&random] (int n) { return (int) (random.nextU32() % (std::uint32_t) n); };
+    r.followSong (0.0);
+    for (int turn = 0; turn < 1500; ++turn)
+    {
+        const int q = upTo (8), row = upTo (8), at = upTo (maxSteps);
+        auto& p = r.pattern (q);
+        switch (upTo (12))
+        {
+            case 0: p.mode = (std::uint8_t) (upTo (3) == 0 ? Mode::multitrack : upTo (2) ? Mode::poly : Mode::mono); break;
+            case 1: p.tracks[(size_t) row].division = (std::uint8_t) upTo (numDivisions); break;
+            case 2: p.tracks[(size_t) row].init = (std::uint8_t) upTo (maxSteps); p.tracks[(size_t) row].end = (std::uint8_t) upTo (maxSteps); break;
+            case 3: p.tracks[(size_t) row].direction = (std::uint8_t) upTo ((int) Direction::count); break;
+            case 4: r.songBeat = upTo (64) + 0.13 * upTo (9); break;
+            case 5: { auto f = std::make_unique<Pattern> (p); upTo (2) ? r.project.playing.put ((size_t) q, std::move (f)) : r.project.playing.launch ((size_t) q, std::move (f)); break; }
+            case 6: r.s.muted[(size_t) q] = upTo (2) != 0; break;
+            case 7: r.engine.keyDown (q, row, 40 + upTo (30), 80); break;
+            case 8: r.engine.keyUp (q, row, 40 + upTo (30)); break;
+            default:
+                p.steps[(size_t) row][(size_t) at].notes = Notes::with (p.steps[(size_t) row][(size_t) at].notes, 30 + upTo (60), 7);
+                p.steps[(size_t) row][(size_t) at].sound = ((std::uint64_t) random.nextU32() << 32 | random.nextU32());
+                p.steps[(size_t) row][(size_t) at].climb = ((std::uint64_t) random.nextU32() << 32 | random.nextU32());
+        }
+        r.run (0.07);
+    }
+    const auto played = r.events.size();
+    r.engine.allNotesOff();
+    r.engine.setRunning (false, true);
+    r.run (0.1);
+    check (played > 200 && r.silent() && ! r.everDoubled, "1500 random turns: it plays on, and every note that began has ended");
+}
+} // namespace
+
+int main()
+{
+    checkWords();
+    checkScales();
+    checkClimbs();
+    checkDirections();
+    checkPlaying();
+    checkGates();
+    checkTiming();
+    checkConditions();
+    checkRepeats();
+    checkModes();
+    checkSong();
+    checkSwapping();
+    checkRecording();
+    checkSockets();
+    checkRandomUse();
+    std::printf ("%d failure(s)\n", failures);
+    return failures == 0 ? 0 : 1;
+}

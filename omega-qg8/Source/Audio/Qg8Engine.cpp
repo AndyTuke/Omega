@@ -1,0 +1,627 @@
+#include "Audio/Qg8Engine.h"
+
+#include <cmath>
+#include <string>
+
+namespace omega::qg8
+{
+namespace
+{
+constexpr double hair = 1.0e-7; // beats: two times closer than this are the same
+constexpr float gateVolts = 5.0f;
+constexpr int voltsZeroNote = 36;
+float voltsOf (int note) noexcept { return (float) (note - voltsZeroNote) / 12.0f; }
+} // namespace
+
+PatchBay Qg8Engine::makePatchBay()
+{
+    std::vector<JackDef> outputs;
+    for (int i = 1; i <= numCvs; ++i)
+        outputs.push_back ({ "cv" + std::to_string (i), "CV " + std::to_string (i), JackKind::cv });
+    for (int i = 1; i <= numGates; ++i)
+        outputs.push_back ({ "gate" + std::to_string (i), "GATE " + std::to_string (i), JackKind::gate });
+    outputs.push_back ({ "clockOut", "CLOCK OUT", JackKind::clock });
+    return { std::move (outputs), { { "cvIn1", "CV IN 1", JackKind::cv }, { "cvIn2", "CV IN 2", JackKind::cv }, { "clockIn", "CLOCK IN", JackKind::clock } } };
+}
+
+Qg8Engine::Qg8Engine (Project& p, Listener& l) : project (p), listener (l), bay (makePatchBay()) { prepare (96000.0); }
+
+void Qg8Engine::prepare (double engineSampleRate)
+{
+    sampleRate = engineSampleRate;
+    clock.prepare (sampleRate);
+    for (auto& p : players)
+        p = {};
+    for (auto& c : holders)
+        c.fill (0);
+    handKeys.fill ({});
+    cvSockets = {};
+    gateSockets = {};
+    stepKeysDown = 0;
+    beat = oldBeat = 0.0;
+    steps = -1;
+    wasRunning = false;
+}
+
+void Qg8Engine::beginBlock (const Settings& s)
+{
+    settings = s;
+    const int wanted = s.source == StepClock::fromTrigger ? clockRates[std::min<size_t> (project.clockIn, clockRates.size() - 1)].pulses : 24;
+    clock.setSource (s.source, StepClock::perStep, s.hasHost);
+    if (std::exchange (stepsPerBeat, wanted) != wanted)
+        steps = (std::int64_t) std::floor (beat * wanted);
+    clock.setStepsPerBeat (stepsPerBeat);
+    takePatterns (true);
+
+    Action a;
+    while (project.actions.pop (a))
+        switch (a.what)
+        {
+            case Action::noteOn:  keyDown (a.sequencer & 7, a.row & 7, a.note & 127, std::max<int> (1, a.velocity)); break;
+            case Action::noteOff: keyUp (a.sequencer & 7, a.row & 7, a.note & 127); break;
+            case Action::allOff:  allNotesOff(); endAll(); break;
+            default: break;
+        }
+}
+
+void Qg8Engine::setRunning (bool on, bool transport)
+{
+    if (clock.setRunning (on, transport))
+        toStart();
+}
+
+void Qg8Engine::toStart()
+{
+    endAll();
+    steps = -1;
+    beat = 0.0;
+    for (auto& p : players)
+        p.origin = 0.0;
+    placeAll();
+}
+
+// ---- Time
+
+// When a line plays the step it comes to after count steps.
+double Qg8Engine::timeOf (const Pattern& p, int row, std::int64_t count, double origin, int sequencer) const noexcept
+{
+    const auto& t = p.tracks[(size_t) row];
+    const double length = t.beats();
+    const int at = t.first() + stepAt ((Direction) t.direction.get(), count, t.length(), sequencer * numRows + row);
+    const int own = t.swing;
+    double late = (double) p.steps[(size_t) row][(size_t) at].getSound().offset * 0.01;
+    if (count & 1)
+        late += (double) (std::clamp<int> (own != 0 ? own : p.swing.get(), 10, 90) - 50) * 0.02;
+    const double nudged = (double) project.nudge[(size_t) sequencer].get() * 0.001 * settings.tempo / 60.0;
+    const double time = origin + ((double) count + std::clamp (late, -0.95, 0.95)) * length + nudged;
+    return count == 0 ? std::max (origin, time) : time; // the first has nowhere earlier to go
+}
+
+// Puts every line at the first step that is still to come.
+void Qg8Engine::place (int sequencer) noexcept
+{
+    auto& player = players[(size_t) sequencer];
+    if (beat < player.origin - 0.5)
+        player.origin = 0.0; // the song has gone back to before the pattern was launched
+    const auto& pattern = project.playing.playing ((size_t) sequencer);
+    for (int row = 0; row < numRows; ++row)
+    {
+        auto& line = player.lines[(size_t) row];
+        line = {};
+        if (row >= pattern.rows())
+            continue;
+        line.stepBeats = pattern.tracks[(size_t) row].beats();
+        line.count = std::max<std::int64_t> (0, (std::int64_t) std::floor ((beat - player.origin) / line.stepBeats) - 2);
+        while ((line.at = timeOf (pattern, row, line.count, player.origin, sequencer)) < beat - hair)
+            ++line.count;
+        line.lastAt = beat - 1.0;
+    }
+    findNext (sequencer);
+}
+
+void Qg8Engine::findNext (int sequencer) noexcept
+{
+    auto& player = players[(size_t) sequencer];
+    player.next = forever;
+    for (const auto& l : player.lines)
+        player.next = std::min ({ player.next, l.at, l.repeatAt });
+    for (const auto& v : player.voices)
+        if (v.note >= 0 && ! v.byHand)
+            player.next = std::min (player.next, v.until);
+}
+
+double Qg8Engine::launchMoment (int sequencer) const noexcept
+{
+    const int at = std::min<int> (project.launch, launchAt::count - 1);
+    const auto& player = players[(size_t) sequencer];
+    if (at == launchAt::atOnce || ! clock.isRunning())
+        return beat;
+    double every = launchAt::beats[at], from = 0.0;
+    if (at == launchAt::patternEnd)
+    {
+        const auto& t = project.playing.playing ((size_t) sequencer).tracks[0];
+        every = t.beats() * t.length();
+        from = player.origin;
+    }
+    return from + std::ceil ((beat - from) / every - 1.0e-6) * every;
+}
+
+void Qg8Engine::takePatterns (bool onlyUrgent)
+{
+    for (int s = 0; s < numSequencers; ++s)
+    {
+        auto& player = players[(size_t) s];
+        if (! project.playing.hasNew ((size_t) s))
+        {
+            player.launchTime = -1.0;
+            continue;
+        }
+        const bool urgent = project.playing.newIsUrgent ((size_t) s);
+        if (! urgent)
+        {
+            if (player.launchTime < 0.0 || player.launchTime > launchMoment (s) + hair)
+                player.launchTime = launchMoment (s);
+            if (beat < player.launchTime - hair && clock.isRunning())
+                continue;
+        }
+        else if (! onlyUrgent)
+            continue;
+        const double from = player.launchTime;
+        if (! project.playing.take ((size_t) s))
+            continue;
+        for (auto& v : player.voices)
+            if (v.note >= 0 && ! v.byHand)
+                end (v);
+        if (! urgent)
+            player.origin = clock.isRunning() ? from : 0.0;
+        player.launchTime = -1.0;
+        place (s);
+    }
+}
+
+// ---- Steps
+
+void Qg8Engine::play (int sequencer)
+{
+    auto& player = players[(size_t) sequencer];
+    const auto& pattern = project.playing.playing ((size_t) sequencer);
+
+    // Everything due by now, the earliest first; at the same moment ends come before repeats, and those before new steps.
+    for (int guard = 0; guard < 256; ++guard)
+    {
+        double when = beat + hair;
+        int row = -1;
+        Voice* ending = nullptr;
+        bool isRepeat = false;
+        for (auto& v : player.voices)
+            if (v.note >= 0 && ! v.byHand && v.until <= when)
+            {
+                when = v.until - hair;
+                ending = &v;
+            }
+        for (int r = 0; r < numRows; ++r)
+        {
+            const auto& l = player.lines[(size_t) r];
+            if (l.repeatAt <= when) { when = l.repeatAt - hair; row = r; isRepeat = true;  ending = nullptr; }
+            if (l.at <= when)       { when = l.at - hair;       row = r; isRepeat = false; ending = nullptr; }
+        }
+        if (ending != nullptr)
+            end (*ending);
+        else if (row < 0)
+            break;
+        else if (isRepeat)
+        {
+            auto& l = player.lines[(size_t) row];
+            const double at = l.repeatAt;
+            l.repeatAt = --l.repeatsLeft > 0 ? at + l.repeatEvery : forever;
+            ++l.repeatIndex;
+            if (when::passes (l.sound.repeatChance, { l.count, luck (l.count * 16 + l.repeatIndex, sequencer * numRows + row, 5), l.lastPassed, project.flowHeld != 0 }))
+                strike (sequencer, row, at, l.stepBeats);
+        }
+        else
+            beginStep (sequencer, row);
+    }
+    // A change of its division moves a line to its new place in the song.
+    for (int r = 0; r < pattern.rows(); ++r)
+        if (player.lines[(size_t) r].stepBeats != pattern.tracks[(size_t) r].beats())
+        {
+            place (sequencer);
+            break;
+        }
+    findNext (sequencer);
+}
+
+void Qg8Engine::beginStep (int sequencer, int row)
+{
+    auto& player = players[(size_t) sequencer];
+    auto& l = player.lines[(size_t) row];
+    const auto& pattern = project.playing.playing ((size_t) sequencer);
+    const auto& track = pattern.tracks[(size_t) row];
+    const auto direction = (Direction) track.direction.get();
+    const int length = track.length(), voiceLuck = sequencer * numRows + row;
+    const auto count = l.count;
+    const double at = l.at;
+    l.step = track.first() + stepAt (direction, count, length, voiceLuck);
+    ++l.count;
+    l.lastAt = at;
+    l.at = std::max (at + hair, timeOf (pattern, row, l.count, player.origin, sequencer));
+
+    const auto& step = pattern.steps[(size_t) row][(size_t) l.step];
+    const auto notes = Notes::checked (step.notes);
+    const auto sound = step.getSound();
+    const bool byHand = l.skip == count;
+    if (byHand)
+        l.skip = -1;
+    const auto period = direction == Direction::pendulum ? 2 * length : direction == Direction::pong ? std::max (1, 2 * length - 2) : length;
+    const auto round = count / period;
+    const bool isOn = notes != 0 && ! sound.muted;
+    const bool passes = isOn && when::passes (sound.trig, { round, luck (count, voiceLuck, 3), l.lastPassed, project.flowHeld != 0 });
+    if (isOn && sound.trig > when::always && sound.trig != when::before && sound.trig != when::notBefore)
+        l.lastPassed = passes;
+    if (! passes || byHand)
+    {
+        if (! byHand)
+            endTied (sequencer, row, 0);
+        return;
+    }
+
+    l.sound = sound;
+    l.climb = step.getClimb();
+    l.notes = notes;
+    l.repeatIndex = 0;
+    l.repeats = sound.repeats;
+    l.repeatsLeft = sound.repeats - 1;
+    l.repeatEvery = l.stepBeats * sound.duration / sound.repeats;
+    l.repeatAt = l.repeatsLeft > 0 ? at + l.repeatEvery : forever;
+
+    // How often its pitch has moved: worked out from the times round, so that it is the same wherever the song is started.
+    l.climbed = 0;
+    if (l.climb.amount != 0)
+    {
+        const auto each = l.climb.what == Climb::steps ? 1 : l.climb.what == Climb::repeats ? sound.repeats - 1 : sound.repeats;
+        std::int64_t rounds = round;
+        if (l.climb.chance != when::always)
+        {
+            rounds = 0;
+            for (auto r = std::max<std::int64_t> (0, round - 512); r < round; ++r)
+                rounds += when::passes (l.climb.chance, { r, luck (r * maxSteps + l.step, voiceLuck, 4), false, false }) ? 1 : 0;
+            if (! when::passes (l.climb.chance, { round, luck (round * maxSteps + l.step, voiceLuck, 4), l.lastPassed, project.flowHeld != 0 }))
+            {
+                if (l.climb.skips)
+                    rounds = std::max<std::int64_t> (0, rounds - 1);
+                else
+                    l.climb.amount = 0;
+            }
+        }
+        l.climbed = rounds * each;
+    }
+    strike (sequencer, row, at, l.stepBeats);
+}
+
+// The notes of a line's step, or of one of its repeats.
+void Qg8Engine::strike (int sequencer, int row, double at, double stepBeats)
+{
+    auto& player = players[(size_t) sequencer];
+    auto& l = player.lines[(size_t) row];
+    const auto& pattern = project.playing.playing ((size_t) sequencer);
+    const auto mode = pattern.getMode();
+    const auto& track = pattern.tracks[(size_t) row];
+    if (settings.muted[(size_t) sequencer] || track.muted != 0)
+    {
+        endTied (sequencer, row, 0);
+        return;
+    }
+
+    const auto scale = pattern.scaleOnRoot();
+    const auto climbs = l.climbed + (l.climb.what == Climb::steps ? 0 : l.repeatIndex);
+    const bool movesNow = l.climb.what != Climb::repeats || l.repeatIndex > 0;
+    int by = movesNow ? l.climb.after (climbs) : 0;
+    if (l.sound.range > 0)
+        by += (int) std::floor (luck (l.count * 16 + l.repeatIndex, sequencer * numRows + row, 6) * (float) (2 * l.sound.range + 1)) - l.sound.range;
+    const int transpose = settings.transpose[(size_t) sequencer];
+    const auto notes = Notes::each (l.notes, [&] (int n)
+    {
+        n = scale.moved (n, by);
+        return std::clamp (transpose != 0 ? scale.snapped (n + transpose) : n, 0, 127);
+    });
+
+    const float through = l.repeats > 1 ? (float) l.repeatIndex / (float) (l.repeats - 1) : 0.0f;
+    const int velocity = std::clamp ((int) std::lround ((float) l.sound.velocity * (1.0f + (float) l.climb.ramp * 0.01f * through)), 1, 127);
+    const double lasts = l.repeats > 1 ? l.repeatEvery : stepBeats;
+    const bool isLast = l.repeatsLeft <= 0, ties = l.sound.gate >= gate::tie && isLast;
+    const double until = ties ? forever : at + lasts * std::min (l.sound.gate, (int) gate::tie) * 0.01;
+    const double glide = stepBeats * l.sound.glide * 0.01;
+
+    // Legato: the new notes begin before the old ones end.
+    std::uint64_t old = 0;
+    for (const auto& v : player.voices)
+        if (v.note >= 0 && v.ties)
+            old = Notes::with (old, v.note, 8);
+    const bool overlaps = l.sound.gate == gate::legato;
+    if (! overlaps)
+        endTied (sequencer, row, notes);
+    for (int i = 0; i < 8; ++i)
+    {
+        const int note = Notes::at (notes, i);
+        if (note < 0)
+            break;
+        const int voice = mode == Mode::multitrack ? row : mode == Mode::poly ? voiceFor (player, note, std::clamp<int> (pattern.voices, 1, 7)) : 0;
+        auto& v = player.voices[(size_t) voice];
+        if (l.repeatIndex == 0 && v.note == note && v.ties && ! v.byHand)
+        {
+            v.until = until; // rings on
+            v.ties = ties;
+            continue;
+        }
+        const Voice was = v;
+        if (overlaps && was.note >= 0 && was.note != note)
+        {
+            v.note = -1;
+            start (sequencer, voice, note, track.channel, velocity, until, ties, glide);
+            Voice ended = was;
+            end (ended);
+        }
+        else
+            start (sequencer, voice, note, track.channel, velocity, until, ties, glide);
+    }
+    if (overlaps)
+        endTied (sequencer, row, notes);
+}
+
+int Qg8Engine::voiceFor (Player& player, int note, int numVoices) const noexcept
+{
+    int best = 0;
+    for (int i = 0; i < numVoices; ++i)
+    {
+        const auto& v = player.voices[(size_t) i];
+        if (v.note == note)
+            return i;
+        const auto& b = player.voices[(size_t) best];
+        if ((v.note < 0) != (b.note < 0) ? v.note < 0 : v.since < b.since)
+            best = i;
+    }
+    return best;
+}
+
+void Qg8Engine::start (int sequencer, int voice, int note, int channel, int velocity, double until, bool ties, double glide)
+{
+    auto& player = players[(size_t) sequencer];
+    auto& v = player.voices[(size_t) voice];
+    end (v);
+    channel = channel & 15;
+    v = { note, channel, velocity, until, ties, false, v.strike + 1, ++player.strikes, glide };
+    auto& held = holders[(size_t) channel][(size_t) note];
+    if (held > 0)
+        listener.noteChanged (channel + 1, note, false, 0); // struck again while another line holds it
+    ++held;
+    listener.noteChanged (channel + 1, note, true, velocity);
+}
+
+void Qg8Engine::end (Voice& v)
+{
+    if (v.note < 0)
+        return;
+    auto& held = holders[(size_t) v.channel][(size_t) v.note];
+    if (held > 0 && --held == 0)
+        listener.noteChanged (v.channel + 1, v.note, false, 0);
+    v.note = -1;
+    v.ties = v.byHand = false;
+}
+
+void Qg8Engine::endTied (int sequencer, int row, std::uint64_t except)
+{
+    auto& player = players[(size_t) sequencer];
+    const bool lineOnly = project.playing.playing ((size_t) sequencer).getMode() == Mode::multitrack;
+    for (int i = 0; i < 8; ++i)
+    {
+        auto& v = player.voices[(size_t) i];
+        if ((! lineOnly || i == row) && v.note >= 0 && v.ties && ! v.byHand && ! Notes::has (except, v.note))
+            end (v);
+    }
+}
+
+void Qg8Engine::endAll()
+{
+    for (auto& p : players)
+        for (auto& v : p.voices)
+            if (! v.byHand)
+                end (v);
+}
+
+// ---- Keys
+
+void Qg8Engine::keyDown (int sequencer, int row, int note, int velocity)
+{
+    auto& player = players[(size_t) sequencer];
+    const auto& pattern = project.playing.playing ((size_t) sequencer);
+    const auto mode = pattern.getMode();
+    if (mode != Mode::multitrack)
+        row = 0;
+    const int voice = mode == Mode::multitrack ? row : mode == Mode::mono ? 0 : voiceFor (player, note, std::clamp<int> (pattern.voices, 1, 7));
+    start (sequencer, voice, note, pattern.tracks[(size_t) row].channel, velocity, forever, false, 0.0);
+    player.voices[(size_t) voice].byHand = true;
+    write (sequencer, row, note, velocity);
+}
+
+void Qg8Engine::keyUp (int sequencer, int row, int note)
+{
+    for (auto& v : players[(size_t) sequencer].voices)
+        if (v.byHand && v.note == note)
+            end (v);
+    writeEnd (sequencer, row, note);
+}
+
+void Qg8Engine::allNotesOff()
+{
+    for (auto& p : players)
+        for (auto& v : p.voices)
+            if (v.byHand)
+                end (v);
+    handKeys.fill ({});
+    stepKeysDown = 0;
+}
+
+// Into the pattern: the step nearest to now, or, one at a time, the step the recording has come to.
+void Qg8Engine::write (int sequencer, int row, int note, int velocity)
+{
+    auto& pattern = project.playing.playing ((size_t) sequencer);
+    if (row >= pattern.rows() || sequencer != project.selected)
+        return;
+    auto& track = pattern.tracks[(size_t) row];
+    auto& line = players[(size_t) sequencer].lines[(size_t) row];
+    const bool live = project.recording != 0 && clock.isRunning(), stepwise = project.stepRecording != 0;
+    if (! live && ! stepwise)
+        return;
+
+    int at = 0, late = 0;
+    std::int64_t count = 0;
+    const double place = (beat - players[(size_t) sequencer].origin) / track.beats();
+    if (stepwise)
+        at = std::clamp (project.recordStep.get(), 0, maxSteps - 1);
+    else
+    {
+        count = std::max<std::int64_t> (0, std::llround (place));
+        at = track.first() + stepAt ((Direction) track.direction.get(), count, track.length(), sequencer * numRows + row);
+        late = project.recordsLoose != 0 ? std::clamp ((int) std::lround ((place - (double) count) * 100.0), -45, 45) : 0;
+        if (count >= line.count)
+            line.skip = count; // it is yet to come, and has just been heard
+    }
+    auto& step = pattern.steps[(size_t) row][(size_t) at];
+    const int most = pattern.mostNotes();
+    step.notes.change ([&] (std::uint64_t w) { return stepwise && stepKeysDown == 0 ? Notes::only (note) : Notes::with (w, note, most); });
+    step.changeSound ([&] (Sound& s) { s.velocity = velocity; s.offset = late; s.muted = false; });
+    if (stepwise)
+        ++stepKeysDown;
+    else
+        for (auto& k : handKeys)
+            if (k.note < 0)
+            {
+                k = { note, count, place, row };
+                break;
+            }
+}
+
+// A key let go gives its note its length: into the step it ends in, tied over those before that.
+void Qg8Engine::writeEnd (int sequencer, int row, int note)
+{
+    auto& pattern = project.playing.playing ((size_t) sequencer);
+    if (project.stepRecording != 0 && stepKeysDown > 0 && --stepKeysDown == 0)
+    {
+        const auto& t = pattern.tracks[(size_t) std::min (row, pattern.rows() - 1)];
+        const int next = project.recordStep + 1;
+        project.recordStep = next > t.first() + t.length() - 1 ? t.first() : next;
+        return;
+    }
+    for (auto& k : handKeys)
+    {
+        if (k.note != note)
+            continue;
+        k.note = -1;
+        const size_t line = (size_t) std::min (k.row, pattern.rows() - 1);
+        const auto& track = pattern.tracks[line];
+        const double lasted = std::clamp ((beat - players[(size_t) sequencer].origin) / track.beats() - k.from, 0.02, (double) track.length());
+        const int whole = std::min ((int) std::floor (lasted), track.length() - 1);
+        const int most = pattern.mostNotes();
+        for (int i = 0; i <= whole; ++i)
+        {
+            const int at = track.first() + stepAt ((Direction) track.direction.get(), k.count + i, track.length(), sequencer * numRows + (int) line);
+            auto& step = pattern.steps[line][(size_t) at];
+            step.notes.change ([&] (std::uint64_t w) { return Notes::with (w, note, most); });
+            step.changeSound ([&] (Sound& s) { s.gate = i < whole ? (int) gate::tie : std::clamp ((int) std::lround ((lasted - whole) * 100.0), (int) gate::shortest, (int) gate::longest); });
+        }
+    }
+}
+
+// ---- Every sample
+
+void Qg8Engine::tick()
+{
+    const bool going = clock.run();
+    if (going && ! wasRunning)
+        clock.followsSong() || std::exchange (continuing, false) ? placeAll() : toStart(); // on its own it begins at the beginning
+    const bool pulse = clock.next (bay.read (inClock), settings.tempo / 60.0 * stepsPerBeat, going);
+    std::int64_t last = 0;
+    const bool jumped = clock.takePlace (last);
+    if (jumped)
+        steps = last;
+    if (pulse && going)
+        ++steps;
+    if (going)
+    {
+        oldBeat = beat;
+        beat = std::max (0.0, ((double) steps + clock.phase()) / stepsPerBeat);
+        if (jumped || beat < oldBeat - 0.05)
+        {
+            endAll();
+            placeAll();
+        }
+        else if (beat > oldBeat)
+            beatsPerSample = beat - oldBeat;
+        takePatterns (false);
+        for (int s = 0; s < numSequencers; ++s)
+            if (beat + hair >= players[(size_t) s].next)
+                play (s);
+    }
+    else if (wasRunning)
+    {
+        endAll();
+        for (auto& p : players)
+            for (auto& l : p.lines)
+                l.repeatAt = forever;
+    }
+    wasRunning = going;
+    driveSockets();
+}
+
+void Qg8Engine::driveSockets()
+{
+    for (size_t i = 0; i < numCvs; ++i)
+    {
+        auto& s = cvSockets[i];
+        const auto& set = project.cvs[i];
+        if (const int from = set.sequencer; from >= 1 && from <= numSequencers)
+        {
+            const auto& v = players[(size_t) from - 1].voices[std::min<size_t> (set.voice, 7)];
+            if (v.note >= 0)
+            {
+                const float to = set.type == CvSocket::velocity ? (float) v.velocity / 127.0f * gateVolts : voltsOf (v.note + set.offset);
+                if (to != s.target)
+                {
+                    s.target = to;
+                    const double samples = v.glide > 0.0 && set.type == CvSocket::pitch && beatsPerSample > 0.0 ? v.glide / beatsPerSample : 0.0;
+                    s.rate = samples > 1.0 ? std::abs (to - s.volts) / (float) samples : 1000.0f;
+                }
+            }
+        }
+        s.volts = s.volts < s.target ? std::min (s.target, s.volts + s.rate) : std::max (s.target, s.volts - s.rate);
+        bay.write (outCv1 + (int) i, s.volts);
+    }
+    for (size_t i = 0; i < numGates; ++i)
+    {
+        auto& s = gateSockets[i];
+        const auto& set = project.gates[i];
+        bool high = false;
+        if (set.type == GateSocket::clock)
+        {
+            const double part = beat / divisions[std::min<size_t> (set.division, numDivisions - 1)].beats;
+            high = clock.isRunning() && part - std::floor (part) < 0.5;
+        }
+        else if (const int from = set.sequencer; from >= 1 && from <= numSequencers)
+        {
+            const auto& v = players[(size_t) from - 1].voices[std::min<size_t> (set.voice, 7)];
+            high = v.note >= 0 && (set.type == GateSocket::trig || v.velocity > set.threshold);
+            if (high && std::exchange (s.strike, v.strike) != v.strike && s.high)
+                s.lowFor = (int) (0.001 * sampleRate); // down for a moment, so that the next note is heard as one
+        }
+        s.high = high;
+        if (s.lowFor > 0)
+        {
+            --s.lowFor;
+            high = false;
+        }
+        bay.write (outGate1 + (int) i, high != (set.falls != 0) ? gateVolts : 0.0f);
+    }
+    const double part = beat * clockRates[std::min<size_t> (project.clockOut, clockRates.size() - 1)].pulses;
+    bay.write (outClock, clock.isRunning() && part - std::floor (part) < 0.5 ? gateVolts : 0.0f);
+}
+} // namespace omega::qg8
