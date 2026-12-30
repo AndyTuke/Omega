@@ -124,6 +124,20 @@ void TouchKeyEditor::addFuncKey (float x, float y)
     };
 }
 
+void TouchKeyEditor::addFuncAndStepKey (float x, float y)
+{
+    addFuncKey (x, y);
+    funcKey->setHint ([this] { return "FUNC:  the next key or button does what is printed under it; a right-click on a button does the same in one go. Right-click here to make the keys " + juce::String (keysAreSteps() ? "a keyboard again" : "the steps, sixteen at a time"); }, &status);
+    funcKey->onDown = [this, press = funcKey->onDown] (bool secondary)
+    {
+        if (! secondary || job == stepRecord)
+            return press (secondary);
+        setJob (usual);
+        toggle ("stepMode");
+        refresh();
+    };
+}
+
 void TouchKeyEditor::addMuteKey (float x, float y)
 {
     muteKey = &button (x, y, keyColours.rest, keyColours.lit, [this] { return "MUTE:  then the keys 1 to " + juce::String (numParts()) + " silence a part or let it back in, and 16 lets them all in. With FUNC, SOLO: the key's part alone. Press it again when done"; });
@@ -172,10 +186,10 @@ void TouchKeyEditor::addPlayKey (float x, float y, int second)
     };
 }
 
-void TouchKeyEditor::addRecordKey (float x, float y)
+void TouchKeyEditor::addRecordKey (float x, float y, bool erases)
 {
-    recordKey = &button (x, y, keyColours.strongRest, keyColours.strongLit, [] { return juce::String ("REC:  writes down what you play and the knobs you turn while the sequence goes round. With FUNC, STEP REC: one step after another, while it is stopped"); });
-    recordKey->onDown = [this] (bool secondary)
+    recordKey = &button (x, y, keyColours.strongRest, keyColours.strongLit, [erases] { return "REC:  writes down what you play and the knobs you turn while the sequence goes round. With FUNC, " + juce::String (erases ? "ERASE: empties every step it plays until you click again; while it is stopped, one step after another is recorded" : "STEP REC: one step after another, while it is stopped"); });
+    recordKey->onDown = [this, erases] (bool secondary)
     {
         if (job == stepRecord) // takes the step out and goes on
         {
@@ -183,8 +197,12 @@ void TouchKeyEditor::addRecordKey (float x, float y)
             machine.edited();
             return goToRecordStep (recordStep + 1);
         }
+        if (machine.isErasing())
+            return machine.setErasing (false);
         if (! takeFunc (secondary))
             return toggle ("record");
+        if (erases && machine.playingStep() >= 0)
+            return machine.setErasing (true);
         setJob (stepRecord);
     };
 }
@@ -362,6 +380,7 @@ void TouchKeyEditor::pressKey (int key, bool secondary)
 {
     auto& steps = machine.sequencer();
     const int now = machine.shownSequence(), step = stepOf (key);
+    wasSecondary = secondary;
     if (func)
     {
         func = false;
@@ -622,7 +641,9 @@ void TouchKeyEditor::refresh()
     light (memoryKey, job == loadJob || job == saveJob || machine.sequencer().hasSong());
     light (stepModeKey, keysAreSteps());
     light (playKey, machine.runIsOn());
-    light (recordKey, choiceOf ("record") != 0 || job == stepRecord);
+    if (machine.isErasing() && playing < 0)
+        machine.setErasing (false);
+    light (recordKey, machine.isErasing() ? blinkIsOn() : choiceOf ("record") != 0 || job == stepRecord);
     showDigits();
     showOwnBefore();
     showOwn();

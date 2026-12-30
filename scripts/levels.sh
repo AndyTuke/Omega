@@ -6,7 +6,7 @@ exe=$(find build -path '*Debug*' -name 'omega-rack-tests.exe' | head -1)
 tune=
 [ "$1" = tune ] && { tune=tune; shift; }
 types=("$@")
-[ ${#types[@]} -gt 0 ] || types=(dfam mother32 subharmonicon labyrinth sds3 minipops7 bmx lmdrum rd78 rd6 rd8 rd9 pro1 sy1 monopoly td3 td3mo grind vsample vbeats vtrio vtube bc5)
+[ ${#types[@]} -gt 0 ] || types=(dfam mother32 subharmonicon labyrinth sds3 minipops7 bmx lmdrum rd78 rd6 rd8 rd9 pro1 sy1 monopoly td3 td3mo grind vsample vbeats vtrio vtube vkeys bc5)
 mkdir -p build/levels
 printf '%s\n' "${types[@]}" | xargs -P 10 -I{} sh -c '"$0" levels "$1" $2 > "build/levels/$1.txt"' "$exe" {} $tune
 for t in "${types[@]}"; do grep -v '^FAIL' "build/levels/$t.txt"; done

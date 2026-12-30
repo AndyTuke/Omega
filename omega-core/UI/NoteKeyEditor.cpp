@@ -9,6 +9,14 @@ juce::String nameOf (int note) { return juce::MidiMessage::getMidiNoteName (note
 
 NoteKeyEditor::NoteKeyEditor (MotionProcessor& p, const PictureMap& picture, StepNotes& n) : TouchKeyEditor (p, picture), notes (n) {}
 
+// No note is left sounding, and nothing goes on being emptied, with no window to stop it from.
+NoteKeyEditor::~NoteKeyEditor()
+{
+    machine.letGoOfKeys();
+    machine.letGoOfLatched();
+    machine.setErasing (false);
+}
+
 void NoteKeyEditor::wireKey (LedButton& k, int index)
 {
     k.setHint ([this, index] { return keyHint (index); }, &status);
@@ -97,14 +105,26 @@ void NoteKeyEditor::playKey (int key)
     machine.holdKey (noteOfKey (key));
 }
 
-void NoteKeyEditor::pressUsual (int key, bool)
+void NoteKeyEditor::pressKeyboard (int key, bool secondary)
+{
+    wasSecondary = secondary;
+    if (job == stepRecord)
+        return pressStepRecord (key);
+    if (noteOfKey (key) < 0)
+        return;
+    if (secondary && playsChords())
+    {
+        lastKey = key;
+        return machine.latchKey (noteOfKey (key));
+    }
+    machine.letGoOfLatched();
+    playKey (key);
+}
+
+void NoteKeyEditor::pressUsual (int key, bool secondary)
 {
     if (! keysAreSteps())
-    {
-        if (noteOfKey (key) >= 0)
-            playKey (key);
-        return;
-    }
+        return pressKeyboard (key, secondary);
     const int now = machine.shownSequence(), step = stepOf (key), line = lineNow();
     const bool on = (machine.sequencer().pattern (now).hits[(size_t) line] >> step & 1) != 0;
     if (! on && ! notes.hasNotes (now, line, step))
@@ -127,11 +147,15 @@ void NoteKeyEditor::pressStepRecord (int key)
     n.note = noteOfKey (key);
     n.velocity = 100;
     const int now = machine.shownSequence();
-    notes.clear (now, lineNow(), recordStep);
-    notes.setNote (now, lineNow(), recordStep, n);
+    const bool joins = wasSecondary && playsChords();
+    if (chordStep != recordStep)
+        notes.clear (now, lineNow(), recordStep);
+    notes.add (now, lineNow(), recordStep, n);
     machine.sequencer().setHit (now, lineNow(), recordStep, true);
     machine.edited();
-    goToRecordStep (recordStep + 1);
+    chordStep = joins ? recordStep : -1;
+    if (! joins)
+        goToRecordStep (recordStep + 1);
 }
 
 void NoteKeyEditor::pressOwnJob (int key, bool)
@@ -171,10 +195,17 @@ std::uint32_t NoteKeyEditor::ownJobLights() const
     return mostOf (job) > 1 ? lights : lights ^ onPage (machine.playingStep());
 }
 
+juce::String NoteKeyEditor::keyboardHint (int key) const
+{
+    if (job == stepRecord)
+        return stepRecordHint (key);
+    return noteOfKey (key) >= 0 ? nameOf (noteOfKey (key)) + ":  plays it" + (playsChords() ? juce::String (machine.isLatched (noteOfKey (key)) ? ". It is held down; right-click to let go" : ". Right-click to hold it down, for a chord") : juce::String()) : juce::String();
+}
+
 juce::String NoteKeyEditor::usualHint (int key) const
 {
     if (! keysAreSteps())
-        return noteOfKey (key) >= 0 ? nameOf (noteOfKey (key)) + ":  plays it" : juce::String();
+        return keyboardHint (key);
     const auto of = lineName().isEmpty() ? juce::String() : " of " + lineName();
     juce::StringArray there;
     for (int i = 0; i < notes.notesPerStep(); ++i)
@@ -192,7 +223,7 @@ juce::String NoteKeyEditor::ownJobHint (int key) const
 
 juce::String NoteKeyEditor::stepRecordHint (int key) const
 {
-    return noteOfKey (key) >= 0 ? nameOf (noteOfKey (key)) + ":  puts it on step " + juce::String (recordStep + 1) + " and goes on. REC empties the step and goes on, FUNC ends" : juce::String();
+    return noteOfKey (key) >= 0 ? nameOf (noteOfKey (key)) + ":  puts it on step " + juce::String (recordStep + 1) + " and goes on" + (playsChords() ? ". Right-click first for the other notes of a chord" : "") + ". REC empties the step and goes on, FUNC ends" : juce::String();
 }
 
 juce::String NoteKeyEditor::usualWord() const { return keysAreSteps() ? TouchKeyEditor::usualWord() : juce::String ("PLAy"); }

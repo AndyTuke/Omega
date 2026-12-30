@@ -4,6 +4,7 @@
 
 #include <Sequencer/MotionSequencer.h>
 
+#include <bit>
 #include <utility>
 
 namespace omega
@@ -30,11 +31,18 @@ public:
     void hitPad (int pad) noexcept { pads.fetch_or (1u << pad, std::memory_order_relaxed); }
     // The window's keyboard holds one note at a time.
     void holdKey (int note) noexcept { keyDown.store (note, std::memory_order_relaxed); keyPresses.fetch_add (1, std::memory_order_release); }
+    void latchKey (int note) noexcept { latched[(size_t) (note / 64 & 1)].fetch_xor (std::uint64_t { 1 } << note % 64, std::memory_order_relaxed); } // held until it is latched again: chords
+    void letGoOfLatched() noexcept { latched[0].store (0, std::memory_order_relaxed); latched[1].store (0, std::memory_order_relaxed); }
+    bool isLatched (int note) const noexcept { return (latched[(size_t) (note / 64 & 1)].load (std::memory_order_relaxed) >> note % 64 & 1) != 0; }
+    void setErasing (bool on) noexcept { erasing.store (on, std::memory_order_relaxed); } // while it plays, every step it comes to is emptied
+    bool isErasing() const noexcept { return erasing.load (std::memory_order_relaxed); }
     void letGoOfKeys() noexcept { keyDown.store (-1, std::memory_order_relaxed); }
     bool isSounding (int note) const noexcept { return (soundingNotes[(size_t) (note / 64 & 1)].load (std::memory_order_relaxed) >> note % 64 & 1) != 0; }
 
 protected:
-    static void addSequenceParameters (juce::AudioProcessorValueTreeState::ParameterLayout&, int numSequences);
+    static void addSequenceParameters (juce::AudioProcessorValueTreeState::ParameterLayout&, int numSequences, bool startsWithSteps = true); // on the keys, or as a keyboard
+    // For one that writes notes down as they were played, and can play its sequence at half or a quarter of the tempo.
+    static void addFluxParameters (juce::AudioProcessorValueTreeState::ParameterLayout&);
     // For one that plays several sequences after another: from the chosen one to this one, round and round.
     static void addChainParameter (juce::AudioProcessorValueTreeState::ParameterLayout&, int numSequences);
     void attach (MotionSequencer&); // the engine's, first thing in the product's constructor
@@ -57,6 +65,15 @@ protected:
             play (std::exchange (keyHeld, -1), false);
         if (presses != std::exchange (pressesSeen, presses) && now >= 0)
             play (keyHeld = now, true);
+        for (size_t half = 0; half < latched.size(); ++half)
+        {
+            const auto wanted = latched[half].load (std::memory_order_relaxed);
+            for (auto changed = wanted ^ std::exchange (latchedSeen[half], wanted); changed != 0; changed &= changed - 1)
+            {
+                const int bit = std::countr_zero (changed);
+                play ((int) half * 64 + bit, (wanted >> bit & 1) != 0);
+            }
+        }
     }
     void showSounding (std::uint64_t low, std::uint64_t high) noexcept // a bit for each MIDI note
     {
@@ -71,7 +88,7 @@ protected:
 
 private:
     MotionSequencer* machine = nullptr;
-    std::atomic<float>*sequence = nullptr, *run = nullptr, *hostSync = nullptr, *record = nullptr, *syncRate = nullptr, *chainTo = nullptr;
+    std::atomic<float>*sequence = nullptr, *run = nullptr, *hostSync = nullptr, *record = nullptr, *syncRate = nullptr, *chainTo = nullptr, *flux = nullptr, *smooth = nullptr, *divide = nullptr;
     int chainFrom = -1, chainEnd = -1;
     struct Watched { juce::RangedAudioParameter* parameter; int voice, knob; float seen; };
     std::vector<Watched> knobs;
@@ -81,6 +98,9 @@ private:
     std::atomic<std::uint32_t> pads { 0 }, keyPresses { 0 };
     std::atomic<int> keyDown { -1 };
     std::array<std::atomic<std::uint64_t>, 2> soundingNotes {};
+    std::array<std::atomic<std::uint64_t>, 2> latched {};
+    std::array<std::uint64_t, 2> latchedSeen {}; // audio thread
+    std::atomic<bool> erasing { false };
     int keyHeld = -1;               // audio thread
     std::uint32_t pressesSeen = 0;
 };

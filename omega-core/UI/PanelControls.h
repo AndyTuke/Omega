@@ -196,6 +196,7 @@ public:
     // A framed key's name, if it changes; or a sign drawn on it instead, in the middle of the key and the right colour.
     void setName (const juce::String& s) { if (label != s) { label = s; repaint(); } }
     std::function<void (juce::Graphics&, juce::Point<float> centre)> drawSign;
+    void setLamp (bool has) { hasLamp = has; repaint(); } // a touch pad without one is lit all over, faintly
 
     static constexpr int labelSpace = 14;
     static constexpr int readoutSpace = 12;
@@ -233,6 +234,7 @@ private:
     juce::Point<float> buttonCentre() const;
     art::Key keyShape() const;
     bool isFramed() const { return art::isFramed (keyShape()); }
+    bool hasLamp = true;
     bool printedOnKey() const { return look == Look::keyNamed || look == Look::keyWide || look == Look::keyStep || look == Look::keyLamped || look == Look::keySoft || look == Look::touch || look == Look::lettering || look == Look::dome || isFramed(); }
     void paintFramedName (juce::Graphics&, juce::Point<float> centre, bool bright) const;
 

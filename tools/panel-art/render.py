@@ -1096,6 +1096,26 @@ def vtube_face():
     front(ink, screws=[(VS_X(x), VU_Y(y)) for x, y in ((53, 59), (1550, 60), (52, 604), (1550, 604))], rough=0.36,
           sockets=[(scaled(midi_socket, 1.6), VS_X(1076), VU_Y(143), 40.0)],
           fixtures=[(power_socket, VS_X(248), VU_Y(110)), (dark_power_button, VS_X(127), VU_Y(106))])
+# The V-Keys' front (VKeysEditor.cpp): brushed champagne, and a keyboard of two octaves in gold on black glass.
+VK_Y = lambda y: y * 640 / 953
+def vkeys_face():
+    ink = Ink((0.014, 0.013, 0.013))
+    def box(l, t, r, b, corner=4): return ink.box(VS_X(l), VK_Y(t), VS_X(r), VK_Y(b), corner)
+    ink.print([box(20, 20, 1580, 524, 4)], (0.690, 0.585, 0.495))
+    ink.print([box(24, 536, 1576, 934, 5)], (0.075, 0.070, 0.074))
+    ink.print([box(24, 536, 1576, 539, 0)], (0.230, 0.220, 0.220))
+    ink.print([box(64, 548, 1536, 848, 4)], (0.010, 0.010, 0.011))
+    X = lambda i: 123 + 90.4 * i
+    gold = (0.520, 0.390, 0.215)
+    ink.print([box(X(i) - 36, 688, X(i) + 36, 816, 3) for i in range(16)], gold)
+    sharps = [X(i + 0.5) for i in (0, 1, 2, 4, 5, 7, 8, 9, 11, 12, 14)]
+    ink.print([box(x - 35, 562, x + 35, 676, 3) for x in sharps], gold)
+    ink.print([box(x - 32.5, 564.5, x + 32.5, 673.5, 2) for x in sharps], (0.007, 0.007, 0.008))
+    screws = [(bright_screw, VS_X(x), VK_Y(y)) for x, y in ((54, 57), (1546, 57), (53, 497), (1547, 496))]
+    front(ink, screws=(), rough=0.36, metallic=0.15, sockets=[(scaled(midi_socket, 1.6), VS_X(1089), VK_Y(141), 40.0)],
+          fixtures=screws + [(power_socket, VS_X(247), VK_Y(106)), (dark_power_button, VS_X(127), VK_Y(102))])
+    for o in bpy.data.objects:  # a pale panel, as the RD-9's
+        if o.type == 'LIGHT': o.data.energy *= 1.3
 def dark_power_button():  # radius 23: a flat black cap in a narrow gap
     lathe('gap', [(24.6, 0.35), (22.0, 0.35)], dark_hole(), 128)
     lathe('cap', [(22.4, -2.0), (22.4, 4.0), (21.6, 5.6), (19.6, 6.4), (0.01, 6.6)], black_plastic(0.30), 192, None, 50)
@@ -1243,7 +1263,7 @@ parts += [('plug-collar', plug_collar, 11, 11),
           ('face-rs9', rs9_face, FACE_W / 2, FACE_H / 2), ('face-monopoly', monopoly_face, FACE_W / 2, FACE_H / 2),
           ('face-td3', td3_face, FACE_W / 2, FACE_H / 2), ('face-td3mo', td3mo_face, FACE_W / 2, FACE_H / 2),
           ('face-grind', grind_face, FACE_W / 2, FACE_H / 2),
-          ('face-vsample', vsample_face, FACE_W / 2, FACE_H / 2), ('face-vbeats', vbeats_face, FACE_W / 2, FACE_H / 2), ('face-vtrio', vtrio_face, FACE_W / 2, FACE_H / 2), ('face-vtube', vtube_face, FACE_W / 2, FACE_H / 2), ('face-bc5', bc5_face, FACE_W / 2, FACE_H / 2),
+          ('face-vsample', vsample_face, FACE_W / 2, FACE_H / 2), ('face-vbeats', vbeats_face, FACE_W / 2, FACE_H / 2), ('face-vtrio', vtrio_face, FACE_W / 2, FACE_H / 2), ('face-vtube', vtube_face, FACE_W / 2, FACE_H / 2), ('face-vkeys', vkeys_face, FACE_W / 2, FACE_H / 2), ('face-bc5', bc5_face, FACE_W / 2, FACE_H / 2),
           ('face-ab16', ab16_face, FACE_W / 2, FACE_H / 2)]
 shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small', small_knob, 40, 40),
            ('shadow-knob-skirted', skirted_knob, 58, 58),

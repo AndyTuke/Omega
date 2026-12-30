@@ -18,6 +18,10 @@ public:
         bool run = true, hostSync = true, recording = false, syncEverySecondStep = true;
         float shuffle = 0.0f;               // -0.5 to 0.5 of a step
         std::uint32_t recordedKnobs = ~0u;  // a bit for each knob that recording writes down
+        bool smooth = true;                 // recorded knobs move within a step, or jump at its start
+        bool asPlayed = false;              // notes are written down where in the step they were played
+        bool erasing = false;               // every step that is played is emptied
+        int divide = 1;                     // as DrumPlayer's
     };
 
     MotionSequencer (int patternCount, int voiceCount, int knobCount, std::uint32_t smoothKnobs)
@@ -38,7 +42,7 @@ public:
     void setSettings (const Settings& s) noexcept // once a block; which pattern plays is asked of patterns()
     {
         settings = s;
-        player.setSettings ({ s.run, s.hostSync, s.shuffle, 0 });
+        player.setSettings ({ .run = s.run, .hostSync = s.hostSync, .swing = s.shuffle, .divide = s.divide });
         if (! s.recording)
             moves.stopWriting();
         if (! player.isRunning())
@@ -49,11 +53,13 @@ public:
     bool tick (double bpm, bool syncIsCabled, float syncVolts) noexcept
     {
         const bool wasRunning = player.isRunning();
-        const float steps = syncSteps.next (syncEdge.process (syncVolts), settings.syncEverySecondStep ? 2.0 : 1.0, clockHighVolts);
+        const float steps = syncSteps.next (syncEdge.process (syncVolts), (settings.syncEverySecondStep ? 2.0 : 1.0) / settings.divide, clockHighVolts);
         sinceStep = std::min (sinceStep + 1, 1 << 28);
         const bool begins = player.next (bpm, syncIsCabled, steps);
         if (begins)
         {
+            if (settings.erasing)
+                erase (patterns().playingPattern(), player.hits().step);
             moves.takeStep (memory, patterns().playingPattern(), player.hits().step);
             sinceStep = 0;
             stepLength = std::max (1, player.currentStepSamples());
@@ -91,16 +97,21 @@ public:
         if (! moves.holds (voice, which))
             return onPanel;
         const float from = moves.from (voice, which);
+        if (! settings.smooth)
+            return from;
         return from + throughStep() * (moves.to (voice, which) - from);
     }
     // A pad played by hand: written down where it falls while recording. The step, or -1.
     int record (int voice) noexcept
     {
-        const int step = settings.recording && ! patterns().hasSong() ? player.stepForHit (voice) : -1;
+        const int step = settings.recording && ! patterns().hasSong() ? (settings.asPlayed ? player.playingStep() : player.stepForHit (voice)) : -1;
         if (step >= 0)
             patterns().setHit (patterns().playingPattern(), voice, step, true);
         return step;
     }
+
+    bool isErasing() const noexcept { return settings.erasing; }
+    float lateness() const noexcept { return settings.asPlayed ? throughStep() : 0.0f; } // of what is played now, for its note
 
     DrumSequencer& patterns() noexcept { return player.patterns(); }
     const DrumSequencer& patterns() const noexcept { return player.patterns(); }
@@ -144,6 +155,18 @@ public:
     }
 
 private:
+    void erase (int pattern, int step) noexcept
+    {
+        for (int v = 0; v < DrumSequencer::maxVoices; ++v)
+            patterns().setHit (pattern, v, step, false);
+        for (int v = 0; v < memory.numVoices(); ++v)
+            for (int l = 0; l < memory.numLanes(); ++l)
+                memory.setMove (pattern, v, l, step, 0);
+        if (notes != nullptr)
+            for (int l = 0; l < notes->numLines(); ++l)
+                notes->clear (pattern, l, step);
+    }
+
     Settings settings;
     DrumPlayer player;
     MotionPlayer moves;

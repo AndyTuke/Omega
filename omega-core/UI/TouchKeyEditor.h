@@ -55,7 +55,8 @@ protected:
     // Which job of the keys FUNC starts with these two differs from one to the next, and so do its words in the status bar.
     void addStepModeKey (float x, float y, int second = jumpJob, const juce::String& hint = {});
     void addPlayKey (float x, float y, int second = activeSteps);
-    void addRecordKey (float x, float y);   // and STEP REC
+    void addRecordKey (float x, float y, bool erases = false); // and STEP REC, or while it plays ERASE
+    void addFuncAndStepKey (float x, float y); // FUNC on a panel with no STEP MODE: a right-click changes what the keys are
     void addDigits (juce::Rectangle<int>, std::function<juce::String()> hint, std::function<void (int way)> turned, std::function<void()> clicked);
     // The display follows a value while it is turned: the one that has changed while the part and the sequence have not.
     void watchValue (std::function<juce::RangedAudioParameter*()> which, std::function<juce::String (float share)> text);
@@ -124,6 +125,7 @@ protected:
     MotionProcessor& machine;
     PictureMap map;
     std::array<LedButton*, numKeys> keys {}; // the product makes them
+    bool wasSecondary = false; // the key being pressed, with a right-click
     int job = usual, held = -1, recordStep = 0, page = 0;
     DigitDisplay* digits = nullptr;
     bool func = false, following = false; // following: the page goes with the step now playing

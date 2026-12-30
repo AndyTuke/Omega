@@ -2,7 +2,7 @@
 
 namespace omega
 {
-void MotionProcessor::addSequenceParameters (juce::AudioProcessorValueTreeState::ParameterLayout& layout, int numSequences)
+void MotionProcessor::addSequenceParameters (juce::AudioProcessorValueTreeState::ParameterLayout& layout, int numSequences, bool startsWithSteps)
 {
     juce::StringArray numbers;
     for (int i = 1; i <= numSequences; ++i)
@@ -11,8 +11,15 @@ void MotionProcessor::addSequenceParameters (juce::AudioProcessorValueTreeState:
     addToggle (layout, "run", "Play / Stop", true);
     addToggle (layout, "hostSync", "Sync To Host", true);
     addToggle (layout, "record", "Record", false);
-    addToggle (layout, "stepMode", "Step Mode", true);
+    addToggle (layout, "stepMode", "Step Mode", startsWithSteps);
     addChoice (layout, "syncRate", "Sync Pulse Every", { "Step", "2 Steps" }, 1);
+}
+
+void MotionProcessor::addFluxParameters (juce::AudioProcessorValueTreeState::ParameterLayout& layout)
+{
+    addToggle (layout, "flux", "Flux", false);
+    addToggle (layout, "smooth", "Motion Smooth", true);
+    addChoice (layout, "tempoDivide", "Tempo Divide", { "1/1", "1/2", "1/4" }, 0);
 }
 
 void MotionProcessor::addChainParameter (juce::AudioProcessorValueTreeState::ParameterLayout& layout, int numSequences)
@@ -33,6 +40,12 @@ void MotionProcessor::attach (MotionSequencer& s)
     syncRate = parameterPointer ("syncRate");
     if (apvts.getParameter ("chain") != nullptr)
         chainTo = parameterPointer ("chain");
+    if (apvts.getParameter ("flux") != nullptr)
+    {
+        flux = parameterPointer ("flux");
+        smooth = parameterPointer ("smooth");
+        divide = parameterPointer ("tempoDivide");
+    }
 }
 
 int MotionProcessor::shownSequence() const noexcept { return chosenSequence(); }
@@ -60,6 +73,13 @@ MotionSequencer::Settings MotionProcessor::sequenceSettings() noexcept
     s.run = mayRun (run->load() > 0.5f, machine->transport().isMidiClockActive());
     s.recording = record->load() > 0.5f;
     s.syncEverySecondStep = syncRate->load() > 0.5f;
+    s.erasing = isErasing();
+    if (flux != nullptr)
+    {
+        s.asPlayed = flux->load() > 0.5f;
+        s.smooth = smooth->load() > 0.5f;
+        s.divide = 1 << juce::roundToInt (divide->load());
+    }
     return s;
 }
 

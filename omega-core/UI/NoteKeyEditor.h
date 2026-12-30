@@ -17,9 +17,12 @@ protected:
     enum NoteJob { slideJob = firstOwnJob, accentJob, firstJobOfProduct }; // the keys mark their step's note
 
     NoteKeyEditor (MotionProcessor&, const PictureMap&, StepNotes&);
+    ~NoteKeyEditor() override;
 
     // A key in the sixteen; its place, and what else is drawn on it, are the product's.
     void wireKey (LedButton&, int index);
+    void pressKeyboard (int key, bool secondary); // a key beyond the sixteen, whose note noteOfKey gives: always a keyboard's
+    juce::String keyboardHint (int key) const;
     void addMarkKey (int whichJob, float x, float y, const juce::String& hint); // starts it; FUNC with it marks steps at random
 
     virtual int lineNow() const { return 0; }                    // that the keys are for
@@ -55,6 +58,8 @@ protected:
 
 private:
     void playKey (int key);
+    int chordStep = -1; // the step being recorded, once it has the first of several notes
+    bool playsChords() const { return notes.notesPerStep() > 1; }
     std::vector<std::pair<LedButton*, int>> markKeys;
     juce::Random random;
     void showOwnBefore() override;

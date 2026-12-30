@@ -397,7 +397,13 @@ void LedButton::paint (juce::Graphics& g)
                     g.setColour (juce::Colours::black.withAlpha (0.10f));
                     g.fillRoundedRectangle (juce::Rectangle<float> ((float) faceWidth, (float) diameter).withCentre (c), 2.0f);
                 }
-                art::lens (g, c.translated (0.0f, (float) diameter * -0.36f), 4.2f, lit ? colour : colour::bitOff, lit, 15.0f);
+                if (hasLamp)
+                    art::lens (g, c.translated (0.0f, (float) diameter * -0.36f), 4.2f, lit ? colour : colour::bitOff, lit, 15.0f);
+                else if (lit)
+                {
+                    g.setColour (colour.withAlpha (0.30f));
+                    g.fillRoundedRectangle (juce::Rectangle<float> ((float) faceWidth, (float) diameter).withCentre (c), 2.0f);
+                }
                 g.setColour (colour::keyInk);
                 if (drawSign)
                     drawSign (g, c);

@@ -35,7 +35,7 @@ public:
         for (int line = 0; line < numLines; ++line)
         {
             auto& p = players[(std::size_t) line];
-            bool sounds = hits.has (line) && plays (line);
+            bool sounds = hits.has (line) && plays (line) && ! sequence.isErasing();
             if (recording && oneAtATime() && p.anyDown() && ! p.isWriting (hits.step))
             {
                 sequence.patterns().setHit (pattern, line, hits.step, false); // the key held down goes on over it
@@ -73,7 +73,7 @@ public:
         held[(std::size_t) line].press (note);
         instrument.begin (line, { note, velocity, true, false, false }, true);
         if (const int step = sequence.record (line); step >= 0)
-            players[(std::size_t) line].press (notes, sequence.patterns().playingPattern(), line, step, note, velocity);
+            players[(std::size_t) line].press (notes, sequence.patterns().playingPattern(), line, step, note, velocity, (int) (sequence.lateness() * (float) StepNote::latePartsOfStep));
     }
 
     template <typename Instrument>

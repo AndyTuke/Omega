@@ -20,6 +20,7 @@ public:
         bool run = true, hostSync = true;
         float swing = 0.0f; // how late every second step comes, as a share of a step: -0.5 to 0.75; below 0 it comes early
         int repeat = 0;     // above 0, the last so many steps go round and round; the pattern counts on underneath
+        int divide = 1;     // 2 or 4: half or a quarter as fast as the patterns say, whatever clock it follows
     };
 
     DrumSequencer& patterns() noexcept { return drums; }
@@ -46,7 +47,7 @@ public:
             clock.forgetStop();
         settings = s;
         settings.swing = std::clamp (settings.swing, -0.5f, 0.75f);
-        if (const int now = drums.stepsPerQuarter(); now != stepsPerQuarter)
+        if (const int now = stepsWanted(); now != stepsPerQuarter)
         {
             stepsPerQuarter = now;
             rateChanged = true;
@@ -167,6 +168,7 @@ public:
     bool isClockHigh() const noexcept { return running && clockEdge.isHigh(); } // for a CLOCK jack: straight, without the swing
 
 private:
+    int stepsWanted() const noexcept { return std::max (1, drums.stepsPerQuarter() / settings.divide); }
     // Swing holds back every second step, or below 0 brings it forward. Triplets have none to move.
     int lateness (int step) const noexcept
     {
@@ -188,7 +190,7 @@ private:
             fresh = drums.hitsOn (TimelineLock::wrap (repeatFrom + repeated++ % repeating, drums.lengthOf (drums.playingPattern())));
         skipVoices = 0;
         skipStep = -1;
-        if (const int now = drums.stepsPerQuarter(); now != stepsPerQuarter) // a new pattern with steps of another size
+        if (const int now = stepsWanted(); now != stepsPerQuarter) // a new pattern with steps of another size
         {
             stepsPerQuarter = now;
             rateChanged = true;
