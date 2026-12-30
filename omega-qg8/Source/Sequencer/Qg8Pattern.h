@@ -14,7 +14,7 @@ inline constexpr int numSequencers = 8, numRows = 8, maxSteps = 128, pageSteps =
 
 enum class Mode { mono, poly, chord, multitrack, stochastic, matriceal, domino, saga, player, count };
 inline constexpr const char* modeNames[(int) Mode::count] = { "MONO", "POLY", "CHRD", "MULT", "STCH", "MATR", "DOMI", "SAGA", "PLYR" };
-inline constexpr bool modeIsMade (Mode m) { return m == Mode::mono || m == Mode::poly || m == Mode::multitrack; }
+inline constexpr bool modeIsMade (Mode m) { return m <= Mode::multitrack; }
 
 enum class Direction { forwards, reverse, pendulum, random, drunk, pong, count };
 inline constexpr const char* directionNames[(int) Direction::count] = { "FWD", "REV", "PEND", "RAND", "DRNK", "PONG" };
@@ -146,6 +146,23 @@ struct Climb
     }
 };
 
+// What a chord sequencer's step plays on its note (Qg8Chords.h).
+struct Chord
+{
+    enum Voicing { plain, first, second, open, open1, open2, automatic, numVoicings };
+    static constexpr int numTypes = 32, mostSpread = 6;
+    int type = 0, voicing = plain, spread = 0, strum = 0; // the last: percent of the step from the first note to the last, down from the top if negative
+
+    std::uint64_t packed() const noexcept { return (std::uint64_t) (type | voicing << 5 | spread << 8 | (strum + 100) << 11); }
+    static Chord from (std::uint64_t w) noexcept
+    {
+        Chord c;
+        c.type = (int) (w & 31); c.voicing = std::min ((int) (w >> 5 & 7), numVoicings - 1); c.spread = std::min ((int) (w >> 8 & 7), mostSpread);
+        c.strum = std::clamp ((int) (w >> 11 & 255) - 100, -100, 100);
+        return c;
+    }
+};
+
 // Up to eight notes (none is 0, note n is n + 1), kept close together at the low end.
 struct Notes
 {
@@ -181,14 +198,16 @@ struct Notes
 
 struct Step
 {
-    Cell<std::uint64_t> notes { 0 }, sound { Sound().packed() }, climb { Climb().packed() };
+    Cell<std::uint64_t> notes { 0 }, sound { Sound().packed() }, climb { Climb().packed() }, chord { Chord().packed() };
 
     bool isOn() const noexcept { return (notes.get() & 0xff) != 0; }
     Sound getSound() const noexcept { return Sound::from (sound); }
     Climb getClimb() const noexcept { return Climb::from (climb); }
+    Chord getChord() const noexcept { return Chord::from (chord); }
+    template <typename F> void changeChord (F&& f) noexcept { chord.change ([&f] (std::uint64_t w) { auto c = Chord::from (w); f (c); return c.packed(); }); }
     template <typename F> void changeSound (F&& f) noexcept { sound.change ([&f] (std::uint64_t w) { auto s = Sound::from (w); f (s); return s.packed(); }); }
     template <typename F> void changeClimb (F&& f) noexcept { climb.change ([&f] (std::uint64_t w) { auto c = Climb::from (w); f (c); return c.packed(); }); }
-    bool isPlain() const noexcept { return notes.get() == 0 && sound.get() == Sound().packed() && climb.get() == Climb().packed(); }
+    bool isPlain() const noexcept { return notes.get() == 0 && sound.get() == Sound().packed() && climb.get() == Climb().packed() && chord.get() == Chord().packed(); }
 };
 
 // How a line of steps is gone through. A pattern of one line uses the first; a multitrack has eight.
@@ -205,9 +224,20 @@ struct Track
     double beats() const noexcept { return divisions[std::min<size_t> (division, numDivisions - 1)].beats; }
 };
 
+// Changes made while it plays, by luck and as much as set in percent; the pattern stays as it is.
+struct Wander
+{
+    Cell<std::int8_t> velocity { 0 }, octave { 0 }, gate { 0 }, repeats { 0 }, trig { 0 }, note { 0 }, retrigger { 0 }; // the last from -100: rests only
+    Cell<std::uint8_t> spared { 0 };                                                                                    // of a multitrack, the lines left alone, bit by bit
+    std::array<Cell<std::int8_t>*, 7> all() noexcept { return { &velocity, &octave, &gate, &repeats, &trig, &note, &retrigger }; }
+    std::array<const Cell<std::int8_t>*, 7> all() const noexcept { return { &velocity, &octave, &gate, &repeats, &trig, &note, &retrigger }; }
+};
+
 struct Pattern
 {
     Cell<std::uint8_t> mode { (std::uint8_t) Mode::mono }, scale { 0 }, root { 48 }, swing { 50 }, voices { 7 };
+    Cell<std::uint8_t> bass { 0 }, bassChannel { 0 }; // of chords: a note under each, on its own channel (1 to 16) or, at 0, on theirs
+    Wander wander;
     std::array<Track, numRows> tracks;
     std::array<std::array<Step, maxSteps>, numRows> steps;
 

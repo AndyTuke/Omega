@@ -101,6 +101,10 @@ struct Project
     Cell<std::uint8_t> selected { 0 }, selectedRow { 0 }, flowHeld { 0 }, recording { 0 }, stepRecording { 0 }, recordsLoose { 0 }, recordRow { 0xff };
     Cell<int> recordStep { 0 }; // where step recording writes next
     ActionQueue actions;
+    Cell<std::uint64_t> handChord { Chord().packed() };       // what a key plays on a chord sequencer
+    std::array<Cell<std::uint64_t>, 12> keptChords;           // the player's own: a chord with its root above it, or 0
+    static std::uint64_t kept (const Chord& c, int root) noexcept { return c.packed() | (std::uint64_t) (root + 1) << 32; }
+    static int rootOf (std::uint64_t kept) noexcept { return (int) (kept >> 32 & 255) - 1; }
 };
 struct ClockRate { const char* name; int pulses; }; // to a quarter note
 inline constexpr std::array clockRates { ClockRate { "24PPQN", 24 }, ClockRate { "1PP16", 4 }, ClockRate { "2PPQ", 2 }, ClockRate { "1PPQ", 1 } };

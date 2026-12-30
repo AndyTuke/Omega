@@ -96,8 +96,27 @@ void chordsAndDrums()
     r.pad (2, 7);
     r.pad (4, 5); // the third line
     check (r.step (2, 0, 1).isOn() && r.step (4, 2, 1).isOn() && Notes::at (r.step (4, 2, 1).notes, 0) == 38, "eight lines, each its own note");
-    r.mode (2, Mode::chord);
+    r.mode (2, Mode::player);
     check (r.pattern (2).getMode() == Mode::mono, "a mode that is not made yet changes nothing");
+
+    r.mode (3, Mode::chord);
+    r.press (keyKeyboard);
+    r.pad (12, 1); // a seventh
+    r.pad (14, 1); // turned once
+    r.pad (15, 6); // spread by two
+    r.pad (2, 7);  // on D
+    r.pad (5, 0, true); // kept in the sixth place
+    r.pad (12, 0);
+    check (r.project.keptChords[5] != 0 && Project::rootOf (r.project.keptChords[5]) == 38, "a chord is kept");
+    r.pad (5, 0);
+    check (Chord::from (r.project.handChord).type == 1 && Chord::from (r.project.handChord).spread == 2, "and comes back");
+    r.press (keyKeyboard);
+    r.pad (0, 7);
+    const auto placed = r.step (0, 0, 3).getChord();
+    check (r.step (0, 0, 3).isOn() && placed.type == 1 && placed.voicing == 1, "a step takes the last chord");
+    r.withShift (keyStep);
+    r.surface.turn (3, 25);
+    check (r.step (0, 0, 3).getChord().strum == 25 && r.surface.screen().fields.size() == 5, "its own page: strum");
 }
 
 void ends()
@@ -237,6 +256,50 @@ void theOtherKeys()
     check (r.project.actions.pop (a) && a.what == Action::noteOff && a.note == 40, "and let go");
 }
 
+void generators()
+{
+    Rig r;
+    const auto pattern = [&r] { std::string s; for (int i = 0; i < 16; ++i) s += r.step (i).isOn() ? 'x' : '.'; return s; };
+    r.press (keyGen);
+    r.surface.turn (1, -1); // three pulses in sixteen
+    check (pattern() == "x.....x....x....", "GEN spreads pulses");
+    r.surface.turn (2, 2);
+    check (pattern() == "..x.....x....x..", "and turns them");
+    r.press (keyPage);
+    r.surface.tap (1);
+    r.surface.turn (1, 4); // the second layer: accents
+    int strong = 0;
+    for (int i = 0; i < 16; ++i)
+        strong += r.step (i).isOn() && r.step (i).getSound().velocity > 100;
+    check (pattern() == "..x.....x....x.." && strong >= 1 && strong < 3, "the second layer accents");
+    r.press (keyUndo);
+    r.press (keyUndo);
+    r.press (keyUndo);
+    check (pattern() == "................", "UNDO takes each back");
+    r.press (keyBack);
+
+    r.withShift (keyRandom);
+    r.surface.turn (3, 10);
+    const auto one = pattern();
+    r.surface.tap (3);
+    check (one != "................" && pattern() != one, "RANDOM writes a pattern, and another");
+    bool inScale = true;
+    r.press (keyBack);
+    r.press (keyShift);
+    r.surface.turn (2, 1); // major
+    r.press (keyShift);
+    r.withShift (keyRandom);
+    r.surface.tap (3);
+    for (int i = 0; i < 16; ++i)
+        inScale = inScale && (! r.step (i).isOn() || r.pattern().scaleOnRoot().has (Notes::at (r.step (i).notes, 0)));
+    check (inScale, "in the scale");
+    r.surface.turn (3, -200); // Flip, of what was there when the page was opened
+    r.press (keyBack);
+    r.press (keyRandom);
+    r.surface.turn (0, 30);
+    check (r.pattern().wander.velocity == 30 && r.surface.screen().fields.size() == 7, "RANDOM alone: playing it differently");
+}
+
 // Thousands of presses and turns, whatever they are: nothing out of range, nothing that does not fit the screen.
 void anythingAtAll()
 {
@@ -293,6 +356,7 @@ int main()
     savesAndLoads();
     copies();
     theOtherKeys();
+    generators();
     anythingAtAll();
     std::printf ("%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;

@@ -109,6 +109,6 @@ private:
     float rising = 0.5f;
     float pitchVolts = -2.0f, wheel = 0.0f, clockVolts = 0.0f;
     int played = 36, gateLeft = 0, gapLeft = 0, gatesCounted = -1, untilTimes = 0;
-    bool gate = false, isShort = false, triggerWasCabled = false;
+    bool gate = false, isShort = false, wentRound = false;
 };
 } // namespace omega::vmodular

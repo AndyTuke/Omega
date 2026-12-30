@@ -7,13 +7,18 @@ namespace
 const juce::Identifier treeType { "GRID" }, patternType { "PATTERN" }, lineType { "LINE" }, version { "version" }, sequencer { "seq" }, place { "slot" }, stepsText { "steps" },
                        modeId { "mode" }, scaleId { "scale" }, rootId { "root" }, swingId { "swing" }, voicesId { "voices" }, rowId { "row" }, initId { "init" }, endId { "end" },
                        directionId { "dir" }, divisionId { "div" }, noteId { "note" }, channelId { "ch" }, mutedId { "muted" }, slotsId { "slots" }, nudgesId { "nudges" },
-                       cvsId { "cvs" }, gatesId { "gates" }, launchId { "launch" }, clockInId { "clockIn" }, clockOutId { "clockOut" }, looseId { "loose" };
+                       cvsId { "cvs" }, gatesId { "gates" }, launchId { "launch" }, clockInId { "clockIn" }, clockOutId { "clockOut" }, looseId { "loose" }, wanderId { "wander" }, sparedId { "spared" }, bassId { "bass" }, bassChannelId { "bassCh" }, chordsId { "chords" };
 
 juce::ValueTree treeOf (const Pattern& p)
 {
     juce::ValueTree tree (patternType);
     tree.setProperty (modeId, (int) p.mode, nullptr).setProperty (scaleId, (int) p.scale, nullptr).setProperty (rootId, (int) p.root, nullptr)
         .setProperty (swingId, (int) p.swing, nullptr).setProperty (voicesId, (int) p.voices, nullptr);
+    juce::StringArray wander;
+    for (const auto* cell : p.wander.all())
+        wander.add (juce::String ((int) *cell));
+    tree.setProperty (wanderId, wander.joinIntoString (" "), nullptr).setProperty (sparedId, (int) p.wander.spared, nullptr)
+        .setProperty (bassId, (int) p.bass, nullptr).setProperty (bassChannelId, (int) p.bassChannel, nullptr);
     for (int row = 0; row < p.rows(); ++row)
     {
         const auto& t = p.tracks[(size_t) row];
@@ -28,8 +33,11 @@ juce::ValueTree treeOf (const Pattern& p)
             if (s.isPlain())
                 continue;
             text << i << ':' << juce::String::toHexString ((juce::int64) s.notes.get()) << ':' << juce::String::toHexString ((juce::int64) s.sound.get());
-            if (s.climb.get() != Climb().packed())
+            const bool hasChord = s.chord.get() != Chord().packed();
+            if (hasChord || s.climb.get() != Climb().packed())
                 text << ':' << juce::String::toHexString ((juce::int64) s.climb.get());
+            if (hasChord)
+                text << ':' << juce::String::toHexString ((juce::int64) s.chord.get());
             text << ' ';
         }
         line.setProperty (stepsText, text.trimEnd(), nullptr);
@@ -54,6 +62,12 @@ std::unique_ptr<Pattern> patternFrom (const juce::ValueTree& tree)
     take (p->root, tree, rootId, 0, 119);
     take (p->swing, tree, swingId, 10, 90);
     take (p->voices, tree, voicesId, 1, 7);
+    take (p->wander.spared, tree, sparedId, 0, 255);
+    take (p->bass, tree, bassId, 0, 1);
+    take (p->bassChannel, tree, bassChannelId, 0, 16);
+    const auto wander = juce::StringArray::fromTokens (tree[wanderId].toString(), " ", "");
+    for (int i = 0; i < std::min (7, wander.size()); ++i)
+        *p->wander.all()[(size_t) i] = (std::int8_t) juce::jlimit (i == 6 ? -100 : 0, 100, wander[i].getIntValue());
     for (const auto line : tree)
     {
         const int row = line[rowId];
@@ -80,6 +94,8 @@ std::unique_ptr<Pattern> patternFrom (const juce::ValueTree& tree)
             s.sound = Sound::from ((std::uint64_t) parts[2].getHexValue64()).packed();
             if (parts.size() > 3)
                 s.climb = Climb::from ((std::uint64_t) parts[3].getHexValue64()).packed();
+            if (parts.size() > 4)
+                s.chord = Chord::from ((std::uint64_t) parts[4].getHexValue64()).packed();
         }
     }
     return p;
@@ -108,7 +124,10 @@ void writeProject (juce::ValueTree& state, const Project& project)
     tree.setProperty (version, 1, nullptr).setProperty (slotsId, listOf (project.slot), nullptr).setProperty (nudgesId, listOf (project.nudge), nullptr)
         .setProperty (launchId, (int) project.launch, nullptr).setProperty (clockInId, (int) project.clockIn, nullptr).setProperty (clockOutId, (int) project.clockOut, nullptr)
         .setProperty (looseId, (int) project.recordsLoose, nullptr);
-    juce::StringArray cvs, gates;
+    juce::StringArray cvs, gates, chords { juce::String::toHexString ((juce::int64) project.handChord.get()) };
+    for (const auto& c : project.keptChords)
+        chords.add (juce::String::toHexString ((juce::int64) c.get()));
+    tree.setProperty (chordsId, chords.joinIntoString (" "), nullptr);
     for (const auto& c : project.cvs)
         for (const int v : { (int) c.sequencer, (int) c.type, (int) c.voice, (int) c.offset })
             cvs.add (juce::String (v));
@@ -190,6 +209,14 @@ bool readProject (const juce::ValueTree& state, Project& project)
             g.threshold = (std::uint8_t) juce::jlimit (0, 127, gates[i * 6 + 4]);
             g.falls = (std::uint8_t) juce::jlimit (0, 1, gates[i * 6 + 5]);
         }
+    const auto chords = juce::StringArray::fromTokens (tree[chordsId].toString(), " ", "");
+    project.handChord = chords.isEmpty() ? Chord().packed() : Chord::from ((std::uint64_t) chords[0].getHexValue64()).packed();
+    for (int i = 0; i < (int) project.keptChords.size(); ++i)
+    {
+        const auto w = i + 1 < chords.size() ? (std::uint64_t) chords[i + 1].getHexValue64() : 0;
+        const int root = Project::rootOf (w);
+        project.keptChords[(size_t) i] = juce::isPositiveAndBelow (root, 128) ? Project::kept (Chord::from (w & 0xffffffff), root) : 0;
+    }
     take (project.launch, tree, launchId, 0, launchAt::count - 1);
     take (project.clockIn, tree, clockInId, 0, (int) clockRates.size() - 1);
     take (project.clockOut, tree, clockOutId, 0, (int) clockRates.size() - 1);

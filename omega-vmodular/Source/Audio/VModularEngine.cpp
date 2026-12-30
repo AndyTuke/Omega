@@ -94,7 +94,7 @@ void VModularEngine::prepare (double engineSampleRate)
     bay.clear();
     sequence.prepare (sampleRate);
     lines.reset();
-    gate = isShort = triggerWasCabled = false;
+    gate = isShort = wentRound = false;
     gateLeft = gapLeft = untilTimes = 0;
     gatesCounted = -1;
     carrier = modulator = 0.25; // a triangle's middle
@@ -173,11 +173,11 @@ void VModularEngine::tickFunctions() noexcept
     bay.write (outHoldInverted, -full * holds.get());
     bay.write (outHoldEnd, holdEnd.next());
 
-    // A cable put in the trigger starts it: with its own end it then goes round for ever.
-    const bool isCabled = bay.isCabled (inTrigger);
-    if (riseEdge.process (bay.read (inTrigger)) || (isCabled && ! triggerWasCabled))
+    // Cabled from its own end it starts itself, then goes round for ever. Any other cable waits for its first trigger.
+    const bool goesRound = bay.isSource (inTrigger, PatchBay::sourceOfOutput (outRiseEnd));
+    if (riseEdge.process (bay.read (inTrigger)) || (goesRound && ! wentRound))
         rises.trigger();
-    triggerWasCabled = isCabled;
+    wentRound = goesRound;
     if (rises.next (cycleTime, rising))
         riseEnd.fire();
     bay.write (outRise, full * rises.get());

@@ -1,6 +1,7 @@
 // Unit tests for the QG-8's engine and patterns: JUCE-free, so a plain executable run by CTest.
 
 #include "Audio/Qg8Engine.h"
+#include "Sequencer/Qg8Chords.h"
 
 #include <Tests/TestSupport.h>
 
@@ -423,6 +424,90 @@ void checkSockets()
     check (pulses == 16, "CLOCK OUT: four pulses a beat");
 }
 
+void checkChords()
+{
+    const auto chordOf = [] (int type, int voicing, int spread, int root, bool bass = false)
+    {
+        Chord c;
+        c.type = type; c.voicing = voicing; c.spread = spread;
+        std::vector<int> all;
+        const auto notes = notesOf (c, root, ScaleOnRoot (1, 0), bass); // C major
+        for (int i = 0; i < Notes::count (notes); ++i)
+            all.push_back (Notes::at (notes, i));
+        return all;
+    };
+    using V = std::vector<int>;
+    check (chordOf (0, 0, 0, 60) == V ({ 60, 64, 67 }) && chordOf (0, 0, 0, 62) == V ({ 62, 65, 69 }), "a triad is major or minor as the scale has it");
+    check (chordOf (20, 0, 0, 62) == V ({ 62, 66, 69, 72 }), "a named chord is itself on any note");
+    check (chordOf (0, Chord::first, 0, 60) == V ({ 64, 67, 72 }) && chordOf (0, Chord::open, 0, 60) == V ({ 60, 67, 76 }), "turned, and open");
+    check (chordOf (0, 0, 2, 60) == V ({ 60, 64, 67, 72, 76 }) && chordOf (0, 0, 0, 60, true) == V ({ 48, 60, 64, 67 }), "spread, and a bass");
+    const auto far = chordOf (0, Chord::automatic, 0, 71);
+    check (far.size() == 3 && far.back() <= 72, "voiced by itself, a high chord comes down");
+    bool good = true;
+    for (int type = 0; type < numChordTypes; ++type)
+        for (int voicing = 0; voicing < Chord::numVoicings; ++voicing)
+            for (int root = 0; root < 128; root += 7)
+                for (const int n : chordOf (type, voicing, root % 7, root, root & 1))
+                    good = good && n >= 0 && n < 128;
+    check (good, "every one of them within range");
+
+    Rig r (false);
+    auto& p = r.pattern (0);
+    p.mode = (std::uint8_t) Mode::chord;
+    p.scale = 1;
+    p.steps[0][0].notes = Notes::only (60);
+    p.steps[0][4].notes = Notes::only (65);
+    p.steps[0][4].changeChord ([] (Chord& c) { c.strum = -60; });
+    p.bass = 1;
+    p.bassChannel = 9;
+    r.engine.setRunning (true, true);
+    r.run (2.0);
+    std::vector<Event> on;
+    for (const auto& e : r.events)
+        if (e.on)
+            on.push_back (e);
+    check (on.size() == 8 && r.silent(), "two chords of four, and all of them end");
+    if (on.size() == 8)
+    {
+        check (on[0].note == 48 && on[0].channel == 9 && on[1].channel == 1, "the bass on its own channel");
+        check (on[4].note == 72 && on[7].note == 53 && on[7].beat - on[4].beat > 0.1 && on[7].beat - on[4].beat < 0.13, "strummed down from the top");
+    }
+    r.engine.setRunning (false, true);
+    r.events.clear();
+    r.engine.keyDown (0, 0, 60, 90);
+    check (r.events.size() == 4, "a key plays the chord");
+    r.engine.keyUp (0, 0, 60);
+    check (r.silent(), "until it is let go");
+}
+
+// The pattern played differently each time, and the same again at the same place in the song.
+void checkWandering()
+{
+    const auto played = [] (auto set)
+    {
+        Rig r;
+        auto& p = r.pattern (0);
+        for (int i = 0; i < 16; ++i)
+            p.steps[0][(size_t) i].notes = Notes::only (60);
+        set (p.wander);
+        r.followSong (0.0);
+        r.run (16.0);
+        return r.events;
+    };
+    const auto count = [] (const std::vector<Event>& all, auto which) { int n = 0; for (const auto& e : all) n += e.on && which (e); return n; };
+    const auto any = [] (const Event&) { return true; };
+    const auto rests = played ([] (Wander& w) { w.trig = 50; }), again = played ([] (Wander& w) { w.trig = 50; });
+    check (count (rests, any) > 16 && count (rests, any) < 48 && again.size() == rests.size(), "Trig%: about half of the steps, the same ones at the same place");
+    const auto octaves = played ([] (Wander& w) { w.octave = 100; });
+    check (count (octaves, [] (const Event& e) { return e.note == 48 || e.note == 72; }) == 64, "Oct: an octave up or down");
+    const auto rolls = played ([] (Wander& w) { w.retrigger = 90; });
+    check (count (rolls, any) > 70, "Retri: rolls");
+    check (count (played ([] (Wander& w) { w.retrigger = -100; }), any) == 0, "or rests only");
+    const auto loud = played ([] (Wander& w) { w.velocity = 100; });
+    check (count (loud, [] (const Event& e) { return e.velocity != 75; }) > 50, "Vel");
+    check (count (played ([] (Wander& w) { w.trig = 100; w.spared = 1; }), any) == 64, "a line that is spared plays on");
+}
+
 // Everything at once, thrown at random: nothing may hang, sound for ever or run away.
 void checkRandomUse()
 {
@@ -436,12 +521,13 @@ void checkRandomUse()
         auto& p = r.pattern (q);
         switch (upTo (12))
         {
-            case 0: p.mode = (std::uint8_t) (upTo (3) == 0 ? Mode::multitrack : upTo (2) ? Mode::poly : Mode::mono); break;
+            case 0: p.mode = (std::uint8_t) (upTo (3) == 0 ? Mode::multitrack : upTo (3) == 0 ? Mode::chord : upTo (2) ? Mode::poly : Mode::mono); p.bass = (std::uint8_t) upTo (2); break;
             case 1: p.tracks[(size_t) row].division = (std::uint8_t) upTo (numDivisions); break;
             case 2: p.tracks[(size_t) row].init = (std::uint8_t) upTo (maxSteps); p.tracks[(size_t) row].end = (std::uint8_t) upTo (maxSteps); break;
             case 3: p.tracks[(size_t) row].direction = (std::uint8_t) upTo ((int) Direction::count); break;
             case 4: r.songBeat = upTo (64) + 0.13 * upTo (9); break;
             case 5: { auto f = std::make_unique<Pattern> (p); upTo (2) ? r.project.playing.put ((size_t) q, std::move (f)) : r.project.playing.launch ((size_t) q, std::move (f)); break; }
+            case 9: *p.wander.all()[(size_t) upTo (7)] = (std::int8_t) (upTo (201) - 100); break;
             case 6: r.s.muted[(size_t) q] = upTo (2) != 0; break;
             case 7: r.engine.keyDown (q, row, 40 + upTo (30), 80); break;
             case 8: r.engine.keyUp (q, row, 40 + upTo (30)); break;
@@ -449,6 +535,7 @@ void checkRandomUse()
                 p.steps[(size_t) row][(size_t) at].notes = Notes::with (p.steps[(size_t) row][(size_t) at].notes, 30 + upTo (60), 7);
                 p.steps[(size_t) row][(size_t) at].sound = ((std::uint64_t) random.nextU32() << 32 | random.nextU32());
                 p.steps[(size_t) row][(size_t) at].climb = ((std::uint64_t) random.nextU32() << 32 | random.nextU32());
+                p.steps[(size_t) row][(size_t) at].chord = random.nextU32();
         }
         r.run (0.07);
     }
@@ -476,6 +563,8 @@ int main()
     checkSwapping();
     checkRecording();
     checkSockets();
+    checkWandering();
+    checkChords();
     checkRandomUse();
     std::printf ("%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;

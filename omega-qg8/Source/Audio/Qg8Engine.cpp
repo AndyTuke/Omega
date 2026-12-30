@@ -1,4 +1,5 @@
 #include "Audio/Qg8Engine.h"
+#include "Sequencer/Qg8Chords.h"
 
 #include <cmath>
 #include <string>
@@ -124,7 +125,7 @@ void Qg8Engine::findNext (int sequencer) noexcept
     auto& player = players[(size_t) sequencer];
     player.next = forever;
     for (const auto& l : player.lines)
-        player.next = std::min ({ player.next, l.at, l.repeatAt });
+        player.next = std::min ({ player.next, l.at, l.repeatAt, l.strum.at });
     for (const auto& v : player.voices)
         if (v.note >= 0 && ! v.byHand)
             player.next = std::min (player.next, v.until);
@@ -192,7 +193,7 @@ void Qg8Engine::play (int sequencer)
         double when = beat + hair;
         int row = -1;
         Voice* ending = nullptr;
-        bool isRepeat = false;
+        bool isRepeat = false, isStrum = false;
         for (auto& v : player.voices)
             if (v.note >= 0 && ! v.byHand && v.until <= when)
             {
@@ -202,13 +203,23 @@ void Qg8Engine::play (int sequencer)
         for (int r = 0; r < numRows; ++r)
         {
             const auto& l = player.lines[(size_t) r];
-            if (l.repeatAt <= when) { when = l.repeatAt - hair; row = r; isRepeat = true;  ending = nullptr; }
-            if (l.at <= when)       { when = l.at - hair;       row = r; isRepeat = false; ending = nullptr; }
+            if (l.strum.at <= when) { when = l.strum.at - hair; row = r; isRepeat = false; isStrum = true;  ending = nullptr; }
+            if (l.repeatAt <= when) { when = l.repeatAt - hair; row = r; isRepeat = true;  isStrum = false; ending = nullptr; }
+            if (l.at <= when)       { when = l.at - hair;       row = r; isRepeat = false; isStrum = false; ending = nullptr; }
         }
         if (ending != nullptr)
             end (*ending);
         else if (row < 0)
             break;
+        else if (isStrum)
+        {
+            auto& s = player.lines[(size_t) row].strum;
+            const int note = Notes::at (s.notes, s.index++);
+            const double at = s.at;
+            s.at = s.index < Notes::count (s.notes) ? at + s.every : forever;
+            if (at < s.until)
+                sound (sequencer, row, note, s.velocity, s.until, s.ties, false, true, s.glide);
+        }
         else if (isRepeat)
         {
             auto& l = player.lines[(size_t) row];
@@ -231,6 +242,24 @@ void Qg8Engine::play (int sequencer)
     findNext (sequencer);
 }
 
+// What the pattern's wandering makes of a step that is about to play. False: it rests this time.
+bool Qg8Engine::wanders (const Pattern& pattern, int row, std::int64_t count, int voiceLuck, Sound& sound) noexcept
+{
+    const auto& w = pattern.wander;
+    if ((w.spared >> row) & 1)
+        return true;
+    const auto chance = [&] (int percent, std::uint32_t what) { return percent > 0 && luck (count, voiceLuck, what) * 100.0f < (float) percent; };
+    const auto either = [&] (std::uint32_t what) { return luck (count, voiceLuck, what) * 2.0f - 1.0f; };
+    if (chance (w.trig, 51) || chance (w.retrigger < 0 ? -w.retrigger : w.retrigger / 3, 52))
+        return false;
+    sound.velocity = std::clamp (sound.velocity + (int) std::lround (either (53) * 0.64f * (float) w.velocity), 1, 127);
+    if (sound.gate <= gate::longest)
+        sound.gate = std::clamp ((int) std::lround ((float) sound.gate * std::exp2 (either (54) * 0.02f * (float) w.gate)), (int) gate::shortest, (int) gate::longest);
+    if (chance (w.repeats, 55) || chance (w.retrigger, 56))
+        sound.repeats = 2 + std::min (2, (int) (luck (count, voiceLuck, 57) * 3.0f));
+    return true;
+}
+
 void Qg8Engine::beginStep (int sequencer, int row)
 {
     auto& player = players[(size_t) sequencer];
@@ -248,7 +277,7 @@ void Qg8Engine::beginStep (int sequencer, int row)
 
     const auto& step = pattern.steps[(size_t) row][(size_t) l.step];
     const auto notes = Notes::checked (step.notes);
-    const auto sound = step.getSound();
+    auto sound = step.getSound();
     const bool byHand = l.skip == count;
     if (byHand)
         l.skip = -1;
@@ -258,7 +287,8 @@ void Qg8Engine::beginStep (int sequencer, int row)
     const bool passes = isOn && when::passes (sound.trig, { round, luck (count, voiceLuck, 3), l.lastPassed, project.flowHeld != 0 });
     if (isOn && sound.trig > when::always && sound.trig != when::before && sound.trig != when::notBefore)
         l.lastPassed = passes;
-    if (! passes || byHand)
+    const bool drops = passes && ! wanders (pattern, row, count, voiceLuck, sound);
+    if (! passes || byHand || drops)
     {
         if (! byHand)
             endTied (sequencer, row, 0);
@@ -267,6 +297,7 @@ void Qg8Engine::beginStep (int sequencer, int row)
 
     l.sound = sound;
     l.climb = step.getClimb();
+    l.chord = step.getChord();
     l.notes = notes;
     l.repeatIndex = 0;
     l.repeats = sound.repeats;
@@ -305,6 +336,7 @@ void Qg8Engine::strike (int sequencer, int row, double at, double stepBeats)
     auto& l = player.lines[(size_t) row];
     const auto& pattern = project.playing.playing ((size_t) sequencer);
     const auto mode = pattern.getMode();
+    l.strum.at = forever;
     const auto& track = pattern.tracks[(size_t) row];
     if (settings.muted[(size_t) sequencer] || track.muted != 0)
     {
@@ -319,11 +351,28 @@ void Qg8Engine::strike (int sequencer, int row, double at, double stepBeats)
     if (l.sound.range > 0)
         by += (int) std::floor (luck (l.count * 16 + l.repeatIndex, sequencer * numRows + row, 6) * (float) (2 * l.sound.range + 1)) - l.sound.range;
     const int transpose = settings.transpose[(size_t) sequencer];
-    const auto notes = Notes::each (l.notes, [&] (int n)
+    int octaves = 0;
+    if (const auto& w = pattern.wander; ((w.spared >> row) & 1) == 0)
     {
-        n = scale.moved (n, by);
+        const auto chance = [&] (int percent, std::uint32_t what) { return luck (l.count - 1, sequencer * numRows + row, what) * 100.0f < (float) percent; };
+        if (chance (w.octave, 41))
+            octaves = luck (l.count - 1, sequencer * numRows + row, 42) < 0.5f ? -12 : 12;
+        if (chance (w.note, 43))
+            by += (int) std::floor (luck (l.count - 1, sequencer * numRows + row, 44) * 9.0f) - 4;
+    }
+    auto notes = Notes::each (l.notes, [&] (int n)
+    {
+        n = scale.moved (n, by) + octaves;
         return std::clamp (transpose != 0 ? scale.snapped (n + transpose) : n, 0, 127);
     });
+
+    int strum = 0;
+    if (mode == Mode::chord)
+    {
+        notes = notesOf (l.chord, Notes::at (notes, 0), scale, pattern.bass != 0);
+        strum = l.chord.strum;
+        l.bass = pattern.bass != 0 ? Notes::at (notes, 0) : -1;
+    }
 
     const float through = l.repeats > 1 ? (float) l.repeatIndex / (float) (l.repeats - 1) : 0.0f;
     const int velocity = std::clamp ((int) std::lround ((float) l.sound.velocity * (1.0f + (float) l.climb.ramp * 0.01f * through)), 1, 127);
@@ -340,32 +389,53 @@ void Qg8Engine::strike (int sequencer, int row, double at, double stepBeats)
     const bool overlaps = l.sound.gate == gate::legato;
     if (! overlaps)
         endTied (sequencer, row, notes);
-    for (int i = 0; i < 8; ++i)
+    const int count = Notes::count (notes);
+    if (strum != 0 && count > 1)
     {
-        const int note = Notes::at (notes, i);
-        if (note < 0)
-            break;
-        const int voice = mode == Mode::multitrack ? row : mode == Mode::poly ? voiceFor (player, note, std::clamp<int> (pattern.voices, 1, 7)) : 0;
-        auto& v = player.voices[(size_t) voice];
-        if (l.repeatIndex == 0 && v.note == note && v.ties && ! v.byHand)
+        if (strum < 0) // from the top
         {
-            v.until = until; // rings on
-            v.ties = ties;
-            continue;
+            std::uint64_t turned = 0;
+            for (int i = count - 1; i >= 0; --i)
+                turned = Notes::with (turned, Notes::at (notes, i), 8);
+            notes = turned;
         }
-        const Voice was = v;
-        if (overlaps && was.note >= 0 && was.note != note)
-        {
-            v.note = -1;
-            start (sequencer, voice, note, track.channel, velocity, until, ties, glide);
-            Voice ended = was;
-            end (ended);
-        }
-        else
-            start (sequencer, voice, note, track.channel, velocity, until, ties, glide);
+        const double every = lasts * std::abs (strum) * 0.01 / count;
+        l.strum.notes = notes; l.strum.index = 1; l.strum.at = at + every; l.strum.every = every;
+        l.strum.until = until; l.strum.glide = glide; l.strum.velocity = velocity; l.strum.ties = ties;
     }
+    for (int i = 0; i < (strum != 0 ? std::min (count, 1) : count); ++i)
+        sound (sequencer, row, Notes::at (notes, i), velocity, until, ties, overlaps, l.repeatIndex == 0, glide);
     if (overlaps)
         endTied (sequencer, row, notes);
+}
+
+// One note of a step, on the voice that suits it; the same one tied to the step before may ring on.
+void Qg8Engine::sound (int sequencer, int row, int note, int velocity, double until, bool ties, bool overlaps, bool mayRingOn, double glide)
+{
+    auto& player = players[(size_t) sequencer];
+    const auto& pattern = project.playing.playing ((size_t) sequencer);
+    const auto mode = pattern.getMode();
+    const int voice = mode == Mode::multitrack ? row : mode == Mode::mono ? 0 : voiceFor (player, note, mode == Mode::poly ? std::clamp<int> (pattern.voices, 1, 7) : 8);
+    auto& v = player.voices[(size_t) voice];
+    if (mayRingOn && v.note == note && v.ties && ! v.byHand)
+    {
+        v.until = until;
+        v.ties = ties;
+        return;
+    }
+    int channel = pattern.tracks[(size_t) row].channel;
+    if (mode == Mode::chord && pattern.bass != 0 && pattern.bassChannel > 0 && note == player.lines[(size_t) row].bass)
+        channel = pattern.bassChannel - 1;
+    const Voice was = v;
+    if (overlaps && was.note >= 0 && was.note != note)
+    {
+        v.note = -1;
+        start (sequencer, voice, note, channel, velocity, until, ties, glide);
+        Voice ended = was;
+        end (ended);
+    }
+    else
+        start (sequencer, voice, note, channel, velocity, until, ties, glide);
 }
 
 int Qg8Engine::voiceFor (Player& player, int note, int numVoices) const noexcept
@@ -437,16 +507,23 @@ void Qg8Engine::keyDown (int sequencer, int row, int note, int velocity)
     const auto mode = pattern.getMode();
     if (mode != Mode::multitrack)
         row = 0;
-    const int voice = mode == Mode::multitrack ? row : mode == Mode::mono ? 0 : voiceFor (player, note, std::clamp<int> (pattern.voices, 1, 7));
-    start (sequencer, voice, note, pattern.tracks[(size_t) row].channel, velocity, forever, false, 0.0);
-    player.voices[(size_t) voice].byHand = true;
+    const auto notes = mode == Mode::chord ? notesOf (Chord::from (project.handChord), note, pattern.scaleOnRoot(), pattern.bass != 0) : Notes::only (note);
+    for (int i = 0; i < Notes::count (notes); ++i)
+    {
+        const int n = Notes::at (notes, i);
+        const int voice = mode == Mode::multitrack ? row : mode == Mode::mono ? 0 : voiceFor (player, n, mode == Mode::poly ? std::clamp<int> (pattern.voices, 1, 7) : 8);
+        const bool onItsOwn = i == 0 && mode == Mode::chord && pattern.bass != 0 && pattern.bassChannel > 0;
+        start (sequencer, voice, n, onItsOwn ? pattern.bassChannel - 1 : (int) pattern.tracks[(size_t) row].channel, velocity, forever, false, 0.0);
+        player.voices[(size_t) voice].byHand = true;
+        player.voices[(size_t) voice].key = note;
+    }
     write (sequencer, row, note, velocity);
 }
 
 void Qg8Engine::keyUp (int sequencer, int row, int note)
 {
     for (auto& v : players[(size_t) sequencer].voices)
-        if (v.byHand && v.note == note)
+        if (v.byHand && v.key == note)
             end (v);
     writeEnd (sequencer, row, note);
 }
@@ -490,6 +567,8 @@ void Qg8Engine::write (int sequencer, int row, int note, int velocity)
     const int most = pattern.mostNotes();
     step.notes.change ([&] (std::uint64_t w) { return stepwise && stepKeysDown == 0 ? Notes::only (note) : Notes::with (w, note, most); });
     step.changeSound ([&] (Sound& s) { s.velocity = velocity; s.offset = late; s.muted = false; });
+    if (pattern.getMode() == Mode::chord)
+        step.chord = project.handChord.get();
     if (stepwise)
         ++stepKeysDown;
     else
@@ -567,7 +646,7 @@ void Qg8Engine::tick()
         endAll();
         for (auto& p : players)
             for (auto& l : p.lines)
-                l.repeatAt = forever;
+                l.repeatAt = l.strum.at = forever;
     }
     wasRunning = going;
     driveSockets();

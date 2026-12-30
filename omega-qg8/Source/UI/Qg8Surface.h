@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Sequencer/Qg8Chords.h"
+#include "Sequencer/Qg8Generators.h"
 #include "Sequencer/Qg8Project.h"
 
 #include <algorithm>
@@ -89,7 +91,7 @@ public:
 
 private:
     enum class View { steps, velocity, gates, repeats, keys, load, save, sockets };
-    enum class Menu { none, setup, track, stepsAll, stepHeld, nudge, config, recording, socket, transposing };
+    enum class Menu { none, setup, track, stepsAll, stepHeld, nudge, config, recording, socket, transposing, euclid, randomise, wander };
     struct Knob { std::string name, value; std::function<void (int)> turn; std::function<void()> tap; };
 
     Pattern& pattern() const { return project.playing.edited ((size_t) selected()); }
@@ -117,6 +119,11 @@ private:
     void pressPage (int which, bool shifted);
     void playKey (int column, int padRow);
     void endKey();
+    void pressChordPad (int column, int padRow, bool held); // the keyboard's pads that choose a chord
+    Colour chordPadColour (int column, int padRow) const;
+    std::string chordPadHint (int column, int padRow) const;
+    bool isChords() const { return pattern().getMode() == Mode::chord; }
+    Chord handChord() const { return Chord::from (project.handChord); }
     void placeNote (int at, int note);
     void tieTo (int column);
     void shift (int across, int up);
@@ -134,6 +141,9 @@ private:
     Pattern& pattern (int sequencer) const { return project.playing.edited ((size_t) sequencer); }
     template <typename F> void changeSteps (F&& f);      // those held, or all of the line
     std::vector<Knob> knobs() const;
+    std::vector<Knob> generatorKnobs() const;
+    void generate();                                     // GEN's or RANDOM's, from the pattern as it was when the page was opened
+    int pagesOf (Menu m) const { return m == Menu::stepsAll || m == Menu::stepHeld ? (isChords() ? 4 : 3) : m == Menu::euclid ? 2 : 1; }
     std::string titleOf (Menu) const;
     Colour stepColour (int column, int padRow) const;
 
@@ -142,6 +152,7 @@ private:
     View view = View::steps;
     Menu menu = Menu::none;
     int menuPage = 0, page = 0, octave = 0, keyOctave = 3, socket = 0, wantedMode = -1;
+    int bank = 0; // of the chord types shown: 0 or 1
     int keyVelocity = 100, lastNote = 48, playedNote = -1, playedRow = 0, playedSequencer = 0;
     int pressedColumn = -1, pressedRow = -1, lastKnob = -1;
     std::array<bool, 4> lowerRow {};
@@ -160,6 +171,10 @@ private:
     struct Past { int sequencer; std::unique_ptr<Pattern> was; };
     std::vector<Past> past, future;
     std::vector<Step> copiedSteps;
+    EuclidSettings euclidean;
+    RandomSettings randomising;
+    std::unique_ptr<Pattern> generateFrom;
+    int generateFor = -1, seed = 1; // the sequencer and line it is of
     std::unique_ptr<Pattern> copiedPattern;
 };
 } // namespace omega::qg8

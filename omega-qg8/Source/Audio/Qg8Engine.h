@@ -74,6 +74,7 @@ private:
         bool byHand = false;     // until its key is let go
         std::uint32_t strike = 0, since = 0;
         double glide = 0.0;      // beats, for the socket
+        int key = -1;            // which that is; a chord has one for all its notes
     };
     struct Line
     {
@@ -88,7 +89,11 @@ private:
         std::uint64_t notes = 0;
         Sound sound;
         Climb climb;
+        Chord chord;
+        int bass = -1; // the note under it
         std::int64_t climbed = 0;
+        // The rest of a chord that is strummed, one note after another.
+        struct { std::uint64_t notes = 0; int index = 0; double at = forever, every = 0.0, until = 0.0, glide = 0.0; int velocity = 0; bool ties = false; } strum;
     };
     struct Player
     {
@@ -108,12 +113,14 @@ private:
     double timeOf (const Pattern&, int row, std::int64_t count, double origin, int sequencer) const noexcept;
     void play (int sequencer);
     void beginStep (int sequencer, int row);
+    static bool wanders (const Pattern&, int row, std::int64_t count, int voiceLuck, Sound&) noexcept;
     void strike (int sequencer, int row, double at, double stepBeats);
     void findNext (int sequencer) noexcept;
     void start (int sequencer, int voice, int note, int channel, int velocity, double until, bool ties, double glide);
     void end (Voice&);
     void endTied (int sequencer, int row, std::uint64_t except);
     void endAll();
+    void sound (int sequencer, int row, int note, int velocity, double until, bool ties, bool overlaps, bool mayRingOn, double glide);
     int voiceFor (Player&, int note, int numVoices) const noexcept;
     void write (int sequencer, int row, int note, int velocity);
     void writeEnd (int sequencer, int row, int note);
