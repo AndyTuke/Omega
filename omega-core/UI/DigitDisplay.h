@@ -32,6 +32,6 @@ private:
     std::function<juce::String()> hint;
     std::function<void (int)> onTurn;
     juce::String text;
-    juce::Colour lit { 0xffff3a30 }, unlit { 0xff35292a };
+    juce::Colour lit { colour::digitLit }, unlit { colour::digitUnlit };
 };
 } // namespace omega::ui

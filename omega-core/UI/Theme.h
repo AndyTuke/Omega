@@ -22,6 +22,8 @@ inline const juce::Colour writeHead   { 0xffe5534b };  // red
 inline const juce::Colour ledOff      { 0xff34353a };
 inline const juce::Colour windowOff   { 0xffb6b7bd }; // a small flat lamp's window, not lit
 inline const juce::Colour keyWindowOff { 0xff8b8c8e }; // ... in a key
+inline const juce::Colour digitLit     { 0xffff3a30 }; // a bar of a number display
+inline const juce::Colour digitUnlit   { 0xff35292a };
 inline const juce::Colour bitOff      { 0xff8c8080 }; // a clear lens, not lit
 inline const juce::Colour bitOn       { 0xffff3026 };
 inline const juce::Colour buttonCyan  { 0xff35b8e8 };
