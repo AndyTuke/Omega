@@ -157,8 +157,8 @@ $table1 = @(
     @("UNDO, RANDOM", "The two arrows and the dice. After SHIFT: REDO, and a new random pattern"),
     @("ARRANGER", "The wall of bricks: the song"),
     @("KEYBOARD", "The piano keys. After SHIFT: PREVIEW"),
-    @("ARP", "The steps going up and down. After SHIFT: hold, which this manual calls LATCH"),
-    @("STOP, REC, PLAY", "At the foot. PLAY after SHIFT is TAP")
+    @("ARP", "The steps going up and down. After SHIFT: hold, which keeps keys down"),
+    @("STOP, REC, PLAY", "At the foot. PLAY after SHIFT is TAP; STOP after SHIFT opens CONFIG, for its Sync")
 )
 Table @("Name", "Where it is") $table1 @(130, 302)
 
@@ -344,7 +344,7 @@ Bullet "OctV: how many octaves it adds, up or down, up to seven."
 Bullet "Gate and Div: how long and how fast the notes are."
 Bullet "Leng and Puls: spread so many notes over so many places, for a rhythm. Rot, on the second page, turns it."
 Bullet "Rept and Accnt: repeats of each note, and how much some stand out."
-P "Latch, or SHIFT and ARP, keeps the keys down after you let go."
+P "Latch, or SHIFT and ARP (hold), keeps the keys down after you let go."
 P "In POLY and CHRD the arpeggio can also play the chords written in the steps. For that, open ARP while you see the grid."
 
 H2 "Recording"
@@ -430,7 +430,7 @@ P "The knobs transpose the sequencers by up to 24 notes, 1 to 4 in the upper row
 P "Fills, turned steps and loops are for playing live. To end them all, go back to the steps with BACK, and click BACK once more."
 
 H2 "A Snapshot"
-P "Before you try something wild, right-click LOAD, then click SAVE. Change what you like. LOAD then brings all eight sequencers back as they were. To keep the changes, click SHIFT, then LOAD. Until you have done one of the two, UNDO does the same as LOAD, so do not use it for small mistakes."
+P "Before you try something wild, right-click LOAD, then click SAVE. Change what you like. LOAD then brings all eight sequencers back as they were. To keep the changes, click SHIFT, then LOAD. UNDO still takes back one change at a time."
 
 H2 "Groove"
 P "SHIFT, then FLOW: a feel for all eight. Grov has fourteen, such as Pump, Lazy and Clave. Time and Accnt are how strongly it moves the notes and makes them louder and softer. Len is how many of its sixteen steps it uses."

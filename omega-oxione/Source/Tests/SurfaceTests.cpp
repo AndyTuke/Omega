@@ -584,6 +584,9 @@ void songsLoopsAndPerforming()
     r.press (keySave);
     check (r.surface.screen().message == "SNAPSHOT TAKEN", "LOAD held and SAVE");
     r.step (0) = Step();
+    r.pad (3, 7);
+    r.press (keyUndo);
+    check (! r.step (3).isOn() && r.step (0).notes.get() != before, "UNDO takes back one change, not the snapshot");
     r.mode (0, Mode::saga);
     r.press (keyLoad);
     check (r.step (0).notes.get() == before && r.pattern().getMode() == Mode::mono, "LOAD brings everything back");

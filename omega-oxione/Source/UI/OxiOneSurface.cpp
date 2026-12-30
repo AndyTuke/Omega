@@ -1493,7 +1493,7 @@ void OxiOneSurface::keyDown (Key k, bool held, double seconds)
         return toggleLoop();
     if (! shifted && k == keySave && isDown (keyLoad))
         return takeSnapshot();
-    if (snapshot != nullptr && (k == keyLoad || k == keyUndo))
+    if (snapshot != nullptr && k == keyLoad)
         return endSnapshot (! shifted);
 
     if (k >= keySeq1)
@@ -1602,6 +1602,11 @@ void OxiOneSurface::keyDown (Key k, bool held, double seconds)
             break;
         case key16: case key32: case key48: case key64: pressPage (k - key16, shifted); break;
         case keyStop:
+            if (shifted) // what it follows is among the settings
+            {
+                open (Menu::config);
+                break;
+            }
             project.actions.push ({ Action::allOff });
             device.stop();
             break;
@@ -1646,7 +1651,7 @@ void OxiOneSurface::keyDown (Key k, bool held, double seconds)
             if (shifted)
             {
                 project.latch = project.latch ? 0 : 1;
-                say (project.latch ? "LATCH ON" : "LATCH OFF");
+                say (project.latch ? "HOLD ON" : "HOLD OFF");
                 break;
             }
             if (! arpIsOfSteps())
@@ -2496,7 +2501,7 @@ std::string OxiOneSurface::titleOf (Menu m) const
         case Menu::arp:         return paged (of (arpIsOfSteps() ? "Step Arp" : "Key Arp"));
         case Menu::modLane:     return paged (sequencerName (selected()) + " Mod " + std::to_string (modLane + 1));
         case Menu::lfo:         return sequencerName (selected()) + " LFO " + std::to_string (menuPage % numLfos + 1);
-        case Menu::inputs:      return "CV Inputs";
+        case Menu::inputs:      return "Ext Mod";
         case Menu::none:        break;
     }
     if (view == View::song || view == View::songPatterns)
@@ -2677,7 +2682,6 @@ OxiOneSurface::Light OxiOneSurface::keyLight (Key k) const
         case keyPerf:     return when (view == View::perform);
         case keyInit:
         case keyEnd:      return when (isDown (k) || project.loops[(size_t) selected()][(size_t) line()].isOn);
-        case keyUndo:     return when (snapshot != nullptr);
         case keyFlow:     return when (isDown (k) || menu == Menu::groove);
         case keyLoad:     return when (view == View::load || snapshot != nullptr);
         case keySave:     return when (view == View::save);
@@ -2710,7 +2714,7 @@ std::string OxiOneSurface::keyHint (Key k) const
         case keyBack:     return "BACK: out of a page, back to the steps, everything let go; again: loops, fills and turned steps off.  SHIFT: CONFIG, sync and clock";
         case keyArranger: return "ARRANGER: the song, a row of slots for each sequencer.  SHIFT: the song on or off; it plays from the next PLAY, or at once";
         case keyKeyboard: return "KEYBOARD: the pads are keys, a semitone a column, an octave a row.  SHIFT: PREVIEW, hear a note as it is placed";
-        case keyArp:      return "ARPEGGIATOR: plays the keys held one by one while the sequencer runs; from the steps of POLY and CHRD, their chords.  SHIFT: LATCH, keys stay down";
+        case keyArp:      return "ARPEGGIATOR: plays the keys held one by one while the sequencer runs; from the steps of POLY and CHRD, their chords.  SHIFT: HOLD, keys stay down";
         case keyShift:    return "SHIFT: the next key does what is printed in blue; the knobs are tempo, swing, scale and root. The keyboard's Shift key works too";
         case keyLoad:     return "LOAD: the pads are the patterns, a row for each sequencer; one that is chosen while it plays waits for its moment.  Right-click, then SAVE: a snapshot, and LOAD brings it back.  SHIFT: the saved one again";
         case keyCopy:     return "COPY, then a step, a page or a sequencer.  SHIFT: DUPLICATE, the sequence twice over";
@@ -2728,7 +2732,7 @@ std::string OxiOneSurface::keyHint (Key k) const
         case key32:       return "Steps 17 to 32; again: 81 to 96.  SHIFT: a note higher";
         case key48:       return "Steps 33 to 48; again: 97 to 112.  SHIFT: a note lower";
         case key64:       return "Steps 49 to 64; again: 113 to 128.  SHIFT: one step later";
-        case keyStop:     return "STOP, and end every note";
+        case keyStop:     return "STOP, and end every note.  SHIFT: CONFIG, where Sync says what it follows";
         case keyRec:      return "RECORD what is played on the pads or over MIDI.  Right-click: step by step.  SHIFT: its settings";
         case keyPlay:     return "PLAY. In a song it plays while the song does.  SHIFT: TAP the tempo";
         case keyPerf:     return "PERFORM: a row for each sequencer: mute, transpose, fills and loops.  SHIFT: load a MIDI file into this one";
