@@ -231,6 +231,7 @@ KeyPicture keyPicture (Key k)
         case Key::step: return { "key-step", 42.0f, 58.0f };
         case Key::lamped: return { "key-lamped", 52.0f, 52.0f };
         case Key::lettering: return { nullptr, 94.0f, 27.0f };
+        case Key::touch: return { nullptr, 64.0f, 78.0f };
         case Key::left: return { "key-left", 20.0f, 20.0f };
         case Key::right: return { "key-right", 20.0f, 20.0f };
         case Key::square: break;

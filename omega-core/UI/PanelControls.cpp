@@ -264,7 +264,7 @@ art::Key LedButton::keyShape() const
         case Look::framedBroad:  return art::Key::framedBroad;
         case Look::keyStep:      return art::Key::step;
         case Look::keyLamped:    return art::Key::lamped;
-        case Look::touch:
+        case Look::touch:        return art::Key::touch;
         case Look::lettering:    return art::Key::lettering;
         default:                 return art::Key::square;
     }

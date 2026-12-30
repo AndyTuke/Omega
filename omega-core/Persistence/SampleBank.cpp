@@ -138,6 +138,7 @@ void SampleBank::write (juce::ValueTree& state) const
             if (const auto& p = *places[(std::size_t) i]; p.saved.isNotEmpty())
                 all.appendChild ({ sampleType, { { placeProperty, i }, { nameProperty, p.name }, { soundProperty, p.saved } } }, nullptr);
     }
+    state.removeChild (state.getChildWithName (samplesType), nullptr); // a state once loaded still has those
     if (all.getNumChildren() > 0)
         state.appendChild (all, nullptr);
 }

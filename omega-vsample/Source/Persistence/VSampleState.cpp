@@ -11,13 +11,19 @@ const juce::Identifier soundsType { "sounds" }, partType { "part" }, songType { 
 juce::Identifier laneId (int lane) { return "move" + juce::String (partKnobs[knobOfLane (lane)].id) + (lane < numPartKnobs ? "" : "End"); }
 } // namespace
 
-void writeSounds (juce::ValueTree& state, const VSampleMemory& memory)
+void writeSounds (juce::ValueTree& state, const VSampleMemory& memory, int onPanel)
 {
     juce::ValueTree all (soundsType);
     for (int s = 0; s < numSequences; ++s)
         for (int p = 0; p < numParts; ++p)
         {
-            const auto sound = memory.sound (s, p);
+            auto sound = memory.sound (s, p);
+            if (s == onPanel)
+            {
+                const auto moves = sound.moves;
+                sound = PartSound::initial (p);
+                sound.moves = moves;
+            }
             if (sound == PartSound::initial (p))
                 continue;
             juce::ValueTree one (partType);
@@ -45,6 +51,7 @@ void writeSounds (juce::ValueTree& state, const VSampleMemory& memory)
                 order.add (juce::String (sequence + 1));
             all.appendChild ({ songType, { { numberProperty, s + 1 }, { orderProperty, order.joinIntoString (" ") } } }, nullptr);
         }
+    state.removeChild (state.getChildWithName (soundsType), nullptr); // a state once loaded still has those
     state.appendChild (all, nullptr);
 }
 

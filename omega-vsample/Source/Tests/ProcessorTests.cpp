@@ -152,8 +152,15 @@ void projectsKeepEverything()
         apart = std::max (apart, std::abs (fromA[i] - fromB[i]));
     }
     CHECK (loudest > 0.02f && apart < 1.0e-3f);
+    // What is changed after loading is what the next save has.
+    b->memory().setKnob (6, 3, level, 0.125f);
     b->clearSample (41);
     run (*b, 2);
+    juce::MemoryBlock again;
+    b->getStateInformation (again);
+    a->setStateInformation (again.getData(), (int) again.getSize());
+    CHECK (a->memory().knob (6, 3, level) == 0.125f && ! a->hasOwnSample (41));
+    a->setStateInformation (saved.getData(), (int) saved.getSize());
     b->showNow();
     CHECK (! b->hasOwnSample (41) && b->sampleName (41) != a->sampleName (41));
 
@@ -182,6 +189,29 @@ void soundsKeepTheirPitch()
     CHECK (std::abs ((int) kept.size() - 31250) <= 2);
     CHECK (std::abs (level (kept) - 0.3535) < 0.01);
     CHECK (level (omega::SampleBank::resampled (sine (22000.0, 96000.0), 96000.0, 31250.0)) < 0.005);
+}
+
+// A save loaded and saved again is the same, also when a host set the knobs and no sound has been made since.
+void savingTwiceIsTheSame()
+{
+    auto p = make();
+    juce::Random random (3);
+    for (auto* parameter : p->getParameters())
+        if (auto* knob = dynamic_cast<juce::RangedAudioParameter*> (parameter); knob != nullptr && ! knob->isDiscrete())
+            knob->setValueNotifyingHost (random.nextFloat());
+    const auto saved = [&p]
+    {
+        juce::MemoryBlock data;
+        p->getStateInformation (data);
+        return data;
+    };
+    const auto first = saved();
+    p->setStateInformation (first.getData(), (int) first.getSize());
+    const auto second = saved();
+    CHECK (first == second);
+    if (! (first == second))
+        for (const auto* m : { &first, &second })
+            juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile (m == &first ? "vsample-first.xml" : "vsample-second.xml").replaceWithData (m->getData(), m->getSize());
 }
 
 void everyPresetPlays()
@@ -217,6 +247,7 @@ int main()
     knobsFollowTheSequence();
     projectsKeepEverything();
     soundsKeepTheirPitch();
+    savingTwiceIsTheSame();
     everyPresetPlays();
     nothingOverlaps();
     if (failures == 0)

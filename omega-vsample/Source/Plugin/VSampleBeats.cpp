@@ -95,6 +95,8 @@ const std::map<std::string_view, std::function<void (Beat&)>>& beats()
 {
     constexpr float same = Beat::same;
     static const std::map<std::string_view, std::function<void (Beat&)>> all {
+        // What a new one starts with: its own sounds as they are, and every sequence but the first empty.
+        { "Init", [] (Beat& b) { b.steps (1, "x...x...x...x...").steps (2, "....x.......x...").steps (4, "..x...x...x...x."); } },
         { "Basement Tape", [] (Beat& b)
           {
               b.part (1, roomKick, "x..x..x...x.....", { { hiCut, 0.7f } })

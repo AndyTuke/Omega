@@ -25,11 +25,12 @@ Twenty-one Windows plugins modelled on hardware instruments, and **Omega Rack** 
 | **Omega RD-9** | Behringer RD-9, after the Roland TR-909 | Analogue drums with sampled cymbals, 32 patterns, swing, flams and accents for each drum |
 | **Omega BMX** | Behringer BMX, after the Oberheim DMX | Sampled drum machine with the DMX's stepped 8-bit sound; the recordings are our own |
 | **Omega LmDrum** | Behringer LM DRUM, after the Linn LM-2 LinnDrum | Sampled drum machine with the LinnDrum's bright 8-bit sound; the recordings are our own |
+| **Omega V-Sample** | Korg volca sample | Lo-fi sample drum machine: ten parts, a hundred sounds of our own and room for yours, and sequences that remember every knob on every step |
 | **Omega Rack** | (all of them) | Up to eight of the synths and drum machines above in one window, with sequencers beside them to play them, patched together with cables, with a mixer; in a DAW each channel can go to its own output |
 
 Each one comes as a **VST3**, a **CLAP** and a **Standalone** app (no DAW needed).
 
-> Omega is an unofficial fan project. It is not made by, endorsed by or connected with Moog Music Inc., Behringer, Sequential, ARP, Pearl, Simmons, Korg, Roland, Linn or Oberheim. DFAM, Mother-32, Subharmonicon, Labyrinth and Moog are trademarks of Moog Music Inc.; the other names belong to their owners. All are used here only to say which instrument each plugin is modelled on.
+> Omega is an unofficial fan project. It is not made by, endorsed by or connected with Moog Music Inc., Behringer, Sequential, ARP, Pearl, Simmons, Korg, Roland, Linn or Oberheim. DFAM, Mother-32, Subharmonicon, Labyrinth and Moog are trademarks of Moog Music Inc.; volca is a trademark of KORG Inc.; the other names belong to their owners. All are used here only to say which instrument each plugin is modelled on.
 
 ## The panels
 

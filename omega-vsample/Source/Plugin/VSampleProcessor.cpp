@@ -82,6 +82,7 @@ VSampleProcessor::VSampleProcessor()
     record = parameterPointer ("record");
     syncRate = parameterPointer ("syncRate");
     cacheCableParameters (engine.patchBay());
+    playBeat ("Init", engine.memory(), engine.sequencer());
     captureDefaultState();
     startTimerHz (30);
 }
@@ -259,9 +260,10 @@ void VSampleProcessor::clearSample (int place)
 
 void VSampleProcessor::writeExtraState (juce::ValueTree& state) const
 {
-    state.setProperty (shownProperty, shownSequence(), nullptr);
+    const int onPanel = shown.load();
+    state.setProperty (shownProperty, onPanel, nullptr);
     writeDrumPatterns (state, engine.sequencer(), numParts);
-    writeSounds (state, engine.memory());
+    writeSounds (state, engine.memory(), onPanel);
     bank.write (state);
 }
 
@@ -270,10 +272,11 @@ void VSampleProcessor::readExtraState (const juce::ValueTree& state)
     readDrumPatterns (state, engine.sequencer(), numParts);
     readSounds (state, engine.memory());
     bank.read (state);
-    const int s = juce::jlimit (0, numSequences - 1, (int) state.getProperty (shownProperty, 0));
-    takeIntoMemory (s); // the parameters have been read already, and may be newer than the memory saved with them
+    const int s = juce::jlimit (-1, numSequences - 1, (int) state.getProperty (shownProperty, 0));
+    if (s >= 0) // its knobs are the parameters, which have been read already
+        takeIntoMemory (s);
     shown = s;
-    sequenceView = s;
+    sequenceView = s >= 0 ? s : juce::jlimit (0, numSequences - 1, juce::roundToInt (sequence->load()));
     makeSamplesReady();
 }
 
