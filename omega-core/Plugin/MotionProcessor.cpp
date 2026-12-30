@@ -15,6 +15,14 @@ void MotionProcessor::addSequenceParameters (juce::AudioProcessorValueTreeState:
     addChoice (layout, "syncRate", "Sync Pulse Every", { "Step", "2 Steps" }, 1);
 }
 
+void MotionProcessor::addChainParameter (juce::AudioProcessorValueTreeState::ParameterLayout& layout, int numSequences)
+{
+    juce::StringArray names { "Off" };
+    for (int i = 1; i <= numSequences; ++i)
+        names.add ("To " + juce::String (i));
+    addChoice (layout, "chain", "Chain", names, 0);
+}
+
 void MotionProcessor::attach (MotionSequencer& s)
 {
     machine = &s;
@@ -23,12 +31,30 @@ void MotionProcessor::attach (MotionSequencer& s)
     hostSync = parameterPointer ("hostSync");
     record = parameterPointer ("record");
     syncRate = parameterPointer ("syncRate");
+    if (apvts.getParameter ("chain") != nullptr)
+        chainTo = parameterPointer ("chain");
 }
 
 int MotionProcessor::shownSequence() const noexcept { return chosenSequence(); }
 
 MotionSequencer::Settings MotionProcessor::sequenceSettings() noexcept
 {
+    if (chainTo != nullptr)
+        if (const int from = chosenSequence(), to = juce::roundToInt (chainTo->load()) - 1; from != chainFrom || to != chainEnd)
+        {
+            chainFrom = from;
+            chainEnd = to;
+            std::array<int, DrumSequencer::maxSongParts> order {};
+            int count = 0;
+            if (to >= 0 && to != from)
+                for (int i = from; count < (int) order.size(); i += to > from ? 1 : -1)
+                {
+                    order[(size_t) count++] = i;
+                    if (i == to)
+                        break;
+                }
+            machine->patterns().setSong ({ order.data(), (size_t) count });
+        }
     MotionSequencer::Settings s;
     s.hostSync = hostSync->load() > 0.5f && canSyncToHost();
     s.run = mayRun (run->load() > 0.5f, machine->transport().isMidiClockActive());

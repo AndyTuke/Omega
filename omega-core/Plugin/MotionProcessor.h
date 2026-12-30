@@ -22,6 +22,7 @@ public:
     const MotionMemory& motion() const noexcept { return machine->motion(); }
     int endLaneOf (int knob) const noexcept { return machine->motions().endLaneOf (knob); }
     void copySequence (int from, int to) noexcept { machine->copyPattern (from, to); }
+    void shiftSequence (int index, int way) noexcept { machine->shiftPattern (index, way); }
     bool doubleSequence (int index) noexcept { return machine->doublePattern (index); }
     void edited() { updateHostDisplay (juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); } // there is something to save
     virtual int shownSequence() const noexcept; // the one the panel is about
@@ -34,6 +35,8 @@ public:
 
 protected:
     static void addSequenceParameters (juce::AudioProcessorValueTreeState::ParameterLayout&, int numSequences);
+    // For one that plays several sequences after another: from the chosen one to this one, round and round.
+    static void addChainParameter (juce::AudioProcessorValueTreeState::ParameterLayout&, int numSequences);
     void attach (MotionSequencer&); // the engine's, first thing in the product's constructor
 
     // Audio thread, in readPanel. Without the shuffle.
@@ -61,13 +64,15 @@ protected:
         soundingNotes[1].store (high, std::memory_order_relaxed);
     }
 
+    void rejoinHost() noexcept override { machine->drums().rejoinHost(); }
     void setHostTransport (double ppq, double bpm, bool playing) noexcept override { machine->drums().setHostTransport (ppq, bpm, playing); }
     bool handleClock (const juce::MidiMessage&) noexcept; // true if it was a clock, a start or a stop
     void endBlock() override { stepView.store (machine->playingStep(), std::memory_order_relaxed); }
 
 private:
     MotionSequencer* machine = nullptr;
-    std::atomic<float>*sequence = nullptr, *run = nullptr, *hostSync = nullptr, *record = nullptr, *syncRate = nullptr;
+    std::atomic<float>*sequence = nullptr, *run = nullptr, *hostSync = nullptr, *record = nullptr, *syncRate = nullptr, *chainTo = nullptr;
+    int chainFrom = -1, chainEnd = -1;
     struct Watched { juce::RangedAudioParameter* parameter; int voice, knob; float seen; };
     std::vector<Watched> knobs;
     std::uint32_t loadsSeen = 0;

@@ -10,9 +10,7 @@
 #include <Audio/SmoothedKnobs.h>
 #include <Audio/SwitchFade.h>
 #include <Modulation/PatchBay.h>
-#include <Sequencer/HeldKeys.h>
-#include <Sequencer/MotionSequencer.h>
-#include <Sequencer/StepNotePlayer.h>
+#include <Sequencer/NoteLines.h>
 
 namespace omega::vtrio
 {
@@ -72,18 +70,16 @@ private:
         bool sliding = false;
     };
 
-    void begin (int line, int note, bool slides) noexcept;
+    friend class NoteLines<numOscillators>;
+    void begin (int line, const StepNotePlayer::Event&, bool byHand) noexcept;
     void end (int line, int note) noexcept;
-    void play (int line, const StepNotePlayer::Event&) noexcept;
-    void startStep() noexcept;
     float knob (int which) const noexcept { return moved[(size_t) which].getCurrent(); }
 
     PatchBay bay;
     Settings settings;
     MotionSequencer sequence { numSequences, 1, numMotionKnobs, (1u << numMotionKnobs) - 1u - (1u << octave | 1u << pitch1 | 1u << pitch2 | 1u << pitch3) };
     StepNotes stepNotes { numSequences, numOscillators, 1 };
-    std::array<StepNotePlayer, numOscillators> players;
-    std::array<HeldKeys, numOscillators> held;
+    NoteLines<numOscillators> lines { sequence, stepNotes };
     SmoothedKnobs<numKnobs> knobs;
     std::array<Smoother, numMotionKnobs> moved; // the knobs as the sequence has them, without its steps' edges
     std::array<Voice, numOscillators> voices;

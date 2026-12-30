@@ -1069,6 +1069,33 @@ def vtrio_face():
           fixtures=screws + [(power_socket, VS_X(248), VT_Y(110)), (dark_power_button, VS_X(127), VT_Y(107))])
     for o in bpy.data.objects:  # a pale panel, as the RD-9's
         if o.type == 'LIGHT': o.data.energy *= 1.3
+# The V-Tube's front (VTubeEditor.cpp): blue running out into black through a grid of dots, grey and white keys in a glossy tray.
+VU_Y = lambda y: y * 640 / 957
+def vtube_face():
+    ink = Ink((0.012, 0.012, 0.013))
+    np = ink.np
+    def box(l, t, r, b, corner=4): return ink.box(VS_X(l), VU_Y(t), VS_X(r), VU_Y(b), corner)
+    ink.print([box(20, 22, 1580, 632, 4)], (0.034, 0.037, 0.044))
+    # The blue, in dots that shrink towards the right: turned a little, as a printer's screen is
+    share = np.clip((VS_X(1010) - ink.X) / (VS_X(1010) - VS_X(330)), 0, 1)
+    pitch = 2.6
+    u, v = (ink.X + ink.Y) / pitch / 1.4142, (ink.X - ink.Y) / pitch / 1.4142
+    wave = 0.5 + 0.25 * (np.cos(2 * PI * u) + np.cos(2 * PI * v))
+    dots = np.clip((share * 1.25 - 0.12 - (1 - wave)) * 5 + 0.5, 0, 1) * np.clip(share * 6, 0, 1)
+    inside = np.clip(0.5 - box(20, 22, 1580, 632, 4) * 2, 0, 1)
+    ink.colour += (np.array((0.034, 0.215, 0.600), np.float32) - ink.colour) * (dots * inside)[..., None]
+    ink.print([box(437, 22, 814, 60, 0), box(440, 30, 811, 190, 40)], (0.012, 0.012, 0.014))  # the tube's bezel
+    ink.print([box(24, 638, 1576, 938, 5)], (0.120, 0.122, 0.128))
+    ink.print([box(24, 638, 1576, 641, 0)], (0.300, 0.300, 0.310))
+    ink.print([box(60, 652, 1540, 850, 4)], (0.008, 0.008, 0.009))
+    X = lambda i: 120 + 90.7 * i
+    white = (1, 4, 6, 9, 11, 13)
+    ink.print([box(X(i) - 41, 664, X(i) + 41, 790, 4) for i in range(16) if i not in white], (0.400, 0.406, 0.420))
+    ink.print([box(X(i) - 41, 664, X(i) + 41, 790, 4) for i in white], (0.840, 0.845, 0.855))
+    ink.print([box(80, 468, 344, 599, 4)], (0.004, 0.004, 0.004))  # the display's window
+    front(ink, screws=[(VS_X(x), VU_Y(y)) for x, y in ((53, 59), (1550, 60), (52, 604), (1550, 604))], rough=0.36,
+          sockets=[(scaled(midi_socket, 1.6), VS_X(1076), VU_Y(143), 40.0)],
+          fixtures=[(power_socket, VS_X(248), VU_Y(110)), (dark_power_button, VS_X(127), VU_Y(106))])
 def dark_power_button():  # radius 23: a flat black cap in a narrow gap
     lathe('gap', [(24.6, 0.35), (22.0, 0.35)], dark_hole(), 128)
     lathe('cap', [(22.4, -2.0), (22.4, 4.0), (21.6, 5.6), (19.6, 6.4), (0.01, 6.6)], black_plastic(0.30), 192, None, 50)
@@ -1216,7 +1243,7 @@ parts += [('plug-collar', plug_collar, 11, 11),
           ('face-rs9', rs9_face, FACE_W / 2, FACE_H / 2), ('face-monopoly', monopoly_face, FACE_W / 2, FACE_H / 2),
           ('face-td3', td3_face, FACE_W / 2, FACE_H / 2), ('face-td3mo', td3mo_face, FACE_W / 2, FACE_H / 2),
           ('face-grind', grind_face, FACE_W / 2, FACE_H / 2),
-          ('face-vsample', vsample_face, FACE_W / 2, FACE_H / 2), ('face-vbeats', vbeats_face, FACE_W / 2, FACE_H / 2), ('face-vtrio', vtrio_face, FACE_W / 2, FACE_H / 2), ('face-bc5', bc5_face, FACE_W / 2, FACE_H / 2),
+          ('face-vsample', vsample_face, FACE_W / 2, FACE_H / 2), ('face-vbeats', vbeats_face, FACE_W / 2, FACE_H / 2), ('face-vtrio', vtrio_face, FACE_W / 2, FACE_H / 2), ('face-vtube', vtube_face, FACE_W / 2, FACE_H / 2), ('face-bc5', bc5_face, FACE_W / 2, FACE_H / 2),
           ('face-ab16', ab16_face, FACE_W / 2, FACE_H / 2)]
 shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small', small_knob, 40, 40),
            ('shadow-knob-skirted', skirted_knob, 58, 58),

@@ -89,6 +89,19 @@ public:
     {
         each ([&] (int l, int s, int i) { setNote (to, l, s, note (from, l, s, i), i); });
     }
+    void shift (int pattern, int length, int way) noexcept // as DrumPattern's
+    {
+        for (int l = 0; l < lines; ++l)
+            for (int i = 0; i < perStep; ++i)
+            {
+                std::array<StepNote, maxSteps> row;
+                for (int s = 0; s < maxSteps; ++s)
+                    row[(std::size_t) s] = note (pattern, l, s, i);
+                DrumPattern::shiftRow (row, length, way);
+                for (int s = 0; s < maxSteps; ++s)
+                    setNote (pattern, l, s, row[(std::size_t) s], i);
+            }
+    }
     // The steps from length on as those before it: for a pattern made twice as long.
     void repeat (int pattern, int length) noexcept
     {

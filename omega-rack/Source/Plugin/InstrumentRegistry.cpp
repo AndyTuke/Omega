@@ -23,6 +23,7 @@
 #include "Plugin/VSampleProcessor.h"
 #include "Plugin/VBeatsProcessor.h"
 #include "Plugin/VTrioProcessor.h"
+#include "Plugin/VTubeProcessor.h"
 #include "Plugin/Bc5Processor.h"
 #include "Plugin/Sds3Processor.h"
 #include "Plugin/SubharmoniconProcessor.h"
@@ -56,6 +57,7 @@ const std::vector<InstrumentType>& instrumentTypes()
         { InstrumentType::drums, &vsample::VSampleProcessor::product,             [] { return std::make_unique<vsample::VSampleProcessor>(); } },
         { InstrumentType::drums, &vbeats::VBeatsProcessor::product,               [] { return std::make_unique<vbeats::VBeatsProcessor>(); } },
         { InstrumentType::synths, &vtrio::VTrioProcessor::product,                [] { return std::make_unique<vtrio::VTrioProcessor>(); } },
+        { InstrumentType::synths, &vtube::VTubeProcessor::product,                [] { return std::make_unique<vtube::VTubeProcessor>(); } },
         { InstrumentType::drums, &bc5::Bc5Processor::product,                     [] { return std::make_unique<bc5::Bc5Processor>(); } },
         { InstrumentType::sequencers, &ab16::Ab16Processor::product,                   [] { return std::make_unique<ab16::Ab16Processor>(); } },
     };

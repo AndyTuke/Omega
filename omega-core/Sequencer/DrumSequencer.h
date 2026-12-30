@@ -50,6 +50,29 @@ struct DrumPattern
         return true;
     }
 
+    // Everything on a step moves to the next one (way 1) or the one before (-1), round the pattern's end.
+    constexpr void shift (int way) noexcept
+    {
+        const auto all = length >= maxSteps ? ~std::uint64_t { 0 } : (std::uint64_t { 1 } << length) - 1;
+        const auto turn = [&] (std::uint64_t& row)
+        {
+            const auto in = row & all;
+            row = ((way > 0 ? in << 1 | in >> (length - 1) : in >> 1 | (in & 1) << (length - 1)) & all) | (row & ~all);
+        };
+        for (auto* rows : { &hits, &soft, &maybe, &flam, &twice, &often })
+            for (auto& row : *rows)
+                turn (row);
+        turn (accents);
+        turn (skipped);
+        shiftRow (levels, length, way);
+    }
+    template <typename Row>
+    static constexpr void shiftRow (Row& row, int length, int way) noexcept
+    {
+        const auto end = row.begin() + length;
+        way > 0 ? std::rotate (row.begin(), end - 1, end) : std::rotate (row.begin(), row.begin() + 1, end);
+    }
+
     bool operator== (const DrumPattern&) const = default;
 };
 

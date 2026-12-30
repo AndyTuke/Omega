@@ -42,6 +42,10 @@ protected:
     void addMotionKnob (int lane, const juce::StringArray& ids, float x, float y, int size, const std::function<void (PanelKnob&)>& dress, const std::function<void (EndlessKnob&)>& dressHeld,
                         int firstVoice = 0, std::function<int()> voice = {});
 
+    // Two of those at one place: the second is there while FUNC is lit.
+    void pairWithFunc (int lane, int laneWithFunc);
+    void pairWithFunc (PanelKnob& plain, PanelKnob& withFunc) { plainPairs.push_back ({ &plain, &withFunc }); }
+
     // The buttons these machines share, in keyColours. A press after FUNC, or a right-click, does what is printed under them.
     struct KeyColours { juce::Colour rest { 0xfff0f0ee }, lit { 0xffffb4aa }, strongRest { 0xffd03a2c }, strongLit { 0xffff3228 }; }; // strong: PLAY and REC
     KeyColours keyColours;
@@ -56,12 +60,14 @@ protected:
     // The display follows a value while it is turned: the one that has changed while the part and the sequence have not.
     void watchValue (std::function<juce::RangedAudioParameter*()> which, std::function<juce::String (float share)> text);
     void watchValue (const juce::String& id); // 0 to 127
+    bool blinkIsOn() const { return turnsOfTimer / 4 % 2 == 0; }
     void say (const juce::String& fourDigits); // for a moment, on the display
     void showSyncMenu (juce::PopupMenu& onto); // following the DAW, and the pulses at SYNC; its items are from firstSyncItem on
     void pickSync (int item); // and those of showMotionMenu
     static constexpr int firstSyncItem = 5000;
     void showMotionMenu (juce::PopupMenu& onto); // for a panel with no keys for it: whether the recorded knobs play, and their end
     bool loadOrSaveSequence (int key, bool saves, int count); // the usual loadOrSave
+    bool chainTo (int key); // with a "chain" parameter: a right-click after MEMORY plays from the sequence shown to this one
 
     // ---- What the keys are for
     bool takeFunc (bool secondary);
@@ -136,9 +142,12 @@ private:
         int firstVoice = 0;
         std::function<int()> voice;
         int shownVoice = -1, shownHeld = -2;
+        int side = 0; // 1: only without FUNC, 2: only with it
     };
     int voiceOf (const MotionKnob& k) const { return k.voice ? k.voice() : voiceNow(); }
     std::vector<MotionKnob> motionKnobs;
+    std::vector<std::pair<PanelKnob*, PanelKnob*>> plainPairs;
+    bool shownFunc = false;
     LedButton *lengthKey = nullptr, *funcKey = nullptr, *muteKey = nullptr, *memoryKey = nullptr, *stepModeKey = nullptr, *playKey = nullptr, *recordKey = nullptr;
 
     struct Value { std::function<juce::RangedAudioParameter*()> which; std::function<juce::String (float)> text; float seen; };

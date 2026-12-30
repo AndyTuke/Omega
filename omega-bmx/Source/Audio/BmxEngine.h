@@ -43,6 +43,7 @@ public:
 
     void prepare (double engineSampleRate);
     void setSettings (const Settings&);
+    void rejoinHost() noexcept { player.rejoinHost(); }
     void setHostTransport (double ppq, double bpm, bool playing) noexcept { player.setHostTransport (ppq, bpm, playing); }
     PatchBay& patchBay() noexcept { return bay; } // empty: the panel has no sockets
     DrumSequencer& sequencer() noexcept { return player.patterns(); }

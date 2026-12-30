@@ -14,14 +14,13 @@ public:
     static constexpr int lowestKey = 33; // A1
 
 protected:
-    enum NoteJob { slideJob = firstOwnJob, accentJob, firstJobOfProduct }; // the keys turn a mark of their step's note on or off
+    enum NoteJob { slideJob = firstOwnJob, accentJob, firstJobOfProduct }; // the keys mark their step's note
 
     NoteKeyEditor (MotionProcessor&, const PictureMap&, StepNotes&);
 
     // A key in the sixteen; its place, and what else is drawn on it, are the product's.
     void wireKey (LedButton&, int index);
-    void addSlideKey (float x, float y);   // FUNC with it chooses slides at random
-    void addAccentKey (float x, float y);  // and accents
+    void addMarkKey (int whichJob, float x, float y, const juce::String& hint); // starts it; FUNC with it marks steps at random
 
     virtual int lineNow() const { return 0; }                    // that the keys are for
     virtual juce::String lineName() const { return {}; }         // for the hints, when there is more than one
@@ -32,7 +31,11 @@ protected:
     void clearLine (int line);
     void clearAll();                       // every line, and the recorded knobs
     void scatter (int whichJob);           // marks at random
-    bool isMarked (int whichJob, int step) const;
+
+    // A mark is 0 for none, up to mostOf (its job). Those here are the notes' own, there or not.
+    virtual int mostOf (int whichJob) const { return whichJob == slideJob || whichJob == accentJob ? 1 : 0; }
+    virtual int markOf (int whichJob, int step) const;
+    virtual void setMark (int whichJob, int step, int value);
     bool anyMarked (int whichJob) const;
 
     void pressUsual (int key, bool secondary) override;
@@ -52,8 +55,7 @@ protected:
 
 private:
     void playKey (int key);
-    void pressOwnJobOn (int whichJob, int step);
-    LedButton *slideKey = nullptr, *accentKey = nullptr;
+    std::vector<std::pair<LedButton*, int>> markKeys;
     juce::Random random;
     void showOwnBefore() override;
 };

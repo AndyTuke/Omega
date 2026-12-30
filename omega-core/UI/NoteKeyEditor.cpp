@@ -17,38 +17,42 @@ void NoteKeyEditor::wireKey (LedButton& k, int index)
     keys[(size_t) index] = &k;
 }
 
-void NoteKeyEditor::addSlideKey (float x, float y)
+void NoteKeyEditor::addMarkKey (int whichJob, float x, float y, const juce::String& hint)
 {
-    slideKey = &button (x, y, keyColours.rest, keyColours.lit, [] { return juce::String ("SLIDES:  then a step's key makes its note glide into the next one. With FUNC, RAND: slides by chance"); });
-    slideKey->onDown = [this] (bool secondary) { takeFunc (secondary) ? scatter (slideJob) : setJob (slideJob); };
-}
-
-void NoteKeyEditor::addAccentKey (float x, float y)
-{
-    accentKey = &button (x, y, keyColours.rest, keyColours.lit, [] { return juce::String ("ACCENTS:  then a step's key stresses its note. With FUNC, RAND: accents by chance"); });
-    accentKey->onDown = [this] (bool secondary) { takeFunc (secondary) ? scatter (accentJob) : setJob (accentJob); };
+    auto& k = button (x, y, keyColours.rest, keyColours.lit, [hint] { return hint; });
+    k.onDown = [this, whichJob] (bool secondary) { takeFunc (secondary) ? scatter (whichJob) : setJob (whichJob); };
+    markKeys.push_back ({ &k, whichJob });
 }
 
 void NoteKeyEditor::showOwnBefore()
 {
-    if (slideKey != nullptr)
-        slideKey->setLit (job == slideJob);
-    if (accentKey != nullptr)
-        accentKey->setLit (job == accentJob);
+    for (auto& [key, itsJob] : markKeys)
+        key->setLit (job == itsJob);
 }
 
 // ---- The notes and their marks
 
-bool NoteKeyEditor::isMarked (int whichJob, int step) const
+int NoteKeyEditor::markOf (int whichJob, int step) const
 {
     const auto n = notes.note (machine.shownSequence(), lineNow(), step);
-    return n.isThere() && (whichJob == slideJob ? n.slide : n.accent);
+    return n.isThere() && (whichJob == slideJob ? n.slide : n.accent) ? 1 : 0;
+}
+
+void NoteKeyEditor::setMark (int whichJob, int step, int value)
+{
+    const int now = machine.shownSequence();
+    for (int i = 0; i < notes.notesPerStep(); ++i)
+        if (auto n = notes.note (now, lineNow(), step, i); n.isThere())
+        {
+            (whichJob == slideJob ? n.slide : n.accent) = value > 0;
+            notes.setNote (now, lineNow(), step, n, i);
+        }
 }
 
 bool NoteKeyEditor::anyMarked (int whichJob) const
 {
     for (int s = 0; s < StepNotes::maxSteps; ++s)
-        if (isMarked (whichJob, s))
+        if (markOf (whichJob, s) != 0)
             return true;
     return false;
 }
@@ -56,16 +60,15 @@ bool NoteKeyEditor::anyMarked (int whichJob) const
 void NoteKeyEditor::clearMarks (int whichJob)
 {
     for (int s = 0; s < StepNotes::maxSteps; ++s)
-        if (isMarked (whichJob, s))
-            pressOwnJobOn (whichJob, s);
+        setMark (whichJob, s, 0);
     machine.edited();
 }
 
+// One step in four gets a mark, of any strength it has.
 void NoteKeyEditor::scatter (int whichJob)
 {
     for (int s = 0; s < lengthNow(); ++s)
-        if (isMarked (whichJob, s) != (random.nextInt (4) == 0))
-            pressOwnJobOn (whichJob, s);
+        setMark (whichJob, s, random.nextInt (4) == 0 ? 1 + random.nextInt (mostOf (whichJob)) : 0);
     machine.edited();
     say ("rAnd");
 }
@@ -84,19 +87,6 @@ void NoteKeyEditor::clearAll()
     for (int l = 0; l < notes.numLines(); ++l)
         clearLine (l);
     machine.motion().clear (machine.shownSequence(), 0);
-}
-
-// Turns a mark on or off, on every note of a step.
-void NoteKeyEditor::pressOwnJobOn (int whichJob, int step)
-{
-    const int now = machine.shownSequence();
-    const bool on = ! isMarked (whichJob, step);
-    for (int i = 0; i < notes.notesPerStep(); ++i)
-        if (auto n = notes.note (now, lineNow(), step, i); n.isThere())
-        {
-            (whichJob == slideJob ? n.slide : n.accent) = on;
-            notes.setNote (now, lineNow(), step, n, i);
-        }
 }
 
 // ---- What the keys do
@@ -146,9 +136,10 @@ void NoteKeyEditor::pressStepRecord (int key)
 
 void NoteKeyEditor::pressOwnJob (int key, bool)
 {
-    if (isPast (key) || (job != slideJob && job != accentJob))
+    if (isPast (key) || mostOf (job) == 0)
         return;
-    pressOwnJobOn (job, stepOf (key));
+    const int step = stepOf (key), next = (markOf (job, step) + 1) % (mostOf (job) + 1);
+    setMark (job, step, next);
     machine.edited();
 }
 
@@ -170,12 +161,14 @@ std::uint32_t NoteKeyEditor::usualLights() const
     return lights ^ onPage (machine.playingStep());
 }
 
+// Lit for a mark, blinking for the stronger one of a kind that has two.
 std::uint32_t NoteKeyEditor::ownJobLights() const
 {
     std::uint32_t lights = 0;
     for (int i = 0; i < numKeys; ++i)
-        lights |= ! isPast (i) && isMarked (job, stepOf (i)) ? 1u << i : 0u;
-    return lights ^ onPage (machine.playingStep());
+        if (const int mark = isPast (i) ? 0 : markOf (job, stepOf (i)); mark == 1 || (mark > 1 && blinkIsOn()))
+            lights |= 1u << i;
+    return mostOf (job) > 1 ? lights : lights ^ onPage (machine.playingStep());
 }
 
 juce::String NoteKeyEditor::usualHint (int key) const

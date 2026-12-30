@@ -18,7 +18,7 @@ public:
     struct Settings
     {
         bool run = true, hostSync = true;
-        float swing = 0.0f; // how late every second step comes, as a share of a step: -0.5 to 0.5; below 0 it comes early
+        float swing = 0.0f; // how late every second step comes, as a share of a step: -0.5 to 0.75; below 0 it comes early
         int repeat = 0;     // above 0, the last so many steps go round and round; the pattern counts on underneath
     };
 
@@ -45,7 +45,7 @@ public:
         if (s.run && ! settings.run)
             clock.forgetStop();
         settings = s;
-        settings.swing = std::clamp (settings.swing, -0.5f, 0.5f);
+        settings.swing = std::clamp (settings.swing, -0.5f, 0.75f);
         if (const int now = drums.stepsPerQuarter(); now != stepsPerQuarter)
         {
             stepsPerQuarter = now;
@@ -60,6 +60,7 @@ public:
         clock.setHostTransport (ppq, bpm, playing);
     }
 
+    void rejoinHost() noexcept { clock.rejoin(); } // a preset or a project replaced the patterns: back to the song's step
     void midiStart() noexcept { clock.midiStart(); drums.rewind(); isAhead = false; forget(); } // the next clock plays step 1
 
     void backToFirst() noexcept { drums.rewind(); isAhead = false; forget(); } // the next pulse plays step 1

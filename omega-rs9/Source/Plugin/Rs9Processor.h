@@ -32,6 +32,7 @@ public:
 protected:
     void prepareEngine (double engineSampleRate) override;
     void readPanel() override;
+    void rejoinHost() noexcept override { engine.rejoinHost(); }
     void setHostTransport (double ppq, double bpm, bool runs) noexcept override { engine.setHostTransport (ppq, bpm, runs); }
     omega::StereoSample tickEngine() noexcept override;
     void handleMidi (const juce::MidiMessage& m) override { sendMidiTo (engine, m); }

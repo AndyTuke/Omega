@@ -66,6 +66,7 @@
 #include "Plugin/VSampleProcessor.h"
 #include "Plugin/VBeatsProcessor.h"
 #include "Plugin/VTrioProcessor.h"
+#include "Plugin/VTubeProcessor.h"
 #include "Plugin/Bc5Processor.h"
 #include "Plugin/Mother32Processor.h"
 #include "Plugin/LabyrinthProcessor.h"
@@ -1558,6 +1559,7 @@ std::vector<std::uint32_t> placeOf (omega::SynthProcessor& p)
     if (auto* d = dynamic_cast<omega::vsample::VSampleProcessor*> (&p)) return { (std::uint32_t) d->playingStep(), (std::uint32_t) d->shownSequence() };
     if (auto* d = dynamic_cast<omega::vbeats::VBeatsProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
     if (auto* d = dynamic_cast<omega::vtrio::VTrioProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
+    if (auto* d = dynamic_cast<omega::vtube::VTubeProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
     CHECK (false); // a new sequenced instrument belongs in this list
     return {};
 }

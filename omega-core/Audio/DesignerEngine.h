@@ -56,6 +56,7 @@ public:
     explicit DesignerEngine (const Spec& s, PatchBay sockets = { {}, {} }) : spec (s), bay (std::move (sockets)) {}
     virtual ~DesignerEngine() = default;
 
+    void rejoinHost() noexcept { player.rejoinHost(); }
     void setHostTransport (double ppq, double bpm, bool playing) noexcept { player.setHostTransport (ppq, bpm, playing); }
     PatchBay& patchBay() noexcept { return bay; } // most of the panels have no sockets
     DrumSequencer& sequencer() noexcept { return player.patterns(); }

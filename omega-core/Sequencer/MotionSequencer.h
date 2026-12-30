@@ -132,6 +132,17 @@ public:
         return true;
     }
 
+    // Everything one step later (way 1) or earlier (-1).
+    void shiftPattern (int index, int way) noexcept
+    {
+        auto p = patterns().pattern (index);
+        p.shift (way);
+        memory.shift (index, p.length, way);
+        if (notes != nullptr)
+            notes->shift (index, p.length, way);
+        patterns().setPattern (index, p);
+    }
+
 private:
     Settings settings;
     DrumPlayer player;

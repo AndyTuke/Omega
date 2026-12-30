@@ -80,6 +80,16 @@ public:
                 setRow (to, v, l, row (from, v, l));
         }
     }
+    void shift (int pattern, int length, int way) noexcept // as DrumPattern's
+    {
+        for (int v = 0; v < voices; ++v)
+            for (int l = 0; l < lanes; ++l)
+            {
+                auto r = row (pattern, v, l);
+                DrumPattern::shiftRow (r, length, way);
+                setRow (pattern, v, l, r);
+            }
+    }
     // The steps from length on as those before it: for a pattern made twice as long.
     void repeat (int pattern, int length) noexcept
     {

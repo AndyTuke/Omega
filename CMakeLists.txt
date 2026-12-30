@@ -89,6 +89,7 @@ add_subdirectory(omega-grind)
 add_subdirectory(omega-vsample)
 add_subdirectory(omega-vbeats)
 add_subdirectory(omega-vtrio)
+add_subdirectory(omega-vtube)
 add_subdirectory(omega-bc5)
 add_subdirectory(omega-ab16)
 

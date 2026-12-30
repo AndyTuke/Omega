@@ -24,7 +24,6 @@ VTrioEngine::VTrioEngine() : bay (makePatchBay())
 {
     for (size_t i = 0; i < settings.knobs.size(); ++i)
         settings.knobs[i] = knobSpecs[i].defaultValue;
-    sequence.attachNotes (stepNotes);
     prepare (sampleRate);
 }
 
@@ -49,10 +48,7 @@ void VTrioEngine::prepare (double engineSampleRate)
         v.tuning.snapTo (0.0f);
         v.gate = v.open = v.sliding = false;
     }
-    for (auto& p : players)
-        p.reset();
-    for (auto& h : held)
-        h.clear();
+    lines.reset();
     envelope.prepare (sampleRate);
     gateEnvelope.prepare (sampleRate);
     gateEnvelope.setTimes (0.0015, 0.01, 0.012);
@@ -79,7 +75,7 @@ void VTrioEngine::setSettings (const Settings& s) noexcept
 
 // ---- Notes
 
-void VTrioEngine::begin (int line, int note, bool slides) noexcept
+void VTrioEngine::begin (int line, const StepNotePlayer::Event& e, bool) noexcept
 {
     bool isAny = false;
     for (int i = 0; i < numOscillators; ++i)
@@ -90,14 +86,14 @@ void VTrioEngine::begin (int line, int note, bool slides) noexcept
             v.open = v.open && v.gate; // it was only ringing on
             continue;
         }
-        v.sliding = slides;
-        v.note = note;
-        if (! slides)
-            v.glide = note;
+        v.sliding = e.slides;
+        v.note = e.note;
+        if (! e.slides)
+            v.glide = e.note;
         v.gate = v.open = true;
         isAny = isAny || ! settings.muted[(size_t) i];
     }
-    if (slides || ! isAny)
+    if (e.slides || ! isAny)
         return;
     envelope.trigger();
     if (settings.lfoSquare)
@@ -111,66 +107,14 @@ void VTrioEngine::end (int line, int note) noexcept
             v.gate = false;
 }
 
-// From the sequence. A key held down on the line plays instead of it.
-void VTrioEngine::play (int line, const StepNotePlayer::Event& e) noexcept
-{
-    if (held[(size_t) line].size() > 0)
-        return;
-    if (e.begins)
-        begin (line, e.note, e.slides);
-    else
-        end (line, e.note);
-}
-
-void VTrioEngine::noteOn (int note, int velocity) noexcept
-{
-    const int line = lineOf (settings.chosen, settings.group);
-    held[(size_t) line].press (note);
-    begin (line, note, false);
-    if (const int step = sequence.record (line); step >= 0)
-        players[(size_t) line].press (stepNotes, sequencer().playingPattern(), line, step, note, velocity);
-}
-
-void VTrioEngine::noteOff (int note) noexcept
-{
-    for (int line = 0; line < numOscillators; ++line)
-        if (auto& keys = held[(size_t) line]; keys.has (note))
-        {
-            const bool wasLast = keys.last() == note;
-            keys.release (note);
-            players[(size_t) line].release (stepNotes, line, note, sequence.stepSamples());
-            if (keys.size() == 0)
-                end (line, note);
-            else if (wasLast)
-                begin (line, keys.last(), true); // back to the one still down, without a new start
-        }
-}
+void VTrioEngine::noteOn (int note, int velocity) noexcept { lines.press (*this, lineOf (settings.chosen, settings.group), note, velocity); }
+void VTrioEngine::noteOff (int note) noexcept { lines.release (*this, note); }
 
 void VTrioEngine::allNotesOff() noexcept
 {
-    for (auto& h : held)
-        h.clear();
-    for (auto& p : players)
-        p.reset();
+    lines.reset();
     for (auto& v : voices)
         v.gate = false;
-}
-
-void VTrioEngine::startStep() noexcept
-{
-    const auto& hits = sequence.hits();
-    const int pattern = sequencer().playingPattern();
-    for (int line = 0; line < numOscillators; ++line)
-    {
-        auto& p = players[(size_t) line];
-        bool sounds = hits.has (line) && lineOf (line, settings.group) == line;
-        if (settings.steps.recording && p.anyDown() && ! p.isWriting (hits.step))
-        {
-            sequencer().setHit (pattern, line, hits.step, false); // the key held down goes on over it
-            sounds = false;
-        }
-        p.step (stepNotes, pattern, line, hits.step, sounds, sequence.stepSamples());
-    }
 }
 
 // ---- Sound
@@ -179,14 +123,8 @@ float VTrioEngine::tick() noexcept
 {
     const auto& k = knobs.next();
     if (sequence.tick ((double) k[tempo], bay.isCabled (inSync), bay.read (inSync)))
-        startStep();
-    for (int line = 0; line < numOscillators; ++line)
-    {
-        const auto heard = [this, line] (const StepNotePlayer::Event& e) { play (line, e); };
-        if (sequence.hasStopped())
-            players[(size_t) line].stop (heard);
-        players[(size_t) line].next (heard);
-    }
+        lines.step (settings.steps.recording, [this] (int line) { return lineOf (line, settings.group) == line; });
+    lines.next (*this);
     bay.write (outSync, sequence.syncOutVolts());
     for (int i = 0; i < numMotionKnobs; ++i)
     {

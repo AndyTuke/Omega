@@ -29,6 +29,7 @@ Twenty-four Windows plugins modelled on hardware instruments, and **Omega Rack**
 | **Omega V-Sample** | Korg volca sample | Lo-fi sample drum machine: ten parts, a hundred sounds of our own and room for yours, and sequences that remember every knob on every step |
 | **Omega V-Beats** | Korg volca beats | Ten-part drum machine: six analogue-style drums and four rough little recordings of our own, a stutter that turns any hit into a roll or an echo, and sequences of up to 64 steps |
 | **Omega V-Trio** | Korg volca bass | Bass machine with three oscillators that play one line together, or two, or three of their own, through the diode filter of a 1974 synthesizer, with sequences of up to 64 steps |
+| **Omega V-Tube** | Korg volca nubass | Bass machine whose oscillator and sub-oscillator run through a vacuum tube, with accents, octave jumps and slides in two strengths, and sequences of up to 64 steps |
 | **Omega BC-5** | Cre8audio Boom Chick | Drum machine with five analogue-style voices and a patch bay; six tracks that each go round at their own length and speed, with rolls, chance and shifted steps |
 | **Omega Rack** | (all of them) | Up to eight of the synths and drum machines above in one window, with sequencers beside them to play them, patched together with cables, with a mixer; in a DAW each channel can go to its own output |
 

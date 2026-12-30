@@ -32,6 +32,7 @@
 #include "Plugin/VSampleProcessor.h"
 #include "Plugin/VBeatsProcessor.h"
 #include "Plugin/VTrioProcessor.h"
+#include "Plugin/VTubeProcessor.h"
 #include "Plugin/Bc5Processor.h"
 #include "Plugin/DfamProcessor.h"
 #include "Plugin/LabyrinthProcessor.h"
@@ -262,6 +263,7 @@ int main()
         { [] { return std::make_unique<omega::vsample::VSampleProcessor>(); }, omega::products::vsample.name, "vsample", "sync" },
         { [] { return std::make_unique<omega::vbeats::VBeatsProcessor>(); }, omega::products::vbeats.name, "vbeats", "sync" },
         { [] { return std::make_unique<omega::vtrio::VTrioProcessor>(); }, omega::products::vtrio.name, "vtrio", "sync" },
+        { [] { return std::make_unique<omega::vtube::VTubeProcessor>(); }, omega::products::vtube.name, "vtube", "sync" },
         { [] { return std::make_unique<omega::bc5::Bc5Processor>(); }, omega::products::bc5.name, "bc5", "clock" },
         { [] { return std::make_unique<omega::ab16::Ab16Processor>(); }, omega::products::ab16.name, "ab16", "", false, true },
     };

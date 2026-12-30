@@ -177,6 +177,31 @@ void swingHoldsBackEverySecondStep()
     }
 }
 
+// A preset with a pattern of another length, loaded in the middle of a song, plays on from the song's step of it.
+void newPatternsJoinTheSong()
+{
+    auto p = std::make_unique<omega::DrumPlayer>();
+    p->prepare (8000.0);
+    p->patterns().setLength (0, 16);
+    p->setSettings ({ true, true, 0.0f });
+    constexpr int block = 100; // at 120 bpm a sixteenth is 1000 samples
+    for (int b = 0; b < 1000; ++b)
+    {
+        const int now = b * block;
+        if (b == 415 || b == 703)
+        {
+            p->patterns().setLength (0, b == 415 ? 48 : 7);
+            p->rejoinHost();
+        }
+        p->setHostTransport (now / 4000.0, 120.0, true);
+        for (int i = 0; i < block; ++i)
+            p->next (120.0, false, 0.0f);
+        const int length = b < 415 ? 16 : b < 703 ? 48 : 7;
+        if (b < 415 || (b > 430 && b < 703) || b > 720)
+            CHECK (p->playingStep() == now / 1000 % length);
+    }
+}
+
 void aDrumPlayedByHandFindsItsStep()
 {
     auto p = std::make_unique<omega::DrumPlayer>();
@@ -352,6 +377,7 @@ int main()
     editedWhilePlaying();
     softHitsBelongToTheirSteps();
     swingHoldsBackEverySecondStep();
+    newPatternsJoinTheSong();
     aDrumPlayedByHandFindsItsStep();
     aVoiceCanHaveItsOwnLength();
     aStepCanAskForMore();

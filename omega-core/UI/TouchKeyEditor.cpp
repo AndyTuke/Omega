@@ -53,6 +53,12 @@ void TouchKeyEditor::addMotionKnob (int lane, const juce::StringArray& ids, floa
     motionKnobs.back().held->setVisible (false);
 }
 
+void TouchKeyEditor::pairWithFunc (int lane, int laneWithFunc)
+{
+    for (auto& k : motionKnobs)
+        k.side = k.lane == lane ? 1 : k.lane == laneWithFunc ? 2 : k.side;
+}
+
 juce::String TouchKeyEditor::moveText (int, float share) const { return juce::String (juce::roundToInt (127.0f * share)); }
 
 void TouchKeyEditor::printPages (const PanelPrinter& p, const PageStrip& s)
@@ -126,7 +132,7 @@ void TouchKeyEditor::addMuteKey (float x, float y)
 
 void TouchKeyEditor::addMemoryKey (float x, float y)
 {
-    memoryKey = &button (x, y, keyColours.rest, keyColours.lit, [this] { return "MEMORY:  now " + memoryNow() + "  |  then a key for another one. With FUNC, WRITE: copies this one there"; });
+    memoryKey = &button (x, y, keyColours.rest, keyColours.lit, [this] { return "MEMORY:  now " + memoryNow() + "  |  then a key for another one" + (machine.getState().getParameter ("chain") != nullptr ? ", or a right-click on it to play them all from this one to that" : "") + ". With FUNC, WRITE: copies this one there"; });
     memoryKey->onDown = [this] (bool secondary) { setJob (takeFunc (secondary) ? saveJob : loadJob); };
 }
 
@@ -235,10 +241,21 @@ void TouchKeyEditor::showMotionMenu (juce::PopupMenu& onto)
     onto.addItem (motionEndsItem, "Clear this sequence's recorded knobs", any);
 }
 
+bool TouchKeyEditor::chainTo (int key)
+{
+    if (machine.getState().getParameter ("chain") == nullptr)
+        return false;
+    setChoice ("chain", key == machine.shownSequence() ? 0 : key + 1);
+    say ("ch." + padded (key + 1));
+    return true;
+}
+
 bool TouchKeyEditor::loadOrSaveSequence (int key, bool saves, int count)
 {
     if (key >= count)
         return false;
+    if (machine.getState().getParameter ("chain") != nullptr)
+        setChoice ("chain", 0);
     if (saves && key != machine.shownSequence())
         machine.copySequence (machine.shownSequence(), key);
     if (saves)
@@ -369,6 +386,8 @@ void TouchKeyEditor::pressKey (int key, bool secondary)
         {
             const bool saves = job == saveJob;
             setJob (usual);
+            if (! saves && secondary && chainTo (key))
+                return;
             return loadOrSave (key, saves);
         }
         case muteJob:
@@ -550,14 +569,21 @@ void TouchKeyEditor::showKnobs()
 {
     const int step = hasPages() ? held : -1;
     for (auto& k : motionKnobs)
-        if (const int voice = voiceOf (k); voice != k.shownVoice || step != k.shownHeld)
+        if (const int voice = voiceOf (k); voice != k.shownVoice || step != k.shownHeld || func != shownFunc)
         {
+            const bool isIts = k.side == 0 || (k.side == 2) == func;
             for (size_t v = 0; v < k.ofVoices.size(); ++v)
-                k.ofVoices[v]->setVisible ((int) v == voice - k.firstVoice && step < 0);
-            k.held->setVisible (step >= 0);
+                k.ofVoices[v]->setVisible (isIts && (int) v == voice - k.firstVoice && step < 0);
+            k.held->setVisible (isIts && step >= 0);
             k.shownVoice = voice;
             k.shownHeld = step;
         }
+    shownFunc = func;
+    for (auto& [plain, withFunc] : plainPairs)
+    {
+        plain->setVisible (! func);
+        withFunc->setVisible (func);
+    }
     if (step < 0)
         return;
     constexpr float turn = juce::MathConstants<float>::pi / 180.0f * 145.0f; // either way from the top
@@ -593,7 +619,7 @@ void TouchKeyEditor::refresh()
     light (lengthKey, job == lengthJob);
     light (funcKey, func);
     light (muteKey, job == muteJob || job == soloJob);
-    light (memoryKey, job == loadJob || job == saveJob);
+    light (memoryKey, job == loadJob || job == saveJob || machine.sequencer().hasSong());
     light (stepModeKey, keysAreSteps());
     light (playKey, machine.runIsOn());
     light (recordKey, choiceOf ("record") != 0 || job == stepRecord);

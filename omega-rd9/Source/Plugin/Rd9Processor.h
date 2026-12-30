@@ -28,6 +28,7 @@ public:
 protected:
     void prepareEngine (double engineSampleRate) override { engine.prepare (engineSampleRate); }
     void readPanel() override;
+    void rejoinHost() noexcept override { engine.rejoinHost(); }
     void setHostTransport (double ppq, double bpm, bool playing) noexcept override { engine.setHostTransport (ppq, bpm, playing); }
     omega::StereoSample tickEngine() noexcept override
     {
