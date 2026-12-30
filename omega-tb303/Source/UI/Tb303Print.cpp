@@ -1,5 +1,7 @@
 #include "UI/Tb303Print.h"
 
+#include <algorithm>
+
 namespace omega::tb303::print
 {
 namespace
@@ -57,6 +59,36 @@ struct Printer : PanelPrinter
         g.drawText (signs, juce::Rectangle<float> (60.0f, 40.0f).withCentre (at (px, py)), juce::Justification::centred, false);
     }
 
+    // Round letters of one thick line, drawn for the words on the original; false if a letter is wanted that is not here.
+    bool lettering (const juce::String& s, float px, float base) const
+    {
+        struct Letter { juce::juce_wchar sign; float wide; const char* line; }; // six units to a pixel of the picture, up is less
+        static constexpr Letter letters[] = {
+            { 'B', 275, "M20 0 V-172 Q20 -207 55 -207 H190 C245 -207 245 -115 190 -115 H58 M190 -115 C245 -115 245 -20 190 -20 H58" },
+            { 'a', 250, "M150 -20 H84 C3 -20 3 -144 84 -144 H165 Q187 -144 187 -122 V-45 Q187 -20 215 -20" },
+            { 's', 227, "M195 -142 H50 C8 -142 8 -82 50 -82 H150 C196 -82 196 -20 150 -20 H5" },
+            { 'L', 243, "M20 -228 V-64 Q20 -20 64 -20 H208" },
+            { 'i', 80, "M22 0 V-160 M19 -210 A3 3 0 1 0 25 -210 A3 3 0 1 0 19 -210" },
+            { 'n', 230, "M20 0 V-84 C20 -144 60 -144 100 -144 C140 -144 183 -144 183 -84 V0" },
+            { 'e', 200, "M180 -32 C160 -18 130 -20 100 -20 C5 -20 5 -140 100 -140 C160 -140 180 -110 180 -77 H45" },
+            { ' ', 123, "" } };
+        juce::Path all;
+        float along = 0.0f;
+        for (const auto sign : s)
+        {
+            const auto* letter = std::find_if (std::begin (letters), std::end (letters), [sign] (const Letter& l) { return l.sign == sign; });
+            if (letter == std::end (letters))
+                return false;
+            all.addPath (juce::Drawable::parseSVGPath (letter->line), juce::AffineTransform::translation (along, 0.0f));
+            along += letter->wide;
+        }
+        const auto from = at (px, base);
+        const float size = (at (px + 1.0f, base).x - from.x) / 6.0f;
+        g.setColour (ink);
+        g.strokePath (all, juce::PathStrokeType (41.0f * size, juce::PathStrokeType::curved), juce::AffineTransform::scale (size).translated (from));
+        return true;
+    }
+
     void top (const juce::String& side) const;
     void middle (const juce::String& title, const juce::String& line) const;
     void ends() const;
@@ -84,7 +116,8 @@ void Printer::top (const juce::String& side) const
         around (smallKnobs[i], smallRow, false);
     }
     mark (222, 114);
-    squared (side, 1240, 102, 1240 + 34.6f * (float) side.length(), 134, ink);
+    if (! lettering (side, 1242.0f, 134.7f))
+        squared (side, 1240, 102, 1240 + 34.6f * (float) side.length(), 134, ink);
 }
 
 void Printer::middle (const juce::String& title, const juce::String& words) const
@@ -285,9 +318,11 @@ void paint (juce::Graphics& g, const juce::String& title, const juce::String& li
     for (const auto& [x, y, w] : { std::tuple { 140.0f, 688.0f, 58.0f }, std::tuple { 1540.0f, 718.0f, 44.0f }, std::tuple { 1505.0f, 688.0f, 30.0f } })
     {
         const auto c = p.at (x, y);
-        juce::ColourGradient rub (juce::Colour (0xb0d2cfc5), c, juce::Colour (0x00d2cfc5), c.translated (w, 0.0f), true);
+        const juce::Graphics::ScopedSaveState keep (g);
+        g.addTransform (juce::AffineTransform::scale (1.0f, 0.42f, c.x, c.y)); // a wide, flat patch that fades out all round
+        juce::ColourGradient rub (juce::Colour (0xb0c4c0b6), c, juce::Colour (0x00c4c0b6), c.translated (w, 0.0f), true);
         g.setGradientFill (rub);
-        g.fillEllipse (juce::Rectangle<float> (2.0f * w, w).withCentre (c));
+        g.fillEllipse (juce::Rectangle<float> (2.0f * w, 2.0f * w).withCentre (c));
     }
 }
 
