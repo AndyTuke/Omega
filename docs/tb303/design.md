@@ -1,6 +1,6 @@
 # Omega TB-303: design
 
-A bass line synthesizer with a pattern sequencer, after the Roland TB-303 (1981). The owner asked for one "as close to the OG device as possible", its panel "a bit old and battered" with two stickers on it (2026-12-29).
+A bass line synthesizer with a pattern sequencer, after the Roland TB-303 (1981). The owner asked for one "as close to the OG device as possible", its panel "a bit old and battered" with two stickers on it (2026-12-29), and later a third, "a bit damaged and stuck at an angle to the right of the volume knob" (2026-12-30).
 
 ## Status
 
@@ -11,7 +11,7 @@ First version built 2026-12-30, panel and rack slot included; waiting for the ow
 | Date | What | Decided |
 |---|---|---|
 | 2026-12-29 | A third model, not a third copy | The sequencer, the engine around the voice and the key logic are the TD-3's (`omega::bassline`); the voice and the front are its own |
-| 2026-12-29 | Do the TD-3 and TD-3-MO take the circuit's voice too? | The owner's to say after comparing them by ear. If yes, `BassLineVoice.h` goes |
+| 2026-12-30 | Do the TD-3 and TD-3-MO take the circuit's voice too? | Yes, the owner said. All three play `BassLineCircuit`, the TB-303 sample for sample as before; the first voice is gone |
 | 2026-12-29 | The stickers | Other people's artwork, so on the owner's PC only; a build without them shows a plain panel |
 | 2026-12-29 | No maker's logo, nothing taken from a photograph | The front is modelled and printed by us |
 | 2026-12-29 | The sockets and the WAVEFORM switch | They are on the original's back, so they stand on a strip of its back edge above the front, where its own arrows point |

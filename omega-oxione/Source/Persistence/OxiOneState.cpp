@@ -10,7 +10,7 @@ namespace omega::oxione
 {
 namespace
 {
-const juce::Identifier treeType { "GRID" }, patternType { "PATTERN" }, lineType { "LINE" }, version { "version" }, sequencer { "seq" }, place { "slot" }, stepsText { "steps" },
+const juce::Identifier treeType { "GRID" }, shelfType { shelfName }, patternType { "PATTERN" }, lineType { "LINE" }, version { "version" }, sequencer { "seq" }, place { "slot" }, stepsText { "steps" },
                        modeId { "mode" }, scaleId { "scale" }, rootId { "root" }, swingId { "swing" }, voicesId { "voices" }, rowId { "row" }, initId { "init" }, endId { "end" },
                        directionId { "dir" }, divisionId { "div" }, noteId { "note" }, channelId { "ch" }, mutedId { "muted" }, slotsId { "slots" }, nudgesId { "nudges" },
                        cvsId { "cvs" }, gatesId { "gates" }, launchId { "launch" }, clockInId { "clockIn" }, clockOutId { "clockOut" }, looseId { "loose" }, wanderId { "wander" }, sparedId { "spared" }, bassId { "bass" }, bassChannelId { "bassCh" }, chordsId { "chords" },
@@ -237,21 +237,21 @@ juce::Array<int> numbersIn (const juce::var& text)
 void writeProject (juce::ValueTree& state, const Project& project)
 {
     const std::lock_guard guard (project.lock);
-    juce::ValueTree tree (treeType);
-    tree.setProperty (version, 1, nullptr).setProperty (slotsId, listOf (project.slot), nullptr).setProperty (nudgesId, listOf (project.nudge), nullptr)
-        .setProperty (launchId, (int) project.launch, nullptr).setProperty (clockInId, (int) project.clockIn, nullptr).setProperty (clockOutId, (int) project.clockOut, nullptr)
+    juce::ValueTree tree (treeType), shelf (shelfType);
+    tree.setProperty (version, 1, nullptr).setProperty (slotsId, listOf (project.slot), nullptr).setProperty (nudgesId, listOf (project.nudge), nullptr);
+    shelf.setProperty (launchId, (int) project.launch, nullptr).setProperty (clockInId, (int) project.clockIn, nullptr).setProperty (clockOutId, (int) project.clockOut, nullptr)
         .setProperty (looseId, (int) project.recordsLoose, nullptr).setProperty (latchId, (int) project.latch, nullptr).setProperty (rollId, (int) project.roll, nullptr);
     juce::StringArray cvs, gates, chords { juce::String::toHexString ((juce::int64) project.handChord.get()) };
     for (const auto& c : project.keptChords)
         chords.add (juce::String::toHexString ((juce::int64) c.get()));
-    tree.setProperty (chordsId, chords.joinIntoString (" "), nullptr);
+    shelf.setProperty (chordsId, chords.joinIntoString (" "), nullptr);
     for (const auto& c : project.cvs)
         for (const int v : { (int) c.sequencer, (int) c.type, (int) c.voice, (int) c.offset })
             cvs.add (juce::String (v));
     for (const auto& g : project.gates)
         for (const int v : { (int) g.sequencer, (int) g.type, (int) g.voice, (int) g.division, (int) g.threshold, (int) g.falls })
             gates.add (juce::String (v));
-    tree.setProperty (cvsId, cvs.joinIntoString (" "), nullptr).setProperty (gatesId, gates.joinIntoString (" "), nullptr).setProperty (inputsId, textOf (project.inputs), nullptr);
+    shelf.setProperty (cvsId, cvs.joinIntoString (" "), nullptr).setProperty (gatesId, gates.joinIntoString (" "), nullptr).setProperty (inputsId, textOf (project.inputs), nullptr);
 
     tree.setProperty (songOnId, project.songOn, nullptr).setProperty (armedId, project.songIsArmed, nullptr);
     if (project.groove != 0)
@@ -268,44 +268,39 @@ void writeProject (juce::ValueTree& state, const Project& project)
         if (slots.isEmpty() && song.master == 0)
             continue;
         juce::ValueTree child (songType);
-        tree.appendChild (child.setProperty (rowId, n, nullptr).setProperty (masterId, song.master, nullptr).setProperty (slotsText, slots.joinIntoString (" "), nullptr), nullptr);
+        shelf.appendChild (child.setProperty (rowId, n, nullptr).setProperty (masterId, song.master, nullptr).setProperty (slotsText, slots.joinIntoString (" "), nullptr), nullptr);
     }
 
     for (int s = 0; s < numSequencers; ++s)
     {
-        const auto add = [&] (const Pattern& p, int slot)
+        const auto add = [s] (juce::ValueTree& to, const Pattern& p, int slot)
         {
             auto child = treeOf (p);
             child.setProperty (sequencer, s, nullptr).setProperty (place, slot, nullptr);
-            tree.appendChild (child, nullptr);
+            to.appendChild (child, nullptr);
         };
-        add (project.playing.edited ((size_t) s), -1);
+        add (tree, project.playing.edited ((size_t) s), -1);
         for (int slot = 0; slot < numSlots; ++slot)
             if (const auto& p = project.saved[(size_t) s][(size_t) slot])
-                add (*p, slot);
+                add (shelf, *p, slot);
     }
-    while (state.getChildWithName (treeType).isValid())
-        state.removeChild (state.getChildWithName (treeType), nullptr);
-    state.appendChild (tree, nullptr);
+    for (const auto& made : { tree, shelf })
+    {
+        while (state.getChildWithName (made.getType()).isValid())
+            state.removeChild (state.getChildWithName (made.getType()), nullptr);
+        state.appendChild (made, nullptr);
+    }
 }
 
-bool readProject (const juce::ValueTree& state, Project& project)
+namespace
 {
-    const auto tree = state.getChildWithName (treeType);
-    if (! tree.isValid())
-        return false;
+// What is being played: the eight patterns, their places, the groove, and whether a song leads.
+void readPlaying (const juce::ValueTree& tree, Project& project)
+{
     std::array<std::unique_ptr<Pattern>, numSequencers> now;
-    std::array<std::array<std::unique_ptr<Pattern>, numSlots>, numSequencers> saved;
     for (const auto child : tree)
-    {
-        const int s = child[sequencer], slot = child.getProperty (place, -2);
-        if (! child.hasType (patternType) || ! juce::isPositiveAndBelow (s, numSequencers))
-            continue;
-        if (slot == -1)
+        if (const int s = child[sequencer]; child.hasType (patternType) && juce::isPositiveAndBelow (s, numSequencers))
             now[(size_t) s] = patternFrom (child);
-        else if (juce::isPositiveAndBelow (slot, numSlots))
-            saved[(size_t) s][(size_t) slot] = patternFrom (child);
-    }
 
     const std::lock_guard guard (project.lock);
     for (int s = 0; s < numSequencers; ++s)
@@ -317,6 +312,32 @@ bool readProject (const juce::ValueTree& state, Project& project)
         }
         project.playing.put ((size_t) s, std::move (now[(size_t) s]));
     }
+    project.songOn = juce::jlimit (0, numSongs - 1, (int) tree[songOnId]);
+    project.songIsArmed = tree[armedId];
+    const auto groove = numbersIn (tree[grooveId]);
+    const bool hasGroove = groove.size() == 4;
+    project.groove = (std::uint8_t) (hasGroove ? juce::jlimit (0, (int) grooves.size(), groove[0]) : 0);
+    project.grooveLength = (std::uint8_t) (hasGroove ? juce::jlimit (1, 16, groove[1]) : 16);
+    project.grooveAccent = (std::int8_t) (hasGroove ? juce::jlimit (-100, 100, groove[2]) : 100);
+    project.grooveTime = (std::int8_t) (hasGroove ? juce::jlimit (-100, 100, groove[3]) : 100);
+    const auto slots = numbersIn (tree[slotsId]), nudges = numbersIn (tree[nudgesId]);
+    for (int s = 0; s < numSequencers; ++s)
+    {
+        project.slot[(size_t) s] = (std::uint8_t) juce::jlimit (0, numSlots - 1, slots[s]);
+        project.nudge[(size_t) s] = (std::int8_t) juce::jlimit (-100, 100, nudges[s]);
+    }
+}
+
+// What the player keeps: saved patterns, songs, chords, and what the sockets and clocks do.
+void readShelf (const juce::ValueTree& tree, Project& project)
+{
+    std::array<std::array<std::unique_ptr<Pattern>, numSlots>, numSequencers> saved;
+    for (const auto child : tree)
+        if (const int s = child[sequencer], slot = child.getProperty (place, -1);
+            child.hasType (patternType) && juce::isPositiveAndBelow (s, numSequencers) && juce::isPositiveAndBelow (slot, numSlots))
+            saved[(size_t) s][(size_t) slot] = patternFrom (child);
+
+    const std::lock_guard guard (project.lock);
     project.saved = std::move (saved);
 
     project.songs = {};
@@ -333,22 +354,8 @@ bool readProject (const juce::ValueTree& state, Project& project)
                 song.lanes[(size_t) v[i]][(size_t) v[i + 1]] = { juce::jlimit (0, (int) SongSlot::blank, v[i + 2]), juce::jlimit (0, (int) SongSlot::mostRepeats, v[i + 3]),
                                                                  juce::jlimit (0, SongSlot::numNexts - 1, v[i + 4]), juce::jlimit (0, 128, v[i + 5]), juce::jlimit (0, 128, v[i + 6]) };
     }
-    project.songOn = juce::jlimit (0, numSongs - 1, (int) tree[songOnId]);
-    project.songIsArmed = tree[armedId];
-    const auto groove = numbersIn (tree[grooveId]);
-    const bool hasGroove = groove.size() == 4;
-    project.groove = (std::uint8_t) (hasGroove ? juce::jlimit (0, (int) grooves.size(), groove[0]) : 0);
-    project.grooveLength = (std::uint8_t) (hasGroove ? juce::jlimit (1, 16, groove[1]) : 16);
-    project.grooveAccent = (std::int8_t) (hasGroove ? juce::jlimit (-100, 100, groove[2]) : 100);
-    project.grooveTime = (std::int8_t) (hasGroove ? juce::jlimit (-100, 100, groove[3]) : 100);
-    project.letGo();
-    project.refreshSong();
-    const auto slots = numbersIn (tree[slotsId]), nudges = numbersIn (tree[nudgesId]), cvs = numbersIn (tree[cvsId]), gates = numbersIn (tree[gatesId]);
-    for (int s = 0; s < numSequencers; ++s)
-    {
-        project.slot[(size_t) s] = (std::uint8_t) juce::jlimit (0, numSlots - 1, slots[s]);
-        project.nudge[(size_t) s] = (std::int8_t) juce::jlimit (-100, 100, nudges[s]);
-    }
+
+    const auto cvs = numbersIn (tree[cvsId]), gates = numbersIn (tree[gatesId]);
     if (cvs.size() == numCvs * 4)
         for (int i = 0; i < numCvs; ++i)
         {
@@ -386,6 +393,21 @@ bool readProject (const juce::ValueTree& state, Project& project)
     project.latch = project.roll = 0;
     take (project.latch, tree, latchId, 0, 1);
     take (project.roll, tree, rollId, 0, (int) rollRates.size());
+}
+} // namespace
+
+bool readProject (const juce::ValueTree& state, Project& project)
+{
+    const auto playing = state.getChildWithName (treeType), shelf = state.getChildWithName (shelfType);
+    if (! playing.isValid() && ! shelf.isValid())
+        return false;
+    const std::lock_guard guard (project.lock);
+    if (shelf.isValid())
+        readShelf (shelf, project);
+    if (playing.isValid())
+        readPlaying (playing, project);
+    project.letGo();
+    project.refreshSong();
     return true;
 }
 } // namespace omega::oxione

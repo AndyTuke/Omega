@@ -79,14 +79,17 @@ int OxiOneSurface::baseDegree() const { return scale().degree (pattern().root) +
 Pattern& OxiOneSurface::edit()
 {
     if (! project.inSong (selected()) && ! std::exchange (gestureSaved, true)) // what the song plays is its own copy, gone when the song is made anew
-    {
-        past.push_back ({ selected(), copyOf (selected()), nullptr });
-        if (past.size() > 15)
-            past.erase (past.begin());
-        future.clear();
-    }
+        remember (selected());
     edited();
     return pattern();
+}
+
+void OxiOneSurface::remember (int s)
+{
+    past.push_back ({ s, copyOf (s), nullptr, project.slot[(size_t) s] });
+    if (past.size() > 15)
+        past.erase (past.begin());
+    future.clear();
 }
 
 void OxiOneSurface::projectWasLoaded()
@@ -883,6 +886,8 @@ void OxiOneSurface::load (int s, int slot)
 {
     if (! isSwappable (s))
         return;
+    if (! project.inSong (s))
+        remember (s);
     const auto& from = project.saved[(size_t) s][(size_t) slot];
     auto fresh = from != nullptr ? std::make_unique<Pattern> (*from) : std::make_unique<Pattern>();
     if (from == nullptr) // an empty one keeps where the notes go
@@ -1917,7 +1922,8 @@ void OxiOneSurface::undo (bool again)
         say (again ? "SONG: REDO" : "SONG: UNDO");
         return edited();
     }
-    (again ? past : future).push_back ({ entry.sequencer, std::make_unique<Pattern> (project.playing.edited ((size_t) entry.sequencer)), nullptr });
+    (again ? past : future).push_back ({ entry.sequencer, std::make_unique<Pattern> (project.playing.edited ((size_t) entry.sequencer)), nullptr, project.slot[(size_t) entry.sequencer] });
+    project.slot[(size_t) entry.sequencer] = entry.slot;
     project.playing.put ((size_t) entry.sequencer, std::move (entry.was));
     select (entry.sequencer);
     say (again ? "REDO" : "UNDO");

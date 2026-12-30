@@ -2,7 +2,6 @@
 
 #include <Audio/BassLineCircuit.h>
 #include <Audio/BassLineParams.h>
-#include <Audio/BassLineVoice.h>
 #include <Audio/Saturation.h>
 #include <Audio/SmoothedKnobs.h>
 #include <Modulation/PatchBay.h>
@@ -35,7 +34,7 @@ enum Output { outAccent, outGate, outCv, outFilter, outPhones, outMain, numOutpu
 class BassLineEngine
 {
 public:
-    explicit BassLineEngine (Model m) : model (m), bay (makePatchBay (m)), voice (m)
+    explicit BassLineEngine (Model m) : model (m), bay (makePatchBay (m)), circuit (m)
     {
         for (size_t i = 0; i < settings.knobs.size(); ++i)
             settings.knobs[i] = knobSpecs[i].spec.defaultValue;
@@ -67,7 +66,6 @@ public:
         sampleRate = engineSampleRate;
         smoothedKnobs.prepare (sampleRate, settings.knobs);
         clock.prepare (sampleRate);
-        voice.prepare (sampleRate);
         circuit.prepare (sampleRate);
         bay.clear();
         target = 0.0f;
@@ -185,7 +183,7 @@ public:
         bend += slowShare * (bendTarget - bend);
         const Drive drive { k, settings.choices, gate, std::exchange (struck, false), nowAccented, sliding || (cabled (inSlide) && volts (inSlide) > threshold),
                             cabled (inCv) ? volts (inCv) : target, bend * bendOctaves, volts (inFilter), cabled (inFilterFm) ? volts (inFilterFm) : 0.0f, volts (inFilterCv) };
-        heard = model == original ? circuit.tick (drive) : voice.tick (drive);
+        heard = circuit.tick (drive);
         float sound = heard.sound;
 
         clickPhase += clickHertz / sampleRate;
@@ -248,8 +246,7 @@ private:
     StepClock clock;
     HeldKeys keys;
 
-    BassLineVoice voice; // the later machines'
-    BassLineCircuit circuit; // the original's
+    BassLineCircuit circuit;
     Heard heard;
 
     bool going = false, gate = false, outsideWas = false, accented = false, sliding = false, struck = false;

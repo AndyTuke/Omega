@@ -60,6 +60,17 @@ struct Rig : Sq64Surface::Device
     std::vector<Action> asked() { std::vector<Action> all; Action a; while (project.actions.pop (a)) all.push_back (a); return all; }
 };
 
+void everyBarFromTheKeyboard()
+{
+    Rig r;
+    r.pattern (0).length = 64;
+    r.press (keyA); // track A on all the pads
+    r.press (keyPitch); r.press (keyPitch); // the keyboard
+    const auto dark = r.surface.keyLight (keyBar2);
+    r.press (keyBar2);
+    check (r.surface.keyLight (keyBar2) != dark, "in the keyboard view the four keys choose the bar, however many pads the track had");
+}
+
 void gates_()
 {
     Rig r;
@@ -285,6 +296,7 @@ void anything()
 int main()
 {
     gates_();
+    everyBarFromTheKeyboard();
     knobs_();
     shifts();
     keyboard();

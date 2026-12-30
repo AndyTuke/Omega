@@ -3897,7 +3897,12 @@ void checkSoundsLeavePatternsAlone()
             auto state = p->stateAsXml();
             for (const auto& name : own)
                 if (auto* child = state->getChildByName (name))
-                    child->removeChildElement (child->getFirstChildElement(), true);
+                {
+                    if (child->getFirstChildElement() != nullptr)
+                        child->removeChildElement (child->getFirstChildElement(), true);
+                    else if (const int n = at - 4; n < child->getNumAttributes()) // nothing in it yet: one of its settings
+                        child->setAttribute (child->getAttributeName (n), child->getAttributeValue (n) == "1" ? 0 : 1);
+                }
                 else if (juce::MemoryBlock data; data.fromBase64Encoding (state->getStringAttribute (name)) && at < (int) data.getSize())
                 {
                     data[at] = data[at] == 1 ? 0 : 1;
@@ -3916,7 +3921,7 @@ void checkSoundsLeavePatternsAlone()
         p->getPresets().loadInit();
         CHECK (kept() == fresh);
     }
-    CHECK (keepers >= 11);
+    CHECK (keepers >= 13);
 }
 
 void checkDamagedSavesDoNoHarm()

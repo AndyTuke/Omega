@@ -2,6 +2,7 @@
 
 #include "Audio/OxiOneEngine.h"
 #include "Audio/OxiOneParams.h"
+#include "Persistence/OxiOneState.h"
 
 #include <Plugin/SequencerProcessor.h>
 
@@ -25,6 +26,7 @@ public:
 
     juce::AudioProcessorEditor* createEditor() override;
     omega::PatchBay& patchBay() noexcept override { return engine.patchBay(); }
+    juce::StringArray playersOwn() const override { return { shelfName }; }
     void writeExtraState (juce::ValueTree& state) const override;
     void readExtraState (const juce::ValueTree& state) override;
 

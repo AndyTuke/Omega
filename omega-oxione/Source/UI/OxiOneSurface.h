@@ -255,7 +255,8 @@ private:
     bool anyHeld() const { return (heldLow | heldHigh) != 0; }
     int firstHeld() const { for (int i = 0; i < maxSteps; ++i) if (isHeld (i)) return i; return 0; }
 
-    struct Past { int sequencer; std::unique_ptr<Pattern> was; std::unique_ptr<Song> song; }; // a pattern, or the song
+    struct Past { int sequencer; std::unique_ptr<Pattern> was; std::unique_ptr<Song> song; std::uint8_t slot = 0; }; // a pattern and its place, or the song
+    void remember (int sequencer);
     std::unique_ptr<Snapshot> snapshot;
     std::unique_ptr<SongSlot> copiedSlot;
     int songColumn = 0, songPage = 0, loopFrom = -1;

@@ -28,10 +28,10 @@ Tb303Editor::Tb303Editor (Tb303Processor& p) : BassLinePanel (p, print::picture,
     hideTitle();
     const auto& product = p.getProductInfo();
     paintExtras ([title = juce::String (product.panelTitle), line = juce::String (product.panelLine1), side = juce::String (product.panelLine2),
-                  round = pictureNamed ("sticker1_png"), wide = pictureNamed ("sticker2_png")] (juce::Graphics& g)
+                  round = pictureNamed ("sticker1_png"), wide = pictureNamed ("sticker2_png"), torn = pictureNamed ("sticker3_png")] (juce::Graphics& g)
                  {
                      print::paint (g, title, line, side);
-                     print::stickers (g, round, wide);
+                     print::stickers (g, round, wide, torn);
                  });
 
     static constexpr const char* small[] = { "tune", "cutoff", "resonance", "envelope", "decay", "accent" };

@@ -185,7 +185,7 @@ void Sq64Surface::pressBar (int which)
         }
         return;
     }
-    if (view != View::control && zoom >= 0) // all four bars are on the pads; the key says how long the pattern is
+    if (view != View::control && view != View::keyboard && zoom >= 0) // all four bars are on the pads; the key says how long the pattern is
         return;
     bar = which;
 }

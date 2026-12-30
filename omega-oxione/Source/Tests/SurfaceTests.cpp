@@ -182,6 +182,10 @@ void savesAndLoads()
     check (r.surface.padColour (4, 0) != r.surface.padColour (5, 0), "a full place is lit");
     r.pad (4, 0);
     check (r.step (0).isOn() && ! r.step (1).isOn(), "loaded as it was saved");
+    r.press (keyBack); r.pad (1, 7); r.press (keyLoad); r.pad (6, 0);
+    check (! r.step (0).isOn() && r.project.slot[0] == 6, "another place");
+    r.press (keyUndo);
+    check (r.step (0).isOn() && r.project.slot[0] == 4, "UNDO brings back what LOAD replaced, and its place");
     r.pad (9, 2);
     check (r.surface.selected() == 2 && ! r.step (0, 0, 2).isOn() && r.pattern (2).tracks[0].channel == 2, "an empty place is a fresh pattern on the same channel");
     r.press (keyShift);

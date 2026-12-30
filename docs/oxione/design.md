@@ -35,6 +35,8 @@ Not made: incoming program changes that choose a song's column, templates, captu
 | 2026-12-30 | The harmoniser | A follower's degrees are the notes of the leader's chord, the lowest nearest to its own root. SCAL turned below its first scale, then ROOT says whose |
 | 2026-12-30 | An arpeggio's rhythm | Its ticks stay on the song's grid; its order begins again with each new chord |
 | 2026-12-30 | The chord types, the drum rhythms and the presets | Our own |
+| 2026-12-30 | What a preset replaces | The eight patterns being played, the tempo and the groove. Saved patterns, songs, kept chords and the sockets' settings stay, and SAVE then points at the first empty place |
+| 2026-12-30 | UNDO after LOAD | Brings back the pattern it replaced, and its place |
 | 2026-12-30 | The LFOs' rates and waves | Our own set. Worked out from the place in the song, so the same place gives the same value |
 | 2026-12-30 | What the two voltage inputs do | SHIFT and MOD opens their page: each is sent to a destination with an amount |
 | 2026-12-30 | The modulation matrix, and MIDI controllers taking over a lane | Left out: a lane, an LFO or an input already reaches every destination |

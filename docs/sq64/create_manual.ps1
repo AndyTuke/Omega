@@ -227,7 +227,7 @@ P "Click PITCH a second time. The top row now shows the sixteen steps of the par
 Bullet "To hear a note, click a key while the sequencer stands still."
 Bullet "To write notes, click a step in the top row, then the keys. A key puts its note in the step, or takes it out. Right-click more steps to set them together."
 Bullet "A, B, C and D choose which track you play."
-P "To reach steps 17 to 64 here, click the track's key at the left first until the pads show a row for each track, then go back to the keyboard. While one track is on all the pads, 1 to 4 do nothing in this view."
+P "Keys 1 to 4 choose which sixteen steps the top row shows, so you can write all 64."
 P "While the sequencer plays, the keys do not sound at first: they transpose. C3, the lowest key when KEYS is at 0, leaves the tune as it is. The key above it moves the tune up by a semitone, and so on. If you would rather play along, change KEYBOARD, DO in the global settings."
 
 H2 "The Pads as Drums"

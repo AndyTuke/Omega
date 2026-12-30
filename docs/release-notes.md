@@ -532,6 +532,7 @@ First version.
 
 ### Next release · In testing
 
+- **Improved:** it now plays the voice worked out from the original TB-303's circuit: accents bite harder and climb in a row, notes start sharper, and the filter moves as the original's does. The factory sounds are levelled for it. (79)
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
 - **Fixed:** choosing a factory sound changes the sound only: the patterns you have written stay. Init still clears everything. (79)
 - **Fixed:** a bar's transposing, written into a song, stays with that bar and no longer runs on into the next. (79)
@@ -550,6 +551,7 @@ First version.
 
 ### Next release · In testing
 
+- **Improved:** it now plays the voice worked out from the original TB-303's circuit: accents bite harder and climb in a row, notes start sharper, and the filter moves as the original's does. All its extra knobs and switches work on it, and the factory sounds are levelled for it. (79)
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
 - **Fixed:** choosing a factory sound changes the sound only: the patterns you have written stay. Init still clears everything. (79)
 - **Fixed:** a bar's transposing, written into a song, stays with that bar and no longer runs on into the next. (79)

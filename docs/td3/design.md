@@ -4,10 +4,12 @@ Two bass line synthesizers with a pattern sequencer, after the Behringer TD-3 an
 
 ## Sound
 
-- **Oscillator:** one, sawtooth or square (47 % wide). The TD-3-MO adds OFF, and a square an octave below (SUB OSC) at three levels.
+Both play the voice worked out from the TB-303's circuit (`Audio/BassLineCircuit.h`, described in [the TB-303's design](../tb303/design.md)) since 2026-12-30, by the owner's decision, each with what it adds.
+
+- **Oscillator:** one, sawtooth, or a square made from it: wide on low notes, narrower going up. The TD-3-MO adds OFF, and a square an octave below (SUB OSC) at three levels.
 - **Filter:** `Audio/DiodeLadder.h`, four stages that load each other as a diode ladder's do, solved without a delay in its loop. RESONANCE stops just short of whistling, as the original does.
-- **Envelopes:** the filter's falls from the moment a note starts; DECAY is 0.2 to 2 seconds, and an accented note always takes the shortest. The volume's is separate and long, cut off when the gate ends. On the TD-3-MO DECAY is the volume's, and the filter has a knob for ordinary notes and one for accented ones.
-- **Accent:** the same envelope goes to the loudness and into a capacitor that lifts the filter. It has not emptied when the next accent comes, so a row of accents climbs.
+- **Envelopes:** the filter's falls from the moment a note starts, to a tenth in 0.2 to 2.5 seconds by DECAY, and an accented note always takes the shortest. The volume's is separate, gone after three to four seconds and cut off when the gate ends. On the TD-3-MO the filter has a knob for ordinary notes and one for accented ones, 0.03 to 3 seconds each; DECAY is the volume's, silent after 0.04 to 3.2 seconds; SOFT ATTACK slows an ordinary note's start, and no note waits the 4 ms the other two do.
+- **Accent:** the same envelope goes to the loudness and, through the RESONANCE knob, into a capacitor that lifts the filter. It has not emptied when the next accent comes, so a row of accents climbs. The TD-3-MO's SWEEP SPEED is the size of that capacitor; ACCENT SWEEP at 0 takes the lift away, and at 1 it also takes RESONANCE over the edge into whistling.
 - **Slide:** the pitch goes to the next note through a resistor and a capacitor while the gate stays open, so the envelopes do not start again.
 - **After it:** the TD-3 has a distortion pedal (`PedalDistortion`); the TD-3-MO has OVERDRIVE before the filter and a MUFFLER after the volume.
 - A new note over a sounding one goes on from where the envelopes are, so nothing clicks.

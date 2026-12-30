@@ -186,9 +186,7 @@ The patchable synths (DFAM, Subharmonicon, Mother-32) share `Plugin/SynthProcess
 **Bass line machines** (ruling 2026-12-30, for the Omega TB-303; to be written with it). The TD-3, the TD-3-MO and the TB-303 share `BassLineProcessor`, the sequencer and its patterns, all in omega-core under `omega::bassline`.
 
 - **`Model` gets a third value, `original`**, and `Where` becomes one bit for each model, so `has()` is a test of a bit. A choice between two models written as `m == plain ? a : b` gives the third the second's; every one becomes a table with a row for each model.
-- **The voice comes out of the engine first**, unchanged, as `Audio/BassLineVoice.h`; the engine keeps the clock, the pattern, the gate, the keys and the sockets. The TD-3 pair must give the same samples as before.
-- **`Audio/BassLineCircuit.h`** is the voice worked out from the original's published circuit values. It takes the same inputs as `BassLineVoice` and gives the same outputs. It is in omega-core from the start, because the engine that uses it is.
-- **Two voices are for a time only.** Once the owner has compared them, `BassLineCircuit` gains what the other two add (sub oscillator, soft attack, filter FM, overdrive, muffler and the rest), they move onto it, and `BassLineVoice` is deleted. If the owner prefers the old sound for them, that is his to say.
+- **`Audio/BassLineCircuit.h`** is the voice of all three, worked out from the original's published circuit values. It is made for one `Model`; what the other two add (pedal; sub oscillator, soft attack, filter FM, overdrive, sweeps, muffler) runs only in theirs. The engine keeps the clock, the pattern, the gate, the keys and the sockets.
 - **`UI/BassLinePanel`** is a `PanelEditor` with what the keys, words and lights do on every machine and no places. `BassLineEditor` derives from it and stays the TD-3 pair's layout. `Tb303Editor` and `Tb303Print`, in the product, are the TB-303's.
 - What the original has not got (a random pattern, for one) is not on its panel, and its sockets are those its picture shows.
 

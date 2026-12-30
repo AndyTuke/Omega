@@ -337,6 +337,8 @@ void isSavedAndLoaded()
 void everyPresetPlays()
 {
     Rig r;
+    r.p.project().saved[0][0] = std::make_unique<Pattern>();
+    r.p.project().saved[0][5] = std::make_unique<Pattern>();
     for (int i = 0; i < (int) gridPresets().size() - 1; ++i) // the last one is empty
     {
         r.p.getPresets().loadFactory (i);
@@ -348,6 +350,7 @@ void everyPresetPlays()
         std::printf ("%s: %d notes in 2.5 s\n", gridPresets()[(size_t) i].name, notes);
         CHECK (notes >= 6);
     }
+    CHECK (r.p.project().saved[0][0] != nullptr && r.p.project().saved[0][5] != nullptr && r.p.project().slot[0] == 1); // yours stay, and SAVE spares them
     r.p.getPresets().loadFactory ((int) gridPresets().size() - 1);
     r.run (5);
     r.sent.clear();

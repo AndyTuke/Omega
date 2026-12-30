@@ -3,6 +3,8 @@
 #include "Plugin/OxiOneFactoryPresets.h"
 #include "UI/OxiOneEditor.h"
 
+#include <algorithm>
+
 namespace omega::oxione
 {
 namespace
@@ -139,12 +141,12 @@ void OxiOneProcessor::applyPresetExtras (const omega::FactoryPreset& preset)
         for (size_t s = 0; s < numSequencers; ++s)
         {
             data.playing.put (s, std::make_unique<Pattern> ((*fresh)[s]));
-            data.slot[s] = 0;
-            for (auto& place : data.saved[s])
-                place = nullptr;
+            // What was saved stays. SAVE goes to the first empty place, so it does not write over any of it.
+            const auto& places = data.saved[s];
+            const auto empty = std::find (places.begin(), places.end(), nullptr);
+            if (empty != places.end())
+                data.slot[s] = (std::uint8_t) (empty - places.begin());
         }
-        data.songs = {};
-        data.songOn = 0;
         data.songIsArmed = false;
         data.groove = 0;
         data.letGo();

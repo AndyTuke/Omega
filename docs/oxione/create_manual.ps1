@@ -395,7 +395,7 @@ Bullet "SAVE, then a pad: keeps the present pattern there. If you click SHIFT af
 Bullet "LOAD, then a pad: brings a pattern back. While the sequencer plays, it waits for the end of the present one. In, in Setup, can change that to a number of bars, or Now."
 Bullet "SHIFT, then SAVE: saves all eight, each in the place it came from."
 Bullet "SHIFT, then LOAD: throws away your changes and brings the saved one back."
-P "Save before you load another. What you have not saved is gone, and UNDO does not bring it back."
+P "Save before you load another. If you forgot, UNDO brings back what was there."
 P "An empty place gives you an empty pattern, with the mode, scale and channel you were using."
 
 H2 "Songs"
@@ -479,7 +479,10 @@ P "Your DAW song saves everything: the eight sequencers, all their saved pattern
 Bullet "The < and > arrows at the top step to the previous or next preset."
 Bullet "The preset's name: click it for the list. The list also has Init, Save as new, Delete, and Show preset folder."
 Bullet "SAVE at the top saves everything as a preset, and asks for a name. This is not the SAVE key on the panel, which keeps one pattern."
-P "Loading any preset replaces all your patterns, the saved ones and the songs too. Neither UNDO nor LOAD brings them back. If you have written something, save it with SAVE at the top before you look through the presets."
+P "What a preset replaces depends on which it is:"
+Bullet "One of ours replaces only the eight patterns you are playing, with the tempo. Your saved patterns and songs stay. Keep your present patterns in their places first (SHIFT, then the SAVE key), because UNDO does not bring them back after a preset."
+Bullet "One of your own replaces everything, saved patterns and songs too."
+Bullet "Init also empties everything."
 P "Your presets are kept in Documents\Omega\Presets\$name."
 
 H2 "The Factory Presets"

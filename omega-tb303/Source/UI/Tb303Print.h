@@ -23,6 +23,6 @@ inline constexpr std::array<Tag, 7> groups { { { 406, 316, "1" }, { 407, 281, "2
 
 void paint (juce::Graphics&, const juce::String& title, const juce::String& line, const juce::String& side);
 
-// Two stickers somebody put on it years ago. The pictures are on the owner's PC only, so a null one is simply not there.
-void stickers (juce::Graphics&, const juce::Image& round, const juce::Image& wide);
+// Three stickers somebody put on it years ago. The pictures are on the owner's PC only, so a null one is simply not there.
+void stickers (juce::Graphics&, const juce::Image& round, const juce::Image& wide, const juce::Image& torn);
 } // namespace omega::tb303::print
