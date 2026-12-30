@@ -132,7 +132,8 @@ Bullet "VALUE has no start or end. It sets whatever you are working on, and the 
 H2 "EDIT and the Red Lettering"
 P "The red words under the keys are a second layer. Click EDIT, and it lights; the next key you click does what is printed under it in red."
 Bullet "For the upper row there is a short cut: right-click the key, or click it with Shift held. This does the same as EDIT and the key."
-Bullet "Many of these jobs turn the numbered keys into something else, such as a length or a list of songs. EDIT then flashes, and a click on it only goes back to the steps. Click it once more for another job from the second layer."
+Bullet "Many of these jobs turn the numbered keys into something else, such as a length or a list of songs. STEP flashes while they do. Click STEP to go back to the steps."
+Bullet "If you click EDIT by mistake, click it again and it goes out."
 
 H2 "The Second Layer"
 $layer = @(
@@ -266,7 +267,7 @@ P "With REC lit, what ROLL and CHANCE do is written into the steps as they go by
 
 H2 "Changing What They Do"
 Bullet "How fast ROLL is: click STEP, then ROLL, then turn VALUE without choosing a step. 1 to 8 a step, default 2."
-Bullet "Which drums ROLL plays: now click LIVE. Each drum key you click joins the roll or leaves it. It also plays the drum. Click EDIT when you are done. The hi-hats are in it to begin with."
+Bullet "Which drums ROLL plays: now click LIVE. Each drum key you click joins the roll or leaves it. It also plays the drum. Click STEP when you are done, which switches LIVE off too. The hi-hats are in it to begin with."
 Bullet "How much CHANCE leaves out: click STEP, right-click ROLL, then turn VALUE without choosing a step. Default 50%."
 
 # -- 10. Sequences and Songs -----------------------------------------------------------
@@ -282,8 +283,8 @@ P "Loading another sequence throws away changes you have not saved. Your DAW pro
 H2 "Songs"
 P "A song plays saved sequences one after another. There are sixteen, each of up to 32 sequences."
 Bullet "To play a song: click EDIT, CLEAR, then a numbered key. CLEAR flashes while a song is chosen. Click the same number again to go back to the sequence."
-Bullet "To put one together: click EDIT, CLEAR, then right-click the song's number. Each numbered key you click now adds that sequence to the end of the song, with PAGE for the others. The same one can go in many times. Click CLEAR to empty the song, and EDIT when you are done."
-Bullet "To play it once instead of round and round: while you are putting it together, right-click stop. Do it again to change back."
+Bullet "To put one together: click EDIT, CLEAR, then right-click the song's number. Each numbered key you click now adds that sequence to the end of the song, with PAGE for the others. The same one can go in many times. Click CLEAR to empty the song, and STEP when you are done."
+Bullet "To play it once instead of round and round: while you are putting it together, click EDIT, then stop. Do it again to change back."
 P "Songs use the saved sequences, so save your changes first. While a song plays, you hear no changes to the steps, and REC writes nothing down."
 P "The starting beat and every factory preset have two sequences, 1 and 2, and a song 1 that plays them."
 
@@ -300,7 +301,7 @@ Bullet "MIDI (key 15): the DAW's tempo and its place in the song. This is the de
 Bullet "INT (key 14): its own TEMPO. It starts and stops with the DAW, but always from step 1."
 Bullet "EXT (key 16): there is nothing to switch. Put a cable in the CLOCK input and it moves a step at each pulse, whatever else is chosen."
 P "If you stopped it with the stop key, click play and it falls in with the song."
-P "If MIDI clock arrives, it is followed at both MIDI and INT."
+P "MIDI clock, start and stop messages are followed at MIDI only. INT ignores them. MIDI notes play the drums at either."
 
 H2 "In the Standalone"
 P "Play starts it from step 1, at its own TEMPO. It always opens stopped."
@@ -308,7 +309,7 @@ P "Play starts it from step 1, at its own TEMPO. It always opens stopped."
 H2 "Tempo"
 Bullet "TEMPO: 60 to 185 BPM, default 120."
 Bullet "TAP: click EDIT, then click key 13 in time. It averages your last five clicks. If you wait more than a second and a half, it starts again. Click EDIT when you are done."
-P "FINE, in red under TEMPO, has no function in this version."
+Bullet "FINE: click EDIT so that it is lit, then drag TEMPO. It moves in much finer steps. Click EDIT again when you are done."
 
 # -- 12. The Sockets -------------------------------------------------------------------
 H1 "12. The Sockets"
@@ -319,9 +320,9 @@ Bullet "An input takes up to four cables, added together. An output can feed any
 Bullet "Right-click a socket to change a cable's colour or unplug it."
 P "The two MIDI sockets are only for show: MIDI goes through your DAW, or the devices you choose in the Standalone."
 $sockets = @(
-    @("KICK, SNARE, DRUM 1, DRUM 2, HATS (red)", "A pulse strikes the drum. HATS plays the closed one."),
-    @("CLOCK (red)", "Moves the sequence on by one step at each pulse, in place of any other clock. The machine still has to be playing."),
-    @("RESET (red)", "Takes every track back to step 1."),
+    @("KICK, SNARE, DRUM 1, DRUM 2, HATS (red)", "A pulse of 1 V or more strikes the drum. HATS plays the closed one."),
+    @("CLOCK (red)", "Moves the sequence on by one step at each pulse of 2.5 V or more, in place of any other clock. The machine still has to be playing."),
+    @("RESET (red)", "A pulse of 1 V or more takes every track back to step 1."),
     @("KICK, SNARE, DRUM 1, DRUM 2, HATS (white)", "Each voice on its own, before VOLUME."),
     @("OUTPUT, PHONES", "The whole machine, after VOLUME."),
     @("CLOCK (white)", "A pulse for each sixteenth note."),

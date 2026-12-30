@@ -336,7 +336,7 @@ Bullet "Velocity makes no difference. Use LEVEL, on single steps if you like. A 
 # -- 13. Presets and Saving ------------------------------------------------------------
 H1 "13. Presets and Saving"
 P "Your DAW project saves everything: the ten sequences with their sounds and movements, the songs, the mutes and your own samples. A preset holds the same things, so you can use them in another project."
-P "Loading any preset replaces all of this, your own samples included. It does not start or stop the sequence. Save your own work as a preset first if you want to keep it."
+P "Loading any preset replaces all of this, except that the factory presets and Init leave your own samples where they are. If a factory preset uses a number that holds your sample, it plays yours. A preset you saved brings back its own samples, and takes away any others. Loading does not start or stop the sequence. Save your own work as a preset first if you want to keep it."
 Bullet "The < and > arrows at the top step to the previous or next preset."
 Bullet "The preset's name: click it for the list. The list also has Init, which goes back to the starting sounds and beat, Save as new, Delete, and Show preset folder."
 Bullet "SAVE: saves the present settings as a preset, and asks for a name."

@@ -149,11 +149,14 @@ P "Right-click MODEL. It stays lit, and HARMONICS becomes the range of FREQUENCY
 Bullet "C0 to C7: FREQUENCY tunes a fifth either side of this note. The range also moves everything you play by octaves: at C2, the default, the notes sound as written, and at C3 they sound an octave higher."
 Bullet "All 8 Octaves: FREQUENCY sweeps from C0 to C8."
 
-H2 "The Colour and Decay of a Struck Note"
-P "Right-click BANK. TIMBRE becomes LOW-PASS GATE COLOUR and MORPH becomes LOW-PASS GATE DECAY. Click BANK again when you are done."
-Bullet "DECAY: how long the envelope inside the oscillator lasts, the one that the three small knobs use. Try a short one with FM turned up, for a click or a zap at the start of each note. 0 to 100%, default 50%."
-Bullet "With a cable in OSC TRIG or OSC LEVEL, the oscillator also has a low-pass gate of its own, which makes a note darker as it fades. DECAY then sets how long that lasts, and COLOUR how much brightness it keeps. 0 to 100%, default 50%. Models that die away by themselves do not use this gate."
-P "These two do not change the LPG setting of VCA MODE."
+H2 "Low-Pass Gate Colour and Decay"
+P "Right-click BANK. TIMBRE becomes LOW-PASS GATE COLOUR and MORPH becomes LOW-PASS GATE DECAY. Click BANK again when you are done. Both go from 0 to 100%, default 50%."
+P "They shape the low-pass gate you hear with VCA MODE at LPG:"
+Bullet "DECAY: how slowly the gate closes as the envelope falls. Fully left it closes eight times as fast as in the middle, so the envelope's own DECAY sets the length; fully right, eight times as slowly, for a long tail."
+Bullet "COLOUR: how much brightness goes as the note fades. To the left it gets duller; to the right it only gets quieter."
+P "They also work inside the oscillator, at any setting of VCA MODE:"
+Bullet "DECAY sets how long the envelope inside the oscillator lasts, the one that the three small knobs use. Try a short one with FM turned up, for a click or a zap at the start of each note."
+Bullet "With a cable in OSC TRIG or OSC LEVEL, the oscillator also has a low-pass gate of its own, which makes a note darker as it fades. DECAY then sets how long that lasts, and COLOUR how much brightness it keeps. Models that die away by themselves do not use this gate."
 
 # -- 6. The Models ---------------------------------------------------------------------
 H1 "6. The Models"
@@ -226,7 +229,7 @@ Bullet "SHAPE: square, for jumps and trills, or triangle, for smooth movement. D
 
 H2 "Output (VCA)"
 Bullet "VCA MODE at ENV: the envelope sets the loudness. This is the default."
-Bullet "VCA MODE at LPG: a low-pass gate. The sound gets darker as it fades, for soft, woody plucks."
+Bullet "VCA MODE at LPG: a low-pass gate. The sound gets darker as it fades, for soft, woody plucks. LOW-PASS GATE COLOUR and DECAY change it: see Low-Pass Gate Colour and Decay."
 Bullet "VCA MODE at ON: always open, for the models that die away by themselves."
 Bullet "VOLUME: 0 to 100%, default 40%. The models differ in loudness, and high settings add a warm distortion."
 
@@ -256,6 +259,7 @@ H2 "Choosing a Pattern"
 Bullet "Click PATTERN, then a lower key from 1 to 8. The lights above the keys show the present one while PATTERN is lit."
 Bullet "For another bank, right-click PATTERN, then press a lower key from 1 to 8."
 P "The new pattern takes over at once, from the step the old one had reached."
+Bullet "To empty the present pattern, click PATTERN, then HOLD/REST. It goes back to eight steps of C2. This cannot be undone."
 
 H2 "Play, Stop and Reset"
 Bullet "PLAY/STOP: starts and stops the sequencer. It is lit while the pattern plays. In a DAW, see Playing in a DAW."
@@ -275,7 +279,7 @@ Bullet "PAGE turns to the next eight steps. The left and right arrows, on the KY
 
 H2 "Editing a Step"
 P "Right-click a lower key to open its step. The keys now set its note, and the lit green key is the note it has. The status bar shows everything about the step. Right-click the same key again when you are done."
-Bullet "Note: click any of the thirteen keys, or play a note on your MIDI keyboard. You do not hear it until the step comes round."
+Bullet "Note: click any of the thirteen keys, or play a note on your MIDI keyboard. You hear it as you play it."
 Bullet "Gate length: turn TEMPO/GATE LENGTH. 1/8 to 8/8 of the step, where 8/8 ties it to the next one."
 Bullet "Repeats: switch SHIFT on and turn the same knob, for 1 to 4 quick notes in the step. Switch SHIFT off again before you go on."
 Bullet "Rest: click HOLD/REST."
@@ -295,7 +299,7 @@ P "Click REC. The keys go to KYBD mode. Play notes on them, or on a MIDI keyboar
 Bullet "With the sequencer stopped, each note goes into the next step, from step 1 on. HOLD/REST puts in a rest."
 Bullet "While it plays, each note replaces the one on the step now playing."
 Bullet "RESET/ACCENT gives an accent to the notes that follow. Click it again to stop."
-P "The notes you record are written down, not played, so you hear them when the pattern reaches them. Click REC again when you are done."
+P "You hear each note as you play it, and again when the pattern reaches it. Click REC again when you are done."
 
 # -- 9. The Arpeggiator and Keyboard ---------------------------------------------------
 H1 "9. Playing Notes"
@@ -446,9 +450,9 @@ P "Your DAW can automate these. The ranges and defaults are in the chapters abov
 Bullet "Model: all 28, in the order of the banks. Frequency Range, Frequency, Harmonics, Timbre, Morph, FM Amount, Timbre Amount, Morph Amount, Low-Pass Gate Colour and Low-Pass Gate Decay."
 Bullet "VCF Cutoff, VCF Resonance, VCF Mod Amount, VCF Mode, VCF Mod Source and VCF Mod Polarity."
 Bullet "Attack, Decay, Sustain, VCA Mode, Volume, Osc Mod Amount, LFO Rate, LFO Shape, Glide and VC Mix."
-Bullet "Pattern (1-1 to 8-8), Tempo, Swing, Play Backwards, Mute Sequencer, Arpeggiator, Arpeggio Order, Keys (Keyboard or Steps) and Keyboard Octave."
+Bullet "Pattern (1-1 to 8-8), Tempo, Swing, Play Backwards, Mute Sequencer, Arpeggiator, Arpeggio Order, Keys (Keyboard or Steps) and Keyboard Octave (C0 to C7)."
 Bullet "Sync To Host (SONG SYNC), Host Steps Per Quarter (STEPS PER BEAT), Tempo Jack Takes and Assign Output."
-Bullet "The buttons and the thirteen keys. One of them has no button on the panel: Clear Pattern puts the present pattern back to eight steps of C2."
+Bullet "The buttons and the thirteen keys. Clear Pattern does the same as PATTERN, then HOLD/REST."
 Bullet "The first cable of each input, for example OSC TIMBRE cable."
 P "The steps of the patterns cannot be automated."
 

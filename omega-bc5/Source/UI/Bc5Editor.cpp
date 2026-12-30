@@ -532,7 +532,7 @@ juce::String Bc5Editor::upperHint (int key) const
         case edit:     return juce::String ("EDIT:  the next key does what is printed under it in red. A right-click on an upper key does the same in one go");
         case stepMode: return "STEP:  back to the steps: the keys below switch the chosen drum's steps. With EDIT: every drum silent, or every drum heard";
         case live:     return "LIVE:  the drum keys play the drums, and REC writes them down as played. With EDIT, COPY: a drum's or a step's key, then the one it goes to";
-        case roll:     return isLive ? juce::String ("ROLL:  while it is held, ") + rolled + " roll; a drum's key puts it in or takes it out meanwhile. With EDIT, CHANCE: while it is held, some hits are left out"
+        case roll:     return isLive ? juce::String ("ROLL:  while it is held, ") + rolled + " roll. To choose others: STEP, ROLL, LIVE, then their keys. With EDIT, CHANCE: while it is held, some hits are left out"
                                      : juce::String ("ROLL:  how many times a step sounds; choose a step, then turn VALUE. With EDIT, CHANCE: how often a step plays");
         case seq:      return screen == Screen::clear ? juce::String ("empties every drum's steps") : "SEQ:  now sequence " + juce::String (choiceOf ("sequence") + 1) + "  |  then a key for one of the 64, 16 to a page. With EDIT, SAVE: keeps this one there";
         case clear:    return screen == Screen::songParts ? juce::String ("empties the song") : juce::String ("CLEAR:  then a step's or a drum's key, or SEQ for everything. With EDIT, SONG");
