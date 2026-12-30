@@ -61,7 +61,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout VSampleProcessor::createLayo
 }
 
 VSampleProcessor::VSampleProcessor()
-    : SynthProcessor (product, stateType, createLayout()), bank (numPlaces, machineRate, mostOwnSound, [] (int place) { return recording (place); })
+    : MotionProcessor (product, stateType, createLayout()), bank (numPlaces, machineRate, mostOwnSound, [] (int place) { return recording (place); })
 {
     for (size_t i = 0; i < knobParameters.size(); ++i)
         knobParameters[i] = parameterPointer (knobSpecs[i].id);
@@ -77,10 +77,7 @@ VSampleProcessor::VSampleProcessor()
     }
     sequence = parameterPointer ("sequence");
     song = parameterPointer ("song");
-    run = parameterPointer ("run");
-    hostSync = parameterPointer ("hostSync");
-    record = parameterPointer ("record");
-    syncRate = parameterPointer ("syncRate");
+    attach (engine.motionSequencer());
     cacheCableParameters (engine.patchBay());
     playBeat ("Init", engine.memory(), engine.sequencer());
     captureDefaultState();
@@ -172,10 +169,11 @@ void VSampleProcessor::readPanel()
         s.knobs[i] = knobParameters[i]->load();
     s.sequence = juce::jlimit (0, numSequences - 1, juce::roundToInt (sequence->load()));
     s.song = juce::jlimit (0, numSongs, juce::roundToInt (song->load())) - 1;
-    s.hostSync = hostSync->load() > 0.5f && canSyncToHost();
-    s.run = mayRun (run->load() > 0.5f, engine.transport().isMidiClockActive());
-    s.recording = record->load() > 0.5f;
-    s.syncEverySecondStep = syncRate->load() > 0.5f;
+    const auto steps = sequenceSettings();
+    s.hostSync = steps.hostSync;
+    s.run = steps.run;
+    s.recording = steps.recording;
+    s.syncEverySecondStep = steps.syncEverySecondStep;
     for (int p = 0; p < numParts; ++p)
         s.muted |= mutes[(size_t) p]->load() > 0.5f ? 1u << p : 0u;
 
@@ -205,7 +203,7 @@ void VSampleProcessor::readPanel()
 
     engine.setSettings (s);
     applyCables (engine.patchBay());
-    if (const auto struck = pads.exchange (0, std::memory_order_relaxed); struck != 0)
+    if (const auto struck = takePads(); struck != 0)
         for (int p = 0; p < numParts; ++p)
             if ((struck >> p & 1u) != 0)
                 engine.play (p);
@@ -214,21 +212,19 @@ void VSampleProcessor::readPanel()
 // The keys from C2 up play the ten parts on any channel; as on the original, any other key plays its channel's part.
 void VSampleProcessor::handleMidi (const juce::MidiMessage& m)
 {
+    if (handleClock (m))
+        return;
     if (m.isNoteOn())
     {
         const int key = m.getNoteNumber() - firstPadNote;
         engine.play (juce::isPositiveAndBelow (key, numParts) ? key : m.getChannel() > 1 ? m.getChannel() - 1 : -1);
     }
     else if (m.isAllNotesOff() || m.isAllSoundOff()) engine.stopLoops();
-    else if (m.isMidiClock())    engine.transport().midiClockPulse();
-    else if (m.isMidiStart())    engine.midiStart();
-    else if (m.isMidiContinue()) engine.transport().midiContinue();
-    else if (m.isMidiStop())     engine.transport().midiStop();
 }
 
 void VSampleProcessor::endBlock()
 {
-    stepView.store (engine.playingStep(), std::memory_order_relaxed);
+    MotionProcessor::endBlock();
     sequenceView.store (engine.currentSequence(), std::memory_order_relaxed);
     songPartView.store (engine.sequencer().hasSong() ? std::max (0, engine.sequencer().playingSongPart()) : -1, std::memory_order_relaxed);
     std::uint32_t sounding = 0;

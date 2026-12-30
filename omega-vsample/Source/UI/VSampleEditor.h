@@ -3,18 +3,15 @@
 #include "Audio/VSampleParams.h"
 
 #include <UI/DigitDisplay.h>
-#include <UI/PanelEditor.h>
-
-#include <vector>
+#include <UI/TouchKeyEditor.h>
 
 namespace omega::vsample
 {
 class VSampleProcessor;
 
 // The V-Sample's front panel. The grey field's knobs are the chosen part's: every part has a set of its own, and one set is
-// there at a time. What the original does with a key held down is a key here that stays down: FUNC until the next press, and a
-// step that is right-clicked until it is again. While a step is held, the same knobs are for that step alone.
-class VSampleEditor : public omega::ui::PanelEditor, public juce::FileDragAndDropTarget
+// there at a time.
+class VSampleEditor : public omega::ui::TouchKeyEditor, public juce::FileDragAndDropTarget
 {
 public:
     explicit VSampleEditor (VSampleProcessor&);
@@ -23,8 +20,7 @@ public:
     void filesDropped (const juce::StringArray& files, int x, int y) override;
 
 private:
-    // What the sixteen keys are for, when it is not their usual work.
-    enum class Keys { usual, load, save, mute, solo, activeSteps, jump, stepRecord, length };
+    enum OwnJob { load = firstOwnJob, save, mute, solo };
     struct RightClick : juce::MouseListener
     {
         std::function<void()> act;
@@ -34,31 +30,28 @@ private:
     void addKnobs();
     void addButtons();
     void addKeys();
-    void addPages();
     void addDisplay();
-    void refresh();
-    void showKnobs();
     void showChangedValue();
-    void say (const juce::String& fourDigits); // on the display, for a moment
-
-    omega::ui::LedButton& button (float x, float y, juce::Colour rest, juce::Colour lit, std::function<juce::String()> hint, int height = 36);
-    void toggle (const juce::String& id) { setChoice (id, 1 - choiceOf (id)); }
-    bool takeFunc (bool secondary);
-    void setKeys (Keys); // or back to their usual work
-    void pressKey (int key, bool secondary);
-    void pressWithFunc (int key);
     void loadOrSave (int key);
-    void hold (int step);
-    void turnHeld (int knob, int steps);
     void turnSongPlace (int steps);
     void movePart (int way);
-    void goToRecordStep (int step);
-    int lengthNow() const;
-    int stepOf (int key) const; // on the page the keys show; a song has one page
-    void turnPage (int way);
-    void doubleLength();
-    juce::String keyHint (int key) const;
-    std::uint32_t keyLights() const;
+
+    void pressWithFunc (int key) override;
+    void pressUsual (int key, bool secondary) override;
+    void pressOwnJob (int key, bool secondary) override;
+    void pressStepRecord (int key) override;
+    std::uint32_t usualLights() const override;
+    std::uint32_t ownJobLights() const override;
+    juce::String usualHint (int key) const override;
+    juce::String funcHint (int key) const override;
+    juce::String ownJobHint (int key) const override;
+    juce::String stepRecordHint (int key) const override;
+    bool hasPages() const override { return songNow() < 0; }
+    int voiceNow() const override { return part(); }
+    void showOwn() override;
+    void say (const juce::String& fourDigits) override;
+    juce::String moveText (int knob, float share) const override;
+    juce::Colour keyColour (bool isHeld) const override;
     std::uint32_t lowerLights() const;
 
     int part() const;
@@ -66,24 +59,16 @@ private:
     int sampleOf (int part) const;
     void showSampleMenu();
     void chooseFile (int place);
-    void load (int place, const juce::File&);
+    void loadFile (int place, const juce::File&);
 
     VSampleProcessor& synth;
-    std::array<std::array<omega::ui::PanelKnob*, 1 + numPartKnobs>, numParts> partKnobSets {}; // the sample, then the knobs
-    std::array<omega::ui::EndlessKnob*, 1 + numPartKnobs> heldKnobs {};
-    std::array<omega::ui::LedButton*, numKeys> keys {};
-    omega::ui::LedButton *funcKey = nullptr, *muteKey = nullptr, *memoryKey = nullptr, *stepModeKey = nullptr, *playKey = nullptr, *recordKey = nullptr, *lengthKey = nullptr;
+    std::array<omega::ui::PanelKnob*, numParts> sampleKnobs {};
+    omega::ui::EndlessKnob* placeKnob = nullptr; // SAMPLE for a held place of a song
+    omega::ui::LedButton *funcKey = nullptr, *muteKey = nullptr, *memoryKey = nullptr, *stepModeKey = nullptr, *playKey = nullptr, *recordKey = nullptr;
     omega::ui::DigitDisplay* digits = nullptr;
     std::unique_ptr<juce::FileChooser> chooser;
     RightClick sampleClick;
 
-    Keys keysAre = Keys::usual;
-    bool func = false;
-    int held = -1, recordStep = 0;
-    int page = 0;
-    bool following = false; // the page goes with the step now playing
-    unsigned turnsOfTimer = 0;
-    int shownPart = -1, shownHeld = -1, shownSong = -1;
     juce::String message;
     int messageFor = 0; // more turns of the timer
 

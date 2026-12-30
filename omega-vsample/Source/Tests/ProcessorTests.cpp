@@ -352,8 +352,8 @@ void keysReachAllSteps()
         target->mouseUp (e);
     };
     const auto key = [&] (int k) { click (place::keyX + place::keyStep * (float) k, place::keyY); };
-    const auto length = [&] (bool right = false) { click (place::lengthX, place::pageY, right); };
-    const auto turn = [&] (int way) { click (place::pageKeys[way < 0 ? 0 : 1], place::pageY); };
+    const auto length = [&] (bool right = false) { click (place::pages.lengthX, place::pages.y, right); };
+    const auto turn = [&] (int way) { click (place::pages.keys[way < 0 ? 0 : 1], place::pages.y); };
     auto& steps = p->sequencer();
     omega::DrumPattern empty;
     steps.setPattern (0, empty);

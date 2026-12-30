@@ -2,6 +2,8 @@
 
 #include "Audio/VSampleParams.h"
 
+#include <Sequencer/MotionMemory.h>
+
 #include <atomic>
 #include <cmath>
 #include <cstdint>
@@ -19,10 +21,10 @@ struct PartSound
     int sample = 0;                                  // 0 to 99
     std::array<float, numPartKnobs> knobs {};        // in each knob's own units
     std::array<bool, numPartSwitches> switches {};
-    std::array<std::array<std::uint8_t, stepCount>, numLanes> moves {}; // 0: the knob is left alone on the step, else as stored
+    std::array<MotionRow, numLanes> moves {}; // 0: the knob is left alone on the step, else as stored
 
-    static constexpr std::uint8_t stored (float share) noexcept { return (std::uint8_t) (1.5f + 127.0f * std::clamp (share, 0.0f, 1.0f)); } // 128 places, as on the original
-    static constexpr float shareOf (std::uint8_t value) noexcept { return (float) (value - 1) / 127.0f; }
+    static constexpr std::uint8_t stored (float share) noexcept { return motionOf (share); } // 128 places, as on the original
+    static constexpr float shareOf (std::uint8_t value) noexcept { return shareOfMotion (value); }
     static constexpr PartSound initial (int part) noexcept
     {
         PartSound s;
@@ -38,11 +40,11 @@ struct PartSound
 };
 
 // The sounds of all ten sequences, and the six songs. Any thread may read and write it at any time: each value is atomic, as in
-// DrumSequencer, which keeps the steps.
+// DrumSequencer, which keeps the steps. The recorded knobs are the sequencer's motion memory.
 class VSampleMemory
 {
 public:
-    VSampleMemory() noexcept { clear(); }
+    explicit VSampleMemory (MotionMemory& m) noexcept : motions (m) { clear(); }
     void clear() noexcept
     {
         for (int s = 0; s < numSequences; ++s)
@@ -64,10 +66,9 @@ public:
         for (size_t k = 0; k < numPartKnobs; ++k)
             out.knobs[k] = s.knobs[k].load (relaxed);
         for (size_t w = 0; w < numPartSwitches; ++w)
-            out.switches[w] = s.switches[w].load (relaxed);
+            out.switches[w] = isOn (sequence, part, (int) w);
         for (size_t l = 0; l < numLanes; ++l)
-            for (size_t i = 0; i < stepCount; ++i)
-                out.moves[l][i] = s.moves[l][i].load (relaxed);
+            out.moves[l] = motions.row (sequence, part, (int) l);
         return out;
     }
     void setSound (int sequence, int part, const PartSound& from) noexcept
@@ -78,8 +79,7 @@ public:
         for (int w = 0; w < numPartSwitches; ++w)
             setSwitch (sequence, part, w, from.switches[(size_t) w]);
         for (int l = 0; l < numLanes; ++l)
-            for (int i = 0; i < stepCount; ++i)
-                setMove (sequence, part, l, i, from.moves[(size_t) l][(size_t) i]);
+            motions.setRow (sequence, part, l, from.moves[(size_t) l]);
     }
 
     int sample (int sequence, int part) const noexcept { return at (sequence, part).sample.load (relaxed); }
@@ -90,25 +90,19 @@ public:
         const auto& spec = partKnobs[which];
         at (sequence, part).knobs[(size_t) which].store (std::isfinite (value) ? std::clamp (value, spec.min, spec.max) : spec.initially, relaxed);
     }
-    bool isOn (int sequence, int part, int which) const noexcept { return at (sequence, part).switches[(size_t) which].load (relaxed); }
-    void setSwitch (int sequence, int part, int which, bool on) noexcept { at (sequence, part).switches[(size_t) which].store (on, relaxed); }
+    bool isOn (int sequence, int part, int which) const noexcept { return which == motion ? motions.isOn (sequence, part) : at (sequence, part).switches[(size_t) which].load (relaxed); }
+    void setSwitch (int sequence, int part, int which, bool on) noexcept
+    {
+        if (which == motion)
+            motions.setOn (sequence, part, on);
+        else
+            at (sequence, part).switches[(size_t) which].store (on, relaxed);
+    }
 
-    std::uint8_t move (int sequence, int part, int lane, int step) const noexcept { return at (sequence, part).moves[(size_t) lane][(size_t) step].load (relaxed); }
-    void setMove (int sequence, int part, int lane, int step, std::uint8_t value) noexcept { at (sequence, part).moves[(size_t) lane][(size_t) step].store (std::min<std::uint8_t> (value, 128), relaxed); }
-    void clearMoves (int sequence, int part) noexcept
-    {
-        for (int l = 0; l < numLanes; ++l)
-            for (int i = 0; i < stepCount; ++i)
-                setMove (sequence, part, l, i, 0);
-    }
-    bool hasMoves (int sequence, int part) const noexcept
-    {
-        for (const auto& lane : at (sequence, part).moves)
-            for (const auto& m : lane)
-                if (m.load (relaxed) != 0)
-                    return true;
-        return false;
-    }
+    std::uint8_t move (int sequence, int part, int lane, int step) const noexcept { return motions.move (sequence, part, lane, step); }
+    void setMove (int sequence, int part, int lane, int step, std::uint8_t value) noexcept { motions.setMove (sequence, part, lane, step, value); }
+    void clearMoves (int sequence, int part) noexcept { motions.clear (sequence, part); }
+    bool hasMoves (int sequence, int part) const noexcept { return motions.hasMoves (sequence, part); }
 
     // A song: up to sixteen sequences in order; one below 0 is a place left out.
     using Song = std::array<std::int8_t, numSongPlaces>;
@@ -148,11 +142,11 @@ private:
         std::atomic<int> sample { 0 };
         std::array<std::atomic<float>, numPartKnobs> knobs {};
         std::array<std::atomic<bool>, numPartSwitches> switches {};
-        std::array<std::array<std::atomic<std::uint8_t>, stepCount>, numLanes> moves {};
     };
     Part& at (int sequence, int part) noexcept { return parts[(size_t) (sequence * numParts + part)]; }
     const Part& at (int sequence, int part) const noexcept { return parts[(size_t) (sequence * numParts + part)]; }
 
+    MotionMemory& motions;
     std::array<Part, (size_t) (numSequences * numParts)> parts {};
     std::array<std::array<std::atomic<std::int8_t>, numSongPlaces>, numSongs> songs {};
 };

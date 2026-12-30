@@ -1,6 +1,6 @@
 #pragma once
 
-#include <UI/PanelPrinter.h>
+#include <UI/TouchKeyEditor.h>
 
 namespace omega::vsample
 {
@@ -14,7 +14,7 @@ inline constexpr float right[4] = { 1036, 1181, 1326, 1471 };                   
 inline constexpr float buttonRows[2] = { 555, 654 }, isolator[2] = { 114, 306 }, isolatorY = 503;
 inline constexpr float keyX = 120, keyStep = 90.5f, keyY = 847, lampY = 964, socketY = 224;
 // Ours, on the bare strip under the keys: the sequence's length, and which sixteen of its steps the keys are
-inline constexpr float pageY = 1019, lengthX = 1067, pageKeys[2] = { 1272, 1462 }, pageLampX = 1330, pageLampStep = 25, pageLampY = 1029;
+inline const omega::ui::TouchKeyEditor::PageStrip pages { .y = 1019, .lampY = 1029, .ink = juce::Colour (0xff77777a), .keyRest = juce::Colour (0xfff0f0ee), .keyLit = juce::Colour (0xffffb4aa), .lamp = juce::Colour (0xffff3228) };
 }
 
 void printPanel (juce::Graphics&, const juce::String& title);

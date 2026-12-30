@@ -32,6 +32,24 @@ struct DrumPattern
     std::array<std::uint8_t, maxSteps> levels {};
     static constexpr std::uint8_t levelOf (float zeroToOne) noexcept { return (std::uint8_t) (1.5f + 254.0f * std::clamp (zeroToOne, 0.0f, 1.0f)); }
 
+    // Twice as long, the second half the same as the first. False, and nothing done, when that is longer than a pattern can be.
+    constexpr bool repeat() noexcept
+    {
+        if (2 * length > maxSteps)
+            return false;
+        const auto first = (std::uint64_t { 1 } << length) - 1;
+        const auto twiceOver = [&] (std::uint64_t& row) { row = (row & first) | (row & first) << length; };
+        for (auto* rows : { &hits, &soft, &maybe, &flam, &twice, &often })
+            for (auto& row : *rows)
+                twiceOver (row);
+        twiceOver (accents);
+        twiceOver (skipped);
+        for (int i = 0; i < length; ++i)
+            levels[(std::size_t) (i + length)] = levels[(std::size_t) i];
+        length *= 2;
+        return true;
+    }
+
     bool operator== (const DrumPattern&) const = default;
 };
 
