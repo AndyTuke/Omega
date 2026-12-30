@@ -23,6 +23,7 @@ A family of Windows VST3 + CLAP synth and sequencer plugins, each modelled on a 
 | Drum machine | Cre8audio Boom Chick | Five analogue-style voices on six tracks, each track with its own length and speed, with rolls, chance, shifted steps and a patch bay. |
 | Step sequencer (being written) | Korg SQ-1 (MK2) | Two rows of eight steps, played one after the other, in turn or side by side, with a voltage and a gate for each row. No sound of its own. |
 | The V- range (to be written) | Korg volca beats, bass, keys, fm, kick, nubass, drum, modular | Eight small instruments with sequences of up to 64 steps that remember every knob. Names: [design-naming.md](design-naming.md). |
+| Grid sequencer (to be written) | OXI Instruments OXI ONE MKII | Eight sequencers on a 16 by 8 pad grid, each in one of nine modes, with eight voltage and eight gate sockets. No sound of its own. |
 | Omega Rack (owner name, 2026-12-23) | none (an Omega container) | Eight slots, each holding any Omega instrument or nothing, patched together with cables, with a basic mixer. Plugin and Standalone. See "Hosting instruments: Omega Rack" below and [rack/design.md](rack/design.md). |
 
 Product names, plugin codes and folder names are set by the owner and recorded in [design-naming.md](design-naming.md) before a product folder is created.
@@ -179,6 +180,24 @@ The patchable synths (DFAM, Subharmonicon, Mother-32) share `Plugin/SynthProcess
 - `Sequencer/NoteText.h`, `Sequencer/SequenceWriter.h`: a product's own sequences, written as text ("A1 . C2~ D2").
 - **What stays in the product:** knobs, sounds, samples, songs and the panel. Sounds kept in the sequence (`VSampleMemory`, and the parameters standing for the sequence shown) stay in the V-Sample until a second device keeps its sounds that way; they move then, before that copy is written.
 - `NoteSequencer` stays with the Mother-32 and the Grind: one note a step, 32 steps, saved byte for byte.
+
+**The grid sequencer** (ruling 2026-12-30, for the Omega QG-8; to be written with it). Eight sequencers, each in one of nine modes, on a 16 by 8 grid; no sound of its own. `Qg8Processor` derives from `SequencerProcessor` and is a sequencer in the rack like the others.
+
+- **What is a parameter:** tempo, swing, run, clock source, and per sequencer mute, transpose and the modulation knobs. Everything else (patterns, modes, scales, channels, what each socket carries, songs) is one versioned tree in the extra state.
+- **Neither whole documents nor commands.** The patterns can be megabytes, so `StateHandOff`, which copies everything on the audio thread, is not used.
+  - *A step* is edited in place, from any thread: each step's word is atomic, as in `DrumSequencer` and `StepNotes`. Fields that must agree share a word.
+  - *A whole pattern* (load, paste, undo, clear, change of mode) is swapped: `Sequencer/PatternShelf.h` holds an atomic pointer for each place, the new pattern is made off the audio thread, and the old one is freed there once the audio thread has let go of it (as `SampleBank` does). An empty place is no pattern at all. Writers take a lock among themselves; the audio thread never does.
+  - *A small fixed queue* carries only what happens at a moment: notes played on the pads, launching a pattern, a jump.
+  - The pattern being recorded into is made before recording can start, since the audio thread cannot make one.
+- **Saving:** one child per pattern that is not empty, with its sequencer, place and mode, and only the rows that are in use; read and checked in full before anything is swapped.
+- **Place is worked out, not counted**: repeats, accumulators and chance (`luck`) come from the place in the song and the times round, so the DAW may jump and a render repeats. A mode whose next step depends on the last starts afresh at its pattern's start.
+- **Every mode of every sequencer is made in `prepare`**; changing mode allocates nothing.
+- **In omega-core:** `PatternShelf`; `UI/PadGrid` (lit pads in any colour, pressed, held and dragged); `UI/PixelScreen` (a small screen drawn from a grid of dots). None knows a mode. Time, scales, chance, held keys and arpeggios are the family's own `TransportClock`, `Quantizer`, `luck`, `HeldKeys` and `Arpeggiator`.
+- **In the product:** the pattern, the nine modes, modulation lanes, songs, what the pads and keys do in each view (JUCE-free, tested without a window), and the panel. A mode moves to omega-core when a second product wants it.
+- **Notes.** It calls `sendNote` itself; `playRow` is for rows of one note. `SynthProcessor` changes for it: room for a full block's notes is reserved, and when that is full a note-on is dropped, never a note-off, and nothing is allocated; `sendController` beside `sendNote`, with the modulation lanes. Two tracks holding the same note on one channel are counted by the product, so the first to end does not cut the other.
+- **Sockets:** `cv1` to `cv8`, `gate1` to `gate8`, `cvIn1`, `cvIn2`, `clockIn`, `clockOut`, and only what the picture shows. A cable carries the socket, whatever is assigned to it. 0 V is note 36, as elsewhere.
+- **In the rack** it is one device in one sequencer slot, never eight. Sequencer n sends on MIDI channel n at first, which is the channel sound slot n listens to.
+- **Notes inside the rack** (new, for every sequencer; a stage of its own in omega-rack). Today a slot's notes go nowhere there: only cables do. Chords need notes, so a sequencer's slot gets a switch, NOTES TO SLOTS, saved with the rack and off unless turned on, so that old racks do not change. On, its notes go to the sound slots by their MIDI channel setting, one engine sample later like a cable, and never to another sequencer. `sendNote` then hands the note to whoever drives the engine instead of the host's buffer; omega-core does not say who that is.
 
 **Sound coming in from the host** (ruling 2026-12-30, for the Omega V-Desk, which the owner has since dropped: nothing to write until another instrument needs it). The V-Desk is a plugin of its own, an audio effect, and also an `INSTRUMENT` the rack can hold.
 
