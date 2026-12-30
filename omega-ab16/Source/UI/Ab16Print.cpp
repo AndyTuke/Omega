@@ -76,7 +76,7 @@ void printPanel (juce::Graphics& g, const juce::String& title, const juce::Strin
 {
     using namespace place;
     const PanelPrinter p (g, picture, white);
-    const auto say = [&p] (const juce::String& text, float x, float y, juce::Colour c = white, float size = label, int align = 0) { p.say (text, x, y, size, Face::narrowBold, c, align); };
+    const auto say = [&p] (const juce::String& text, float x, float y, juce::Colour c = white, float size = label, int align = 0) { p.say (text, x, y, size, Face::heavy, c, align); };
     const auto at = [&p] (float x, float y) { return p.map.at (x, y); };
 
     // ---- The eight ways through, round their dial
@@ -156,20 +156,20 @@ void printPanel (juce::Graphics& g, const juce::String& title, const juce::Strin
     }
 
     // ---- The sockets and the name
-    constexpr float names = 285.0f;
-    say ("MIDI IN", 568, names);
-    say ("MIDI OUT", 690, names);
-    say ("CV - A OUT - GATE", 0.5f * (jacks[2] + jacks[3]), names);
-    say ("CV - B OUT - GATE", 0.5f * (jacks[4] + jacks[5]), names);
-    say ("IN - SYNC - OUT", 0.5f * (jacks[6] + jacks[7]), names);
+    constexpr float names = 285.0f, size = 12.5f;
+    say ("MIDI IN", 568, names, white, size);
+    say ("MIDI OUT", 690, names, white, size);
+    say ("CV - A OUT - GATE", 0.5f * (jacks[2] + jacks[3]), names, white, size);
+    say ("CV - B OUT - GATE", 0.5f * (jacks[4] + jacks[5]), names, white, size);
+    say ("IN - SYNC - OUT", 0.5f * (jacks[6] + jacks[7]), names, white, size);
     p.mark (1352, 206);
-    p.say (title, 1299, 256, 28.0f, Face::narrowBold, white, 1);
+    p.say (title, 1299, 256, 28.0f, Face::heavy, white, 1);
     p.say (subtitle, 1300, 287, 10.5f, Face::narrow, white, 1);
 }
 
 void drawPaleKey (juce::Graphics& g, juce::Point<float> centre, juce::Colour c)
 {
-    const auto face = juce::Rectangle<float> (75.0f, 35.0f).withCentre (centre);
+    const auto face = juce::Rectangle<float> (69.0f, 32.0f).withCentre (centre);
     g.setGradientFill ({ c.brighter (0.06f), face.getX(), face.getY(), c.darker (0.10f), face.getRight(), face.getBottom(), false });
     g.fillRoundedRectangle (face, 1.5f);
     g.setColour (juce::Colours::black.withAlpha (0.35f)); // the gap round it

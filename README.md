@@ -123,6 +123,7 @@ These have a user manual of their own, in their zip:
 - [Omega Grind](docs/grind/Omega%20Grind%20User%20Manual.docx)
 - [Omega V-Sample](docs/vsample/Omega%20V-Sample%20User%20Manual.docx)
 - [Omega BC-5](docs/bc5/Omega%20BC-5%20User%20Manual.docx)
+- [Omega AB-16](docs/ab16/Omega%20AB-16%20User%20Manual.docx)
 - [Omega Rack](docs/rack/Omega%20Rack%20User%20Manual.docx)
 
 What's new in each release: [docs/release-notes.md](docs/release-notes.md).

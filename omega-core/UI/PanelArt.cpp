@@ -241,6 +241,33 @@ KeyPicture keyPicture (Key k)
     return { "key", 20.0f, 18.0f };
 }
 
+// The dark well an oblong framed key stands in, its lower lip catching the light; lit, the key's light falls into it, most below.
+void keyWell (juce::Graphics& g, juce::Rectangle<float> frame, juce::Colour colour, bool lit)
+{
+    const auto well = frame.expanded (frame.getHeight() * 0.13f, frame.getHeight() * 0.11f);
+    const float corner = frame.getHeight() * 0.22f;
+    g.setGradientFill ({ juce::Colours::black, 0.0f, well.getY() + well.getHeight() * 0.7f, juce::Colours::white.withAlpha (0.30f), 0.0f, well.getBottom() + 1.0f, false });
+    g.drawRoundedRectangle (well.expanded (0.5f), corner, 1.2f);
+    g.setColour (juce::Colour (0xff060708));
+    g.fillRoundedRectangle (well, corner);
+    if (! lit)
+        return;
+    const auto under = colour.withMultipliedSaturation (1.2f);
+    g.setColour (under.withAlpha (strength::wellGlow * 0.35f));
+    g.fillRoundedRectangle (well, corner);
+    for (const bool top : { true, false })
+    {
+        const juce::Point<float> from { well.getCentreX(), top ? frame.getY() : frame.getBottom() };
+        juce::Graphics::ScopedSaveState saved (g);
+        juce::Path shape;
+        shape.addRoundedRectangle (well, corner);
+        g.reduceClipRegion (shape);
+        g.addTransform (juce::AffineTransform::scale (1.0f, 0.16f, from.x, from.y)); // wide and flat
+        g.setGradientFill ({ under.withAlpha (strength::wellGlow * (top ? 0.6f : 1.0f)), from, under.withAlpha (0.0f), from.translated (well.getWidth() * 0.5f, 0.0f), true });
+        g.fillEllipse (juce::Rectangle<float> (well.getWidth(), well.getWidth()).withCentre (from));
+    }
+}
+
 // The light a lit frame throws: out over the panel, and a little in over the key.
 void frameGlow (juce::Graphics& g, juce::Rectangle<float> frame, juce::Colour colour, bool outside, float corner = 3.0f)
 {
@@ -411,11 +438,14 @@ void key (juce::Graphics& g, juce::Point<float> c, float height, Key k, juce::Co
     if (! isFramed (k))
         return button (g, p.name, c, height / p.height, colour, lit, height * 0.5f);
     const auto frame = juce::Rectangle<float> (keyWidth (k, height), height).withCentre (c);
-    if (lit)
-        frameGlow (g, frame, colour, true);
+    const float corner = 3.6f * height / p.height; // as the frame's own
+    if (k == Key::framedOblong)
+        keyWell (g, frame, colour, lit);
+    else if (lit)
+        frameGlow (g, frame, colour, true, corner);
     place (g, Store::getInstance()->tinted (p.name, colour, lit ? strength::litGain : strength::frameGain), partScale, c, height / p.height);
-    if (lit)
-        frameGlow (g, frame, colour, false);
+    if (lit && k != Key::framedOblong)
+        frameGlow (g, frame, colour, false, corner);
 }
 void keyShadow (juce::Graphics& g, juce::Point<float> c, float height, Key k)
 {

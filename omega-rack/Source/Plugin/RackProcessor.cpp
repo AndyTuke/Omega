@@ -845,14 +845,19 @@ void RackProcessor::sendMidi (const juce::MidiMessage& message) noexcept
                 if (p != nullptr)
                     p->beginBlock (0);
     }
-    // Channel messages go to the slots listening on that channel; clock, start and stop go to every slot.
+    // Channel messages go to the slots listening on that channel, which hear them as channel 1: an instrument that tells
+    // channels apart must play the same in every slot. A slot that listens to all of them gets them as they are. Clock,
+    // start and stop go to every slot.
     const int channel = message.getChannel();
+    auto first = message;
+    if (channel > 0)
+        first.setChannel (1);
     for (int slot = 0; slot < numSlots; ++slot)
         if (auto* p = current->slots[(size_t) slot])
         {
             const int listening = current->midiChannel[(size_t) slot];
             if (channel == 0 || listening == midiAllChannels || listening == channel)
-                p->handleMidi (message);
+                p->handleMidi (listening == midiAllChannels ? message : first);
         }
 }
 

@@ -105,8 +105,12 @@ void OmegaLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
         const float r = outer * skirtedFill;
         art::dialKnob (g, centre, r);
         g.setColour (slider.findColour (pointerColourId, true));
-        for (const auto& [from, to, thick] : { std::tuple { 0.06f, 0.70f, 0.15f }, std::tuple { 0.80f, 0.97f, 0.13f } })
-            g.drawLine ({ onCircle (centre, angle, r * from), onCircle (centre, angle, r * to) }, r * thick);
+        const auto along = [&] (float from, float to) { return juce::Line<float> (onCircle (centre, angle, r * from), onCircle (centre, angle, r * to)); };
+        juce::Path line;
+        line.addLineSegment (along (0.08f, 0.55f), 0.1f);
+        g.strokePath (line, juce::PathStrokeType (r * 0.12f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded)); // round at its inner end
+        g.drawLine (along (0.5f, 0.70f), r * 0.12f);
+        g.drawLine (along (0.80f, 0.97f), r * 0.12f);
         return;
     }
     if (body == Body::capped || body == Body::clear || body == Body::pointer || body == Body::greyDrum || body == Body::blackDrum)

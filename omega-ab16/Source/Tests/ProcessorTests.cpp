@@ -160,6 +160,53 @@ void aHeldStepSounds()
     CHECK (r.hanging() == 0);
 }
 
+// MIDI clock sets the pace, START and STOP work it, and the two switches shut each kind of message out.
+void obeysMidi()
+{
+    Rig r (false);
+    r.p.setCanSyncToHost (false);
+    const auto play = [&r] (std::vector<juce::MidiMessage> first, int blocks, bool clocks)
+    {
+        int notes = 0;
+        for (int i = 0; i < blocks; ++i)
+        {
+            juce::AudioBuffer<float> b (r.p.getTotalNumOutputChannels(), block);
+            juce::MidiBuffer midi;
+            for (const auto& m : std::exchange (first, {}))
+                midi.addEvent (m, 0);
+            if (clocks && i % 2 == 0) // 24 to a beat, 50 a second: a step every 0.12 s
+                midi.addEvent (juce::MidiMessage::midiClock(), 1);
+            r.p.processBlock (b, midi);
+            for (const auto m : midi)
+                notes += m.getMessage().isNoteOn() && m.getMessage().getChannel() == 1;
+        }
+        return notes;
+    };
+    const auto cv = [&r] (int which) { return r.p.patchBay().readOutput (which); };
+
+    play ({ juce::MidiMessage::noteOn (1, 48, (juce::uint8) 90), juce::MidiMessage::noteOn (2, 60, (juce::uint8) 90) }, 2, false);
+    CHECK (std::fabs (cv (outCvA) - 1.0f) < 0.001f && std::fabs (cv (outCvB) - 2.0f) < 0.001f && cv (outGateA) > 5.0f && cv (outGateB) > 5.0f);
+    play ({ juce::MidiMessage::allNotesOff (1) }, 2, false);
+    CHECK (cv (outGateA) < 5.0f);
+    r.set (ids::sendNotes, 0.0f);
+    play ({ juce::MidiMessage::noteOn (1, 72, (juce::uint8) 90) }, 2, false);
+    CHECK (cv (outGateA) < 5.0f);
+    r.set (ids::sendNotes, 1.0f);
+
+    r.set (ids::start, 1.0f);
+    play ({}, 2, false);
+    r.set (ids::start, 0.0f);
+    const int notes = play ({ juce::MidiMessage::midiStart() }, 240, true); // 2.4 s: 20 steps
+    CHECK (std::abs (notes - 20) <= 1);
+    play ({ juce::MidiMessage::midiStop() }, 4, true);
+    CHECK (play ({}, 100, true) == 0);
+    CHECK (std::abs (play ({ juce::MidiMessage::midiContinue() }, 120, true) - 10) <= 1);
+    r.set (ids::midiTransport, 0.0f);
+    play ({}, 2, true);
+    play ({ juce::MidiMessage::midiStop() }, 4, true);
+    CHECK (play ({}, 120, true) >= 9);
+}
+
 void isSavedAndLoaded()
 {
     Rig r;
@@ -283,6 +330,7 @@ int main()
     nothingHangsWhenBypassed();
     waitsForItsButtonWithoutASong();
     aHeldStepSounds();
+    obeysMidi();
     isSavedAndLoaded();
     everyPresetPlays();
     theKeysDoWhatIsPrintedOnThePanel();

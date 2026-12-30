@@ -1230,6 +1230,34 @@ void checkSequencersPlaySynthsByCable()
     }
 }
 
+// A slot set to one channel hears it as channel 1, whichever slot it is: a key pressed on slot A's channel goes through the
+// AB-16 to a synth. A slot that listens to all of them can tell them apart.
+void checkASlotsChannelIsItsInstrumentsFirst()
+{
+    auto rack = makeRack ({ "monopoly" });
+    rack->transport().setSwitchedOn (false); // only while it stands still does the AB-16 take keys
+    rack->setInstrument (numChannels, "ab16");
+    CHECK (rack->addCable ({ numChannels, "cvA", 0, "cvIn", {} }));
+    CHECK (rack->addCable ({ numChannels, "gateA", 0, "trigIn", {} }));
+    const auto& bay = rack->instrument (numChannels)->patchBay();
+    const auto volts = [&bay] (const char* jack) { return bay.readOutput (bay.findOutput (jack)); };
+    const auto play = [&rack] (int channel, int note)
+    {
+        prepare (*rack, defaultRate, defaultBlock);
+        Channels out;
+        process (*rack, defaultBlock, 50, out, [=] (int b, juce::MidiBuffer& m) { if (b == 0) m.addEvent (juce::MidiMessage::noteOn (channel, note, (juce::uint8) 90), 0); });
+        return out;
+    };
+    const int channel = rack->midiChannel (numChannels);
+    CHECK (channel > 2);
+    const auto sound = play (channel, 48);
+    CHECK (std::fabs (volts ("cvA") - 1.0f) < 0.01f && volts ("gateA") > 5.0f && volts ("gateB") < 5.0f);
+    CHECK (peak (sound[mainLeft]) > 0.02f);
+    rack->setMidiChannel (numChannels, RackProcessor::midiAllChannels);
+    play (2, 60);
+    CHECK (std::fabs (volts ("cvB") - 2.0f) < 0.01f && volts ("gateB") > 5.0f);
+}
+
 // Every sequencer plays a synth or a drum that has none, with one cable: silent without it.
 void checkSequencersPlayWhatHasNone()
 {
@@ -4051,6 +4079,7 @@ int main (int argc, char** argv)
         { "DFAM clocks the Mother-32", checkDfamClocksMother32 },
         { "the 1601 and the BQ-10 play synths by cable", checkSequencersPlaySynthsByCable },
         { "every sequencer plays what has none", checkSequencersPlayWhatHasNone },
+        { "a slot's channel is its instrument's first", checkASlotsChannelIsItsInstrumentsFirst },
         { "sequencers take no channel", checkSequencersTakeNoChannel },
         { "sequencer slots are saved", checkSequencerSlotsAreSaved },
         { "OUT jacks", checkOutJacks },

@@ -14,9 +14,9 @@ First version, 2026-12-30: engine, panel, presets, tests, rack slot. Waiting for
 | 2026-12-30 | FUNCTION in a hurry | A right-click on a key does what is printed under it |
 | 2026-12-30 | 8 V for hertz-per-volt synths | FUNCTION and the lit range key again (the original wants all three range keys at once) |
 | 2026-12-30 | Which scale is being made | MODE goes to the next, and its lamp blinks (on the original the dial picks it, but the dial here belongs to the host) |
-| 2026-12-30 | 0 V | Note 36, as on the family's other sequencers |
+| 2026-12-30 | 0 V | Note 36, as on the family's other sequencers; at 8 V, hertz per volt, 1 V is note 36 |
 | 2026-12-30 | A step's length to begin with | 1/16 of the song, one step to a SYNC IN pulse. The original starts at 1/4 and two |
-| 2026-12-30 | SLIDE | A step that slides reaches the next one's voltage over half of that step, in a straight line. In the CV/SLIDE mode row B's knob makes that anything up to the whole step |
+| 2026-12-30 | SLIDE | A step that slides reaches the next one's voltage over half of that step, in a straight line. In the CV/SLIDE mode row B's knob makes that anything up to the whole step, and the SLIDE keys do nothing |
 | 2026-12-30 | Turning round (the third mode) | The first and last steps play once |
 | 2026-12-30 | Rows side by side | Each skips its own switched-off steps, so they can be of different lengths |
 | 2026-12-30 | TRANSPOSE | -12 to +11 semitones: a key is a note upwards, and TRANSPOSE again takes the octave off |
@@ -35,7 +35,7 @@ First version, 2026-12-30: engine, panel, presets, tests, rack slot. Waiting for
 
 **Out of the sockets:** gates of 10 V, SYNC OUT pulses of 5 V and 15 ms at each step; both can be turned upside down, and SYNC IN with them. Ranges of 1, 2 and 5 V at a volt an octave, or 8 V at hertz per volt.
 
-**While it stands still** notes that come in on its two MIDI channels are turned into volts and gates.
+**While it stands still** notes that come in on its two MIDI channels are turned into volts and gates. In the rack they are the slot's channel for row A; row B needs the slot at All.
 
 **The keys as a piano** (TRANSPOSE and the scales): C to B on B2 to B8, the black ones on A3, A4, A6, A7 and A8.
 

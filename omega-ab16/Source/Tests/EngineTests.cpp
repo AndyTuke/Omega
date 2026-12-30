@@ -243,7 +243,7 @@ void rangesScalesAndTranspositionSetTheVolts()
     };
     CHECK (isNear (at (1.0f, volt1, linear, 0), 1.0f) && isNear (at (1.0f, volts2, linear, 0), 2.0f) && isNear (at (1.0f, volts5, linear, 0), 5.0f) && isNear (at (1.0f, hertzPerVolt, linear, 0), 8.0f));
     CHECK (isNear (at (0.02f, volts5, linear, 0), 0.1f) && isNear (at (0.02f, volts5, chroma, 0), semitone));
-    CHECK (isNear (at (4.2f * semitone, volt1, minor, 0), 3.0f * semitone) || isNear (at (4.2f * semitone, volt1, minor, 0), 5.0f * semitone));
+    CHECK (isNear (at (4.2f * semitone, volt1, minor, 0), 5.0f * semitone) && isNear (at (3.8f * semitone, volt1, minor, 0), 3.0f * semitone));
     CHECK (isNear (at (3.8f * semitone, volt1, major, 0), 4.0f * semitone));
     CHECK (isNear (at (0.4f, volts2, custom1 + 2, 0), 1.0f)); // only the root is in it
     CHECK (isNear (at (0.5f, volts2, chroma, 7), 1.0f + 7.0f * semitone) && isNear (at (0.5f, volts2, chroma, -5), 1.0f - 5.0f * semitone));
@@ -360,6 +360,42 @@ void turnsNotesIntoVoltsWhileItStands()
     r.run (0.05);
     CHECK (isNear (r.out (outCvA), 0.0f));
 }
+
+// Any settings, changed while it plays: the volts stay within reach, and a step is always lit.
+void survivesAnything()
+{
+    unsigned seed = 7;
+    const auto dice = [&seed] (int count) { seed = seed * 1664525u + 1013904223u; return (int) ((seed >> 8) % (unsigned) count); };
+    Rig r;
+    bool good = true;
+    for (int round = 0; round < 2000; ++round)
+    {
+        auto& s = r.s;
+        s.mode = dice (numModes);
+        s.speeds = dice (numSpeeds);
+        s.active = (unsigned) dice (0x10000);
+        s.gates = (unsigned) dice (0x10000);
+        s.slides = (unsigned) dice (0x10000);
+        s.knobs[(size_t) dice (stepCount)] = (float) dice (101) / 100.0f;
+        s.knobs[speed] = (float) (30 + dice (271));
+        for (size_t row = 0; row < numRows; ++row)
+        {
+            s.ranges[row] = dice (numRanges);
+            s.behaviours[row] = dice (numBehaviours);
+            s.transpose[row] = dice (24) - 12;
+        }
+        r.apply();
+        if (dice (4) == 0)
+            r.engine.jumpTo (dice (stepCount));
+        if (dice (10) == 0)
+            r.engine.pressStart();
+        r.run (0.005);
+        for (const int o : { (int) outCvA, (int) outCvB })
+            good = good && std::isfinite (r.out (o)) && r.out (o) > -1.1f && r.out (o) < 16.1f;
+        good = good && (r.engine.litSteps() & 0xffff) != 0 && r.engine.litSteps() < 0x10000;
+    }
+    CHECK (good);
+}
 } // namespace
 
 int main()
@@ -375,6 +411,7 @@ int main()
     keepsItsPlaceInTheSong();
     stepJumpGoesThereAtOnce();
     turnsNotesIntoVoltsWhileItStands();
+    survivesAnything();
     std::printf (failures == 0 ? "All AB-16 engine tests passed\n" : "%d check(s) failed\n", failures);
     return failures == 0 ? 0 : 1;
 }

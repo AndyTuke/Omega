@@ -120,6 +120,8 @@ public:
 
     void paintShadow (juce::Graphics& g) const override
     {
+        if (panel.jacksInFace)
+            return;
         if (panel.roundJacks)
             art::roundJackShadow (g, { (float) jackWidth * 0.5f, (float) jackCentreY });
         else if (! panel.cablesOnly)
@@ -147,7 +149,7 @@ public:
 
         if (panel.roundJacks)
             art::roundJack (g, c);
-        else
+        else if (! panel.jacksInFace)
             art::jack (g, c, nut());
 
         if (railTag.isNotEmpty())

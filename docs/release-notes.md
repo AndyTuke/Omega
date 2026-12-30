@@ -7,6 +7,7 @@ User-facing changes per plugin. `/notes` adds lines to each product's **Next rel
 ### Next release · In testing
 
 - **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
+- **Fixed:** after a MIDI stop it stays stopped while the sender's clock runs on, until the next start or continue. (75)
 
 ### v1.0.0.129 · released 28 December 2026
 
@@ -58,6 +59,7 @@ First release.
 - **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 - **Fixed:** started again after a long stop, the first notes have their right length instead of a very long one. (72)
 - **Fixed:** a note recorded into the sequencer is heard as you play it. (72)
+- **Fixed:** after a MIDI stop it stays stopped while the sender's clock runs on, until the next start or continue. (75)
 
 ### v1.0.0.129 · released 28 December 2026
 
@@ -108,6 +110,7 @@ First release.
 ### Next release · In testing
 
 - **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
+- **Fixed:** after a MIDI stop it stays stopped while the sender's clock runs on, until the next start or continue. (75)
 
 ### v1.0.0.129 · released 28 December 2026
 
@@ -156,7 +159,7 @@ First release.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** after a MIDI stop it stays stopped while the sender's clock runs on, until the next start or continue. (75)
 
 ### v1.0.0.128 · released 28 December 2026
 
@@ -229,7 +232,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** after a MIDI stop it stays stopped while the sender's clock runs on, until the next start or continue. (75)
 
 ### v1.0.0.129 · released 28 December 2026
 
@@ -252,6 +255,7 @@ First version.
 ### Next release · In testing
 
 - **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
+- **Fixed:** after a MIDI stop it stays stopped while the sender's clock runs on, until the next start or continue. (75)
 
 ### v1.0.0.130 · released 28 December 2026
 
@@ -277,6 +281,7 @@ First version.
 ### Next release · In testing
 
 - **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
+- **Fixed:** after a MIDI stop it stays stopped while the sender's clock runs on, until the next start or continue. (75)
 
 ### v1.0.0.130 · released 28 December 2026
 
@@ -303,6 +308,7 @@ First version.
 ### Next release · In testing
 
 - **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
+- **Fixed:** after a MIDI stop it stays stopped while the sender's clock runs on, until the next start or continue. (75)
 
 ### v1.0.0.128 · released 28 December 2026
 
@@ -322,7 +328,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** after a MIDI stop it stays stopped while the sender's clock runs on, until the next start or continue. (75)
 
 ### v1.0.0.128 · released 28 December 2026
 
@@ -342,6 +348,7 @@ First version.
 ### Next release · In testing
 
 - **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
+- **Fixed:** after a MIDI stop it stays stopped while the sender's clock runs on, until the next start or continue. (75)
 
 ### v1.0.0.6 · released 28 December 2026
 
@@ -365,6 +372,7 @@ First version.
 ### Next release · In testing
 
 - **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
+- **Fixed:** after a MIDI stop it stays stopped while the sender's clock runs on, until the next start or continue. (75)
 
 ### v1.0.0.10 · released 28 December 2026
 
@@ -390,6 +398,7 @@ First version.
 ### Next release · In testing
 
 - **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
+- **Fixed:** after a MIDI stop it stays stopped while the sender's clock runs on, until the next start or continue. (75)
 
 ### v1.0.0.6 · released 28 December 2026
 
@@ -410,6 +419,7 @@ First version.
 ### Next release · In testing
 
 - **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
+- **Fixed:** after a MIDI stop it stays stopped while the sender's clock runs on, until the next start or continue. (75)
 
 ### v1.0.0.5 · released 28 December 2026
 
@@ -428,6 +438,7 @@ First version.
 ### Next release · In testing
 
 - **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
+- **Fixed:** after a MIDI stop it stays stopped while the sender's clock runs on, until the next start or continue. (75)
 
 ### v1.0.0.4 · released 28 December 2026
 
@@ -462,6 +473,7 @@ First version.
 ### Next release · In testing
 
 - **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
+- **Fixed:** after a MIDI stop it stays stopped while the sender's clock runs on, until the next start or continue. (75)
 
 ### v1.0.0.3 · released 28 December 2026
 
@@ -492,7 +504,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** after a MIDI stop it stays stopped while the sender's clock runs on, until the next start or continue. (75)
 
 ### v1.0.0.6 · released 28 December 2026
 
@@ -508,7 +520,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** after a MIDI stop it stays stopped while the sender's clock runs on, until the next start or continue. (75)
 
 ### v1.0.0.6 · released 28 December 2026
 
@@ -549,6 +561,8 @@ Nothing yet.
 
 - **New:** eight sounds, each with its own mixer channel, and up to eight sequencers beside them that take none. Racks you saved before open as they were, with their sequencers in the new places. (70)
 - **New:** the Omega Grind, Omega V-Sample, Omega BC-5 and Omega AB-16 can go in a slot. (72, 73, 74, 75)
+- **Fixed:** after a MIDI stop it stays stopped while the sender's clock runs on, until the next start or continue. (75)
+- **Improved:** an instrument that tells MIDI channels apart, such as the SY-1, now plays the same in every slot: the slot's channel counts as channel 1. Set the slot to All to send it several channels. (75)
 
 ### v1.0.0.144 · released 28 December 2026
 

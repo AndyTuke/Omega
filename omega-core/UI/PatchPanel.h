@@ -72,6 +72,8 @@ public:
     void setJacksOnly (bool);
     // Plain black jacks with no names over them (the panel prints its own).
     void setRoundJacks() { roundJacks = hideNames = true; repaint(); }
+    // The panel's face shows the jacks itself: they only take the mouse and the plugs.
+    void setJacksInFace() { jacksInFace = hideNames = true; repaint(); }
     // The same metal jacks, but the panel prints their names itself.
     void setNamesHidden() { hideNames = true; repaint(); }
     // Cables only: the jacks take the mouse but are not drawn (the rack's layer, over panels that draw
@@ -185,7 +187,7 @@ private:
     std::unique_ptr<CableModel> ownedModel; // the instrument's own, when the panel made it
     CableModel& model;
     StatusBar& status;
-    bool jacksOnly = false, cablesOnly = false, roundJacks = false, hideNames = false;
+    bool jacksOnly = false, cablesOnly = false, roundJacks = false, jacksInFace = false, hideNames = false;
 
     std::vector<std::unique_ptr<JackView>> outputViews, inputViews;
     std::vector<std::unique_ptr<Rope>> ropes; // one per lead; unused while it holds no cable

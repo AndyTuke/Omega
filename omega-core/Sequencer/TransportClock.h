@@ -62,14 +62,19 @@ public:
 
     void midiClockPulse() noexcept
     {
-        // A pulse arriving after a long silence starts a fresh count, so beats stay lined up.
+        // A pulse arriving after a long silence starts a fresh count, so beats stay lined up; and it plays without a start.
+        // Any other leaves a stop as it is: many senders keep their clock running while they stand still.
         if (samplesSincePulse >= silenceAfter)
+        {
             midiCount = 0;
+            midiStopped = false;
+        }
         lastPulseInterval = std::max (samplesSincePulse, 1);
         samplesSincePulse = 0;
-        midiStopped = false;
 
         const int perStep = std::max (1, (int) std::lround (24.0 / pulsesPerQuarterNote));
+        if (midiStopped)
+            return;
         if (midiCount % perStep == 0)
             highSamplesLeft = std::max (1, lastPulseInterval * perStep / 2);
         else if (midiCount % perStep == (perStep + 1) / 2)

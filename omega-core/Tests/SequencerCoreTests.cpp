@@ -324,6 +324,30 @@ void transportClockMidiClockOverridesAndStops()
 
     clock.midiStop();
     CHECK (risingEdges (clock, 2000) == 0);
+
+    // The sender's clock goes on while it stands still: silent until a start or a continue. After a silence it plays again.
+    const auto clocked = [&clock] (int pulses)
+    {
+        omega::EdgeDetector edge;
+        int count = 0;
+        for (int i = 0; i < pulses * 1000; ++i)
+        {
+            if (i % 1000 == 0)
+                clock.midiClockPulse();
+            count += edge.process (clock.next());
+        }
+        return count;
+    };
+    CHECK (clocked (24) == 0 && clock.isMidiStopped());
+    clock.midiContinue();
+    CHECK (std::abs (clocked (24) - 4) <= 1);
+    clock.midiStop();
+    CHECK (clocked (6) == 0);
+    clock.midiStart();
+    CHECK (std::abs (clocked (24) - 4) <= 1);
+    clock.midiStop();
+    risingEdges (clock, 30000);
+    CHECK (std::abs (clocked (24) - 4) <= 1);
 }
 
 void timelineLockTakesATempoChangeForATempoChange()

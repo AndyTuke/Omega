@@ -12,7 +12,7 @@ namespace
 {
 const juce::Colour red (0xffff3450), faintRed (0xff7c1c2c), capUnlit (0xff8d8c84), capLit (0xffff4050), notch (0xff1c1c1c),
                    lampRed (0xffff4a18), lampDark (0xff8c0d12), framePale (0xffc3d2e0), keyPale (0xffd9dfe3), keyCream (0xfff3e9b8);
-constexpr int knobSize = 57, dialSize = 141, keyHeight = 50;
+constexpr int knobSize = 46, dialSize = 141, keyHeight = 46;
 constexpr float degree = juce::MathConstants<float>::pi / 180.0f;
 
 // The keys as a piano's: C to B along the lower row, the black ones above and between. -1: no note.
@@ -29,7 +29,7 @@ constexpr Global globals[numColumns] =
     { ids::tempoSource, "TEMPO: lit, it follows the song or MIDI clock; dark, SPEED sets it" },
     { ids::sendNotes, "MIDI NOTES: lit, it sends its notes and plays those that come in" },
     { ids::midiTransport, "MIDI START / STOP: lit, it follows them" },
-    { nullptr, "" }, { nullptr, "" },
+    { nullptr, "Nothing on this key" }, { nullptr, "Nothing on this key" },
 };
 } // namespace
 
@@ -38,12 +38,7 @@ Ab16Editor::Ab16Editor (Ab16Processor& p) : PanelEditor (p), sequencer (p)
     hideTitle();
     setFace ({ omega_ab16_art::faceab16_jpg, omega_ab16_art::faceab16_jpgSize }, true);
     const auto& names = p.getProductInfo();
-    paintExtras ([title = juce::String (names.panelTitle), line = juce::String (names.panelLine1)] (juce::Graphics& g)
-    {
-        printPanel (g, title, line);
-        for (const int i : { 0, 1 }) // MIDI IN and OUT are the host's: drawn, and no cable goes in
-            art::roundJack (g, picture.at (place::jacks[i], place::jackRow));
-    });
+    paintExtras ([title = juce::String (names.panelTitle), line = juce::String (names.panelLine1)] (juce::Graphics& g) { printPanel (g, title, line); });
     addKnobs();
     addKeys();
     addSockets();
@@ -124,8 +119,10 @@ void Ab16Editor::addKeys()
     {
         if (page == Page::scales)
             return "MODE: on to the next of the four scales. This is number " + juce::String (slot + 1);
+        if (page != Page::steps)
+            return juce::String ("MODE: back to the steps");
         constexpr const char* now[numViews] = { "play or rest", "in or out of the sequence", "slide into the next step", "jump to that step" };
-        return "MODE: what the step keys do. Now: " + juce::String (now[view]) + ".  With FUNCTION, or a right-click: CLEAR, every step as it was";
+        return "MODE: what the step keys do. Now: " + juce::String (now[view]) + (view == stepJump ? "" : ".  With FUNCTION, or a right-click: CLEAR, every step as it was");
     }, &status);
     mode.onDown = [this] (bool secondary) { pressMode (secondary); refresh(); };
 
@@ -164,7 +161,7 @@ void Ab16Editor::addSockets()
     static const PatchBay sockets = Ab16Engine::makePatchBay();
     const auto at = [] (const char* id, bool output, int which) { return JackPlace { id, output, (double) picture.x (jacks[which]), (double) picture.y (jackRow), true }; };
     patchBay (sockets, { at ("cvA", true, 2), at ("gateA", true, 3), at ("cvB", true, 4), at ("gateB", true, 5), at ("syncIn", false, 6), at ("syncOut", true, 7) }, false);
-    setRoundJacks();
+    setJacksInFace(); // MIDI IN and OUT with them, which are the host's and take no cable
 }
 
 // ---- What the keys do
@@ -304,7 +301,7 @@ juce::String Ab16Editor::hintOf (int key) const
         {
             if (functionOn)
                 return function();
-            const juce::String other = ".  With FUNCTION, or a right-click: " + function().upToFirstOccurrenceOf (":", false, false);
+            const juce::String other = ".  With FUNCTION, or a right-click: " + function().upToFirstOccurrenceOf (":", false, false) + (column == 0 ? juce::String() : ".  Now " + parameter (column <= volts5 + 1 ? ids::ranges[itsRow] : ids::behaviours[itsRow])->getCurrentValueAsText());
             if (view == stepJump)
                 return "Step " + name + ": jump to it, and start from it if it stands still" + other;
             constexpr const char* names[3] = { "GATE", "ACTIVE STEP", "SLIDE" };
@@ -323,10 +320,10 @@ juce::String Ab16Editor::hintOf (int key) const
         case Page::global:
             if (itsRow == 0)
                 return globals[column].hint;
-            return column < numSpeeds ? juce::String ("STEP LENGTH: 1/4, 1/8 or 1/16; the first three take two steps for each pulse at SYNC IN, the others one. Now ") + parameter (ids::speeds)->getCurrentValueAsText() : juce::String();
+            return column < numSpeeds ? juce::String ("STEP LENGTH: 1/4, 1/8 or 1/16; the first three take two steps for each pulse at SYNC IN, the others one. Now ") + parameter (ids::speeds)->getCurrentValueAsText() : juce::String ("Nothing on this key");
         case Page::channel: return "MIDI CHANNEL " + juce::String (key + 1) + " for row A; row B is on the one after it";
         case Page::scales:
-            return note < 0 ? juce::String() : "Scale " + juce::String (slot + 1) + ":  " + noteNames[note] + ". Chosen with FUNCTION and " + juce::StringArray ("LINEAR", "MINOR", "MAJOR", "CHROMA")[slot] + ", pressed twice";
+            return note < 0 ? juce::String ("No note here") : "Scale " + juce::String (slot + 1) + ":  " + noteNames[note] + ". Chosen with FUNCTION and " + juce::StringArray ("LINEAR", "MINOR", "MAJOR", "CHROMA")[slot] + ", pressed twice";
     }
     return {};
 }

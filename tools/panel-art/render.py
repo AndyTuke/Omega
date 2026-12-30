@@ -488,7 +488,7 @@ def capped_knob(kind):  # radius 40: a black toothed foot and a flat cap in any 
     lathe('cap', [(31.8, 18.0), (31.8, 25.2), (31.2, 26.6), (29.8, 27.2), (26.0, 27.3), (0.01, 27.1)], tinted(kind, 0.42), 256, None, 60)
 
 def dial_knob():  # radius 40: a wide black skirt, a grip with broad flats cut round it and a flat matt top. The lines are the plugin's
-    m = material('dial', (0.016, 0.016, 0.017), 0.0, 0.46, 0.45, bump=('noise', 3.0, 0.10, 0.08))
+    m = material('dial', (0.007, 0.007, 0.0075), 0.0, 0.50, 0.22, bump=('noise', 3.0, 0.10, 0.08))
     lathe('skirt', [(40.0, 0.0), (40.0, 2.4), (39.3, 3.6), (37.5, 4.4), (33.5, 6.2), (33.0, 7.0)], m, 256, None, 60)
     lathe('grip', [(33.0, 6.0), (32.0, 22.0), (31.4, 24.0), (30.2, 25.0), (28.6, 25.4), (0.01, 25.2)], m, 480,
           lambda a, r, z: r - 1.1 * abs(math.sin(9 * a)) if r > 31.0 and z < 24.5 else r, 26)
@@ -646,7 +646,7 @@ def slide_cap():  # a slide switch's ridged cap, 20 by 24
 def round_jack():  # a black ring, radius 16.5, round a bright sleeve
     lathe('ring', [(16.5, 0.0), (16.5, 3.0), (16.1, 4.0), (15.2, 4.5), (13.0, 4.7), (11.6, 4.4), (11.0, 3.4)], black_plastic(0.3), 192, None, 50)
     lathe('sleeve', [(11.0, 2.0), (10.8, 3.6), (10.0, 4.4), (9.0, 4.4), (8.0, 3.4), (7.5, 1.0), (7.3, -3.0)], chrome(0.12), 192, None, 60)
-    lathe('hole', [(7.4, 0.0), (6.4, -1.0), (6.2, -3.0), (0.01, -3.0)], material('sleeve', (0.03, 0.03, 0.032), 0.3, 0.4), 96)
+    lathe('hole', [(7.4, 0.0), (6.4, -1.0), (6.2, -3.0), (0.01, -3.0)], dark_hole(), 96)
 
 def collar(inner, outer, colour=(0.42, 0.395, 0.245)):  # the raised ring of the panel's own metal that a knob stands in
     gold = material('collar', colour, 0.35, 0.40, 0.4)
@@ -1046,10 +1046,11 @@ def bc5_face():
 # round every socket.
 AB_X, AB_Y = (lambda x: 22 + (x - 6) * 1456 / 1489), (lambda y: (y - 133) * 640 / 639)
 def socket_screw():  # radius 15
-    lathe('head', [(17.5, 0.0), (17.5, 0.9), (16.0, 1.2), (15.0, 1.0), (15.0, 5.0), (14.2, 6.4), (12.6, 7.0), (8.4, 7.0), (7.4, 6.2)], chrome(0.24), 128, None, 50)
-    lathe('hole', [(7.6, 6.4), (6.8, 2.0), (0.01, 2.0)], material('inside', (0.10, 0.10, 0.10), 1.0, 0.35), 6, None, 20)
-def jack_collar():  # radius 33, with a socket in the middle of it
-    lathe('collar', [(33.0, 0.0), (33.0, 2.6), (32.2, 4.2), (30.4, 5.2), (27.4, 5.6), (22.0, 5.0), (18.6, 3.6), (17.6, 0.4), (0.01, 0.4)], black_plastic(0.30), 256, None, 60)
+    lathe('head', [(17.5, 0.0), (17.5, 0.9), (16.0, 1.2), (15.0, 1.0), (15.0, 5.0), (14.2, 6.4), (12.6, 7.0), (8.4, 7.0), (7.4, 6.2)], material('dark-nickel', (0.10, 0.10, 0.105), 1.0, 0.30), 128, None, 50)
+    lathe('hole', [(7.6, 6.4), (6.8, 2.0), (0.01, 2.0)], dark_hole(), 6, None, 20)
+def jack_collar():  # radius 33, and in the middle of it a wide socket
+    lathe('collar', [(33.0, 0.0), (33.0, 2.6), (32.2, 4.2), (30.4, 5.2), (27.4, 5.6), (22.0, 5.0), (18.6, 3.6), (17.6, 0.8), (17.0, 1.8), (16.0, 2.2), (15.2, 1.6), (14.7, 0.2)], black_plastic(0.30), 256, None, 60)
+    lathe('hole', [(14.8, 0.6), (0.01, 0.6)], dark_hole(), 96)
 def ab16_face():
     ink = Ink((0.0045, 0.0060, 0.0072))
     jacks = [(jack_collar, AB_X(x), AB_Y(226)) for x in (570, 690, 797, 884, 976, 1062, 1153, 1239)]

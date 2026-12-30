@@ -363,11 +363,11 @@ P "Stopping the rack stops the sequencers. You can still play the instruments fr
 
 H3 "One Instrument on Its Own"
 Bullet "An instrument's own RUN or STOP button takes just that instrument out while the others play on. Press it again, or press its START, and it comes back in time. While the rack is stopped, these buttons do not start an instrument on its own."
-Bullet "To give an instrument its own tempo, find HOST SYNC, SYNC or USB on its panel: switch HOST SYNC or USB off, or set SYNC to INT. (On the Grind it is SONG SYNC; on the BC-5, click EDIT and then key 14; on the V-Sample, click the display and untick Follow the DAW's tempo.) It then keeps to its own tempo control, but still starts and stops with the rack. In the rack, HOST SYNC and USB mean the rack's tempo, in the Standalone too."
+Bullet "To give an instrument its own tempo, find HOST SYNC, SYNC or USB on its panel: switch HOST SYNC or USB off, or set SYNC to INT. (On the Grind it is SONG SYNC; on the BC-5, click EDIT and then key 14; on the AB-16, click the power button and then key A4, so that it goes dark; on the V-Sample, click the display and untick Follow the DAW's tempo.) It then keeps to its own tempo control, but still starts and stops with the rack. In the rack, HOST SYNC and USB mean the rack's tempo, in the Standalone too."
 Bullet "You can also clock one instrument's sequencer from another instrument's clock or trigger output with a cable."
 
 H2 "MIDI"
-P "The rack has one MIDI input. Each slot plays the notes on its own MIDI channel, set on its rail (see The Slot Rail), or on all channels. To begin with, slots 1 to 8 listen to channels 1 to 8, and sequencer slots A to H to channels 9 to 16."
+P "The rack has one MIDI input. Each slot plays the notes on its own MIDI channel, set on its rail (see The Slot Rail), or on all channels. To begin with, slots 1 to 8 listen to channels 1 to 8, and sequencer slots A to H to channels 9 to 16. An instrument that tells MIDI channels apart, such as the SY-1, takes the slot's channel as its channel 1; with the slot at All it gets every channel as you send it."
 P "If MIDI clock comes in, the instruments follow it instead of the tempo on the rack bar, but only while the rack is switched on with the play button. In the Standalone, start and stop messages from the sender work the play button for you. The tempo on the rack bar does not show the MIDI clock's tempo, and the mixer's DELAY does not follow it."
 
 # -- 9. Presets and Saving -------------------------------------------------------------

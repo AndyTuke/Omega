@@ -74,6 +74,7 @@ protected:
     void setFace (const art::Face&, bool whole = false);
     void hideTitle();                                                     // the product prints its own name and mark
     void setRoundJacks();                                                 // after patchBay: plain black jacks, their names printed by the product
+    void setJacksInFace(); // the face shows them already; call after patchBay
     void setJackNamesHidden();                                            // after patchBay: metal jacks, their names printed by the product
 
     // --- Controls (x, y are the control's centre) ---

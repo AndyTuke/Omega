@@ -210,6 +210,7 @@ void PanelEditor::setFace (const art::Face& face, bool whole)
 
 void PanelEditor::hideTitle() { content->showTitle = false; }
 void PanelEditor::setRoundJacks() { patchArea->setRoundJacks(); }
+void PanelEditor::setJacksInFace() { patchArea->setJacksInFace(); }
 void PanelEditor::setJackNamesHidden() { patchArea->setNamesHidden(); }
 
 void PanelEditor::printEnds (int x, int y, int diameter, const juce::String& left, const juce::String& right, bool top)

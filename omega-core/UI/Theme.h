@@ -173,6 +173,7 @@ inline constexpr float woodShadow = 0.6f;      // against the walnut
 inline constexpr float unlitGain = 0.8f;
 inline constexpr float litGain = 1.45f;
 inline constexpr float frameGain = 0.95f;      // a framed key's frame, not lit
+inline constexpr float wellGlow = 0.85f;       // under a lit key that stands in a well of its own, at its brightest
 inline constexpr float lampOff = 0.72f;       // how far an unlit lamp's colour goes to grey
 inline constexpr float litCore = 0.6f;
 inline constexpr float meterUnlit = 0.16f;     // a meter's light that is off, behind its glass
