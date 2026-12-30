@@ -19,9 +19,10 @@ A family of Windows VST3 + CLAP synth and sequencer plugins, each modelled on a 
 | Drum machine | Behringer RD-8 (after the Roland TR-808) | Sixteen drums modelled part by part from the original's circuit, 32 patterns with accents, flams, repeats and chance, a wave designer and a filter. |
 | Drum machine | Behringer RD-9 (after the Roland TR-909) | Seven drums modelled from the original's circuit and four cymbals of our own making played as its memory chips are, 32 patterns with two kinds of accent, flams, repeats and chance, a wave designer and a filter. |
 | Hybrid mono synth | Behringer Grind | Mono synth: a digital oscillator with twenty models in two banks (sixteen from Plaits' open source, four ours), a low-pass and high-pass filter, envelope, LFO, a low-pass gate, a 32-step sequencer, an arpeggiator and a patch bay. |
-| Sample sequencer | Korg volca sample | Ten parts playing a hundred samples, the player's own among them, at the original's 31.25 kHz, with 16 steps, recorded knob movements, a reverb and a bass and treble isolator. |
+| Sample sequencer | Korg volca sample | Ten parts playing a hundred samples, the player's own among them, at the original's 31.25 kHz, with up to 64 steps, recorded knob movements, a reverb and a bass and treble isolator. |
 | Drum machine | Cre8audio Boom Chick | Five analogue-style voices on six tracks, each track with its own length and speed, with rolls, chance, shifted steps and a patch bay. |
 | Step sequencer (being written) | Korg SQ-1 (MK2) | Two rows of eight steps, played one after the other, in turn or side by side, with a voltage and a gate for each row. No sound of its own. |
+| The V- range (to be written) | Korg volca beats, bass, keys, fm, kick, nubass, drum, modular, mix | Eight small instruments with sequences of up to 64 steps that remember every knob, and a three-channel mixer. Names: [design-naming.md](design-naming.md). |
 | Omega Rack (owner name, 2026-12-23) | none (an Omega container) | Eight slots, each holding any Omega instrument or nothing, patched together with cables, with a basic mixer. Plugin and Standalone. See "Hosting instruments: Omega Rack" below and [rack/design.md](rack/design.md). |
 
 Product names, plugin codes and folder names are set by the owner and recorded in [design-naming.md](design-naming.md) before a product folder is created.
@@ -163,6 +164,26 @@ The patchable synths (DFAM, Subharmonicon, Mother-32) share `Plugin/SynthProcess
 - `Sequencer/Random.h` gains `luck`, taken out of `TrackPlayer`: chance worked out from the place in the song. The 1601 and the BQ-10 keep their own random orders, as another would change songs already made with them.
 - Scales are `Sequencer/Quantizer.h`; `TuningQuantizer` is for the Subharmonicon's tunings and has no minor. A slide is `Audio/Smoother.h`.
 - The order of the steps, what the keys do and the panel stay in each product.
+
+**Sequences with motion** (ruling 2026-12-30, for the Korg volca range; to be written before its second device, and the V-Sample moves onto it with its sound, parameters and saved state unchanged). Owner's rule for the range: single sequences of 1 to 64 steps, motion on all 64, LENGTH and page keys on the strip under the sixteen keys.
+
+- **`DrumSequencer` and `DrumPlayer` say which step it is on every one of them**, the note-playing ones too: length, steps left out, jumps, swing, songs, the DAW's place, MIDI clock. Everything else a step holds lies beside it, by the same pattern and step numbers. There is no new play head.
+- `Sequencer/MotionMemory.h`: `MotionMemory<patterns, voices, lanes>`, a byte a step (0: the knob is left alone; 1 to 128: its place), atomic, with copying, doubling and clearing. `MotionRows<lanes>` is one voice's rows as plain data. A knob that moves within a step has a second lane for where it ends.
+- `Sequencer/MotionPlayer.h`: records a turned knob for once round and plays it back, in shares of the knob's travel (0 to 1); the product turns a share into its own units. It never writes a host parameter.
+- `Sequencer/StepNotes.h`: `StepNotes<patterns, lines, notesPerStep>`. A `StepNote` is one atomic 32-bit word: note 7 bits, velocity 7 (0: no note), length 10 (sixteenths of a step, up to 64 steps), lateness 6 (64ths of a step, for recording as played), slide, accent. Whether the line sounds on a step is the `DrumSequencer`'s bit for that line, so a step switched off keeps its notes.
+- `Sequencer/StepNotePlayer.h`: notes on and off from those, slides, and recording from the keys. Which voice plays a note is the engine's.
+- `Persistence/MotionState`, `Persistence/StepNoteState`: write and read the rows of one pattern and voice on a tree node the product gives, with the names it gives; steps stay in `DrumPatternState`. Read everything first, then write it into the memory.
+- `Plugin/MotionProcessor`: a `SynthProcessor` with what the range's window and saving need: the sequencer, the step playing, the sequence shown, the shared parameters (sequence, run, hostSync, record, syncRate), MIDI clock, and knobs turned since the last block (a load is not a turn). It holds no sound and no mixer. `DrumMachineProcessor` (32 patterns, a mixer, loudness by key) and `BassLineProcessor` (one maker's bass line machine) are not for this range.
+- `UI/TouchKeyEditor`: a `PanelEditor` over a `MotionProcessor`: sixteen touch keys with their lamps, FUNC, the LENGTH / DOUBLE / page strip, active steps, jump, step recording, and a held step whose knobs are for it alone. The product gives the places, what a key does otherwise, the words for its display and the hints. Black keys are the product's.
+- **What stays in the product:** knobs, sounds, samples, songs and the panel. Sounds kept in the sequence (`VSampleMemory`, and the parameters standing for the sequence shown) stay in the V-Sample until a second device keeps its sounds that way; they move then, before that copy is written.
+- `NoteSequencer` stays with the Mother-32 and the Grind: one note a step, 32 steps, saved byte for byte.
+
+**Sound coming in from the host** (ruling 2026-12-30, for the Omega V-Desk; to be written with it). The V-Desk is a plugin of its own, an audio effect, and also an `INSTRUMENT` the rack can hold.
+
+- `SynthProcessor` gains optional audio inputs, off for everyone else: a constructor that takes the buses, and one hook that hands the engine the inputs' samples at the engine's rate just before each `tickEngine()`.
+- The input buses are the stereo channel (the main input) and the two mono channels (extra inputs, off until the host uses them). Each feeds its channel's socket as its normal, so a cable replaces it.
+- In the rack there are no host inputs: cables from other slots feed its sockets, and its sound comes out on its own slot's channel. It never replaces the rack's mixer, and shares nothing with `RackMixer`. An instrument patched into it is still heard on its own channel until that is muted, which does not silence the cable.
+- It plays no notes and has no step sequencer. Its clock is a `TransportClock` with a SYNC socket, and follows the DAW like any other.
 
 ## Hosting instruments: Omega Rack
 
