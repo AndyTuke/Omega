@@ -82,6 +82,9 @@ Click one to see it larger.
 <td align="center" width="50%"><a href="docs/images/rs9.jpg"><img src="docs/images/rs9.jpg" alt="Omega RS-9"></a><br><b>Omega RS-9</b></td>
 <td align="center" width="50%"><a href="docs/images/vsample.jpg"><img src="docs/images/vsample.jpg" alt="Omega V-Sample"></a><br><b>Omega V-Sample</b></td>
 </tr>
+<tr>
+<td align="center" width="50%"><a href="docs/images/bc5.jpg"><img src="docs/images/bc5.jpg" alt="Omega BC-5"></a><br><b>Omega BC-5</b></td>
+</tr>
 </table>
 
 ## Download and install
