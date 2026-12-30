@@ -1,5 +1,6 @@
 #pragma once
 
+#include "UI/DigitDisplay.h"
 #include "UI/DrumPanelBase.h"
 
 #include <array>
@@ -68,7 +69,6 @@ protected:
     juce::String fillHint() const override;
 
 private:
-    class Digits;
     enum KeyMode { choosePattern, writeSteps }; // the "mode" parameter
     enum Data { tempoData, swingData, chanceData, flamData, numData };
     enum Function { midi, usb, clock, map, prefs, filter, poly, random, chance, flam, repeats, firstScale }; // of the step keys after SETTINGS
@@ -100,7 +100,7 @@ private:
     std::array<LedButton*, keysPerPage> stepKeys {};
     LedButton *lengthKey = nullptr, *settingsKey = nullptr, *scrollKey = nullptr, *stepRepeatKey = nullptr, *noteRepeatKey = nullptr, *accentKey = nullptr;
     std::array<LedButton*, 4> countKeys {};
-    Digits* digits = nullptr;
+    DigitDisplay* digits = nullptr;
     int page = 0;                // which sixteen steps the keys show
     bool following = true;       // ... goes along with the playing step
     int data = tempoData;        // what the display shows and the wheel turns

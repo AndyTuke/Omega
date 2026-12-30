@@ -479,6 +479,23 @@ def capped_knob(kind):  # radius 40: a black toothed foot and a flat cap in any 
           lambda a, r, z: r - 1.6 * (0.5 - 0.5 * math.cos(40 * a)) if r > 32.5 else r, 30)
     lathe('cap', [(31.8, 18.0), (31.8, 25.2), (31.2, 26.6), (29.8, 27.2), (26.0, 27.3), (0.01, 27.1)], tinted(kind, 0.42), 256, None, 60)
 
+def clear_knob(kind):  # radius 40: one piece of clear plastic, lit from below, in any colour: toothed, with a sunken top. The line on it is the plugin's
+    m = tinted(kind, 0.30)
+    if kind == 'body':  # the light comes up through it: brightest across the top, dim down in the teeth
+        n, l = m.node_tree.nodes, m.node_tree.links
+        c, length, ramp, light = n.new('ShaderNodeTexCoord'), n.new('ShaderNodeVectorMath'), n.new('ShaderNodeValToRGB'), n.new('ShaderNodeEmission')
+        length.operation = 'LENGTH'
+        scale = n.new('ShaderNodeMapping'); scale.inputs['Scale'].default_value = (1 / 40, 1 / 40, 0)
+        l.new(c.outputs['Object'], scale.inputs[0]); l.new(scale.outputs[0], length.inputs[0]); l.new(length.outputs['Value'], ramp.inputs[0])
+        e = ramp.color_ramp.elements
+        e[0].position, e[0].color, e[1].position, e[1].color = 0.0, (0.62, 0.62, 0.62, 1), 1.0, (0.05, 0.05, 0.05, 1)
+        for q, v in ((0.62, 0.42), (0.74, 0.30), (0.80, 0.44), (0.88, 0.16)): e.new(q).color = (v, v, v, 1)
+        l.new(ramp.outputs[0], light.inputs[0])
+        both, out = n.new('ShaderNodeAddShader'), n['Material Output']
+        l.new(n['Principled BSDF'].outputs[0], both.inputs[0]); l.new(light.outputs[0], both.inputs[1]); l.new(both.outputs[0], out.inputs[0])
+    lathe('knob', [(40.0, 0.0), (40.0, 5.0), (38.6, 8.0), (36.0, 12.0), (34.0, 24.0), (32.6, 26.6), (31.0, 27.4), (29.0, 27.2), (27.6, 25.2), (24.0, 24.4), (0.01, 24.2)], m, 480,
+          lambda a, r, z: r - 1.7 * (0.5 - 0.5 * math.cos(36 * a)) if r > 33.0 and z < 25.0 else r, 40)
+
 def lamped_key(kind):  # 52 x 52: a square key in a tall sloping surround, with a small window for its lamp near the top (the plugin lights it)
     def square(half, q): return [(q - half, q - half), (half - q, q - half), (half - q, half - q), (q - half, half - q)]
     if kind == 'body': table()
@@ -947,6 +964,47 @@ def grind_face():
                                                     (1003, 535, 1463), (1466, 535, 1925), (76, 725, 1925))], (1.0, 0.27, 0.075))
     front(ink, screws=(), rough=0.42)
 
+# The V-Sample's front (VSampleEditor.cpp): white plates in a grey moulded frame, grey fields under the knobs and the buttons.
+VS_X, VS_Y = (lambda x: 22 + x * 1456 / 1600), (lambda y: (y - 122) * 640 / 955)
+def scaled(model, k):
+    def build():
+        before = set(bpy.data.objects)
+        model()
+        for o in set(bpy.data.objects) - before: o.scale = (k, k, k)
+    return build
+def power_socket():  # radius 28: a deep black tube with a pin in it
+    lathe('ring', [(28.0, 0.0), (28.0, 7.0), (27.2, 8.6), (25.6, 9.0), (18.0, 9.0), (16.6, 8.0), (16.2, 2.0), (16.2, 0.3)], black_plastic(0.36), 192, None, 50)
+    lathe('back', [(16.4, 0.4), (0.01, 0.4)], dark_hole(), 96)
+    lathe('pin', [(3.4, 0.3), (3.4, 4.0), (2.6, 5.4), (0.01, 5.6)], chrome(0.2), 64, None, 50)
+def power_button():  # radius 23: a flat white cap in a narrow gap
+    lathe('gap', [(24.6, 0.35), (22.0, 0.35)], dark_hole(), 128)
+    lathe('cap', [(22.4, -2.0), (22.4, 4.0), (21.6, 5.6), (19.6, 6.4), (0.01, 6.6)], material('cap', (0.62, 0.62, 0.61), 0.0, 0.34, 0.4), 192, None, 50)
+def usb_socket():  # 50 x 20: the small kind, its lower corners cut off
+    shape = lambda k: [(x * k, y * k) for x, y in ((-17, -9), (17, -9), (24, -2), (24, 9), (-24, 9), (-24, -2))]
+    prism('shell', shape(1.0), 0.0, 1.8, chrome(0.25))
+    prism('inside', [(x * 0.90, y * 0.76) for x, y in shape(1.0)], 1.0, 2.0, dark_hole())
+    prism('tongue', [(-13, 1.0), (13, 1.0), (13, 4.4), (-13, 4.4)], 1.0, 2.6, black_plastic(0.4))
+def bright_screw():
+    before = set(bpy.data.objects)
+    screw(0.5)
+    for o in set(bpy.data.objects) - before:
+        if o.name.startswith('head'): o.data.materials[0] = chrome(0.22)
+def vsample_face():
+    ink = Ink((0.520, 0.500, 0.470))
+    def box(l, t, r, b, corner=4): return ink.box(VS_X(l), VS_Y(t), VS_X(r), VS_Y(b), corner)
+    white, grey, shade = (0.800, 0.800, 0.800), (0.560, 0.563, 0.560), (0.690, 0.693, 0.693)
+    ink.print([box(17, 137, 1583, 1059, 7)], (0.010, 0.010, 0.010))
+    ink.print([box(20, 140, 1580, 1055, 6)], white)
+    ink.print([box(390, 345, 955, 738, 1), box(972, 464, 1542, 738, 1)], grey)
+    ink.print([box(20, 343, 1580, 345.5, 0), box(20, 749, 1580, 751.5, 0)], (0.520, 0.520, 0.515))
+    ink.print([box(61, 773, 1537, 968, 6)], shade)
+    ink.print([box(79, 588, 343, 720, 4)], (0.500, 0.480, 0.480))  # the display's surround
+    screws = [(bright_screw, VS_X(x), VS_Y(y)) for x, y in ((51, 180), (1547, 180), (51, 722), (1558, 722))]
+    front(ink, screws=(), rough=0.40, sockets=[(scaled(midi_socket, 1.6), VS_X(1088), VS_Y(258), 40.0)],
+          fixtures=screws + [(power_socket, VS_X(247), VS_Y(230)), (power_button, VS_X(124), VS_Y(227)), (usb_socket, VS_X(935), VS_Y(237))])
+    for o in bpy.data.objects:  # a pale panel, as the RD-9's
+        if o.type == 'LIGHT': o.data.energy *= 1.3
+
 # The walnut ends: a real board, 22 wide, with its outer edge rounded over, lit like everything else.
 def wood(left):
     m = material('walnut', (0.2, 0.1, 0.05), 0.0, 0.36, 0.45)
@@ -1040,6 +1098,7 @@ FLAT = {'tall': (30, 52), 'broad': (52, 30), 'block': (52, 52)}
 parts += [('key-%s-%s' % (name, kind), lambda kind=kind, w=w, h=h: flat_key(kind, w, h), w / 2 + 2, h / 2 + 2) for name, (w, h) in FLAT.items() for kind in ('body', 'shine')]
 for kind in ('body', 'shine'):
     parts += [('key-step-' + kind, lambda kind=kind: step_key(kind), 23, 31), ('knob-capped-' + kind, lambda kind=kind: capped_knob(kind), 42, 42),
+              ('knob-clear-' + kind, lambda kind=kind: clear_knob(kind), 42, 42),
               ('key-lamped-' + kind, lambda kind=kind: lamped_key(kind), 28, 28)]
 parts += [('knob-drum-grey', grey_drum, 46, 46), ('knob-drum-black', black_drum, 46, 46)]
 parts += [('knob-facet-%d' % i, lambda i=i: facet_knob(math.radians(10 * i)), 42, 42) for i in range(36)]
@@ -1063,7 +1122,8 @@ parts += [('plug-collar', plug_collar, 11, 11),
           ('face-rd9', rd9_face, FACE_W / 2, FACE_H / 2),
           ('face-rs9', rs9_face, FACE_W / 2, FACE_H / 2), ('face-monopoly', monopoly_face, FACE_W / 2, FACE_H / 2),
           ('face-td3', td3_face, FACE_W / 2, FACE_H / 2), ('face-td3mo', td3mo_face, FACE_W / 2, FACE_H / 2),
-          ('face-grind', grind_face, FACE_W / 2, FACE_H / 2)]
+          ('face-grind', grind_face, FACE_W / 2, FACE_H / 2),
+          ('face-vsample', vsample_face, FACE_W / 2, FACE_H / 2)]
 shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small', small_knob, 40, 40),
            ('shadow-knob-skirted', skirted_knob, 58, 58),
            ('shadow-toggle-up', lambda: toggle(1), 36, 40), ('shadow-toggle-middle', lambda: toggle(0), 36, 40),

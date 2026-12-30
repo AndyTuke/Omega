@@ -100,12 +100,12 @@ void OmegaLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int wi
     }
     if (body == Body::ringed || body == Body::endless)
         return drawRingedKnob (g, centre, outer * skirtedFill, body == Body::ringed ? std::optional (angle) : std::nullopt, slider.findColour (pointerColourId, true));
-    if (body == Body::capped || body == Body::greyDrum || body == Body::blackDrum)
+    if (body == Body::capped || body == Body::clear || body == Body::greyDrum || body == Body::blackDrum)
     {
         const auto colourOf = [&slider] (const juce::Identifier& id) { return juce::Colour ((juce::uint32) (juce::int64) slider.getProperties()[id]); };
-        if (body != Body::capped)
+        if (body != Body::capped && body != Body::clear)
             return drawDrumKnob (g, centre, outer * skirtedFill, angle, colourOf (capLineProperty), body == Body::blackDrum);
-        return drawCappedKnob (g, centre, outer * skirtedFill, angle, colourOf (capProperty), colourOf (capLineProperty));
+        return drawCappedKnob (g, centre, outer * skirtedFill, angle, colourOf (capProperty), colourOf (capLineProperty), body == Body::clear);
     }
     if (body == Body::skirted)
     {
@@ -151,9 +151,9 @@ void OmegaLookAndFeel::drawRingedKnob (juce::Graphics& g, juce::Point<float> cen
     g.strokePath (line, juce::PathStrokeType (r * 0.135f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 }
 
-void OmegaLookAndFeel::drawCappedKnob (juce::Graphics& g, juce::Point<float> centre, float r, float angle, juce::Colour cap, juce::Colour line)
+void OmegaLookAndFeel::drawCappedKnob (juce::Graphics& g, juce::Point<float> centre, float r, float angle, juce::Colour cap, juce::Colour line, bool clear)
 {
-    art::cappedKnob (g, centre, r, cap);
+    clear ? art::clearKnob (g, centre, r, cap) : art::cappedKnob (g, centre, r, cap);
     g.setColour (line);
     g.drawLine ({ onCircle (centre, angle, r * 0.34f), onCircle (centre, angle, r * 0.76f) }, r * 0.12f);
 }
@@ -208,7 +208,7 @@ void OmegaLookAndFeel::drawKnobShadow (juce::Graphics& g, juce::Point<float> cen
         art::facetKnobShadow (g, centre, outer * skirtedFill);
     else if (body == Body::ringed || body == Body::endless)
         art::ringedKnobShadow (g, centre, outer * skirtedFill);
-    else if (body == Body::capped)
+    else if (body == Body::capped || body == Body::clear)
         art::cappedKnobShadow (g, centre, outer * skirtedFill);
     else if (body == Body::greyDrum || body == Body::blackDrum)
         art::drumKnobShadow (g, centre, outer * skirtedFill);

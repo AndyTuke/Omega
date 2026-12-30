@@ -179,11 +179,11 @@ void PanelKnob::setBody (OmegaLookAndFeel::Body body)
     slider.repaint();
 }
 
-void PanelKnob::setCap (juce::Colour cap, juce::Colour line)
+void PanelKnob::setCap (juce::Colour cap, juce::Colour line, bool clear)
 {
     slider.getProperties().set (OmegaLookAndFeel::capProperty, (juce::int64) cap.getARGB());
     slider.getProperties().set (OmegaLookAndFeel::capLineProperty, (juce::int64) line.getARGB());
-    setBody (OmegaLookAndFeel::Body::capped);
+    setBody (clear ? OmegaLookAndFeel::Body::clear : OmegaLookAndFeel::Body::capped);
 }
 
 void PanelKnob::setDrum (juce::Colour mark, bool black)
@@ -354,6 +354,12 @@ void LedButton::paint (juce::Graphics& g)
             if (look == Look::keyStep)
             {
                 art::key (g, c, (float) diameter, art::Key::step, down ? restColour.darker (0.25f) : restColour, false);
+                if (drawSign)
+                {
+                    const juce::Graphics::ScopedSaveState saved (g);
+                    g.setColour (colour::keyInk);
+                    drawSign (g, c);
+                }
                 art::lens (g, c.translated (0.0f, (float) diameter * -0.38f), 3.6f, lit ? colour : juce::Colour (0xff34302f), lit, 9.0f);
                 break;
             }
@@ -500,7 +506,7 @@ void EndlessKnob::paint (juce::Graphics& g)
     if (drum)
         return OmegaLookAndFeel::drawDrumKnob (g, r.getCentre(), r.getWidth() * 0.5f, line, lineColour, true);
     if (capColour)
-        return OmegaLookAndFeel::drawCappedKnob (g, r.getCentre(), r.getWidth() * 0.5f, line.value_or (0.0f), *capColour, line ? lineColour : juce::Colours::transparentBlack);
+        return OmegaLookAndFeel::drawCappedKnob (g, r.getCentre(), r.getWidth() * 0.5f, line.value_or (0.0f), *capColour, line ? lineColour : juce::Colours::transparentBlack, clear);
     OmegaLookAndFeel::drawRingedKnob (g, r.getCentre(), r.getWidth() * 0.5f, line, colour::pointer);
 }
 

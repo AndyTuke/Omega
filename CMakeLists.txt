@@ -86,6 +86,7 @@ add_subdirectory(omega-monopoly)
 add_subdirectory(omega-td3)
 add_subdirectory(omega-td3mo)
 add_subdirectory(omega-grind)
+add_subdirectory(omega-vsample)
 
 # Omega Rack holds the instruments above, so it comes after them.
 add_subdirectory(omega-rack)

@@ -21,6 +21,7 @@ target_sources(omega-core INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/DrumPanel.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/DrumPanelBase.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/DesignerPanel.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/UI/DigitDisplay.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/DrumScreen.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/StepKeyPanel.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/StepBoxPanel.cpp"
@@ -31,7 +32,8 @@ target_sources(omega-core INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/TopBar.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/LevelMeter.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Persistence/PresetManager.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Persistence/DrumPatternState.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/Persistence/DrumPatternState.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Persistence/SampleBank.cpp")
 
 target_include_directories(omega-core INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}" "${OMEGA_STAMP_DIR}")
 

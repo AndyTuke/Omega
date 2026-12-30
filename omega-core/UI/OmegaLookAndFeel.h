@@ -13,7 +13,7 @@ namespace omega::ui
 class OmegaLookAndFeel : public juce::LookAndFeel_V4
 {
 public:
-    enum class Body { automatic, skirted, slim, facet, bar, facetRed, barRed, silver, silverBar, ringed, endless, chrome, capped, greyDrum, blackDrum }; // see drawRingedKnob
+    enum class Body { automatic, skirted, slim, facet, bar, facetRed, barRed, silver, silverBar, ringed, endless, chrome, capped, clear, greyDrum, blackDrum }; // see drawRingedKnob
     static inline const juce::Identifier bodyProperty { "omegaBody" }, capProperty { "omegaCap" }, capLineProperty { "omegaCapLine" }, litProperty { "omegaLit" };
 
     OmegaLookAndFeel();
@@ -54,7 +54,7 @@ public:
     static void drawRingedKnob (juce::Graphics&, juce::Point<float> centre, float footRadius, std::optional<float> angle, juce::Colour line);
 
     // A knob with a flat coloured cap, its foot this wide.
-    static void drawCappedKnob (juce::Graphics&, juce::Point<float> centre, float footRadius, float angle, juce::Colour cap, juce::Colour line);
+    static void drawCappedKnob (juce::Graphics&, juce::Point<float> centre, float footRadius, float angle, juce::Colour cap, juce::Colour line, bool clear = false); // clear: plastic lit in that colour
 
     // The shadow of a knob drawRotarySlider draws `outer` from its centre to the ends of its ticks.
     static void drawKnobShadow (juce::Graphics&, juce::Point<float> centre, float outer, const juce::Slider&);

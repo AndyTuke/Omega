@@ -94,7 +94,7 @@ public:
     void setNote (std::function<juce::String()> f) { note = std::move (f); } // said after the value in the status bar, when not empty
     void setDescription (std::function<juce::String()> f) { describe = std::move (f); } // its name and value, for one whose meaning changes
     void setStandard (double value) { slider.setDoubleClickReturnValue (true, value); } // where a double-click takes it, if not to the parameter's own default
-    void setCap (juce::Colour cap, juce::Colour line); // a flat cap of this colour, with a line on it
+    void setCap (juce::Colour cap, juce::Colour line, bool clear = false); // a flat cap of this colour, with a line on it; clear: all of it plastic, lit in that colour
     void setDrum (juce::Colour mark, bool black);      // a tall drum, grey or black, with a mark at its edge
     void setLight (juce::Colour, bool lit);            // a slim fader's cap has a window with this light behind it
     void setScale (OmegaLookAndFeel::Scale); // what is printed round it
@@ -267,8 +267,8 @@ class EndlessKnob : public juce::Component, public art::ShadowCaster
 public:
     EndlessKnob (StatusBar& s, std::function<juce::String()> hintToShow, std::function<void (int steps)> turned)
         : status (s), hint (std::move (hintToShow)), onTurn (std::move (turned)) {}
-    void setLine (float angle) { line = angle; }
-    void setCap (juce::Colour cap, juce::Colour itsLine) { capColour = cap; lineColour = itsLine; }
+    void setLine (float angle) { if (line != angle) { line = angle; repaint(); } }
+    void setCap (juce::Colour cap, juce::Colour itsLine, bool isClear = false) { capColour = cap; lineColour = itsLine; clear = isClear; }
     void setDrum (juce::Colour mark) { drum = true; lineColour = mark; } // a tall black one
 
     void paint (juce::Graphics&) override;
@@ -286,7 +286,7 @@ private:
     std::function<void (int)> onTurn;
     std::optional<float> line;
     std::optional<juce::Colour> capColour;
-    bool drum = false;
+    bool drum = false, clear = false;
     juce::Colour lineColour { colour::pointer };
     int used = 0; // steps of this drag already taken
 };

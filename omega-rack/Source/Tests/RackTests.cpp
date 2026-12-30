@@ -62,6 +62,8 @@
 
 #include "Plugin/BassLineProcessor.h"
 #include "Plugin/DfamProcessor.h"
+#include "Plugin/GrindProcessor.h"
+#include "Plugin/VSampleProcessor.h"
 #include "Plugin/Mother32Processor.h"
 #include "Plugin/LabyrinthProcessor.h"
 #include "Plugin/LmDrumProcessor.h"
@@ -1518,6 +1520,8 @@ std::vector<std::uint32_t> placeOf (omega::SynthProcessor& p)
     if (auto* d = dynamic_cast<omega::bassline::BassLineProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
     if (auto* d = dynamic_cast<omega::seq1601::Seq1601Processor*> (&p)) return { (std::uint32_t) d->position (0), (std::uint32_t) d->position (1) };
     if (auto* d = dynamic_cast<omega::bq10::Bq10Processor*> (&p)) return { (std::uint32_t) d->column() };
+    if (auto* d = dynamic_cast<omega::grind::GrindProcessor*> (&p)) return { (std::uint32_t) d->view().playStep };
+    if (auto* d = dynamic_cast<omega::vsample::VSampleProcessor*> (&p)) return { (std::uint32_t) d->playingStep(), (std::uint32_t) d->shownSequence() };
     CHECK (false); // a new sequenced instrument belongs in this list
     return {};
 }

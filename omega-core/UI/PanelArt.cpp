@@ -284,6 +284,7 @@ void silverKnob (juce::Graphics& g, juce::Point<float> c, float r, float angle, 
 void ringedKnob (juce::Graphics& g, juce::Point<float> c, float r) { part (g, "knob-ringed", c, r / bigKnobRadius); }
 void ringedKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-ringed", c, r / bigKnobRadius); }
 void cappedKnob (juce::Graphics& g, juce::Point<float> c, float r, juce::Colour cap) { place (g, Store::getInstance()->tinted ("knob-capped", cap, 1.0f), partScale, c, r / bigKnobRadius); }
+void clearKnob (juce::Graphics& g, juce::Point<float> c, float r, juce::Colour light) { place (g, Store::getInstance()->tinted ("knob-clear", light, 1.0f), partScale, c, r / bigKnobRadius); }
 void cappedKnobShadow (juce::Graphics& g, juce::Point<float> c, float r) { shadow (g, "knob-capped", c, r / bigKnobRadius); }
 void drumKnob (juce::Graphics& g, juce::Point<float> c, float r, bool black) { part (g, black ? "knob-drum-black" : "knob-drum-grey", c, r / bigKnobRadius); }
 juce::Point<float> drumKnobCap (juce::Point<float> c, float r) { return c + drumCap * (r / bigKnobRadius); }

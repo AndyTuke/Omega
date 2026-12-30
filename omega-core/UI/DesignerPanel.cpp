@@ -4,130 +4,10 @@ namespace omega::ui
 {
 namespace
 {
-const juce::Colour red { 0xffff3a30 }, ghost { 0xff35292a }, dimRed { 0xff8a2a22 }, yellow { 0xffffd400 }, green { 0xff4de070 };
+const juce::Colour red { 0xffff3a30 }, dimRed { 0xff8a2a22 }, yellow { 0xffffd400 }, green { 0xff4de070 };
 constexpr const char* dataIds[] = { "tempo", "swing", "chance", "flam" };
 constexpr const char* dataNames[] = { "TEMPO", "SWING", "PROB", "FLAM" };
 } // namespace
-
-// Four red digits behind a dark window. The wheel over it turns what it shows.
-class DesignerPanel::Digits : public juce::Component
-{
-public:
-    static constexpr int width = 138, height = 50;
-    Digits (StatusBar& s, std::function<juce::String()> h, std::function<void (int)> turned) : status (s), hint (std::move (h)), onTurn (std::move (turned)) {}
-    void show (const juce::String& what)
-    {
-        if (what == text)
-            return;
-        text = what;
-        repaint();
-    }
-    void paint (juce::Graphics& g) override
-    {
-        const float shrink = (float) getWidth() / (float) width;
-        g.addTransform (juce::AffineTransform::scale (shrink));
-        const auto r = getLocalBounds().toFloat() / shrink;
-        // A black moulded bezel, its edges turned to the light and away from it, round a dark red window set into it.
-        g.setGradientFill ({ juce::Colour (0xff2b2b2e), r.getX(), r.getY(), juce::Colour (0xff0c0c0d), r.getX(), r.getBottom(), false });
-        g.fillRoundedRectangle (r, 2.5f);
-        g.setGradientFill ({ juce::Colour (0xff18181a), r.getX(), r.getY(), juce::Colour (0xff101011), r.getRight(), r.getBottom(), false });
-        g.fillRoundedRectangle (r.reduced (1.3f), 2.0f);
-        const auto window = r.reduced (8.0f, 6.0f);
-        g.setGradientFill ({ juce::Colour (0xff050304), window.getX(), window.getY(), juce::Colour (0xff343032), window.getX(), window.getBottom(), false });
-        g.fillRect (window.expanded (0.8f));
-        g.setGradientFill ({ juce::Colour (0xff170f10), window.getX(), window.getY(), juce::Colour (0xff261b1c), window.getRight(), window.getBottom(), false });
-        g.fillRect (window);
-
-        // Right-aligned, a point belonging to the digit before it.
-        std::array<juce::juce_wchar, 4> shown { ' ', ' ', ' ', ' ' };
-        std::array<bool, 4> point {};
-        int place = 3;
-        for (int i = text.length(); --i >= 0 && place >= 0;)
-            if (text[i] == '.')
-                point[(size_t) place] = true;
-            else
-                shown[(size_t) place--] = text[i];
-        constexpr float pitch = 28.0f;
-        for (int i = 0; i < 4; ++i)
-            paintDigit (g, r.getCentre().translated (((float) i - 1.5f) * pitch - 1.0f, 0.0f), segmentsOf (shown[(size_t) i]), point[(size_t) i]);
-        // The room in the glass: a faint slanting sheen.
-        juce::Path sheen;
-        sheen.addQuadrilateral (window.getX(), window.getY(), window.getX() + window.getWidth() * 0.62f, window.getY(),
-                                window.getX() + window.getWidth() * 0.44f, window.getBottom(), window.getX(), window.getBottom());
-        g.setGradientFill ({ juce::Colours::white.withAlpha (0.075f), window.getX(), window.getY(), juce::Colours::white.withAlpha (0.015f), window.getX(), window.getBottom(), false });
-        g.fillPath (sheen);
-    }
-    void mouseEnter (const juce::MouseEvent&) override { status.show (hint()); }
-    void mouseExit (const juce::MouseEvent&) override { status.show ({}); }
-    void mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& w) override
-    {
-        if (wheelScroll::passesOn (e))
-            return juce::Component::mouseWheelMove (e, w);
-        if (w.deltaY != 0.0f)
-            onTurn (w.deltaY > 0.0f ? 1 : -1);
-        status.show (hint());
-    }
-
-private:
-    // Bits: top, top right, bottom right, bottom, bottom left, top left, middle.
-    static int segmentsOf (juce::juce_wchar c)
-    {
-        constexpr int numbers[] = { 0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f };
-        if (c >= '0' && c <= '9')
-            return numbers[c - '0'];
-        switch (c)
-        {
-            case 'A': return 0x77;
-            case 'b': return 0x7c;
-            case 'F': return 0x71;
-            case 'L': return 0x38;
-            case 'r': return 0x50;
-            case 't': return 0x78;
-            case '-': return 0x40;
-            default:  return 0;
-        }
-    }
-    static void paintDigit (juce::Graphics& g, juce::Point<float> c, int lit, bool point)
-    {
-        constexpr float w = 8.0f, h = 14.5f, half = 1.9f, gap = 0.9f; // to the middles of its segments
-        const auto lean = juce::AffineTransform::translation (-c.x, -c.y).sheared (-0.10f, 0.0f).translated (c.x, c.y);
-        const auto segment = [&] (int bit, juce::Point<float> from, juce::Point<float> to)
-        {
-            const auto along = (to - from) / from.getDistanceFrom (to), side = juce::Point<float> (-along.y, along.x);
-            const auto a = c + from + along * gap, b = c + to - along * gap;
-            juce::Path p;
-            p.startNewSubPath (a);
-            p.lineTo (a + (along + side) * half);
-            p.lineTo (b + (side - along) * half);
-            p.lineTo (b);
-            p.lineTo (b - (along + side) * half);
-            p.lineTo (a + (along - side) * half);
-            p.closeSubPath();
-            const bool on = (lit >> bit & 1) != 0;
-            if (on)
-            {
-                g.setColour (red.withAlpha (0.20f));
-                g.strokePath (p, juce::PathStrokeType (3.0f), lean);
-            }
-            g.setColour (on ? red : ghost);
-            g.fillPath (p, lean);
-        };
-        segment (0, { -w, -h }, { w, -h });
-        segment (1, { w, -h }, { w, 0 });
-        segment (2, { w, 0 }, { w, h });
-        segment (3, { w, h }, { -w, h });
-        segment (4, { -w, h }, { -w, 0 });
-        segment (5, { -w, 0 }, { -w, -h });
-        segment (6, { -w, 0 }, { w, 0 });
-        g.setColour (point ? red : ghost);
-        g.fillEllipse (juce::Rectangle<float> (3.8f, 3.8f).withCentre (c.translated (w + 4.6f, h)));
-    }
-
-    StatusBar& status;
-    std::function<juce::String()> hint;
-    std::function<void (int)> onTurn;
-    juce::String text;
-};
 
 DesignerPanel::DesignerPanel (DrumMachineProcessor& p, const Layout& places) : DrumPanelBase (p, places.picture, places.channelKeysName), layout (places)
 {
@@ -216,9 +96,9 @@ void DesignerPanel::addDisplay()
 {
     key (layout.tap, layout.namesOverKeys ? Look::framedWide : Look::framedBroad, layout.namesOverKeys ? "TAP" : "TAP/\nHOLD", fixed ("TAP: click three times or more in time to set the tempo")).onDown = [this] (bool) { data = tempoData; tapTempo(); refresh(); };
     const auto hint = [this] { return hasJob() ? job->hint() : juce::String (dataNames[data]) + ":  " + parameter (dataIds[data])->getCurrentValueAsText() + "  |  turn DATA, or scroll here"; };
-    auto window = std::make_unique<Digits> (status, hint, [this] (int by) { changeData (by); });
+    auto window = std::make_unique<DigitDisplay> (status, hint, [this] (int by) { changeData (by); });
     digits = window.get();
-    addCustom (std::move (window), juce::Rectangle<int> (juce::roundToInt (Digits::width * layout.displayScale), juce::roundToInt (Digits::height * layout.displayScale)).withCentre (spot (layout.display)));
+    addCustom (std::move (window), juce::Rectangle<int> (juce::roundToInt (DigitDisplay::width * layout.displayScale), juce::roundToInt (DigitDisplay::height * layout.displayScale)).withCentre (spot (layout.display)));
     auto wheel = std::make_unique<EndlessKnob> (status, hint, [this] (int by) { changeData (by); });
     if (layout.drums)
         wheel->setDrum (layout.capLine);
