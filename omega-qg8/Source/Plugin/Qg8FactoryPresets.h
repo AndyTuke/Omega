@@ -152,6 +152,65 @@ inline const std::vector<GridPreset>& gridPresets()
               chords (q[2], 9, 64, ". . . . E3/G3/B3/D4 . . . . . . E3/G3/A3/D4, . . . .");
               q[2].swing = 60;
           } },
+        { "Weather House", 84.0f, [=] (P& q)
+          {
+              // Chords that lead; a bass, a run of notes and a tune by luck, all of the chord there is.
+              q[0].mode = (std::uint8_t) Mode::chord;
+              tune (q[0], 2, 57, "A2_ A2_ A2_ A2 F2_ F2_ F2_ F2 C3_ C3_ C3_ C3 G2_ G2_ E2_ E2", 95);
+              q[0].tracks[0].division = 3;
+              for (int i = 0; i < 16; ++i)
+                  q[0].steps[0][(size_t) i].changeChord ([i] (Chord& c) { c.type = i < 12 ? 1 : 11; c.voicing = Chord::automatic; c.strum = 12; });
+              tune (q[1], 0, 33, "A0' . . A0, . . A0 . . . A0 . A#0 . B0 .");
+              tune (q[2], 0, 69, "A3, . B3 A#3, . C4 . B3 A3, . D4 .");
+              q[3].mode = (std::uint8_t) Mode::stochastic;
+              q[3].root = 72;
+              for (int c = 0; c < 12; ++c)
+                  q[3].tune.notes[(size_t) c] = (std::uint8_t) (c < 5 ? 6 - c : 0);
+              q[3].tune.density = 3;
+              for (const size_t follower : { 1u, 2u, 3u })
+                  q[follower].leader = 1;
+          } },
+        { "Loose Threads", 118.0f, [=] (P& q)
+          {
+              // Four tracks of lanes that are all of different lengths, over drums made up as they play.
+              auto& p = q[0];
+              p.mode = (std::uint8_t) Mode::matriceal;
+              p.scale = 9;
+              p.root = 45;
+              const auto lane = [&p] (int row, int kind, std::initializer_list<int> values)
+              {
+                  auto& l = p.matrix[(size_t) row].lanes[(size_t) kind];
+                  size_t i = 0;
+                  for (const int v : values)
+                      l.steps[i++].value = (std::int8_t) v;
+                  (kind == Lane::trigger ? p.tracks[(size_t) row].end : l.end) = (std::uint8_t) (values.size() - 1);
+              };
+              constexpr int roots[] = { 33, 57, 69, 81 };
+              for (int row = 0; row < numMatrixTracks; ++row)
+              {
+                  p.tracks[(size_t) row].note = (std::uint8_t) roots[row];
+                  p.tracks[(size_t) row].channel = (std::uint8_t) row;
+              }
+              lane (0, Lane::trigger, { 1, 0, 0, 1, 0, 0, 1, 0 });
+              lane (0, Lane::note, { 0, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0, -1 });
+              lane (1, Lane::trigger, { 1, 0, 1, 0, 1, 1, 0 });
+              lane (1, Lane::note, { 0, 1, 2, 3, 4 });
+              lane (1, Lane::velocity, { 100, 50, 75 });
+              lane (2, Lane::trigger, { 0, 0, 1, 0, 0 });
+              lane (2, Lane::interval, { 1, 0, 0 });
+              lane (2, Lane::retrigger, { 1, 1, 1, 3 });
+              lane (3, Lane::trigger, { 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 });
+              lane (3, Lane::note, { 0, 2, 4 });
+              lane (3, Lane::gate, { 100 });
+              drums (q[4], { { 36, "." }, { 38, "." }, { 42, "." } });
+              for (auto& t : q[4].tracks)
+                  t.end = 31;
+              q[4].drums.density[0] = 35;
+              q[4].drums.density[1] = 25;
+              q[4].drums.density[2] = 60;
+              q[4].drums.x = 40;
+              q[4].drums.chaos = 15;
+          } },
         { "Empty", 120.0f, [] (P&) {} },
     };
     return presets;

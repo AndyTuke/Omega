@@ -1,6 +1,7 @@
 // Unit tests for the JUCE-free parts of omega-core: the patch bay and the edge detector.
 // A plain executable with a tiny check macro, run by CTest.
 
+#include "NoDialogs.h"
 #include <Modulation/EdgeDetector.h>
 #include <Modulation/PatchBay.h>
 

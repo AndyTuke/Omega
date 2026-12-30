@@ -4,7 +4,7 @@ Owner: the `architecture-steward` (Ted). Read before naming a class, file, folde
 
 ## Products
 
-| Reference | Product name | Folder | Namespace | Type id | Plugin code | CLAP id | Docs |
+| Reference | Name in product-names.json | Folder | Namespace | Type id | Plugin code | CLAP id | Docs |
 |---|---|---|---|---|---|---|---|
 | Moog DFAM | Omega DFAM | `omega-dfam` | `omega::dfam` | `dfam` | `Odfa` | `com.transwarp.omega-dfam` | `docs/dfam/` |
 | Moog Mother-32 | Omega Mother-32 | `omega-mother32` | `omega::mother32` | `mother32` | `Omot` | `com.transwarp.omega-mother32` | `docs/mother32/` |
@@ -41,13 +41,23 @@ Owner: the `architecture-steward` (Ted). Read before naming a class, file, folde
 | OXI Instruments OXI ONE MKII | Omega QG-8 (provisional) | `omega-qg8` | `omega::qg8` | `qg8` | `Oqg8` | `com.transwarp.omega-qg8` | `docs/qg8/` |
 | none (container) | Omega Rack | `omega-rack` | `omega::rack` | (not an instrument) | `Orck` | `com.transwarp.omega-rack` | `docs/rack/` |
 
-Instrument names are "Omega" plus the reference instrument's name, kept as an unofficial fan project with the disclaimer in README.md and THIRD_PARTY_NOTICES.txt (owner ruling 2026-12-22, [design-plugin-family.md](design-plugin-family.md), "Clones of hardware Andy likes"). Omega Rack named by the owner 2026-12-23.
+**A device is called what the original is called.** Owner, 2026-12-30: "Dont rename the devices, give them the original name of the item we are cloning, when I share we will use the json name file to rename them all".
 
-**Two sets of names.** Owner, 2026-12-26: "I want my copies to have the original name". `product-names.json` holds the names other people get. The owner's PC also has `product-names.local.json` (git-ignored), whose entries replace them in every build there; the release workflow never sees it. Both builds have the same ids, so projects open in either, but only one of the two should be installed. `cmake -B build-shared -DOMEGA_LOCAL_NAMES=OFF` builds the shared names on that PC.
+- **A new device takes the original's name**, in chat, docs, the backlog and release notes, and for its folder and type id. Nobody invents a name when a device is started.
+- **Names for sharing** are only in `product-names.json`, and are settled when Andy shares, not before. The file needs an entry before a device will build: until then that entry holds the original's name too. A name for sharing never has the maker's brand in it (Moog, Behringer, Simmons, Korg, Cre8audio, OXI).
+- **Devices that already exist keep their folder, namespace, type id, plugin code and CLAP id** (`vsample` to `vmodular`, `bc5`, `ab16`, `qg8` and all the older ones). Renaming them would break saved projects and racks. "(provisional)" in the table means the name for sharing is not settled.
+- This replaces the rulings of 2026-12-30 that gave a device an invented name for its folder and type id.
+- **The repository is public:** the makers' pictures, manuals, logos and firmware stay out of it, as before.
+
+Omega is an unofficial fan project, with the disclaimer in README.md and THIRD_PARTY_NOTICES.txt; a new device's original is added to both. Omega Rack was named by the owner 2026-12-23.
+
+**Two sets of names.** Owner, 2026-12-26: "I want my copies to have the original name". `product-names.json` holds the names other people get. The owner's PC also has `product-names.local.json` (git-ignored), which keeps the originals' names: its entries replace the others in every build there; the release workflow never sees it. Both builds have the same ids, so projects open in either, but only one of the two should be installed. `cmake -B build-shared -DOMEGA_LOCAL_NAMES=OFF` builds the shared names on that PC.
 
 **Changing a name.** Every name people see is in [product-names.json](../product-names.json): the plugin's name (also its files and preset folder), its panel title and the two lines beside it. Edit it there, put the old name in `formerName` so saved presets are carried over, and rebuild. Never type a product name in code. The folder, namespace, type id, plugin code and CLAP id stay as they are, so projects and racks still open. The user documents (README.md, the rack manual, release notes, THIRD_PARTY_NOTICES.txt) are edited by hand.
 
-Rules: a product name never contains the manufacturer's brand name (Moog, Behringer, Simmons, Korg, Cre8audio, OXI), and a product named after a reference instrument is added to the disclaimer. An original known by a name rather than a model number gives its name to nothing in the repository but the "Reference" column, the design doc and the disclaimer: folder, type id and code come from the released name (`bc5`), as they can never change (ruling 2026-12-30). The same goes for an original with a model number whose released name is a different one: the Korg SQ-1 is `ab16`, for its rows A and B and sixteen steps, as `sq1` would be one letter from the Syncussion's `sy1` (ruling 2026-12-30). The Korg volca range is "V-" and a plain word for what each one is; where the obvious word is, as far as we know, another maker's product name (V-Bass, V-Kick, V-Drums, V-Mixer: Roland) or the original's own invented one (nubass), another word is used: Trio, Thump, Perc, Desk, Tube (ruling 2026-12-30; no trademark register was searched). Folders are lower-case with hyphens (`omega-<name>`); the namespace is `omega::<name>` with hyphens as underscores; plugin codes are four characters, unique in the family, starting with an upper-case letter; CLAP ids are `com.transwarp.<folder>`; the type id (`ProductInfo::typeId`, how a saved rack names an instrument) is the namespace name and never changes once released; the docs folder is `docs/<type id>/` (`docs/rack/` for the rack). The manufacturer code `TDP1` and company name are set once in the root CMakeLists.txt.
+**Ids.** A new device's type id is the original's name in lower-case letters and digits, without the maker's name unless it is part of the device's own, and starting with a letter (`rd9`; the 1601 is `seq1601`). It must be unique in the family. It cannot be changed once the device is in a saved project, and `product-names.json` does not change it.
+
+Folders are lower-case with hyphens (`omega-<name>`); the namespace is `omega::<name>` with hyphens as underscores; plugin codes are four characters, unique in the family, starting with an upper-case letter; CLAP ids are `com.transwarp.<folder>`; the type id (`ProductInfo::typeId`, how a saved rack names an instrument) is the namespace name and never changes once released; the docs folder is `docs/<type id>/` (`docs/rack/` for the rack). The manufacturer code `TDP1` and company name are set once in the root CMakeLists.txt.
 
 ## Source layout
 

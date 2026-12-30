@@ -58,6 +58,7 @@
 #include "UI/PanelControls.h"
 #include "UI/PatchPanel.h"
 
+#include <Tests/NoDialogs.h>
 #include <Tests/LoudnessMeter.h>
 
 #include "Plugin/BassLineProcessor.h"

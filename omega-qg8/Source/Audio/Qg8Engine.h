@@ -110,7 +110,8 @@ private:
     struct Player
     {
         ArpPlayer grid, hand; // of the steps, of the keys
-        std::uint64_t keys = 0; // down, for the second
+        std::uint64_t keys = 0;  // down, for the second
+        std::uint64_t heard = 0; // its last chord, for the sequencers that follow it
         std::array<Line, numRows> lines;
         std::array<Voice, 8> voices;
         double origin = 0.0, next = forever, launchTime = -1.0;
@@ -144,6 +145,7 @@ private:
     std::uint64_t handNotes (int sequencer) const noexcept;
     bool arpeggiates (const Pattern&) const noexcept;
     double nudgeOf (int sequencer) const noexcept { return (double) project.nudge[(size_t) sequencer].get() * 0.001 * settings.tempo / 60.0; }
+    std::uint64_t leadersChord (int sequencer) const noexcept;
     int voiceFor (Player&, int note, int numVoices) const noexcept;
     void write (int sequencer, int row, int note, int velocity, int gateOfItsOwn = 0);
     void writeEnd (int sequencer, int row, int note);

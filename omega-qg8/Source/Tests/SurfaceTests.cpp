@@ -2,6 +2,7 @@
 
 #include "UI/Qg8Surface.h"
 
+#include <Tests/NoDialogs.h>
 #include <Sequencer/Random.h>
 
 #include <cstdio>
@@ -360,6 +361,16 @@ void luckArpsAndMatrix()
     for (const auto& s : r.pattern (2).matrix[0].lanes[Lane::trigger].steps)
         triggers += s.value;
     check (triggers == 8, "GEN writes the triggers");
+
+    r.press (keySeq1);
+    r.press (keyBack);
+    r.press (keyShift);
+    r.surface.turn (2, -1);
+    r.surface.turn (3, 2);
+    check (r.pattern (0).leader == 4 && r.surface.screen().scale == "HARMON-SEQ4", "SCAL below its first: another sequencer's chords, and ROOT says whose");
+    r.surface.turn (2, 1);
+    check (r.pattern (0).leader == 0, "and back");
+    r.press (keyShift);
 
     r.mode (3, Mode::multitrack);
     r.press (keyGen);

@@ -3,6 +3,7 @@
 
 #include "Audio/DfamEngine.h"
 
+#include <Tests/NoDialogs.h>
 #include <Tests/RetriggerClick.h>
 #include <Plugin/KnobSpec.h>
 

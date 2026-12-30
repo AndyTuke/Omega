@@ -10,7 +10,7 @@ const juce::Identifier treeType { "GRID" }, patternType { "PATTERN" }, lineType 
                        modeId { "mode" }, scaleId { "scale" }, rootId { "root" }, swingId { "swing" }, voicesId { "voices" }, rowId { "row" }, initId { "init" }, endId { "end" },
                        directionId { "dir" }, divisionId { "div" }, noteId { "note" }, channelId { "ch" }, mutedId { "muted" }, slotsId { "slots" }, nudgesId { "nudges" },
                        cvsId { "cvs" }, gatesId { "gates" }, launchId { "launch" }, clockInId { "clockIn" }, clockOutId { "clockOut" }, looseId { "loose" }, wanderId { "wander" }, sparedId { "spared" }, bassId { "bass" }, bassChannelId { "bassCh" }, chordsId { "chords" },
-                       gridArpId { "stepArp" }, keyArpId { "keyArp" }, drumsId { "drums" }, tuneId { "tune" }, trackType { "TRACK" }, setId { "set" }, lanesId { "lanes" }, latchId { "latch" }, rollId { "roll" };
+                       gridArpId { "stepArp" }, keyArpId { "keyArp" }, drumsId { "drums" }, tuneId { "tune" }, trackType { "TRACK" }, setId { "set" }, lanesId { "lanes" }, leaderId { "leader" }, latchId { "latch" }, rollId { "roll" };
 
 // Groups of small numbers, each saved as one line of text in this order.
 template <typename F> void eachOf (Arp& a, F&& f)
@@ -70,7 +70,7 @@ juce::ValueTree treeOf (const Pattern& p)
     for (const auto* cell : p.wander.all())
         wander.add (juce::String ((int) *cell));
     tree.setProperty (wanderId, wander.joinIntoString (" "), nullptr).setProperty (sparedId, (int) p.wander.spared, nullptr)
-        .setProperty (bassId, (int) p.bass, nullptr).setProperty (bassChannelId, (int) p.bassChannel, nullptr);
+        .setProperty (bassId, (int) p.bass, nullptr).setProperty (bassChannelId, (int) p.bassChannel, nullptr).setProperty (leaderId, (int) p.leader, nullptr);
     tree.setProperty (gridArpId, textOf (p.gridArp), nullptr).setProperty (keyArpId, textOf (p.keyArp), nullptr);
     if (p.getMode() == Mode::multitrack)
         tree.setProperty (drumsId, textOf (p.drums), nullptr);
@@ -132,6 +132,7 @@ std::unique_ptr<Pattern> patternFrom (const juce::ValueTree& tree)
     take (p->voices, tree, voicesId, 1, 7);
     take (p->wander.spared, tree, sparedId, 0, 255);
     take (p->bass, tree, bassId, 0, 1);
+    take (p->leader, tree, leaderId, 0, numSequencers);
     take (p->bassChannel, tree, bassChannelId, 0, 16);
     const auto wander = juce::StringArray::fromTokens (tree[wanderId].toString(), " ", "");
     for (int i = 0; i < std::min (7, wander.size()); ++i)

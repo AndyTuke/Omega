@@ -629,6 +629,35 @@ void checkDrumsAndLuck()
     check (r.ons (1).empty(), "without a likely note it rests");
 }
 
+void checkFollowing()
+{
+    const auto from = [] (double beat, double length, bool mutesLeader)
+    {
+        Rig r;
+        auto& lead = r.pattern (3);
+        lead.mode = (std::uint8_t) Mode::chord;
+        lead.scale = 1;
+        lead.steps[0][0].notes = Notes::only (60); // C major, then A minor
+        lead.steps[0][8].notes = Notes::only (57);
+        auto& p = r.pattern (0);
+        p.root = 48;
+        p.leader = 4;
+        for (int i = 0; i < 16; ++i)
+            p.steps[0][(size_t) i].notes = Notes::only (48 + i % 4); // four degrees
+        r.s.muted[3] = mutesLeader;
+        r.followSong (beat);
+        r.run (length);
+        std::vector<int> all;
+        for (const auto& e : r.ons (1))
+            all.push_back (e.note);
+        return all;
+    };
+    using V = std::vector<int>;
+    check (from (0.0, 3.99, false) == V { 48, 52, 55, 60, 48, 52, 55, 60, 45, 48, 52, 57, 45, 48, 52, 57 }, "a follower plays the leader's chords, from the very first step");
+    check (from (3.0, 0.95, false) == V { 45, 48, 52, 57 }, "also from the middle of the song");
+    check (from (0.0, 0.95, true) == V { 48, 49, 50, 51 }, "a muted leader leads nobody");
+}
+
 void checkMatrix()
 {
     const auto lane = [] (Pattern& p, int row, int kind) -> Lane& { return p.matrix[(size_t) row].lanes[(size_t) kind]; };
@@ -723,7 +752,7 @@ void checkRandomUse()
         auto& p = r.pattern (q);
         switch (upTo (15))
         {
-            case 0: p.mode = (std::uint8_t) (upTo (4) == 0 ? Mode::matriceal : upTo (4) == 0 ? Mode::stochastic : upTo (3) == 0 ? Mode::multitrack : upTo (3) == 0 ? Mode::chord : upTo (2) ? Mode::poly : Mode::mono); p.bass = (std::uint8_t) upTo (2); break;
+            case 0: p.mode = (std::uint8_t) (upTo (4) == 0 ? Mode::matriceal : upTo (4) == 0 ? Mode::stochastic : upTo (3) == 0 ? Mode::multitrack : upTo (3) == 0 ? Mode::chord : upTo (2) ? Mode::poly : Mode::mono); p.bass = (std::uint8_t) upTo (2); p.leader = (std::uint8_t) (upTo (2) * upTo (9)); break;
             case 1: p.tracks[(size_t) row].division = (std::uint8_t) upTo (numDivisions); break;
             case 2: p.tracks[(size_t) row].init = (std::uint8_t) upTo (maxSteps); p.tracks[(size_t) row].end = (std::uint8_t) upTo (maxSteps); break;
             case 3: p.tracks[(size_t) row].direction = (std::uint8_t) upTo ((int) Direction::count); break;
@@ -796,6 +825,7 @@ int main()
     checkArps();
     checkDrumsAndLuck();
     checkMatrix();
+    checkFollowing();
     checkRandomUse();
     std::printf ("%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;

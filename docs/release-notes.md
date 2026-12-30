@@ -617,7 +617,7 @@ First version.
 
 ### Next release · In testing
 
-- **New:** the Omega QG-8, eight sequencers on a grid of 128 pads, after the OXI ONE MKII. Each plays single notes, chords or eight lines of drums, up to 128 steps long, forwards, backwards or wandering. Every step has its own velocity, length, repeats, chance and conditions, and can climb a little each time it plays. Sixteen patterns for each sequencer, recording from the pads or your keyboard, undo and redo, and eight voltage and eight gate sockets on its back edge. It makes no sound: it plays your other instruments over MIDI, or through cables in the rack. More kinds of sequencer, generators, modulation and song mode are coming. (78)
+- **New:** the Omega QG-8, eight sequencers on a grid of 128 pads, after the OXI ONE MKII. Each plays single notes, several at once, chords by name, eight lines of drums, tunes it makes up itself, or four tracks whose notes, lengths and chances all go round separately. Patterns are up to 128 steps long and run forwards, backwards or wandering. Every step has its own velocity, length, repeats, chance and conditions, and can climb a little each time it plays. Sixteen patterns for each sequencer, recording from the pads or your keyboard, undo and redo, and eight voltage and eight gate sockets on its back edge. It makes no sound: it plays your other instruments over MIDI, or through cables in the rack. Arpeggiators, rolls, pattern generators and made-up drums are there, and one sequencer can take its notes from another's chords. More kinds of sequencer, modulation and song mode are coming. (78)
 
 ## Omega Rack
 

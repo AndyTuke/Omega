@@ -2,6 +2,7 @@
 
 #include "Audio/SubharmoniconEngine.h"
 
+#include <Tests/NoDialogs.h>
 #include <Tests/RetriggerClick.h>
 #include <algorithm>
 #include <cmath>

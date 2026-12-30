@@ -1404,8 +1404,30 @@ std::vector<Qg8Surface::Knob> Qg8Surface::knobs() const
     if (isDown (keyShift))
         return { { "BPM", {}, [self] (int by) { self->device.setTempo (std::clamp (self->device.tempo() + by, 20.0, 300.0)); }, {} },
                  { "SWNG", {}, [self, limited] (int by) { auto& p = self->edit(); p.swing = (std::uint8_t) limited (p.swing, by, 10, 90); }, [self] { self->edit().swing = 50; } },
-                 { "SCAL", {}, [self, limited] (int by) { auto& p = self->edit(); p.scale = (std::uint8_t) limited (p.scale, by, 0, numScales - 1); }, [self] { self->edit().scale = 0; } },
-                 { "ROOT", {}, [self, limited] (int by) { auto& p = self->edit(); p.root = (std::uint8_t) limited (p.root, by, 0, 119); }, [self] { self->edit().root = 48; } } };
+                 { "SCAL", {}, [self, limited] (int by)
+                   {
+                       auto& p = self->edit();
+                       if (by < 0 && p.scale == 0 && p.leader == 0) // below them all: another sequencer's chords
+                           p.leader = (std::uint8_t) (self->selected() == 0 ? 2 : 1);
+                       else if (p.leader != 0)
+                           p.leader = by > 0 ? 0 : p.leader.get();
+                       else
+                           p.scale = (std::uint8_t) limited (p.scale, by, 0, numScales - 1);
+                   }, [self] { auto& p = self->edit(); p.scale = 0; p.leader = 0; } },
+                 { "ROOT", {}, [self, limited] (int by)
+                   {
+                       auto& p = self->edit();
+                       if (p.leader != 0) // which one it follows; never itself
+                       {
+                           const int wanted = limited (p.leader, by, 1, numSequencers);
+                           if (wanted != self->selected() + 1)
+                               p.leader = (std::uint8_t) wanted;
+                           else if (const int past = wanted + (by > 0 ? 1 : -1); past >= 1 && past <= numSequencers)
+                               p.leader = (std::uint8_t) past;
+                       }
+                       else
+                           p.root = (std::uint8_t) limited (p.root, by, 0, 119);
+                   }, [self] { self->edit().root = 48; } } };
     if (isMatrix())
         return matrixKnobs();
     return { { "VEL",  {}, onSound ([limited] (Sound& w, int by) { w.velocity = limited (w.velocity, by, 1, 127); }), [self] { self->turnTo (View::velocity); } },
@@ -1494,7 +1516,7 @@ void Qg8Surface::turn (int knob, int by)
     if (menu == Menu::none && view != View::keys && isDown (keyShift))
     {
         const auto& p = pattern();
-        const std::string now[] = { std::to_string ((int) std::lround (device.tempo())) + (device.followsSong() ? " (SONG)" : ""), percent (p.swing), scales[p.scale].name, noteName (p.root) };
+        const std::string now[] = { std::to_string ((int) std::lround (device.tempo())) + (device.followsSong() ? " (SONG)" : ""), percent (p.swing), p.leader != 0 ? "HARMON" : scales[p.scale].name, p.leader != 0 ? sequencerName (p.leader - 1) : noteName (p.root) };
         say (std::string (all[(size_t) knob].name) + " " + now[knob]);
     }
     else if (isMatrix() && menu == Menu::none && view != View::keys)
@@ -1578,7 +1600,7 @@ Qg8Surface::Screen Qg8Surface::screen() const
     s.tempo = text;
     s.pattern = view == View::load ? "LOAD" : view == View::save ? "SAVE" : view == View::sockets ? "CV GATE" : "Pattern " + std::to_string (project.slot[(size_t) selected()] + 1);
     s.division = divisions[std::min<int> (track().division, numDivisions - 1)].name;
-    s.scale = std::string (scales[std::min<int> (p.scale, numScales - 1)].name) + "-" + noteName (p.root);
+    s.scale = p.leader != 0 ? "HARMON-" + sequencerName (p.leader - 1) : std::string (scales[std::min<int> (p.scale, numScales - 1)].name) + "-" + noteName (p.root);
     for (size_t i = 0; i < 4; ++i)
         s.bar[i] = all[i].name;
     return s;

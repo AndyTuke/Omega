@@ -292,6 +292,7 @@ struct Pattern
 {
     Cell<std::uint8_t> mode { (std::uint8_t) Mode::mono }, scale { 0 }, root { 48 }, swing { 50 }, voices { 7 };
     Cell<std::uint8_t> bass { 0 }, bassChannel { 0 }; // of chords: a note under each, on its own channel (1 to 16) or, at 0, on theirs
+    Cell<std::uint8_t> leader { 0 };                  // from 1, the sequencer whose chords this one's notes are taken from
     Wander wander;
     Arp gridArp, keyArp; // of the steps' chords; of the keys held
     Drums drums;

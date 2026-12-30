@@ -134,6 +134,16 @@ void Qg8Engine::place (int sequencer) noexcept
                 line.step = track.first() + stepAt ((Direction) track.direction.get(), line.count - 1, track.length(), voiceLuck);
         }
     }
+    // The chord it had last, for those that follow it.
+    player.heard = 0;
+    if (const auto& line = player.lines[0]; line.count > 0 && (pattern.getMode() == Mode::poly || pattern.getMode() == Mode::chord))
+        for (int back = 0; back < pattern.tracks[0].length() && player.heard == 0; ++back)
+        {
+            const auto& t = pattern.tracks[0];
+            const auto& step = pattern.steps[0][(size_t) (t.first() + stepAt ((Direction) t.direction.get(), std::max<std::int64_t> (0, line.count - 1 - back), t.length(), sequencer * numRows))];
+            if (step.isOn() && ! step.getSound().muted)
+                player.heard = pattern.getMode() == Mode::chord ? notesOf (step.getChord(), Notes::at (Notes::checked (step.notes), 0), pattern.scaleOnRoot(), false) : Notes::checked (step.notes);
+        }
     player.grid = {};
     if (player.hand.notes != 0)
         placeArp (sequencer, true, beat);
@@ -297,6 +307,11 @@ void Qg8Engine::beginStep (int sequencer, int row)
     auto& pattern = project.playing.playing ((size_t) sequencer);
     const auto& track = pattern.tracks[(size_t) row];
     const auto mode = pattern.getMode();
+    if (row >= pattern.rows()) // of a mode with more lines, which it has just left
+    {
+        l = {};
+        return;
+    }
     const auto direction = (Direction) track.direction.get();
     const int length = track.length(), voiceLuck = sequencer * numRows + row;
     const auto count = l.count;
@@ -383,9 +398,12 @@ void Qg8Engine::strike (int sequencer, int row, double at, double stepBeats)
     const auto& pattern = project.playing.playing ((size_t) sequencer);
     const auto mode = pattern.getMode();
     l.strum.at = forever;
+    if (row >= pattern.rows())
+        return;
     const auto& track = pattern.tracks[(size_t) row];
     if (settings.muted[(size_t) sequencer] || track.muted != 0)
     {
+        player.heard = 0;
         endTied (sequencer, row, 0);
         return;
     }
@@ -406,9 +424,18 @@ void Qg8Engine::strike (int sequencer, int row, double at, double stepBeats)
         if (chance (w.note, 43))
             by += (int) std::floor (luck (l.count - 1, sequencer * numRows + row, 44) * 9.0f) - 4;
     }
+    const auto chord = leadersChord (sequencer);
+    const int chordSize = Notes::count (chord), home = pattern.rows() > 1 ? (int) track.note : (int) pattern.root;
     auto notes = Notes::each (l.notes, [&] (int n)
     {
         n = scale.moved (n, by) + octaves;
+        if (chordSize > 0)
+        {
+            // Its degrees are the chord's notes, the lowest of them near its own root.
+            const int degree = scale.degree (n) - scale.degree (home), turn = degree >= 0 ? degree / chordSize : -((chordSize - 1 - degree) / chordSize);
+            const int lowest = Notes::at (chord, 0), octave = (int) std::floor ((float) (home - lowest) / 12.0f + 0.5f);
+            return std::clamp (Notes::at (chord, degree - turn * chordSize) + 12 * (octave + turn), 0, 127);
+        }
         return std::clamp (transpose != 0 ? scale.snapped (n + transpose) : n, 0, 127);
     });
 
@@ -419,6 +446,8 @@ void Qg8Engine::strike (int sequencer, int row, double at, double stepBeats)
         strum = l.chord.strum;
         l.bass = pattern.bass != 0 ? Notes::at (notes, 0) : -1;
     }
+
+    player.heard = notes;
 
     const float through = l.repeats > 1 ? (float) l.repeatIndex / (float) (l.repeats - 1) : 0.0f;
     const int velocity = std::clamp ((int) std::lround ((float) l.sound.velocity * (1.0f + (float) l.climb.ramp * 0.01f * through)), 1, 127);
@@ -470,6 +499,36 @@ void Qg8Engine::strike (int sequencer, int row, double at, double stepBeats)
         sound (sequencer, row, Notes::at (notes, i), velocity, until, ties, overlaps, l.repeatIndex == 0, glide);
     if (overlaps)
         endTied (sequencer, row, notes);
+}
+
+// The chord that a sequencer's notes are taken from: closed up, from its root; 0 for none.
+std::uint64_t Qg8Engine::leadersChord (int sequencer) const noexcept
+{
+    const int leader = project.playing.playing ((size_t) sequencer).leader - 1;
+    if (leader < 0 || leader >= numSequencers || leader == sequencer)
+        return 0;
+    const auto& from = players[(size_t) leader];
+    const auto& pattern = project.playing.playing ((size_t) leader);
+    if (pattern.getMode() != Mode::chord && pattern.getMode() != Mode::poly)
+        return 0;
+    std::uint64_t held = 0; // what is held on its keys comes first
+    for (const auto& v : from.voices)
+        if (v.note >= 0 && v.byHand)
+            held = Notes::with (held, v.note, 8);
+    const auto heard = held != 0 ? held : from.heard;
+    std::array<int, 8> all {};
+    const int count = Notes::count (heard);
+    int lowest = 127;
+    for (int i = 0; i < count; ++i)
+        lowest = std::min (lowest, Notes::at (heard, i));
+    for (int i = 0; i < count; ++i)
+        all[(size_t) i] = lowest + (Notes::at (heard, i) - lowest) % 12;
+    std::sort (all.begin(), all.begin() + count);
+    std::uint64_t closed = 0;
+    for (int i = 0; i < count; ++i)
+        if (! Notes::has (closed, all[(size_t) i]))
+            closed = Notes::with (closed, all[(size_t) i], 8);
+    return closed;
 }
 
 // One note of a step, on the voice that suits it; the same one tied to the step before may ring on.
@@ -912,9 +971,10 @@ void Qg8Engine::tick()
         else if (beat > oldBeat)
             beatsPerSample = beat - oldBeat;
         takePatterns (false);
-        for (int s = 0; s < numSequencers; ++s)
-            if (beat + hair >= players[(size_t) s].next)
-                play (s);
+        for (const bool follows : { false, true }) // a chord is there before those that follow it look for it
+            for (int s = 0; s < numSequencers; ++s)
+                if (beat + hair >= players[(size_t) s].next && (project.playing.playing ((size_t) s).leader != 0) == follows)
+                    play (s);
     }
     else if (wasRunning)
     {

@@ -1,6 +1,7 @@
 // Unit tests for the effects in Audio/Effects: what each does to a sound, that nothing clicks when a knob or the type is
 // changed in the smallest blocks, and that nothing runs away. Plain executable, run by CTest.
 
+#include "NoDialogs.h"
 #include <Audio/Effects/InsertPlace.h>
 #include <Audio/Effects/ModulationEffect.h>
 #include <Audio/Effects/Reverb.h>
