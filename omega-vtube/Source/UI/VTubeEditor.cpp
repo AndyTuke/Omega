@@ -260,8 +260,10 @@ void VTubeEditor::showOwn()
 {
     tube->setGlow (synth.glow());
     // PITCH turned while FUNC is lit comes to rest on a semitone.
-    if (auto* p = parameter (knobSpecs[pitch].id); func && ! juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown())
-        if (const float whole = std::round (24.0f * p->getValue()) / 24.0f; std::abs (whole - p->getValue()) > 1.0e-4f)
-            p->setValueNotifyingHost (whole);
+    auto* p = parameter (knobSpecs[pitch].id);
+    if (! func)
+        pitchBefore = p->getValue();
+    else if (! juce::exactlyEqual (p->getValue(), pitchBefore) && ! juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown())
+        p->setValueNotifyingHost (pitchBefore = std::round (24.0f * p->getValue()) / 24.0f);
 }
 } // namespace omega::vtube

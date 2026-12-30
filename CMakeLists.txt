@@ -92,6 +92,7 @@ add_subdirectory(omega-vtrio)
 add_subdirectory(omega-vtube)
 add_subdirectory(omega-vkeys)
 add_subdirectory(omega-vfm)
+add_subdirectory(omega-vthump)
 add_subdirectory(omega-bc5)
 add_subdirectory(omega-ab16)
 

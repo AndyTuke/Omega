@@ -37,5 +37,6 @@ private:
 
     VTubeProcessor& synth;
     TubeWindow* tube = nullptr;
+    float pitchBefore = 0.0f; // as FUNC was lit
 };
 } // namespace omega::vtube

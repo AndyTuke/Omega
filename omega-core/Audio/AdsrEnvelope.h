@@ -36,6 +36,7 @@ public:
             trigger();
         gate = on;
     }
+    float get() const noexcept { return level; }
     float next() noexcept
     {
         if (! gate)

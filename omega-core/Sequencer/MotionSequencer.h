@@ -23,6 +23,7 @@ public:
         bool erasing = false;               // every step that is played is emptied
         int divide = 1;                     // as DrumPlayer's
         bool warp = false;                  // and this
+        int repeat = 0;                     // and this
     };
 
     MotionSequencer (int patternCount, int voiceCount, int knobCount, std::uint32_t smoothKnobs)
@@ -43,7 +44,7 @@ public:
     void setSettings (const Settings& s) noexcept // once a block; which pattern plays is asked of patterns()
     {
         settings = s;
-        player.setSettings ({ .run = s.run, .hostSync = s.hostSync, .swing = s.shuffle, .divide = s.divide, .warp = s.warp });
+        player.setSettings ({ .run = s.run, .hostSync = s.hostSync, .swing = s.shuffle, .repeat = s.repeat, .divide = s.divide, .warp = s.warp });
         if (! s.recording)
             moves.stopWriting();
         if (! player.isRunning())
