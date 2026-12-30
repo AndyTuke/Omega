@@ -14,7 +14,7 @@ First version built 2026-12-30: voices, sequencer, panel, 16 presets, a slot in 
 | 2026-12-30 | The sequencer is new and shared (`TrackSequencer`, `TrackPlayer`): tracks with their own length and speed, and steps that carry values. The family's `DrumSequencer` stays as it is. |
 | 2026-12-30 | The voices are modelled from what the manual says each does and what such circuits do. No recording of a real unit was at hand; one would settle the ranges below. |
 | 2026-12-30 | GEN SEQ and EUCLID use our own rhythm makers (`BeatMaker.h`), not the maker's patterns. |
-| 2026-12-30 | EDIT stays down until the next press, and a right-click does the same in one go: a mouse has one finger. A step is held with a right-click for VALUE to move. |
+| 2026-12-30 | EDIT stays down until the next press, whatever the keys are showing, and a right-click does the same in one go: a mouse has one finger. STEP goes back to the steps. While EDIT is down TEMPO moves in tenths (FINE). A step is held with a right-click for VALUE to move. |
 | 2026-12-30 | Notes are heard on every channel, so that it plays without setting up; the channel of a drum is the one it sends on. |
 
 ## Behaviour

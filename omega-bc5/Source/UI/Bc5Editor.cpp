@@ -14,7 +14,7 @@ namespace
 {
 constexpr float turn = juce::MathConstants<float>::pi / 180.0f * 150.0f; // a knob's travel, either way from the top
 constexpr int knobSize = 58, valueKnob = 78, keyHeight = 54, keyFace = 56;
-const juce::Colour capRed (0xffcc1636), capWhite (0xfff4f4f4), keyRest (0xffc2cace), keyMuted (0xff686c70), keyLit (0xffffffff), keyStruck (0xffffffff), lampWhite (0xffeef6ff), lampOff (0xff8f9850);
+const juce::Colour capRed (0xffe8203f), capWhite (0xfff4f4f4), keyRest (0xfffafcff), keyMuted (0xff686c70), keyLit (0xffffffff), keyStruck (0xffffffff), lampWhite (0xffeef6ff), lampOff (0xfff2f59e);
 
 juce::String percent (int sixteenths) { return juce::String (juce::roundToInt (100.0f * (float) sixteenths / 16.0f)) + "%"; }
 
@@ -56,6 +56,7 @@ void Bc5Editor::addKnobs()
         auto& k = knob (knobSpecs[which].id, "", at.x, at.y, knobSize);
         k.setPointer (cap);
         k.setTravel (juce::MathConstants<float>::twoPi - turn, juce::MathConstants<float>::twoPi + turn);
+        return &k;
     };
     for (int row = 0; row < 4; ++row)
     {
@@ -72,7 +73,8 @@ void Bc5Editor::addKnobs()
         add (drum1Decay + d * numDrumKnobs, columns[2 + 2 * d], rows[3], capRed);
     }
     add (volume, right, rows[0], capWhite);
-    add (tempo, right, rows[1], capWhite);
+    tempoKnob = add (tempo, right, rows[1], capWhite);
+    tempoKnob->setNote ([this] { return editArmed ? juce::String ("FINE") : juce::String ("with EDIT, FINE"); });
 
     auto made = std::make_unique<EndlessKnob> (status, [this] { return valueHint(); }, [this] (int by) { turnValue (by); });
     made->setPointer (capWhite);
@@ -92,12 +94,12 @@ void Bc5Editor::addLamps()
             {
                 const int wave = choiceOf (d == 0 ? "drum1Wave" : "drum2Wave");
                 return i == 0 ? wave >= fmNoise : (wave > fmNoise ? wave - fmTriangleNoise : wave) == fmSquare + 1 - i && wave != fmNoise;
-            }, 11).setUnlit (lampOff);
+            }, 14).setUnlit (lampOff);
         }
     for (int i = 0; i < 4; ++i)
     {
         const auto at = picture.spot (pageX[i], pageY);
-        lamp (at.x, at.y, lampWhite, [this, i] { return pageNow() == i; }, 11).setUnlit (lampOff);
+        lamp (at.x, at.y, lampWhite, [this, i] { return pageNow() == i; }, 14).setUnlit (lampOff);
     }
 }
 
@@ -152,14 +154,7 @@ void Bc5Editor::pressUpper (int key, bool secondary)
 {
     if (key == edit)
     {
-        if (screen != Screen::steps || held >= 0)
-        {
-            screen = Screen::steps;
-            held = -1;
-            editArmed = false;
-        }
-        else
-            editArmed = ! editArmed;
+        editArmed = ! editArmed;
         return;
     }
     const bool second = std::exchange (editArmed, false) || secondary, isLive = choiceOf ("live") != 0;
@@ -177,8 +172,8 @@ void Bc5Editor::pressUpper (int key, bool secondary)
                 return;
             }
             setChoice ("live", 0);
-            if (screen != Screen::steps)
-                show (Screen::steps);
+            screen = Screen::steps;
+            held = copyDrum = copyStep = -1;
             return;
         case live:
             if (second)
@@ -189,7 +184,7 @@ void Bc5Editor::pressUpper (int key, bool secondary)
                 return setChoice (second ? "chance" : "roll", 1);
             return show (second ? Screen::chances : Screen::rolls);
         case seq:
-            if (screen == Screen::clear)
+            if (screen == Screen::clear && ! second)
             {
                 for (int t = 0; t < numTracks; ++t)
                     s.clearSteps (Tracks::working, t);
@@ -197,7 +192,7 @@ void Bc5Editor::pressUpper (int key, bool secondary)
             }
             return show (second ? Screen::save : Screen::load);
         case clear:
-            if (screen == Screen::songParts)
+            if (screen == Screen::songParts && ! second)
             {
                 synth.memory().clearSong (std::max (0, choiceOf ("song") - 1));
                 return synth.edited();
@@ -527,12 +522,17 @@ juce::String Bc5Editor::upperHint (int key) const
     const bool isLive = choiceOf ("live") != 0;
     const auto drum = juce::String (trackNames[juce::jlimit (0, numTracks - 1, key - firstDrum)]).toUpperCase();
     const auto chosen = juce::String (trackNames[track()]);
+    juce::StringArray rolling;
+    for (int t = 0; t < numTracks; ++t)
+        if ((synth.memory().rolledTracks.load() >> t & 1u) != 0)
+            rolling.add (trackNames[t]);
+    const auto rolled = rolling.isEmpty() ? juce::String ("no drums") : rolling.joinIntoString (", ");
     switch (key)
     {
-        case edit:     return screen != Screen::steps ? juce::String ("EDIT:  back to the steps") : juce::String ("EDIT:  the next key does what is printed under it in red. A right-click on an upper key does the same in one go");
-        case stepMode: return "STEP:  the keys below switch the chosen drum's steps. With EDIT: every drum silent, or every drum heard";
+        case edit:     return juce::String ("EDIT:  the next key does what is printed under it in red. A right-click on an upper key does the same in one go");
+        case stepMode: return "STEP:  back to the steps: the keys below switch the chosen drum's steps. With EDIT: every drum silent, or every drum heard";
         case live:     return "LIVE:  the drum keys play the drums, and REC writes them down as played. With EDIT, COPY: a drum's or a step's key, then the one it goes to";
-        case roll:     return isLive ? juce::String ("ROLL:  while it is held, the hats roll. With EDIT, CHANCE: while it is held, some hits are left out")
+        case roll:     return isLive ? juce::String ("ROLL:  while it is held, ") + rolled + " roll; a drum's key puts it in or takes it out meanwhile. With EDIT, CHANCE: while it is held, some hits are left out"
                                      : juce::String ("ROLL:  how many times a step sounds; choose a step, then turn VALUE. With EDIT, CHANCE: how often a step plays");
         case seq:      return screen == Screen::clear ? juce::String ("empties every drum's steps") : "SEQ:  now sequence " + juce::String (choiceOf ("sequence") + 1) + "  |  then a key for one of the 64, 16 to a page. With EDIT, SAVE: keeps this one there";
         case clear:    return screen == Screen::songParts ? juce::String ("empties the song") : juce::String ("CLEAR:  then a step's or a drum's key, or SEQ for everything. With EDIT, SONG");
@@ -572,7 +572,7 @@ juce::String Bc5Editor::stepHint (int key) const
         case Screen::load:      return "SEQUENCE " + juce::String (step + 1) + (synth.sequences().isUsed (step) ? "" : " (empty)") + ":  plays it, from when this one comes round. PAGE for sixteen more";
         case Screen::save:      return "keeps this sequence as number " + juce::String (step + 1) + (synth.sequences().isUsed (step) ? ", over the one there" : "");
         case Screen::song:      return "SONG " + juce::String (key + 1) + ":  " + juce::String (synth.memory().songParts (key)) + " sequences long  |  plays it, or the sequence again. Right-click to put it together";
-        case Screen::songParts: return "SONG " + juce::String (choiceOf ("song")) + ":  adds sequence " + juce::String (step + 1) + " to its end. CLEAR empties it, EDIT is done";
+        case Screen::songParts: return "SONG " + juce::String (choiceOf ("song")) + ":  adds sequence " + juce::String (step + 1) + " to its end. CLEAR empties it, STEP is done";
         case Screen::length:    return valueHint();
         case Screen::clear:     return "empties step " + juce::String (step + 1) + " of " + drum;
         case Screen::copy:      return copyStep < 0 ? "copies step " + juce::String (step + 1) + " of " + drum : "step " + juce::String (copyStep + 1) + " goes here";
@@ -676,8 +676,9 @@ void Bc5Editor::refresh()
             rests[(size_t) i] = c;
             upperKeys[(size_t) i]->setRestColour (c);
         }
-    upperKeys[edit]->setLit (editArmed || (screen != Screen::steps && blink));
-    upperKeys[stepMode]->setLit (! isLive);
+    upperKeys[edit]->setLit (editArmed);
+    tempoKnob->setFine (editArmed);
+    upperKeys[stepMode]->setLit (screen != Screen::steps ? blink : ! isLive);
     upperKeys[live]->setLit (isLive);
     upperKeys[roll]->setLit (screen == Screen::rolls || screen == Screen::chances || choiceOf ("roll") != 0 || choiceOf ("chance") != 0);
     upperKeys[seq]->setLit (screen == Screen::load || screen == Screen::save);

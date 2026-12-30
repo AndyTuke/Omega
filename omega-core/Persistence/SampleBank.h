@@ -35,7 +35,7 @@ public:
     juce::String nameOf (int place) const;                          // empty for the machine's
     void tidy();                                                    // frees what the audio thread is done with: call it now and then
     void write (juce::ValueTree& state) const;
-    void read (const juce::ValueTree& state);                       // a place not in it goes back to the machine's
+    void read (const juce::ValueTree& state);                       // a place not in it goes back to the machine's; a state that says nothing of samples changes nothing
 
     // ---- Audio thread, once a block. take (place, View): the place has this sound from now on, and the one before may not be
     // read again once it returns.

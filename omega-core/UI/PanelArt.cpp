@@ -241,7 +241,7 @@ KeyPicture keyPicture (Key k)
 }
 
 // The light a lit frame throws: out over the panel, and a little in over the key.
-void frameGlow (juce::Graphics& g, juce::Rectangle<float> frame, juce::Colour colour, bool outside)
+void frameGlow (juce::Graphics& g, juce::Rectangle<float> frame, juce::Colour colour, bool outside, float corner = 3.0f)
 {
     const float reach = outside ? 3.0f + frame.getHeight() * 0.11f : 5.0f, start = outside ? 0.0f : -3.0f;
     for (float d = 0.5f; d < reach; d += 1.0f)
@@ -249,7 +249,7 @@ void frameGlow (juce::Graphics& g, juce::Rectangle<float> frame, juce::Colour co
         const float fade = 1.0f - d / reach;
         g.setColour (colour.withAlpha ((outside ? 0.55f : 0.22f) * fade * fade));
         const auto ring = frame.expanded (outside ? d : start - d);
-        g.drawRoundedRectangle (ring, std::max (0.5f, 3.0f + (outside ? d : start)), 1.3f);
+        g.drawRoundedRectangle (ring, std::max (0.5f, corner + (outside ? d : start)), 1.3f);
     }
 }
 
@@ -401,6 +401,8 @@ void key (juce::Graphics& g, juce::Point<float> c, float height, Key k, juce::Co
         }
         return;
     }
+    if (k == Key::soft && lit) // the light comes through it and out round it
+        frameGlow (g, juce::Rectangle<float> (keyWidth (k, height), height).withCentre (c), colour, true, 8.0f);
     if (! isFramed (k))
         return button (g, p.name, c, height / p.height, colour, lit, height * 0.5f);
     const auto frame = juce::Rectangle<float> (keyWidth (k, height), height).withCentre (c);

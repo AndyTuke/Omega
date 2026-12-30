@@ -35,6 +35,9 @@ First version, 29 December 2026: sound, sequencer, arpeggiator, panel, 34 socket
 | 2026-12-29 | Shared sequencer | The parts it has in common with the Mother-32 and the MonoPoly moved to omega-core first, and those two play from them |
 | 2026-12-29 | Loudness between models | Plaits' own level for each model; ours for the four we added |
 | 2026-12-29 | On the case's edge | What the TEMPO socket takes, what ASSIGN carries, SONG SYNC and STEPS PER BEAT: settings the original has in its software, or that only a plugin needs |
+| 2026-12-30 | Low-pass gate's colour and decay | They set the gate of VCA MODE as well as the oscillator's inner one: decay eight times as fast to eight as slow, colour from one that dims as it falls to one that only gets quieter |
+| 2026-12-30 | Recording | A note written into the pattern is heard as it is played |
+| 2026-12-30 | Emptying a pattern | PATTERN, then HOLD / REST: the picture has no control for it |
 
 ## Sound rules
 

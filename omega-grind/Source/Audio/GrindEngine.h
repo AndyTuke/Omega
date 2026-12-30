@@ -134,7 +134,7 @@ private:
     float randomVolts = 0.0f;
 
     float pitch = 0.0f, pitchTarget = 0.0f, glideShare = 1.0f;
-    float rangeRoot = 36.0f, accent = 0.0f, accentRise = 0.01f, accentFall = 0.001f, bend = 0.0f, slowShare = 0.01f;
+    float rangeRoot = 36.0f, accent = 0.0f, accentRise = 0.01f, accentFall = 0.001f, vactrolFall = 0.001f, bend = 0.0f, slowShare = 0.01f;
     float vactrol = 0.0f, vactrolRise = 0.003f, gateOpens = 0.1f, gateLow1 = 0.0f, gateLow2 = 0.0f;
     bool glides = false, gateWas = false;
     int modelNow = 0, controlCounter = 0;

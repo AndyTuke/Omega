@@ -9,6 +9,7 @@
 
 #include <cmath>
 #include <memory>
+#include <thread>
 
 namespace
 {
@@ -165,7 +166,90 @@ void projectsKeepEverything()
     CHECK (! b->hasOwnSample (41) && b->sampleName (41) != a->sampleName (41));
 
     CHECK (a->loadSample (5, juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("omega-no-such-file.wav")).failed());
+    // A preset, and Init, leave the player's own samples where they are.
+    CHECK (a->hasOwnSample (41));
+    a->getPresets().loadFactory (0);
+    CHECK (a->hasOwnSample (41));
+    a->getPresets().loadInit();
+    CHECK (a->hasOwnSample (41));
     file.deleteFile();
+}
+
+// Samples changed and projects saved by one thread while another plays them: no bad value, and what is loaded last is kept.
+void samplesChangeWhilePlaying()
+{
+    omega::SampleBank bank (4, 31250.0, 200000, [] (int) { static const auto machine = tone(); return omega::SampleBank::View (machine); });
+    std::array<omega::SampleBank::View, 4> playing;
+    std::atomic<bool> finished { false };
+    std::atomic<int> taken { 0 };
+    std::atomic<long long> heard { 0 };
+    std::atomic<size_t> lastSize { 0 };
+    std::thread audio ([&]
+    {
+        long long sum = 0;
+        while (! finished)
+        {
+            bank.takeNew ([&] (int place, omega::SampleBank::View v) { playing[(size_t) place] = v; ++taken; });
+            for (const auto& v : playing)
+                for (const auto x : v)
+                    sum += x;
+            heard = sum;
+            lastSize = playing[2].size();
+        }
+    });
+    juce::Random random (5);
+    for (int i = 0; i < 400; ++i)
+    {
+        const int place = random.nextInt (4);
+        if (random.nextInt (4) == 0)
+            bank.clear (place);
+        else
+            CHECK (bank.load (place, "Mine", omega::SampleBank::Values ((size_t) (100 + random.nextInt (3000)), (std::int16_t) i)).wasOk());
+        juce::ValueTree state ("state");
+        bank.write (state);
+        if (i % 10 == 0)
+            bank.read (state);
+        bank.tidy();
+    }
+    CHECK (bank.load (2, "Last", omega::SampleBank::Values (777, 5)).wasOk());
+    for (int i = 0; i < 200 && lastSize != 777; ++i)
+    {
+        juce::Thread::sleep (5);
+        bank.tidy();
+    }
+    finished = true;
+    audio.join();
+    CHECK (playing[2].size() == 777 && playing[2][0] == 5 && taken > 50 && heard != 0);
+
+    // More than a project may hold is refused, and what was there stays.
+    omega::SampleBank::Values noise (200000);
+    for (auto& v : noise)
+        v = (std::int16_t) (random.nextInt (65536) - 32768);
+    CHECK (bank.load (2, "Too long", noise).failed() && bank.nameOf (2) == "Last");
+}
+
+// A host's note plays the part that has it, and no other note does.
+void notesPlayTheParts()
+{
+    auto p = make();
+    int silent = 0;
+    for (int note = 0; note < 128; ++note)
+    {
+        juce::AudioBuffer<float> b (p->getTotalNumOutputChannels(), block);
+        juce::MidiBuffer midi;
+        midi.addEvent (juce::MidiMessage::noteOn (1, note, 1.0f), 10);
+        p->processBlock (b, midi);
+        silent += p->soundingParts() == 0;
+        run (*p, 200);
+        juce::MidiBuffer stop;
+        stop.addEvent (juce::MidiMessage::allSoundOff (1), 0);
+        b.clear();
+        p->processBlock (b, stop);
+        run (*p, 20);
+    }
+    if (silent != 128 - numParts)
+        std::printf ("  %d notes are silent\n", silent);
+    CHECK (silent == 128 - numParts);
 }
 
 // Resampling keeps the length and the level, and lets nothing fold back.
@@ -248,6 +332,8 @@ int main()
     projectsKeepEverything();
     soundsKeepTheirPitch();
     savingTwiceIsTheSame();
+    samplesChangeWhilePlaying();
+    notesPlayTheParts();
     everyPresetPlays();
     nothingOverlaps();
     if (failures == 0)

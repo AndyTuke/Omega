@@ -23,7 +23,7 @@ struct PictureMap
     }
 };
 
-enum class Face { wide, wideThin, square, narrow, narrowThin, narrowBold, medium, name, serif, serifUpright, serifBold };
+enum class Face { wide, wideThin, square, narrow, narrowThin, narrowBold, medium, heavy, name, serif, serifUpright, serifBold };
 
 // Prints lettering and lines on a panel, everything placed and sized in the picture's pixels.
 struct PanelPrinter
@@ -56,6 +56,9 @@ struct PanelPrinter
     void dot (juce::Point<float> panelPlace, float radius) const { dot (panelPlace, radius, ink); }
 
     // The slot a slide switch's or a fader's cap runs in, cut into the panel; in the panel's own pixels.
+    // Extra heavy lettering in the panel's own pixels, in the colour set: for what is printed on keys.
+    static void heavy (juce::Graphics&, const juce::String&, juce::Point<float> centre, float capitals);
+    static void thicken (juce::Graphics&, const juce::GlyphArrangement&, float capitals);
     static void slot (juce::Graphics&, juce::Point<float> centre, float along, float wide, bool across);
     // Marks round a knob, from one angle to another in degrees clockwise from the top; the radii in the panel's own pixels.
     void marks (juce::Point<float> centre, float from, float to, int count, float inner, float outer, float thick) const;

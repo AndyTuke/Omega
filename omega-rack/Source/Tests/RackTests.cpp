@@ -3778,6 +3778,81 @@ void checkRealWindowCatchesUp()
     rack.editorBeingDeleted (window.get());
     window.reset();
 }
+// Every attribute in a saved state, with the element it is in.
+void collectAttributes (juce::XmlElement& e, std::vector<std::pair<juce::XmlElement*, juce::String>>& all)
+{
+    for (int i = 0; i < e.getNumAttributes(); ++i)
+        all.push_back ({ &e, e.getAttributeName (i) });
+    for (auto* child : e.getChildIterator())
+        collectAttributes (*child, all);
+}
+
+void checkDamagedSavesDoNoHarm()
+{
+    // A save with numbers out of reach, words for numbers, and parts missing or twice: it loads, plays on without a bad
+    // sample or a roar, and saves again.
+    static const char* const bad[] = { "-1", "0", "17", "99999", "-2147483648", "2147483647", "99999999999999999999", "1e30", "-1e30", "nan", "inf", "x", "", ":", "0:", "ffff" };
+    juce::Random random (11);
+    for (const auto& type : omega::rack::instrumentTypes())
+    {
+        auto p = type.create();
+        prepare (*p, defaultRate, defaultBlock);
+        p->getPresets().loadFactory (0);
+        Channels out;
+        process (*p, defaultBlock, 4, out);
+        const auto sound = p->stateAsXml();
+        const int before = failures;
+        for (int round = 0; round < 40; ++round)
+        {
+            juce::XmlElement damaged (*sound);
+            juce::String done;
+            for (int n = 1 + random.nextInt (6); n > 0; --n)
+            {
+                std::vector<std::pair<juce::XmlElement*, juce::String>> all;
+                collectAttributes (damaged, all);
+                const auto& [element, name] = all[(size_t) random.nextInt ((int) all.size())];
+                if (const int kind = random.nextInt (8); kind == 0 && element != &damaged)
+                {
+                    done << " without " << element->getTagName();
+                    damaged.findParentElementOf (element)->removeChildElement (element, true);
+                }
+                else if (kind == 1 && element != &damaged)
+                {
+                    done << " twice " << element->getTagName();
+                    damaged.findParentElementOf (element)->addChildElement (new juce::XmlElement (*element));
+                }
+                else // one number of the value, or all of it
+                {
+                    auto words = juce::StringArray::fromTokens (element->getStringAttribute (name), " ", {});
+                    const juce::String value (bad[random.nextInt (std::size (bad))]);
+                    if (words.isEmpty())
+                        words.add ({});
+                    words.set (random.nextInt (words.size()), value);
+                    element->setAttribute (name, words.joinIntoString (" "));
+                    done << " " << element->getTagName() << "." << name << "=" << value;
+                }
+            }
+            juce::MemoryBlock data, saved;
+            juce::AudioProcessor::copyXmlToBinary (damaged, data);
+            p->setStateInformation (data.getData(), (int) data.getSize());
+            if (auto* run = p->getState().getParameter ("run"))
+                run->setValueNotifyingHost (1.0f);
+            process (*p, defaultBlock, 40, out, [] (int block, juce::MidiBuffer& m) { if (block == 1) m.addEvent (juce::MidiMessage::noteOn (1, 48, 1.0f), 3); });
+            bool fine = true;
+            for (const auto& channel : out)
+                fine = fine && allFinite (channel) && peak (channel) < 8.0f;
+            for (auto* parameter : p->getParameters())
+                fine = fine && parameter->getValue() >= 0.0f && parameter->getValue() <= 1.0f;
+            p->getStateInformation (saved);
+            CHECK (fine && saved.getSize() > 0);
+            if (! fine)
+                std::printf ("  %s:%s\n", type.info->typeId, done.toRawUTF8());
+        }
+        if (failures > before)
+            std::printf ("  %s: %d of 40\n", type.info->typeId, failures - before);
+    }
+}
+
 } // namespace
 
 // Not a test: how much of one processor core a full rack takes, each instrument playing in all eight slots.
@@ -3987,6 +4062,7 @@ int main (int argc, char** argv)
         { "swaps and preset loads while playing do not click", checkSwapsAndLoadsWhilePlayingDoNotClick },
         { "bypass fades and lets held notes go", checkBypassFadesAndLetsGo },
         { "a save loaded and saved again is identical", checkSavingTwiceIsIdentical },
+        { "a damaged save does no harm", checkDamagedSavesDoNoHarm },
         { "a host giving fewer channels than outputs", checkFewerChannelsThanOutputs },
         { "all notes off reaches the instruments", checkAllNotesOffReachesTheInstruments },
         { "second sample rate", checkSecondSampleRate },

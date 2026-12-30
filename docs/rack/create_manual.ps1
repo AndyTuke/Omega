@@ -131,8 +131,8 @@ P "In a rack saved before sequencers had slots of their own, the sequencers move
 
 H2 "Adding an Instrument"
 P "The ADD DEVICE row has one button, CHOOSE A DEVICE. Click it for a list of every instrument, in three groups:"
-Bullet "Drum machines: DFAM, SDS-3, Mini Pops 7, LmDrum, BMX, RD-78, RD-6, RD-8 and RD-9."
-Bullet "Synths: Mother-32, Subharmonicon, Labyrinth, Pro-1, SY-1, MonoPoly, TD-3 and TD-3-MO."
+Bullet "Drum machines: DFAM, SDS-3, Mini Pops 7, LmDrum, BMX, RD-78, RD-6, RD-8, RD-9, V-Sample and BC-5."
+Bullet "Synths: Mother-32, Subharmonicon, Labyrinth, Pro-1, SY-1, MonoPoly, TD-3, TD-3-MO and Grind."
 Bullet "Sequencers: 1601, BQ-10 and RS-9."
 P "Pick one to load it, at its starting settings, into the first empty slot of its kind, and the window scrolls to it. The status bar confirms it, for example Slot 3: DFAM loaded or Slot A: BQ-10 loaded."
 P "Point at CHOOSE A DEVICE and the status bar counts what you have, for example ADD DEVICE: 3 of 8 sound sources, 1 of 8 sequencers. When all eight slots of a kind are full, its part of the list is greyed out and its heading says (all 8 slots full). The ADD DEVICE row goes only when both kinds are full."
@@ -363,7 +363,7 @@ P "Stopping the rack stops the sequencers. You can still play the instruments fr
 
 H3 "One Instrument on Its Own"
 Bullet "An instrument's own RUN or STOP button takes just that instrument out while the others play on. Press it again, or press its START, and it comes back in time. While the rack is stopped, these buttons do not start an instrument on its own."
-Bullet "To give an instrument its own tempo, find HOST SYNC, SYNC or USB on its panel: switch HOST SYNC or USB off, or set SYNC to INT. It then keeps to its own tempo control, but still starts and stops with the rack. In the rack, HOST SYNC and USB mean the rack's tempo, in the Standalone too."
+Bullet "To give an instrument its own tempo, find HOST SYNC, SYNC or USB on its panel: switch HOST SYNC or USB off, or set SYNC to INT. (On the Grind it is SONG SYNC; on the BC-5, click EDIT and then key 14; on the V-Sample, click the display and untick Follow the DAW's tempo.) It then keeps to its own tempo control, but still starts and stops with the rack. In the rack, HOST SYNC and USB mean the rack's tempo, in the Standalone too."
 Bullet "You can also clock one instrument's sequencer from another instrument's clock or trigger output with a cable."
 
 H2 "MIDI"

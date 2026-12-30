@@ -286,8 +286,10 @@ void GrindEditor::addSequencer()
     const auto small = [this] (const char* hint, int column, float y, juce::Colour lit = red) -> LedButton& { return key (hint, smallKeys[column], y, Look::keyBroad, 23, lit); };
 
     auto& hold = small ("HOLD / REST:  repeats the step while it is held; makes the step being edited or recorded a rest. With SHIFT it mutes the sequencer", 0, keyRowTop);
-    hold.onDown = [this] (bool secondary)
+    hold.onDown = [this, empty = presser (PanelButton::clear)] (bool secondary)
     {
+        if (std::exchange (patternArmed, false))
+            return empty();
         const juce::String muteId (choiceSpecs[mute].id);
         if (shifted (secondary))
             setChoice (muteId, 1 - choiceOf (muteId));
@@ -309,7 +311,7 @@ void GrindEditor::addSequencer()
     };
     arp.onWheel = [this, orderId] (int way) { setChoice (orderId, juce::jlimit (0, choiceSpecs[arpOrder].count - 1, choiceOf (orderId) + way)); };
     auto& pattern = small ("", 3, keyRowTop, yellow);
-    pattern.setHint ([this] { return "PATTERN:  " + parameter (ids::pattern)->getCurrentValueAsText() + "  |  then press a key from 1 to 8. With SHIFT, one of the eight banks"; }, &status);
+    pattern.setHint ([this] { return "PATTERN:  " + parameter (ids::pattern)->getCurrentValueAsText() + "  |  then press a key from 1 to 8, or HOLD / REST to empty this one. With SHIFT, one of the eight banks"; }, &status);
     pattern.onDown = [this] (bool secondary)
     {
         bool &wanted = shifted (secondary) ? bankArmed : patternArmed, &other = shifted (secondary) ? patternArmed : bankArmed;

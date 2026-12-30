@@ -161,8 +161,10 @@ omega::StereoSample Bc5Processor::tickEngine() noexcept
 void Bc5Processor::handleMidi (const juce::MidiMessage& m)
 {
     auto& transport = engine.sequencer().transport();
-    if (m.isNoteOn())            engine.play (trackOf (m.getNoteNumber())); // on any channel
-    else if (m.isMidiClock())    transport.midiClockPulse();
+    if (m.isNoteOn())            return engine.play (trackOf (m.getNoteNumber())); // on any channel
+    if (hostSync->load() < 0.5f) // it keeps its own time
+        return;
+    if (m.isMidiClock())    transport.midiClockPulse();
     else if (m.isMidiStart())    engine.sequencer().midiStart();
     else if (m.isMidiContinue()) transport.midiContinue();
     else if (m.isMidiStop())     transport.midiStop();

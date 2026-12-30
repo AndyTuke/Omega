@@ -12,6 +12,7 @@ First version, 30 December 2026: sound, sequencer, songs, panel, your own sample
 - **Ten parts, eight at once.** Each has a sample, start, length, hi cut, speed (±48 semitones), a pitch envelope, level, pan and a loudness envelope, and can loop, play backwards and go through the reverb.
 - **The hundred sounds** (`Audio/VSampleRecordings`) are made in code when a sequence first needs one: twelve kicks, ten snares, claps and rims, hats, toms, percussion, cymbals, basses, stabs and chords, keys, voices and effects.
 - **Your own sounds** (`omega-core/Persistence/SampleBank`): drop a sound file on the panel, or on a part's key, or use the list behind the display. It is brought to 31.25 kHz mono and saved in the project, up to 4 MB in all, as much as the original's memory.
+- **Presets and your own sounds:** a factory preset, and Init, leave your own sounds where they are; a preset you saved brings its own.
 - **Sequences:** ten, each with sixteen steps, its own ten sounds and a place for every knob on every step (motion). Steps can be left out, and the sequence closes over them. LEVEL, PAN and SPEED move smoothly within a step.
 - **Songs:** six, each up to sixteen sequences in a row.
 - **Isolator:** BASS and TREBLE from nothing to +6 dB, at the host's rate, as it is the one analogue part.

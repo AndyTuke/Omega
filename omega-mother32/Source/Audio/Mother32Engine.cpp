@@ -131,18 +131,16 @@ void Mother32Engine::noteOn (int midiNote, int velocity) noexcept
     midiNote = std::clamp (midiNote, 0, 127);
     midiValues[midiVelocity] = (float) velocity / 127.0f;
 
-    if (sequencerPanel.writeNote (midiNote, isRunning(), head.place()))
-    {
+    const bool written = sequencerPanel.writeNote (midiNote, isRunning(), head.place()); // it is heard as well
+    if (written)
         ++edits;
-        return;
-    }
 
     if (! keysHeld[(size_t) midiNote])
         ++heldCount;
     keysHeld[(size_t) midiNote] = true;
     lastKey = midiNote;
 
-    if (isRunning())
+    if (isRunning() && ! written)
         transposeSemitones = std::clamp (midiNote - 60, -24, 24);   // played over a sequence, a key transposes it
     else
     {

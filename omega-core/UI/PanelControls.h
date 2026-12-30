@@ -103,10 +103,13 @@ public:
     void setTravel (float from, float to) { slider.setRotaryParameters (from, to, true); }
     // For a chooser whose places are not evenly spread: where each choice is, from 0 to 1 of the travel.
     void setStops (std::vector<double> places) { slider.stops = std::move (places); slider.repaint(); }
+    // Ten times as far to drag, for small changes.
+    void setFine (bool fine) { slider.setMouseDragSensitivity (fine ? 10 * dragLength : dragLength); }
     void setUpsideDown() { slider.upsideDown = true; slider.repaint(); } // an upright fader with its least at the top
     void paintShadow (juce::Graphics&) const override;
 
 private:
+    static constexpr int dragLength = 220; // pixels from one end of a knob to the other
     // A slider that leaves the wheel alone while the window is scrolling.
     struct KnobSlider : juce::Slider
     {

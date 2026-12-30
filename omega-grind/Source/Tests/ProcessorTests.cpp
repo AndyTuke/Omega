@@ -67,6 +67,36 @@ void playStartsAndStops()
     CHECK (run (*p, 40) < 2.0e-3f);
 }
 
+// A host's note sounds, at its pitch: an octave up is twice as many waves.
+void notesPlayInTune()
+{
+    const auto crossings = [] (int note)
+    {
+        auto p = make();
+        int n = 0;
+        float last = 0.0f;
+        for (int i = 0; i < 100; ++i)
+        {
+            juce::AudioBuffer<float> b (p->getTotalNumOutputChannels(), block);
+            juce::MidiBuffer midi;
+            if (i == 0)
+                midi.addEvent (juce::MidiMessage::noteOn (1, note, 1.0f), 10);
+            p->processBlock (b, midi);
+            for (int s = 0; s < block && i > 5; ++s)
+            {
+                const float v = b.getSample (0, s);
+                n += last <= 0.0f && v > 0.0f;
+                last = v;
+            }
+        }
+        return n;
+    };
+    const int low = crossings (48), high = crossings (60);
+    if (low < 20 || std::abs (high - 2 * low) > low / 10)
+        std::printf ("  note 48: %d waves, note 60: %d\n", low, high);
+    CHECK (low >= 20 && std::abs (high - 2 * low) <= low / 10);
+}
+
 // A step changed on the panel is in the project, and a project loads silent.
 void editedPatternsAreSaved()
 {
@@ -128,6 +158,7 @@ int main()
 {
     const juce::ScopedJuceInitialiser_GUI juceIsUp;
     playStartsAndStops();
+    notesPlayInTune();
     editedPatternsAreSaved();
     everyPresetPlays();
     nothingOverlaps();

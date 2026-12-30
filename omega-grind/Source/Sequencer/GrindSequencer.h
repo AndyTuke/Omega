@@ -93,8 +93,8 @@ public:
         return action;
     }
 
-    // A key of the panel. True if it was about the pattern; false if it is a note to play.
-    bool keyDown (int key, int note, bool shift, bool stepMode, int playing) noexcept
+    // A key of the panel. True if it was about the pattern; false if it is a note, to play and to give to writeNote.
+    bool keyDown (int key, bool shift, bool stepMode) noexcept
     {
         const int white = whiteKeyOf (key), place = page * 8 + white;
         auto& p = memory.pattern();
@@ -105,14 +105,14 @@ public:
             return true;
         }
         if (! stepMode)
-            return writeNote (note, stepMode, playing);
+            return false;
         if (shift)
         {
             if (white >= 0)
                 editStep = editStep == place ? -1 : place;
         }
         else if (editStep >= 0)
-            writeNote (note, stepMode, playing);
+            return false;
         else if (white >= 0)
             p.steps[(size_t) place].rest ^= 1;
         return true;

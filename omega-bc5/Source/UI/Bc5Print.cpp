@@ -72,14 +72,14 @@ void printPanel (juce::Graphics& g, const juce::String& title)
 {
     const PanelPrinter p (g, picture, white);
     using namespace place;
-    const auto say = [&p] (const char* text, float x, float y, juce::Colour c = silver, float size = name, int align = 0) { p.say (text, x, y, size, Face::narrowBold, c, align); };
+    const auto say = [&p] (const char* text, float x, float y, juce::Colour c = silver, float size = name, int align = 0) { p.say (text, x, y, size, Face::heavy, c, align); };
 
     // The headings, each with a red edge behind it
     const std::pair<const char*, float> headings[] { { "Kick", 190.0f }, { "Snare", 298.0f }, { "Drum 1", 520.0f }, { "Drum 2", 814.0f }, { "Hats", 1036.0f } };
     for (const auto& [text, x] : headings)
     {
-        p.say (text, x + 2.0f, 104.5f, 24.0f, Face::square, red);
-        p.say (text, x, 102.0f, 24.0f, Face::square, white);
+        p.say (text, x + 2.0f, 104.5f, 24.0f, Face::heavy, red);
+        p.say (text, x, 102.0f, 24.0f, Face::heavy, white);
     }
     for (const float x : { 222.0f, 370.0f, 667.0f, 962.0f, 1110.0f })
     {
@@ -95,6 +95,8 @@ void printPanel (juce::Graphics& g, const juce::String& title)
         for (int row = 0; row < 4; ++row)
             if (const auto* text = names[column][row])
                 say (text, columns[column], rows[row] + 72);
+    for (const auto& [column, row] : { std::pair { 1, 0 }, std::pair { 3, 1 }, std::pair { 5, 1 } }) // straight up is no tilt and no sweep
+        p.line ({ { columns[column], rows[row] - 61.0f }, { columns[column], rows[row] - 54.0f } }, white, 1.6f);
     const auto corner = [&] (float x, float y, float way) // the low and the high end of a tilt
     {
         juce::Path c;
@@ -197,8 +199,7 @@ void drawKeySign (juce::Graphics& g, juce::Point<float> c, int key, bool bright)
     g.setColour (framed ? white.withMultipliedBrightness (bright ? 1.0f : 0.72f) : keyInk);
     if (key < 13)
     {
-        g.setFont (juce::Font (juce::FontOptions ("Bahnschrift", isDrum ? 21.0f : 12.0f, juce::Font::bold)));
-        return g.drawText (names[key], juce::Rectangle<float> (54.0f, 24.0f).withCentre (c), juce::Justification::centred, false);
+        return PanelPrinter::heavy (g, names[key], c, isDrum ? 14.0f : 8.0f);
     }
     const auto sign = juce::Rectangle<float> (15.0f, 15.0f).withCentre (c);
     if (key == 13)
@@ -216,8 +217,7 @@ void drawKeySign (juce::Graphics& g, juce::Point<float> c, int key, bool bright)
 void drawStepNumber (juce::Graphics& g, juce::Point<float> c, int step)
 {
     g.setColour (keyInk);
-    g.setFont (juce::Font (juce::FontOptions ("Bahnschrift", 21.0f, juce::Font::bold)));
-    g.drawText (juce::String (step + 1), juce::Rectangle<float> (54.0f, 24.0f).withCentre (c), juce::Justification::centred, false);
+    PanelPrinter::heavy (g, juce::String (step + 1), c, 13.5f);
     if (step % 4 == 0)
         g.fillRect (juce::Rectangle<float> (18.0f, 2.0f).withCentre (c.translated (0.0f, 14.0f)));
 }

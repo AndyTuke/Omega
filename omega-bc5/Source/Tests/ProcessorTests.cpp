@@ -179,6 +179,33 @@ void droppingOutAndIn()
     CHECK (! p->runIsOn() && p->playingStep (kickTrack) < 0);
 }
 
+// On INT CLOCK it keeps its own time and takes no notice of a MIDI clock.
+void internalClockIsItsOwn()
+{
+    for (const bool synced : { false, true })
+    {
+        auto p = std::make_unique<Bc5Processor>();
+        set (*p, "hostSync", synced ? 1.0f : 0.0f);
+        set (*p, "tempo", 60.0f);
+        p->prepareToPlay (rate, block);
+        p->startSequencer();
+        int steps = 0, last = -1;
+        for (int i = 0; i < 200; ++i) // two seconds, with a clock at 300 a minute
+        {
+            juce::MidiBuffer clock;
+            if (i % 5 < 4)
+                clock.addEvent (juce::MidiMessage::midiClock(), (i % 5) * 80);
+            run (*p, 1, nullptr, clock);
+            const int now = p->playingStep (kickTrack);
+            steps += now >= 0 && now != last;
+            last = now;
+        }
+        CHECK (synced ? steps > 20 : steps >= 7 && steps <= 10);
+        if (synced ? steps <= 20 : steps < 7 || steps > 10)
+            std::printf ("  sync %d: %d steps\n", (int) synced, steps);
+    }
+}
+
 void everyPresetPlays()
 {
     for (int i = 0; i < (int) factoryPresets().size(); ++i)
@@ -214,6 +241,7 @@ int main()
     projectsKeepEverything();
     notesGoOutAndComeIn();
     droppingOutAndIn();
+    internalClockIsItsOwn();
     everyPresetPlays();
     nothingOverlaps();
     if (failures == 0)

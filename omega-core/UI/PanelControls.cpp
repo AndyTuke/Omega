@@ -146,7 +146,7 @@ PanelKnob::PanelKnob (juce::AudioProcessorValueTreeState& state, const juce::Str
     slider.setSliderSnapsToMousePosition (false); // a fader moves when its cap is dragged, never by a stray click
     slider.setTextBoxStyle (juce::Slider::NoTextBox, true, 0, 0);
     slider.setRotaryParameters (juce::MathConstants<float>::pi * 1.2f, juce::MathConstants<float>::pi * 2.8f, true);
-    slider.setMouseDragSensitivity (220);
+    slider.setMouseDragSensitivity (dragLength);
     slider.addMouseListener (this, false);
     addAndMakeVisible (slider);
     attachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (state, id, slider);

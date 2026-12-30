@@ -6,7 +6,7 @@ User-facing changes per plugin. `/notes` adds lines to each product's **Next rel
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 
 ### v1.0.0.129 · released 28 December 2026
 
@@ -55,7 +55,9 @@ First release.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
+- **Fixed:** started again after a long stop, the first notes have their right length instead of a very long one. (72)
+- **Fixed:** a note recorded into the sequencer is heard as you play it. (72)
 
 ### v1.0.0.129 · released 28 December 2026
 
@@ -105,7 +107,7 @@ First release.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 
 ### v1.0.0.129 · released 28 December 2026
 
@@ -202,7 +204,7 @@ First release.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 
 ### v1.0.0.129 · released 28 December 2026
 
@@ -249,7 +251,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 
 ### v1.0.0.130 · released 28 December 2026
 
@@ -274,7 +276,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 
 ### v1.0.0.130 · released 28 December 2026
 
@@ -300,7 +302,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 
 ### v1.0.0.128 · released 28 December 2026
 
@@ -339,7 +341,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 
 ### v1.0.0.6 · released 28 December 2026
 
@@ -362,7 +364,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 
 ### v1.0.0.10 · released 28 December 2026
 
@@ -387,7 +389,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 
 ### v1.0.0.6 · released 28 December 2026
 
@@ -407,7 +409,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 
 ### v1.0.0.5 · released 28 December 2026
 
@@ -425,7 +427,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 
 ### v1.0.0.4 · released 28 December 2026
 
@@ -443,7 +445,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 
 ### v1.0.0.4 · released 28 December 2026
 
@@ -459,7 +461,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 
 ### v1.0.0.3 · released 28 December 2026
 
@@ -475,7 +477,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 
 ### v1.0.0.4 · released 28 December 2026
 
@@ -517,11 +519,30 @@ Nothing yet.
 - **New:** the TD-3 with a sub oscillator, separate decays for ordinary and accented notes, longer slides, softer attacks, filter tracking and shaking, overdrive, three accent sweeps and a muffler.
 - **New:** thirteen sockets, so other instruments can play its notes, accents and slides.
 
+## Omega Grind
+
+### Next release · In testing
+
+- **New:** a synth voice with 28 ways of making its sound, from classic waves to speech, strings and drums, through a ladder filter, with a sequencer and an arpeggiator. (72)
+
+## Omega V-Sample
+
+### Next release · In testing
+
+- **New:** a ten-part sample player with the grainy sound of its old converter, a hundred sounds of its own, room for yours, and knob movements recorded into the pattern. (73)
+
+## Omega BC-5
+
+### Next release · In testing
+
+- **New:** an analogue-style drum machine with six drums, a 64-step sequencer with chance and repeats, and beats it makes up for you. (74)
+
 ## Omega Rack
 
 ### Next release · In testing
 
-Nothing yet.
+- **New:** eight sounds, each with its own mixer channel, and up to eight sequencers beside them that take none. Racks you saved before open as they were, with their sequencers in the new places. (70)
+- **New:** the Omega Grind, Omega V-Sample and Omega BC-5 can go in a slot. (72, 73, 74)
 
 ### v1.0.0.144 · released 28 December 2026
 

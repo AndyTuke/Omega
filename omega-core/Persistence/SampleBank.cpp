@@ -139,13 +139,14 @@ void SampleBank::write (juce::ValueTree& state) const
                 all.appendChild ({ sampleType, { { placeProperty, i }, { nameProperty, p.name }, { soundProperty, p.saved } } }, nullptr);
     }
     state.removeChild (state.getChildWithName (samplesType), nullptr); // a state once loaded still has those
-    if (all.getNumChildren() > 0)
-        state.appendChild (all, nullptr);
+    state.appendChild (all, nullptr); // with none in it too: that says there were none
 }
 
 void SampleBank::read (const juce::ValueTree& state)
 {
     const auto all = state.getChildWithName (samplesType);
+    if (! all.isValid())
+        return;
     for (int i = 0; i < (int) places.size(); ++i)
     {
         const auto one = all.getChildWithProperty (placeProperty, i);

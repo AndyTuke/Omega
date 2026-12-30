@@ -1,6 +1,6 @@
 # Omega
 
-Twenty-one Windows plugins modelled on hardware instruments, and **Omega Rack** to play them together: Moog's four semi-modulars, five more synths, two drum synths, seven drum machines and three sequencers. Most have a sequencer that follows your DAW's transport (play the others from MIDI, or from another instrument's triggers in the rack). The semi-modulars have a full patch bay you can drag cables around.
+Twenty-three Windows plugins modelled on hardware instruments, and **Omega Rack** to play them together: Moog's four semi-modulars, five more synths, two drum synths, eight drum machines, a sample player and three sequencers. Most have a sequencer that follows your DAW's transport (play the others from MIDI, or from another instrument's triggers in the rack). The semi-modulars have a full patch bay you can drag cables around.
 
 | Plugin | Modelled on | What it is |
 |---|---|---|
@@ -114,7 +114,12 @@ Omega follows the hardware closely, so the original owner's manuals are the best
 - [Labyrinth](https://www.moogmusic.com/synthesizers/labyrinth/)
 - [SDS-3, sold as the BDS-3](https://www.behringer.com/en/products/0718-ACA) (product page, on Behringer's site)
 
-Omega Rack has its own user manual, in its zip.
+These have a user manual of their own, in their zip:
+
+- [Omega Grind](docs/grind/Omega%20Grind%20User%20Manual.docx)
+- [Omega V-Sample](docs/vsample/Omega%20V-Sample%20User%20Manual.docx)
+- [Omega BC-5](docs/bc5/Omega%20BC-5%20User%20Manual.docx)
+- [Omega Rack](docs/rack/Omega%20Rack%20User%20Manual.docx)
 
 What's new in each release: [docs/release-notes.md](docs/release-notes.md).
 

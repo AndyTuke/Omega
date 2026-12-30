@@ -426,7 +426,12 @@ void records()
     Rig rig;
     rig.setPattern (std::vector<omega::NoteStep> (4, step (40)));
     rig.engine.press (PanelButton::record);
-    rig.on (50); rig.off (50);
+    rig.on (50);
+    rig.play (0.01);
+    CHECK (rig.out (outGate) > 2.5f && std::lround (rig.out (outKb) * 12.0f) + 36 == 50); // heard as it is written
+    rig.off (50);
+    rig.play (0.01);
+    CHECK (rig.out (outGate) < 0.5f);
     rig.engine.press (PanelButton::hold); // a rest
     rig.on (52); rig.off (52);
     CHECK (rig.pattern().steps[0].note == 50 && rig.pattern().steps[1].rest == 1 && rig.pattern().steps[2].note == 52);
@@ -436,6 +441,35 @@ void records()
     rig.engine.press (PanelButton::record);
     rig.on (57);
     CHECK (rig.pattern().steps[1].note == 40);
+}
+
+// The low-pass gate's own knobs: a longer decay rings longer, and a darker colour loses its brightness on the way.
+void gateHasItsColourAndDecay()
+{
+    const auto tail = [] (float colour, float decay)
+    {
+        Rig rig;
+        rig.set (vcaMode, vcaGate);
+        rig.s.knobs[gateColour] = colour;
+        rig.s.knobs[gateDecay] = decay;
+        rig.s.knobs[cutoff] = 18000.0f;
+        rig.apply();
+        rig.play (0.2);
+        rig.on (48);
+        rig.play (0.2);
+        rig.off (48);
+        rig.play (0.1);
+        const auto x = rig.play (0.2);
+        double level = 0.0, bright = 0.0;
+        for (size_t i = 1; i < x.size(); ++i)
+        {
+            level += (double) (x[i] * x[i]);
+            bright += (double) ((x[i] - x[i - 1]) * (x[i] - x[i - 1]));
+        }
+        return std::pair { level, bright / std::max (level, 1.0e-12) };
+    };
+    CHECK (tail (0.5f, 0.9f).first > 4.0 * tail (0.5f, 0.2f).first);
+    CHECK (tail (1.0f, 0.7f).second > 2.0 * tail (0.0f, 0.7f).second);
 }
 
 void keyboardPlays()
@@ -746,7 +780,7 @@ int main()
     const std::pair<const char*, std::function<void()>> tests[] {
         { "every model is heard", everyModelIsHeard }, { "plays in tune", playsInTune }, { "as loud at every rate", loudAlikeAtEveryRate },
         { "the sequencer", sequencerPlays }, { "after a long stop", stoppedForLongItStartsClean }, { "swing", swings }, { "with the song", followsTheSong },
-        { "the TEMPO socket", tempoSocketTakesPulses }, { "the arpeggiator", arpeggiates }, { "editing", panelEditsThePattern }, { "recording", records },
+        { "the TEMPO socket", tempoSocketTakesPulses }, { "the arpeggiator", arpeggiates }, { "editing", panelEditsThePattern }, { "recording", records }, { "the low-pass gate's knobs", gateHasItsColourAndDecay },
         { "the keyboard", keyboardPlays }, { "struck sounds", struckSoundsTakeEveryKey }, { "sockets", socketsWork }, { "the inner envelope", innerEnvelopeMovesTheKnobs },
         { "new notes", newNotesDoNotClick }, { "switches", switchesDoNotClick }, { "any setting", safeAtEverySetting }, { "every knob", everyKnobIsHeard }, { "the same every time", sameEveryTime },
         { "nothing left behind", modelsLeaveNothingBehind } };

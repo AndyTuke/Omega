@@ -74,6 +74,7 @@ juce::Font PanelPrinter::fontOf (Face face, float capitals) const
         case Face::narrowThin:   return make ("Bahnschrift Light", 0.585f, 0.98f, juce::Font::plain);
         case Face::narrowBold:   return make ("Bahnschrift", 0.65f, 0.96f, juce::Font::bold);
         case Face::medium:       return make ("Bahnschrift SemiBold", 0.64f, 0.97f, juce::Font::plain);
+        case Face::heavy:        return make ("Bahnschrift SemiBold", 0.64f, 0.98f, juce::Font::plain);
         case Face::name:         return make ("Segoe UI Semibold", 0.526f, 1.12f, juce::Font::plain);
         case Face::serifUpright: return make ("Times New Roman", 0.575f, 1.0f, juce::Font::plain);
         case Face::serifBold:    return make ("Times New Roman", 0.575f, 1.0f, juce::Font::bold);
@@ -98,6 +99,24 @@ void PanelPrinter::say (const juce::String& text, float px, float py, float capi
     glyphs.moveRangeOfGlyphs (0, -1, left, c.y + capitals * map.scaleY * 0.5f);
     g.setColour (colour);
     glyphs.draw (g);
+    if (face == Face::heavy) // heavier than the typeface goes: its outline thickened
+        thicken (g, glyphs, capitals * map.scaleY);
+}
+
+void PanelPrinter::thicken (juce::Graphics& g, const juce::GlyphArrangement& glyphs, float capitals)
+{
+    juce::Path letters;
+    glyphs.createPath (letters);
+    g.strokePath (letters, juce::PathStrokeType (capitals * 0.075f, juce::PathStrokeType::curved));
+}
+
+void PanelPrinter::heavy (juce::Graphics& g, const juce::String& text, juce::Point<float> centre, float capitals)
+{
+    juce::GlyphArrangement glyphs;
+    glyphs.addLineOfText (juce::Font (juce::FontOptions ("Bahnschrift SemiBold", capitals / 0.64f, juce::Font::plain)), text, 0.0f, 0.0f);
+    glyphs.moveRangeOfGlyphs (0, -1, centre.x - glyphs.getBoundingBox (0, -1, true).getWidth() * 0.5f, centre.y + capitals * 0.5f);
+    glyphs.draw (g);
+    thicken (g, glyphs, capitals);
 }
 
 void PanelPrinter::mark (float px, float py) const

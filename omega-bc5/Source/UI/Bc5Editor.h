@@ -63,6 +63,7 @@ private:
     std::array<juce::uint32, numTracks> struckAt {};
     std::array<juce::Colour, 16> rests {};
     omega::ui::EndlessKnob* value = nullptr;
+    omega::ui::PanelKnob* tempoKnob = nullptr;
 
     Screen screen = Screen::steps;
     bool editArmed = false;

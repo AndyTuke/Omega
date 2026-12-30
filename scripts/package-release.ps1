@@ -58,7 +58,7 @@ Standalone app: open Options > Audio/MIDI Settings, pick your audio output and t
 your MIDI keyboard. The sequencers run from their own clock when no host is playing.
 
 Unofficial fan project, not made by or connected with Moog Music, Behringer,
-Sequential, ARP, Pearl, Simmons, Korg, Roland, Linn or Oberheim.
+Sequential, ARP, Pearl, Simmons, Korg, Roland, Linn, Oberheim or Cre8audio.
 Source and the manual links: https://github.com/AndyTuke/Omega
 "@ | Set-Content -Encoding utf8 (Join-Path $dir "Read me.txt")
 

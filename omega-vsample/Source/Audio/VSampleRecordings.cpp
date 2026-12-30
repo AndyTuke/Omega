@@ -336,7 +336,7 @@ const std::array<Recipe, numPlaces>& recipes()
         { "Bass Pluck", [] { return bass (36, Wave::pluck, 0.45, 2600, 0.3, 67); } },
         { "Bass Acid", [] { return bass (36, Wave::saw, 0.22, 2800, 0.0, 68); } },
         { "Bass Organ", [] { return bass (36, Wave::organ, 0.50, 1500, 0.4, 69); } },
-        // Stabs and chords, on a C
+        // Stabs and chords, on a C but for the dub chord, on a G
         { "Stab Minor", [] { return stab ({ 60, 63, 67, 72 }, Wave::saw, 0.20, 2200, 0.004, 70); } },
         { "Stab Major", [] { return stab ({ 60, 64, 67, 72 }, Wave::saw, 0.20, 2200, 0.004, 71); } },
         { "Stab Seventh", [] { return stab ({ 60, 63, 67, 70, 74 }, Wave::saw, 0.24, 1600, 0.005, 72); } },

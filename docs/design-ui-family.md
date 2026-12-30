@@ -26,13 +26,18 @@ Everything that stands on a panel is a picture of a real-looking part, not a dra
 | Light panel's knobs | `Body::facet`: black and round, a ring of teeth, a slope cut from the side it points to, a small index; `Body::bar`: a selector with a wide bar across it to hold | a picture for every few degrees, so the shape turns while the light on them stays put; the collar under a facet knob belongs to the face |
 | Light panel's keys, lever, slide switch, round jack | hard flat keys (`keyTall`, `keyBroad`, `keyBlock`), a black lever in a slot (`ThreeWaySwitch::setLever`), a steel one, up and down or across (`SlideSwitch::setLever`), a slide cap, a plain round black jack (`PanelEditor::setRoundJacks`) | slots belong to the face |
 | Framed keys, ringed knob, endless knob | black keys in a frame that lights up and throws light round itself (`framedPad` with a tab for its number, `framedSquare`, `framedSmall`, `framedMini`), name or sign on the key; `Body::ringed`: small, flat, black, with a bright edge and a white line; `EndlessKnob`: the same with no line, for a wheel with no value of its own | not lit: `colour::frameGrey` at `strength::frameGain`. Small level windows instead of domes: `IndicatorLight::setOblong` |
-| Lights | clear dome in a black ring; lit ones throw a glow | |
+| Clear lit cap | `PanelKnob::setCap (cap, line, true)`, `EndlessKnob::setCap` the same: the whole cap is clear plastic lit from below in its colour | for a knob that is lit on the original (V-Sample). Without `true` it is the flat coloured cap |
+| Pointer knob | `PanelKnob::setPointer (cap)`, `EndlessKnob::setPointer`: a small cap that runs out into a pointer, on a round black foot | for a knob whose pointer is part of its cap (BC-5). One set of pictures, tinted, so each knob has its own cap colour; the pointer shows the setting, so no line is drawn. Not `PanelEditor::setPointer`, which colours the lines on a whole panel's knobs |
+| Soft key | `LedButton::Look::keySoft` (`art::Key::soft`): a silicone key, nearly square (58 x 56), its name or sign on it | for rubbery pads that light all over (BC-5). `setRestColour` is its colour unlit, `drawSign` a sign instead of a name, `setBare` leaves no room above it |
+| Touch pad | `LedButton::Look::touch`: a flat pad that belongs to the face; the button adds only its lamp, its sign and a slight darkening while pressed | for pads printed on the panel that a finger touches, with no key that moves (V-Sample). It has no shadow |
+| Lights | clear dome in a black ring; lit ones throw a glow | unlit, a light is a dark shade of its lit colour; `IndicatorLight::setUnlit (colour)` is for a clear lamp whose plastic has another colour when dark (BC-5: pale yellow-green, lit white) |
 | Screws | dark nickel, cross slot, one of three angles | |
 | Plugs, walnut | see Patch cables and Walnut cheeks | |
 
 - **Shadows** belong to the panel: a control can only draw inside its own bounds, so one that stands up is an `art::ShadowCaster` and the panel calls `art::paintShadows` after its printing. A control whose shadow changes (a switch) repaints the panel round it.
 - **Knob scales** (`OmegaLookAndFeel::Scale`, set with `PanelKnob::setScale`): `fine` (eleven marks, five fine ones between each; what a big knob gets), `ring` (marks inside a circle), `marks` (eleven marks), `none` (small knobs; one that goes both ways keeps its middle mark). Which knob has which follows the real panels.
 - **Keys** (`LedButton::Look`): `key`, `keyLeft`, `keyRight` have their name printed above (Mother-32); `keyNamed` and `keyWide` have it printed on them (Subharmonicon). Grey `colour::keyGrey` when off, the button's colour when on.
+- **Jack names.** The patch panel prints them over the jacks. Where the original has them elsewhere or in several colours, the product prints its own: `PanelEditor::setJackNamesHidden` keeps the metal jacks, `setRoundJacks` also makes them plain black ones; call either after `patchBay`. `printHostJack` draws a metal socket that stands for the host's MIDI and takes no cable; with an empty text it prints no name.
 - **Lettering** is Bahnschrift drawn 0.8 as wide and slightly taller, close to the originals' condensed face (`panelFont`).
 
 ## Toggle switch
@@ -136,6 +141,14 @@ A number on a window's bar that is set by hand (first: Omega Rack's tempo): `ome
 - **Locked** (something else sets the value): figures in `colour::textDim`, still easy to read; no hover colour; drag, wheel and double-click do nothing, and the hint says what sets it.
 - **Status bar:** its hint on hover and again after every change, built from the value at that moment.
 
+## Digit display
+
+`omega::ui::DigitDisplay`: four digits of seven bars each, lit behind a dark window, for a panel whose original has such a display (RD-8, RD-9, V-Sample). A bar's number is a number box; a screen with words or a grid on it is `DrumScreen`.
+
+- **Size:** drawn for 138 x 50 (`DigitDisplay::width`, `height`); give it bounds of the same shape at any scale.
+- **What it shows:** `show (text)`: numbers, a point after any of them, and the letters seven bars can make. Red unless the original's is another colour (`setColours`: lit bar, unlit bar).
+- **Use:** the wheel over it turns what it shows, `onClick` is optional, and its hint, built at that moment, goes to the status bar on hover.
+
 ## Fader slot
 
 For a fader on a panel with no rendered face of its own (first: Omega Rack's mixer page). The fader is the family's own (`PanelKnob::Kind::faderUp`, `Body::chrome`, as `PanelEditor::chromeFader` places it); only its slot is new.
@@ -224,3 +237,4 @@ One line per ruling: date, question, answer, section changed.
 - 2026-12-28. What does the rack's mixer page look like (owner: "Rack needs a mixer page")? It takes the place of the slots and the rack panel, opened by MIXER on the rack bar or Ctrl and M; eight channels, three returns and the master over the three effects, all on screen at Fit; spare height goes to the faders. Faders use the existing metal cap (replaces "mixer uses knobs, no faders" of 2026-12-23 for this page; the small rack panel keeps its knobs). New shared parts: the fader slot and the level meter, both rendered. Sections "Fader slot", "Level meter", "Bar buttons"; [rack/design-ui.md](rack/design-ui.md) "The mixer page".
 - 2026-12-28. Where are the rack's common tempo and master play / stop (owner: "we need a common tempo set on the Rack header. With a master Play/Stop control there too")? On the rack bar right of MIXER: play / stop, tempo, TAP. In a DAW the tempo is the DAW's and locked, and play / stop silences the devices or lets them play; Space is the Standalone's only. New shared control: the number box. The mixer's delay is in time in the Standalone too. Sections "Number box", "Bar buttons"; [rack/design-ui.md](rack/design-ui.md) "Play, stop and tempo".
 - 2026-12-29. Where do sequencers go in the rack, now they are not among the eight sound sources (owner)? In slots of their own, `A` to `H`, above the sound slots `1` to `8`; one ADD DEVICE plate at the foot for both kinds, showing how many of each are in use; the window jumps to a device just added; CHANGE lists only its own kind; the rack's subtitle is `EIGHT-CHANNEL INSTRUMENT RACK`. Section "Across panels"; [rack/design-ui.md](rack/design-ui.md) "Slot header rail", "Slots".
+- 2026-12-30. Which shared parts did the Grind, the V-Sample and the BC-5 add, and when is each used? The digit display (shared with the RD-8 and RD-9), touch pads, the clear lit cap, the pointer knob, the soft key, a clear lamp's own unlit colour, and jacks whose names the product prints. Sections "Photographic parts", "Digit display".

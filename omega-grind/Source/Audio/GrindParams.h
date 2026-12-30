@@ -69,7 +69,7 @@ inline constexpr ChoiceSpec choiceSpecs[numChoices] =
     { "assign", "Assign Output", 0, 16, {} }, // omega::assignNames
     { "arpMode", "Arpeggiator", 0, 3, { "Off", "On", "Hold" } },
     { "arpOrder", "Arpeggio Order", 0, 8, { "Up", "Down", "Down & Up", "Random", "Up, +1 Octave", "Down, +1 Octave", "Up, -1 Octave", "Down, -1 Octave" } },
-    { "octave", "Keyboard Octave", 3, 8, { "1", "2", "3", "4", "5", "6", "7", "8" } },
+    { "octave", "Keyboard Octave", 3, 8, { "C0", "C1", "C2", "C3", "C4", "C5", "C6", "C7" } },
     { "stepMode", "Keys", 1, 2, { "Keyboard", "Steps" } },
     { "reverse", "Play Backwards", 0, 2, { "Off", "On" } },
     { "mute", "Mute Sequencer", 0, 2, { "Off", "On" } },

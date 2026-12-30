@@ -385,6 +385,9 @@ def key(kind, corners):  # a rubber key, square, wide or an arrow, in its cut-ou
 def tinted(kind, rough):
     return material('body', (0.66, 0.66, 0.66), 0.0, 0.7, 0.0) if kind == 'body' else material('shine', (0, 0, 0), 0.0, rough, 0.5, clearcoat=0.4)
 
+def matt_tint(kind):  # as tinted, for soft plastic that throws hardly any light back
+    return tinted(kind, 0.5) if kind == 'body' else material('shine', (0, 0, 0), 0.0, 0.62, 0.22)
+
 def ring(kind):  # the black ring round one: plain black in the colour picture, so it is never tinted
     return dark_hole() if kind == 'body' else black_plastic(0.3)
 
@@ -470,7 +473,7 @@ def flat_key(kind, w, h):  # a hard plastic key with a flat top and a wide bevel
 def soft_key(kind):  # 58 x 56: a silicone key, round at its corners and softly domed, lit through from below
     corners = [(-21, -20), (21, -20), (21, 20), (-21, 20)]
     if kind == 'body': moulded(corners, 8.0, [(-1.2, 0.05), (-1.2, 0.1)], dark_hole())
-    moulded(corners, 8.0, [(0.0, 0.0), (0.0, 3.4), (0.4, 4.6), (1.4, 5.7), (3.0, 6.4), (5.4, 6.8), (7.6, 6.9)], tinted(kind, 0.48), 80)
+    moulded(corners, 8.0, [(0.0, 0.0), (0.0, 3.6), (0.3, 4.6), (1.0, 5.4), (2.0, 5.8), (3.4, 6.0), (6.0, 6.05)], matt_tint(kind), 80)
 
 def step_key(kind):  # 42 x 58: a coloured key whose top end, where its lamp is, lies lower than the rest
     for t, b, h in ((29.0, 15.4, 2.6), (15.0, -29.0, 6.0)):
@@ -485,10 +488,12 @@ def capped_knob(kind):  # radius 40: a black toothed foot and a flat cap in any 
     lathe('cap', [(31.8, 18.0), (31.8, 25.2), (31.2, 26.6), (29.8, 27.2), (26.0, 27.3), (0.01, 27.1)], tinted(kind, 0.42), 256, None, 60)
 
 def pointer_knob(kind, turn):  # radius 40: a round black foot and body, and on it a small cap in any colour that runs out into a pointer
-    black = emission('unlit', (0, 0, 0), 1.0) if kind == 'body' else black_plastic(0.55)
-    lathe('foot', [(40.0, 0.0), (40.0, 4.0), (39.3, 6.4), (37.4, 8.0), (33.6, 9.0), (31.4, 10.8), (30.4, 19.0), (29.4, 20.8), (27.4, 21.4), (0.01, 21.4)], black, 256, None, 50)
-    lathe('cap', [(23.2, 18.0), (23.2, 25.2), (22.5, 26.8), (20.8, 27.5), (0.01, 27.6)], tinted(kind, 0.40), 192, None, 60)
-    solid(pointing(turn, [(-3.5, 12.0), (3.5, 12.0), (3.0, 22.0), (2.3, 38.4), (-2.3, 38.4), (-3.0, 22.0)]), lambda y: 26.4 - max(0.0, y - 22.0) * 0.72, 7.0, tinted(kind, 0.40), 22.0)
+    black = emission('unlit', (0, 0, 0), 1.0) if kind == 'body' else material('rubber', (0.010, 0.010, 0.011), 0.0, 0.62, 0.24)
+    flat = matt_tint(kind)
+    lathe('foot', [(40.0, 0.0), (40.0, 5.0), (39.4, 6.6), (38.0, 7.6), (33.0, 11.5), (30.2, 17.0), (28.8, 21.0), (27.4, 22.2), (0.01, 22.2)], black, 256, None, 60)
+    lathe('cap', [(22.0, 18.0), (22.0, 23.2), (21.5, 23.8), (0.01, 23.8)], flat, 192, None, 60)
+    # The pointer: a raised bar from the middle of the cap out to the edge of the foot, bent down over it
+    solid(pointing(turn, [(-2.7, 0.0), (2.7, 0.0), (2.6, 22.0), (2.4, 39.6), (-2.4, 39.6), (-2.6, 22.0)]), lambda y: 27.6 - max(0.0, y - 22.0) * 0.85, 7.0, flat, 22.0)
 
 def clear_knob(kind):  # radius 40: one piece of clear plastic, lit from below, in any colour: toothed, with a sunken top. The line on it is the plugin's
     m = tinted(kind, 0.30)

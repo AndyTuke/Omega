@@ -106,7 +106,7 @@ void GrindEngine::setSettings (const Settings& s)
             continue;
         const int note = 12 * (choice (octave) + 1) + k;
         sequencerPanel.running = isRunning();
-        if (sequencerPanel.keyDown (k, note, settings.shift, choice (stepMode) != 0, head.place()))
+        if (sequencerPanel.keyDown (k, settings.shift, choice (stepMode) != 0))
             ++edits;
         else
         {
@@ -168,14 +168,12 @@ void GrindEngine::noteOn (int midiNote, int velocity) noexcept
     midiNote = std::clamp (midiNote, 0, 127);
     midiValues[midiVelocity] = (float) velocity / 127.0f;
     sequencerPanel.running = isRunning();
-    if (sequencerPanel.writeNote (midiNote, choice (stepMode) != 0, head.place()))
-    {
+    const bool written = sequencerPanel.writeNote (midiNote, choice (stepMode) != 0, head.place()); // it is heard as well
+    if (written)
         ++edits;
-        return;
-    }
     const bool first = keys.size() == 0;
     keys.press (midiNote);
-    if (choice (arpMode) != arpOff)
+    if (choice (arpMode) != arpOff && ! written)
     {
         if (first)
             arpKeys.clear(); // a new hand of keys replaces what HOLD kept
@@ -192,7 +190,7 @@ void GrindEngine::noteOn (int midiNote, int velocity) noexcept
         }
         arpKeys.press (midiNote);
     }
-    else if (isRunning())
+    else if (isRunning() && ! written)
         transposed = std::clamp (midiNote - 60, -24, 24); // played over a sequence, a key transposes it
     else
     {
@@ -355,7 +353,11 @@ float GrindEngine::tick() noexcept
         envelope.setSustain (k[sustain]);
         const double seconds = k[glide] <= 0.0025f ? 0.0 : (double) k[glide];
         glideShare = seconds <= 0.0 ? 1.0f : (float) (1.0 - std::exp (-1.0 / (0.3 * seconds * sampleRate)));
-        gateOpens = (float) (1.0 - std::exp (-6.2831853 * std::min (18000.0, 25.0 * std::exp2 (9.5 * (double) vactrol)) / sampleRate));
+        // The low-pass gate's decay, eight times as fast or as slow; and its colour, from one that shuts out all brightness
+        // as it falls to one that only gets quieter.
+        vactrolFall = accentFall * std::exp2 (6.0f * (0.5f - k[gateDecay]));
+        const double open = std::max (0.0, 1.0 - 2.0 * (1.0 - (double) vactrol) * (1.0 - (double) k[gateColour]));
+        gateOpens = (float) (1.0 - std::exp (-6.2831853 * std::min (18000.0, 25.0 * std::exp2 (9.5 * open)) / sampleRate));
     }
 
     // --- The envelope, and pitch with its glide
@@ -420,7 +422,7 @@ float GrindEngine::tick() noexcept
     // --- The amplifier: the envelope, or a low-pass gate, whose light dies away more slowly than its lamp and takes the
     // brightness with it, or always open
     const float opened = held01 (bay.read (inVca) / envelopeVolts);
-    vactrol += (opened - vactrol) * (opened > vactrol ? vactrolRise : accentFall * (0.15f + 0.85f * vactrol));
+    vactrol += (opened - vactrol) * (opened > vactrol ? vactrolRise : vactrolFall * (0.15f + 0.85f * vactrol));
     const float in = vcaInput.process (filtered);
     gateLow1 += gateOpens * (in - gateLow1);
     gateLow2 += gateOpens * (gateLow1 - gateLow2);

@@ -84,6 +84,7 @@ VSampleProcessor::VSampleProcessor()
     cacheCableParameters (engine.patchBay());
     playBeat ("Init", engine.memory(), engine.sequencer());
     captureDefaultState();
+    isMade = true;
     startTimerHz (30);
 }
 
@@ -264,7 +265,8 @@ void VSampleProcessor::writeExtraState (juce::ValueTree& state) const
     state.setProperty (shownProperty, onPanel, nullptr);
     writeDrumPatterns (state, engine.sequencer(), numParts);
     writeSounds (state, engine.memory(), onPanel);
-    bank.write (state);
+    if (isMade) // the state it starts in says nothing of samples, so that Init and its presets leave the player's own alone
+        bank.write (state);
 }
 
 void VSampleProcessor::readExtraState (const juce::ValueTree& state)

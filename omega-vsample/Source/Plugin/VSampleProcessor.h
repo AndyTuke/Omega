@@ -67,6 +67,7 @@ private:
 
     VSampleEngine engine;
     SampleBank bank;
+    bool isMade = false;
     std::array<std::atomic<bool>, numPlaces> samplesAsked {};
     std::array<std::atomic<float>*, numKnobs> knobParameters {};
     std::array<std::atomic<float>*, (size_t) (numParts * numPartValues)> partValues {};
