@@ -205,7 +205,7 @@ H2 "Loading Sound Files"
 P "Click the display and choose Load sounds from a .syx file. It reads files made for classic six-operator FM synths."
 Bullet "A file with one sound: it becomes the present sound. Click SAVE to keep it."
 Bullet "A file with 32 sounds: it fills 1 to 32 or 33 to 64, whichever half the present program is in, and replaces what was there."
-P "You can also send the same data by MIDI (SysEx), if your DAW passes it on. In Omega Rack, use the menu."
+P "You can also send the same data by MIDI (SysEx), if your DAW passes it on."
 P "To save sounds as a file, right-click SAVE (EXPORT) and choose this sound, 1 to 32 or 33 to 64."
 
 H2 "Making and Saving Your Own"

@@ -4,6 +4,7 @@
 #include "Sequencer/OxiOneChords.h"
 #include "Sequencer/OxiOneGenerators.h"
 #include "Sequencer/OxiOneMatrix.h"
+#include "Sequencer/OxiOneMod.h"
 #include "Sequencer/OxiOneProject.h"
 
 #include <algorithm>
@@ -92,8 +93,8 @@ public:
     int row() const { return project.selectedRow; }
 
 private:
-    enum class View { steps, velocity, gates, repeats, lane, keys, load, save, sockets };
-    enum class Menu { none, setup, track, stepsAll, stepHeld, nudge, config, recording, socket, transposing, euclid, randomise, wander, arp };
+    enum class View { steps, velocity, gates, repeats, lane, mods, keys, load, save, sockets };
+    enum class Menu { none, setup, track, stepsAll, stepHeld, nudge, config, recording, socket, transposing, euclid, randomise, wander, arp, modLane, lfo, inputs };
     struct Knob { std::string name, value; std::function<void (int)> turn; std::function<void()> tap; };
 
     Pattern& pattern() const { return project.playing.edited ((size_t) selected()); }
@@ -148,6 +149,14 @@ private:
     std::string matrixHint (int column, int padRow) const;
     std::vector<Knob> matrixKnobs() const;
     void generateLane();
+    // The eight lines of modulation: bars that go up from the bottom, or down from the top in red.
+    ModLane& modNow() const { return pattern().mods[(size_t) modLane]; }
+    void pressMod (int column, int padRow, bool canClear);
+    void turnMod (int which, int by);
+    void randomMod();
+    Colour modColour (int column, int padRow) const;
+    std::vector<Knob> modKnobs() const;
+    bool hasHomeKnobs() const { return view != View::keys && view != View::mods; }
     bool arpIsOfSteps() const { return view != View::keys && (isChords() || pattern().getMode() == Mode::poly); }
     void placeNote (int at, int note);
     void tieTo (int column);
@@ -168,7 +177,7 @@ private:
     std::vector<Knob> knobs() const;
     std::vector<Knob> generatorKnobs() const;
     void generate();                                     // GEN's or RANDOM's, from the pattern as it was when the page was opened
-    int pagesOf (Menu m) const { return m == Menu::stepsAll || m == Menu::stepHeld ? (isMatrix() ? 1 : isChords() ? 4 : 3) : m == Menu::euclid ? (isMatrix() ? 1 : pattern().getMode() == Mode::multitrack && line() < numDrumLines ? 3 : 2) : m == Menu::arp ? 2 : 1; }
+    int pagesOf (Menu m) const { return m == Menu::stepsAll || m == Menu::stepHeld ? (isMatrix() ? 1 : isChords() ? 4 : 3) : m == Menu::euclid ? (isMatrix() ? 1 : pattern().getMode() == Mode::multitrack && line() < numDrumLines ? 3 : 2) : m == Menu::arp || m == Menu::modLane || m == Menu::lfo ? 2 : 1; }
     std::string titleOf (Menu) const;
     Colour stepColour (int column, int padRow) const;
 
@@ -178,6 +187,9 @@ private:
     Menu menu = Menu::none;
     int menuPage = 0, page = 0, octave = 0, keyOctave = 3, socket = 0, wantedMode = -1;
     std::array<int, numMatrixTracks> lanes {}; // the one each of a matrix's tracks shows
+    int modLane = 0;
+    bool drawsDown = false;
+    int handAt = 0; // where the knob being recorded has got to
     int bank = 0; // of the chord types shown: 0 or 1
     int keyVelocity = 100, lastNote = 48, playedNote = -1, playedRow = 0, playedSequencer = 0;
     int pressedColumn = -1, pressedRow = -1, lastKnob = -1;

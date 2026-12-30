@@ -364,6 +364,21 @@ void tracksAreWritten()
     rig.set (pattern, 7);
     press (3); // and another put in its place
     CHECK (t.size() == 3 && t.bars[1].pattern == 7 && t.bars[2].pattern == 0);
+
+    // A bar moved to another key: the key is the bar's own, and does not stay on for the rest.
+    Rig other;
+    other.set (group, 2);
+    other.set (mode, trackWrite);
+    auto& w = other.engine->sequencer();
+    w.transposeTo (5);
+    for (int i = 0; i < 2; ++i)
+    {
+        other.engine->press (keyWrite);
+        other.engine->release (keyWrite);
+        other.engine->tick();
+    }
+    const auto& bars = w.memory().tracks[2].bars;
+    CHECK (bars[0].transpose == 5 && bars[1].transpose == 0);
 }
 
 void timingIsTappedIn()

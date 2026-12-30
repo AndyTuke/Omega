@@ -29,6 +29,7 @@ public:
     omega::PatchBay& patchBay() noexcept override { return engine.patchBay(); }
     void writeExtraState (juce::ValueTree&) const override;
     void readExtraState (const juce::ValueTree&) override;
+    juce::StringArray playersOwn() const override { return { "notes" }; }
 
     // Published by the audio thread each block, for the panel and the tests.
     bool gateIsOn() const noexcept { return gateView.load (std::memory_order_relaxed); }

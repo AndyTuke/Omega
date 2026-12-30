@@ -380,6 +380,53 @@ void luckArpsAndMatrix()
     check (r.pattern (3).drums.density[0] == 60 && ! r.step (0, 0, 3).isOn(), "drums made up while it plays write nothing");
 }
 
+void lanesAreDrawn()
+{
+    Rig r;
+    r.press (keyMod);
+    r.pad (2, 0);
+    r.pad (3, 4);
+    auto& lane = r.pattern().mods[0];
+    check (lane.steps[2] == 100 && lane.steps[3] == 50 && r.surface.padColour (2, 0) != r.surface.padColour (4, 0), "a lane is drawn from the bottom up");
+    r.press (keyShift);
+    r.surface.padDown (5, 3);
+    r.surface.padDrag (6, 7);
+    r.surface.padUp();
+    check (lane.steps[5] == -50 && lane.steps[6] == -100 && lane.low < 0, "with SHIFT from the top down, along the drag");
+    r.pad (7, 7); r.pad (7, 7);
+    check (lane.steps[7] == 0, "its lowest pad pressed again is nothing");
+    r.press (keyUndo);
+    check (r.pattern().mods[0].steps[7] != 0, "and can be undone");
+    r.surface.tap (2);
+    r.surface.turn (2, 10);
+    check (r.pattern().mods[2].offset == 10, "a knob moves its whole lane");
+    r.surface.tap (2);
+    r.surface.turn (2, 7);
+    check (r.pattern().mods[6].offset == 7, "pushed again, the lane four further on");
+    r.press (keyPage);
+    r.surface.turn (0, 1);
+    check (r.pattern().mods[6].to[0] == (int) ModTo::velocity, "PAGE: what it moves");
+    r.press (keyPage); r.press (keyPage);
+    r.pad (1, 0, true);
+    r.surface.turn (2, 33);
+    check (r.pattern().mods[6].steps[1] == 33, "a step held is set by the knob");
+    r.press (keyBack);
+    r.press (keyMod);
+    r.press (keyEnd);
+    r.pad (7, 3);
+    check (r.pattern().mods[6].linked == 0 && r.pattern().mods[6].end == 7 && r.pattern().tracks[0].end == 15, "END makes the lane's own length");
+    r.withShift (keyPaste);
+    check (r.pattern().mods[6].steps[1] == 0, "SHIFT and PASTE clear the lane only");
+    r.press (keyLfo);
+    r.surface.turn (0, 2);
+    r.press (keyPage);
+    r.surface.turn (0, 5);
+    check (r.pattern().lfos[0].wave == waves::steps && r.pattern().lfos[1].wave == waves::sine, "two LFOs, a page each");
+    r.withShift (keyMod);
+    r.surface.turn (1, 3);
+    check (r.project.inputs[0].to == (int) ModTo::octave, "SHIFT and MOD: what an input moves");
+}
+
 // Thousands of presses and turns, whatever they are: nothing out of range, nothing that does not fit the screen.
 void anythingAtAll()
 {
@@ -438,6 +485,7 @@ int main()
     theOtherKeys();
     generators();
     luckArpsAndMatrix();
+    lanesAreDrawn();
     anythingAtAll();
     std::printf ("%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;

@@ -19,6 +19,7 @@ public:
     omega::PatchBay& patchBay() noexcept override { return engine.patchBay(); }
     void writeExtraState (juce::ValueTree&) const override;
     void readExtraState (const juce::ValueTree&) override;
+    juce::StringArray playersOwn() const override { return { "patterns" }; }
     Model model() const noexcept { return kind; }
 
     // Message thread: a key of the panel goes down, or up.

@@ -3857,6 +3857,66 @@ void collectAttributes (juce::XmlElement& e, std::vector<std::pair<juce::XmlElem
         collectAttributes (*child, all);
 }
 
+// A factory sound that brings no patterns of its own leaves the player's alone, on every instrument that keeps some.
+void checkSoundsLeavePatternsAlone()
+{
+    int keepers = 0;
+    for (const auto& type : omega::rack::instrumentTypes())
+    {
+        auto p = type.create();
+        prepare (*p, defaultRate, defaultBlock);
+        const auto own = p->playersOwn();
+        if (own.isEmpty())
+            continue;
+        ++keepers;
+        const auto kept = [&]
+        {
+            const auto state = p->stateAsXml();
+            juce::String text;
+            for (const auto& name : own)
+            {
+                text << state->getStringAttribute (name);
+                if (const auto* child = state->getChildByName (name))
+                    text << child->toString();
+            }
+            return text;
+        };
+        const auto fresh = kept();
+        Channels out;
+        process (*p, defaultBlock, 4, out);
+        if (kept() != fresh)
+            std::printf ("  %s starts with other patterns than it says\n", type.info->typeId);
+        CHECK (fresh.isNotEmpty() && kept() == fresh);
+
+        // One of them changed: the first pattern gone, or one of its numbers another.
+        bool changed = false;
+        for (int at = 4; at < 400 && ! changed; ++at)
+        {
+            auto state = p->stateAsXml();
+            for (const auto& name : own)
+                if (auto* child = state->getChildByName (name))
+                    child->removeChildElement (child->getFirstChildElement(), true);
+                else if (juce::MemoryBlock data; data.fromBase64Encoding (state->getStringAttribute (name)) && at < (int) data.getSize())
+                {
+                    data[at] = data[at] == 1 ? 0 : 1;
+                    state->setAttribute (name, data.toBase64Encoding());
+                }
+            p->restoreStateFromXml (*state);
+            changed = kept() != fresh;
+        }
+        const auto mine = kept();
+        CHECK (changed);
+        for (int i = 0; i < std::min (3, p->getFactoryPresetNames().size()); ++i)
+            p->getPresets().loadFactory (i);
+        if (kept() != mine)
+            std::printf ("  a sound changed the patterns of %s\n", type.info->typeId);
+        CHECK (kept() == mine);
+        p->getPresets().loadInit();
+        CHECK (kept() == fresh);
+    }
+    CHECK (keepers >= 11);
+}
+
 void checkDamagedSavesDoNoHarm()
 {
     // A save with numbers out of reach, words for numbers, and parts missing or twice: it loads, plays on without a bad
@@ -4133,6 +4193,7 @@ int main (int argc, char** argv)
         { "swaps and preset loads while playing do not click", checkSwapsAndLoadsWhilePlayingDoNotClick },
         { "bypass fades and lets held notes go", checkBypassFadesAndLetsGo },
         { "a save loaded and saved again is identical", checkSavingTwiceIsIdentical },
+        { "a factory sound leaves the patterns alone", checkSoundsLeavePatternsAlone },
         { "a damaged save does no harm", checkDamagedSavesDoNoHarm },
         { "a host giving fewer channels than outputs", checkFewerChannelsThanOutputs },
         { "all notes off reaches the instruments", checkAllNotesOffReachesTheInstruments },

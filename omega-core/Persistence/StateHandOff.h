@@ -15,6 +15,8 @@ class StateHandOff
 public:
     static_assert (std::is_trivially_copyable_v<State>);
 
+    // What a new instance holds, before anything plays: called before the product's captureDefaultState().
+    void startWith (const State& initial) noexcept { saved = initial; }
     void prepare() noexcept { published = false; } // publish again in the next block
 
     // Audio thread, once a block. load takes a State that was read from a project; current gives the engine's, and edits a

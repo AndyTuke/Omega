@@ -71,6 +71,13 @@ void OxiOneProcessor::handleMidi (const juce::MidiMessage& m)
     else if (m.isNoteOff())                           engine.keyUp (s, row, m.getNoteNumber());
 }
 
+void OxiOneProcessor::controllerChanged (int channel, int what, int value)
+{
+    sendControl (what == send::bend ? juce::MidiMessage::pitchWheel (channel, value)
+              : what == send::pressure ? juce::MidiMessage::channelPressureChange (channel, value)
+                                       : juce::MidiMessage::controllerEvent (channel, what - send::firstController, value));
+}
+
 void OxiOneProcessor::endBlock()
 {
     for (int s = 0; s < numSequencers; ++s)

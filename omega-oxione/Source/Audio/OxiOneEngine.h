@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Sequencer/OxiOneMatrix.h"
+#include "Sequencer/OxiOneMod.h"
 #include "Sequencer/OxiOneProject.h"
 
 #include <Modulation/PatchBay.h>
@@ -32,6 +33,7 @@ public:
     {
         virtual ~Listener() = default;
         virtual void noteChanged (int channel, int note, bool on, int velocity) = 0; // channel 1 to 16
+        virtual void controllerChanged (int channel, int what, int value) = 0;           // what: of send::
     };
 
     OxiOneEngine (Project&, Listener&);
@@ -114,6 +116,7 @@ private:
         std::uint64_t heard = 0; // its last chord, for the sequencers that follow it
         std::array<Line, numRows> lines;
         std::array<Voice, 8> voices;
+        Moved moved; // by its lanes, LFOs and the inputs, as of the last thing it played
         double origin = 0.0, next = forever, launchTime = -1.0;
         std::uint32_t strikes = 0;
     };
@@ -128,7 +131,7 @@ private:
     double timeOf (const Pattern&, int row, std::int64_t count, double origin, int sequencer) const noexcept;
     void play (int sequencer);
     void beginStep (int sequencer, int row);
-    static bool wanders (const Pattern&, int row, std::int64_t count, int voiceLuck, Sound&) noexcept;
+    static bool wanders (const Pattern&, const Moved&, int row, std::int64_t count, int voiceLuck, Sound&) noexcept;
     void strike (int sequencer, int row, double at, double stepBeats);
     void findNext (int sequencer) noexcept;
     void start (int sequencer, int voice, int note, int channel, int velocity, double until, bool ties, double glide);
@@ -137,7 +140,7 @@ private:
     void endAll();
     void sound (int sequencer, int row, int note, int velocity, double until, bool ties, bool overlaps, bool mayRingOn, double glide);
     bool beginMatrixStep (int sequencer, int row, std::int64_t count);
-    static void inventStep (Pattern&, Step&, std::int64_t count, int voiceLuck) noexcept;
+    static void inventStep (Pattern&, const Moved&, Step&, std::int64_t count, int voiceLuck) noexcept;
     double arpBeats (const Pattern&, bool byHand) const noexcept;
     double arpTime (const Pattern&, int sequencer, std::int64_t tick, double beats) const noexcept;
     void placeArp (int sequencer, bool byHand, double from) noexcept;
@@ -150,6 +153,17 @@ private:
     void write (int sequencer, int row, int note, int velocity, int gateOfItsOwn = 0);
     void writeEnd (int sequencer, int row, int note);
     void driveSockets();
+    // ---- What moves the steps, the sockets and other people's controllers
+    ModTime modTime (int sequencer) const noexcept { return { beat - players[(size_t) sequencer].origin, beat - players[(size_t) sequencer].lines[0].lastAt, tempoNow() }; }
+    double tempoNow() const noexcept { return beatsPerSample > 0.0 ? beatsPerSample * sampleRate * 60.0 : settings.tempo; }
+    int sequencerOf (const CvInput& i) const noexcept { return i.sequencer == 0 ? project.selected & 7 : (i.sequencer - 1) & 7; }
+    float inputNow (int i) const noexcept;
+    Moved movedNow (int sequencer) const noexcept;
+    void control();
+    void recordLanes();
+    void sendControllers();
+    void sendTo (int sequencer, int place, int what, int value);
+    void letControllersGo();
 
     Project& project;
     Listener& listener;
@@ -166,5 +180,11 @@ private:
     std::array<Socket, numCvs> cvSockets;
     std::array<Socket, numGates> gateSockets;
     int stepKeysDown = 0;
+    static constexpr int numSent = 2 * numModLanes + numLfos + 2;
+    struct Sent { int what = 0, value = -1; };
+    std::array<std::array<Sent, numSent>, numSequencers> sent {}; // last, to each place
+    std::array<int, numModLanes> handFor {}; // how much longer a lane is being drawn, in thousandths of a second
+    std::array<int, numModLanes> handValue {};
+    int controlIn = 0, sendIn = 0;
 };
 } // namespace omega::oxione

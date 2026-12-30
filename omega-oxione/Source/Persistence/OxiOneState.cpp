@@ -1,6 +1,7 @@
 #include "Persistence/OxiOneState.h"
 #include "Sequencer/OxiOneArps.h"
 #include "Sequencer/OxiOneMatrix.h"
+#include "Sequencer/OxiOneMod.h"
 
 namespace omega::oxione
 {
@@ -10,7 +11,8 @@ const juce::Identifier treeType { "GRID" }, patternType { "PATTERN" }, lineType 
                        modeId { "mode" }, scaleId { "scale" }, rootId { "root" }, swingId { "swing" }, voicesId { "voices" }, rowId { "row" }, initId { "init" }, endId { "end" },
                        directionId { "dir" }, divisionId { "div" }, noteId { "note" }, channelId { "ch" }, mutedId { "muted" }, slotsId { "slots" }, nudgesId { "nudges" },
                        cvsId { "cvs" }, gatesId { "gates" }, launchId { "launch" }, clockInId { "clockIn" }, clockOutId { "clockOut" }, looseId { "loose" }, wanderId { "wander" }, sparedId { "spared" }, bassId { "bass" }, bassChannelId { "bassCh" }, chordsId { "chords" },
-                       gridArpId { "stepArp" }, keyArpId { "keyArp" }, drumsId { "drums" }, tuneId { "tune" }, trackType { "TRACK" }, setId { "set" }, lanesId { "lanes" }, leaderId { "leader" }, latchId { "latch" }, rollId { "roll" };
+                       gridArpId { "stepArp" }, keyArpId { "keyArp" }, drumsId { "drums" }, tuneId { "tune" }, trackType { "TRACK" }, setId { "set" }, lanesId { "lanes" }, leaderId { "leader" }, latchId { "latch" }, rollId { "roll" },
+                       modType { "MOD" }, lfosId { "lfos" }, inputsId { "inputs" };
 
 // Groups of small numbers, each saved as one line of text in this order.
 template <typename F> void eachOf (Arp& a, F&& f)
@@ -43,6 +45,32 @@ template <typename F> void eachOf (Lane& l, int kind, F&& f)
         f (s.chance, 0, 100);
     }
 }
+template <typename F> void eachOf (ModLane& l, F&& f)
+{
+    f (l.offset, -100, 100); f (l.random, 0, 100); f (l.low, -127, 127); f (l.high, -127, 127);
+    for (size_t k = 0; k < 2; ++k)
+    {
+        f (l.amount[k], -100, 100); f (l.to[k], 0, (int) ModTo::count - 1); f (l.sends[k], 0, send::count - 1);
+    }
+    f (l.init, 0, maxSteps - 1); f (l.end, 0, maxSteps - 1); f (l.division, 0, numDivisions - 1); f (l.smooth, 0, 100); f (l.muted, 0, 1); f (l.linked, 0, 1);
+    for (auto& s : l.steps)
+        f (s, -100, 100);
+}
+template <typename F> void eachOf (std::array<Lfo, numLfos>& all, F&& f)
+{
+    for (auto& l : all)
+    {
+        f (l.wave, 0, waves::count - 1); f (l.retrigger, 0, 1); f (l.to, 0, (int) ModTo::count - 1); f (l.sends, 0, send::count - 1);
+        f (l.rate, -numDivisions, 100); f (l.amount, -100, 100); f (l.offset, -100, 100); f (l.phase, 0, 99);
+    }
+}
+template <typename F> void eachOf (std::array<CvInput, 2>& all, F&& f)
+{
+    for (auto& i : all)
+    {
+        f (i.sequencer, 0, numSequencers); f (i.to, 0, (int) ModTo::count - 1); f (i.sends, 0, send::count - 1); f (i.amount, -100, 100);
+    }
+}
 template <typename Group, typename... Kind> juce::String textOf (const Group& group, Kind... kind)
 {
     juce::StringArray all;
@@ -72,6 +100,14 @@ juce::ValueTree treeOf (const Pattern& p)
     tree.setProperty (wanderId, wander.joinIntoString (" "), nullptr).setProperty (sparedId, (int) p.wander.spared, nullptr)
         .setProperty (bassId, (int) p.bass, nullptr).setProperty (bassChannelId, (int) p.bassChannel, nullptr).setProperty (leaderId, (int) p.leader, nullptr);
     tree.setProperty (gridArpId, textOf (p.gridArp), nullptr).setProperty (keyArpId, textOf (p.keyArp), nullptr);
+    tree.setProperty (lfosId, textOf (p.lfos), nullptr);
+    static const auto plainLane = textOf (ModLane());
+    for (int i = 0; i < numModLanes; ++i)
+        if (const auto text = textOf (p.mods[(size_t) i]); text != plainLane)
+        {
+            juce::ValueTree lane (modType);
+            tree.appendChild (lane.setProperty (rowId, i, nullptr).setProperty (setId, text, nullptr), nullptr);
+        }
     if (p.getMode() == Mode::multitrack)
         tree.setProperty (drumsId, textOf (p.drums), nullptr);
     if (p.getMode() == Mode::stochastic)
@@ -141,6 +177,10 @@ std::unique_ptr<Pattern> patternFrom (const juce::ValueTree& tree)
     readInto (p->keyArp, tree[keyArpId].toString());
     readInto (p->drums, tree[drumsId].toString());
     readInto (p->tune, tree[tuneId].toString());
+    readInto (p->lfos, tree[lfosId].toString());
+    for (const auto lane : tree)
+        if (const int i = lane[rowId]; lane.hasType (modType) && juce::isPositiveAndBelow (i, numModLanes))
+            readInto (p->mods[(size_t) i], lane[setId].toString());
     for (const auto track : tree)
         if (const int t = track[rowId]; track.hasType (trackType) && juce::isPositiveAndBelow (t, numMatrixTracks))
         {
@@ -216,7 +256,7 @@ void writeProject (juce::ValueTree& state, const Project& project)
     for (const auto& g : project.gates)
         for (const int v : { (int) g.sequencer, (int) g.type, (int) g.voice, (int) g.division, (int) g.threshold, (int) g.falls })
             gates.add (juce::String (v));
-    tree.setProperty (cvsId, cvs.joinIntoString (" "), nullptr).setProperty (gatesId, gates.joinIntoString (" "), nullptr);
+    tree.setProperty (cvsId, cvs.joinIntoString (" "), nullptr).setProperty (gatesId, gates.joinIntoString (" "), nullptr).setProperty (inputsId, textOf (project.inputs), nullptr);
 
     for (int s = 0; s < numSequencers; ++s)
     {
@@ -286,11 +326,13 @@ bool readProject (const juce::ValueTree& state, Project& project)
             auto& g = project.gates[(size_t) i];
             g.sequencer = (std::uint8_t) juce::jlimit (0, numSequencers, gates[i * 6]);
             g.type = (std::uint8_t) juce::jlimit (0, GateSocket::numTypes - 1, gates[i * 6 + 1]);
-            g.voice = (std::uint8_t) juce::jlimit (0, 7, gates[i * 6 + 2]);
+            g.voice = (std::uint8_t) juce::jlimit (0, numModSources - 1, gates[i * 6 + 2]);
             g.division = (std::uint8_t) juce::jlimit (0, numDivisions - 1, gates[i * 6 + 3]);
             g.threshold = (std::uint8_t) juce::jlimit (0, 127, gates[i * 6 + 4]);
             g.falls = (std::uint8_t) juce::jlimit (0, 1, gates[i * 6 + 5]);
         }
+    project.inputs = {};
+    readInto (project.inputs, tree[inputsId].toString());
     const auto chords = juce::StringArray::fromTokens (tree[chordsId].toString(), " ", "");
     project.handChord = chords.isEmpty() ? Chord().packed() : Chord::from ((std::uint64_t) chords[0].getHexValue64()).packed();
     for (int i = 0; i < (int) project.keptChords.size(); ++i)

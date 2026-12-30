@@ -26,6 +26,7 @@ public:
     omega::PatchBay& patchBay() noexcept override { return engine.patchBay(); }
     void writeExtraState (juce::ValueTree&) const override;
     void readExtraState (const juce::ValueTree&) override;
+    juce::StringArray playersOwn() const override { return { "sequencerState" }; }
 
     // What the panel shows, published by the audio thread each block (see the engine's view words).
     std::uint32_t viewWord0() const noexcept { return view0.load (std::memory_order_relaxed); }

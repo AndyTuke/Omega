@@ -73,6 +73,11 @@ public:
     // The state a new instance starts in, for "Init". A product calls captureDefaultState() at the
     // end of its constructor, once its own extra state exists.
     void restoreDefaultState();
+    // The same for a factory sound, but for what the player has written and no sound brings with it.
+    void restoreDefaultSound();
+    // Where that is kept in the saved state (attributes or elements): patterns, songs, sequences. Empty for a product whose
+    // factory presets have patterns of their own.
+    virtual juce::StringArray playersOwn() const { return {}; }
 
     // As restoreStateFromXml, for a preset: the sequencer goes on playing, or stays stopped, as it was.
     bool restorePreset (const juce::XmlElement&);

@@ -367,6 +367,13 @@ void SynthProcessor::sendNote (int channel, int note, bool on, int velocity) noe
     outgoing.addEvent (on ? juce::MidiMessage::noteOn (channel, note, (juce::uint8) velocity) : juce::MidiMessage::noteOff (channel, note), sampleNow);
 }
 
+void SynthProcessor::sendControl (const juce::MidiMessage& message) noexcept
+{
+    jassert (! message.isNoteOnOrOff());
+    if (outgoing.data.size() < outgoingRoom / 2)
+        outgoing.addEvent (message, sampleNow);
+}
+
 void SynthProcessor::endSentNotes (juce::MidiBuffer& midi) noexcept
 {
     for (size_t channel = 0; channel < sentNotes.size(); ++channel)

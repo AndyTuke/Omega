@@ -16,15 +16,22 @@ inline constexpr int numCvs = 8, numGates = 8;
 // What an output socket carries.
 struct CvSocket
 {
-    enum Type { pitch, velocity, numTypes };
+    enum Type { pitch, velocity, firstSource, numTypes = firstSource + numModSources }; // the last ten: its MOD lanes and LFOs
     Cell<std::uint8_t> sequencer { 0 }, type { pitch }, voice { 0 }; // sequencer: 1 to 8, or 0 for none
     Cell<std::int8_t> offset { 0 };                                 // semitones
 };
 struct GateSocket
 {
-    enum Type { trig, clock, accent, numTypes };
+    enum Type { trig, clock, accent, over, numTypes }; // over: while a lane or an LFO is above the threshold; voice says which
     Cell<std::uint8_t> sequencer { 0 }, type { trig }, voice { 0 }, division { sixteenths }, threshold { 100 };
     Cell<std::uint8_t> falls { 0 }; // an S-trigger: down for a note
+};
+
+// What a voltage input moves.
+struct CvInput
+{
+    Cell<std::uint8_t> sequencer { 0 }, to { 0 }, sends { 0 }; // 1 to 8, or 0: the one that is shown
+    Cell<std::int8_t> amount { 100 };
 };
 
 // When a loaded pattern takes over.
@@ -95,6 +102,7 @@ struct Project
     std::array<Cell<std::int8_t>, numSequencers> nudge {};                          // milliseconds late, or early
     std::array<CvSocket, numCvs> cvs;
     std::array<GateSocket, numGates> gates;
+    std::array<CvInput, 2> inputs;
     Cell<std::uint8_t> launch { launchAt::patternEnd }, clockIn { 0 }, clockOut { 0 }; // the last two: index of clockRates
 
     // The panel's keys, as the audio thread needs them.
@@ -103,8 +111,13 @@ struct Project
     Cell<std::uint8_t> latch { 0 }, roll { 0 };   // the keyboard's: keys stay down; from 1, one of rollRates
     std::array<std::array<std::array<Cell<std::uint8_t>, Lane::numKinds>, numMatrixTracks>, numSequencers> lanesAt {}; // for the panel, where each is
     ActionQueue actions;
+    // Recording a lane from its knob: the value as it is turned, while a hand is on it.
+    static constexpr int noHand = 1000;
+    std::array<Cell<std::int16_t>, numModLanes> hands = noHands();
+    std::array<Cell<std::int16_t>, numModLanes> lanesOn {}; // for the panel, where the shown sequencer's lanes are
     Cell<std::uint64_t> handChord { Chord().packed() };       // what a key plays on a chord sequencer
     std::array<Cell<std::uint64_t>, 12> keptChords;           // the player's own: a chord with its root above it, or 0
+    static std::array<Cell<std::int16_t>, numModLanes> noHands() { std::array<Cell<std::int16_t>, numModLanes> all; all.fill ((std::int16_t) noHand); return all; }
     static std::uint64_t kept (const Chord& c, int root) noexcept { return c.packed() | (std::uint64_t) (root + 1) << 32; }
     static int rootOf (std::uint64_t kept) noexcept { return (int) (kept >> 32 & 255) - 1; }
 };

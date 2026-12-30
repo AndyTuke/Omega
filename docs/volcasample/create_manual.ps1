@@ -376,7 +376,7 @@ Table @("Preset", "Tempo", "What it is") $presets @(110, 62, 260)
 H1 "14. In Omega Rack"
 P "It is in the Drum machines group of the rack's list. In a slot the panel works as it does here, and uses the same presets. These points are different:"
 Bullet "Follow the DAW's tempo, in the menu behind the display, means the rack's tempo, in the Standalone too. With it off, the machine keeps its own TEMPO, but still starts and stops with the rack."
-Bullet "It answers to the MIDI channel set on its slot. On channels 2 to 8, notes outside 36 to 45 play the part with the channel's number, as described in MIDI."
+Bullet "It answers to the MIDI channel set on its slot, and only notes 36 to 45 play its parts. With the slot at All, other notes on channels 2 to 10 play a part as well, as described in MIDI."
 Bullet "It plays in stereo through its slot's mixer channel."
 Bullet "You can patch cables between its sockets and those of the other instruments."
 P "See the Omega Rack manual for everything else."

@@ -15,6 +15,7 @@ public:
     bool isStereo() const noexcept override { return true; }
     void writeExtraState (juce::ValueTree&) const override;
     void readExtraState (const juce::ValueTree&) override;
+    juce::StringArray playersOwn() const override { return { "patterns" }; }
 
     const DrumMachineInfo& machine() const noexcept { return info; }
     juce::String voiceName (int voice) const { return info.voiceNames[voice]; }

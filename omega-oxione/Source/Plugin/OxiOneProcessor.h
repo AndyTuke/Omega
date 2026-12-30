@@ -51,6 +51,7 @@ protected:
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
     void noteChanged (int channel, int note, bool on, int velocity) override { sendNote (channel, note, on, velocity); }
+    void controllerChanged (int channel, int what, int value) override;
 
     Project data;
     OxiOneEngine engine { data, *this };

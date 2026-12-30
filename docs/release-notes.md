@@ -60,6 +60,8 @@ First release.
 - **Fixed:** started again after a long stop, the first notes have their right length instead of a very long one. (72)
 - **Fixed:** a note recorded into the sequencer is heard as you play it. (72)
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
+- **Fixed:** choosing a factory sound changes the sound only: the patterns you have written stay. Init still clears everything. (79)
+- **Fixed:** Init brings back the starting line; chosen before the first note it left every pattern empty. (79)
 
 ### v1.0.0.129 · released 28 December 2026
 
@@ -233,6 +235,7 @@ Nothing yet.
 ### Next release · In testing
 
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
+- **Fixed:** choosing a factory sound changes the sound only: the patterns you have written stay. Init still clears everything. (79)
 
 ### v1.0.0.129 · released 28 December 2026
 
@@ -257,6 +260,7 @@ First version.
 - **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
 - **Fixed:** a pattern copied on one drum machine can no longer be put into a different one, where its rows landed on the wrong drums. It still copies between two of the same machine.
+- **Fixed:** choosing a factory sound changes the sound only: the patterns you have written stay. Init still clears everything. (79)
 
 ### v1.0.0.130 · released 28 December 2026
 
@@ -286,6 +290,7 @@ First version.
 - **Fixed:** LENGTH reaches all 64 steps; it stopped at 48.
 - **Fixed:** tapping the tempo reaches everything the TEMPO control does; it stopped at 20 to 240.
 - **Fixed:** a pattern copied on one drum machine can no longer be put into a different one, where its rows landed on the wrong drums. It still copies between two of the same machine.
+- **Fixed:** choosing a factory sound changes the sound only: the patterns you have written stay. Init still clears everything. (79)
 
 ### v1.0.0.130 · released 28 December 2026
 
@@ -314,6 +319,7 @@ First version.
 - **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
 - **Fixed:** a pattern copied on one drum machine can no longer be put into a different one, where its rows landed on the wrong drums. It still copies between two of the same machine.
+- **Fixed:** choosing a factory sound changes the sound only: the patterns you have written stay. Init still clears everything. (79)
 
 ### v1.0.0.128 · released 28 December 2026
 
@@ -334,6 +340,7 @@ First version.
 ### Next release · In testing
 
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
+- **Fixed:** choosing a factory sound changes the sound only: the patterns you have written stay. Init still clears everything. (79)
 
 ### v1.0.0.128 · released 28 December 2026
 
@@ -355,6 +362,7 @@ First version.
 - **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
 - **Fixed:** a pattern copied on one drum machine can no longer be put into a different one, where its rows landed on the wrong drums. It still copies between two of the same machine.
+- **Fixed:** choosing a factory sound changes the sound only: the patterns you have written stay. Init still clears everything. (79)
 
 ### v1.0.0.6 · released 28 December 2026
 
@@ -380,6 +388,7 @@ First version.
 - **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
 - **Fixed:** a pattern copied on one drum machine can no longer be put into a different one, where its rows landed on the wrong drums. It still copies between two of the same machine.
+- **Fixed:** choosing a factory sound changes the sound only: the patterns you have written stay. Init still clears everything. (79)
 
 ### v1.0.0.10 · released 28 December 2026
 
@@ -406,6 +415,7 @@ First version.
 
 - **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
+- **Fixed:** choosing a factory sound changes the sound only: the patterns you have written stay. Init still clears everything. (79)
 
 ### v1.0.0.6 · released 28 December 2026
 
@@ -482,6 +492,7 @@ First version.
 - **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
 - **Fixed:** a pattern copied on one drum machine can no longer be put into a different one, where its rows landed on the wrong drums. It still copies between two of the same machine.
+- **Fixed:** choosing a factory sound changes the sound only: the patterns you have written stay. Init still clears everything. (79)
 
 ### v1.0.0.3 · released 28 December 2026
 
@@ -514,12 +525,16 @@ First version.
 ### Next release · In testing
 
 - **New:** the bass line synthesizer of 1981, after the Roland TB-303: a voice worked out from the original's own circuit, accents that climb, slides, its sequencer, and a case with forty years of wear on it.
+- **Fixed:** choosing a factory sound changes the sound only: the patterns you have written stay. Init still clears everything. (79)
+- **Fixed:** a bar's transposing, written into a song, stays with that bar and no longer runs on into the next. (79)
 
 ## Omega TD-3
 
 ### Next release · In testing
 
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
+- **Fixed:** choosing a factory sound changes the sound only: the patterns you have written stay. Init still clears everything. (79)
+- **Fixed:** a bar's transposing, written into a song, stays with that bar and no longer runs on into the next. (79)
 
 ### v1.0.0.6 · released 28 December 2026
 
@@ -536,6 +551,8 @@ First version.
 ### Next release · In testing
 
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
+- **Fixed:** choosing a factory sound changes the sound only: the patterns you have written stay. Init still clears everything. (79)
+- **Fixed:** a bar's transposing, written into a song, stays with that bar and no longer runs on into the next. (79)
 
 ### v1.0.0.6 · released 28 December 2026
 
@@ -551,6 +568,8 @@ First version.
 ### Next release · In testing
 
 - **New:** a synth voice with 28 ways of making its sound, from classic waves to speech, strings and drums, through a ladder filter, with a sequencer and an arpeggiator. (72)
+- **Fixed:** choosing a factory sound changes the sound only: the patterns you have written stay. Init still clears everything. (79)
+- **Fixed:** Init brings back the starting line; chosen before the first note it left every pattern empty. (79)
 
 ## Omega Volca Sample
 

@@ -32,6 +32,7 @@ public:
     omega::PatchBay& patchBay() noexcept override { return engine.patchBay(); }
     void writeExtraState (juce::ValueTree&) const override;
     void readExtraState (const juce::ValueTree&) override;
+    juce::StringArray playersOwn() const override { return { "patterns" }; }
 
     // What the panel shows, published by the audio thread each block.
     struct View

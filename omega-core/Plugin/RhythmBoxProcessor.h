@@ -16,6 +16,7 @@ public:
 
     void writeExtraState (juce::ValueTree&) const override;
     void readExtraState (const juce::ValueTree&) override;
+    juce::StringArray playersOwn() const override { return { "patterns" }; }
 
     // ---- The product's own
     virtual DrumSequencer& sequencer() noexcept = 0;

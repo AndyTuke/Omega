@@ -110,5 +110,30 @@ inline int valueFor (int to, float v, int low, int high) noexcept
         return std::clamp ((int) std::lround (v * 8192.0f) + 8192, 0, 16383);
     return std::clamp ((int) std::lround (v * 127.0f), std::min (low, high), std::max (low, high));
 }
+inline constexpr int centre = 8192; // of the wheel
 } // namespace send
+
+// One of a sequencer's ten sources, its lanes and then its LFOs, -1 to 1; a muted lane gives nothing.
+struct ModTime { double passed = 0.0, since = 0.0, tempo = 120.0; };
+inline float sourceValue (const Pattern& p, int source, const ModTime& t, int sequencer) noexcept
+{
+    const int voiceLuck = 200 + sequencer * numModSources + source;
+    if (source >= numModLanes)
+        return valueOf (p.lfos[(size_t) (source - numModLanes)], t.passed, t.since, t.tempo, voiceLuck);
+    const auto& lane = p.mods[(size_t) source];
+    return lane.muted != 0 ? 0.0f : valueOf (lane, t.passed, p.tracks[0].first(), p.tracks[0].length(), voiceLuck);
+}
+inline void addSources (Moved& moved, const Pattern& p, const ModTime& t, int sequencer) noexcept
+{
+    for (int i = 0; i < numModLanes; ++i)
+        if (const auto& lane = p.mods[(size_t) i]; (lane.to[0] | lane.to[1]) != 0 && lane.muted == 0)
+        {
+            const float v = sourceValue (p, i, t, sequencer);
+            for (size_t k = 0; k < 2; ++k)
+                moved.add (lane.to[k], v * (float) lane.amount[k] * 0.01f);
+        }
+    for (int i = 0; i < numLfos; ++i)
+        if (const int to = p.lfos[(size_t) i].to; to != 0)
+            moved.add (to, sourceValue (p, numModLanes + i, t, sequencer));
+}
 } // namespace omega::oxione

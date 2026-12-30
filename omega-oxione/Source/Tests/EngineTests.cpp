@@ -52,6 +52,9 @@ struct Rig : OxiOneEngine::Listener
         everDoubled = everDoubled || (on ? h != 0 : h != 1);
         h += on ? 1 : -1;
     }
+    struct Sent { double beat; int channel, what, value; };
+    std::vector<Sent> sent;
+    void controllerChanged (int channel, int what, int value) override { sent.push_back ({ engine.beatNow(), channel, what, value }); }
     void followSong (double from) { s.source = omega::StepClock::fromSong; songBeat = from; }
     void run (double beats)
     {
@@ -740,6 +743,122 @@ void checkMatrix()
 }
 
 // Everything at once, thrown at random: nothing may hang, sound for ever or run away.
+// What the lanes, the LFOs and the inputs move, inside and outside.
+void checkMods()
+{
+    {
+        Rig r (false);
+        auto& p = r.pattern();
+        for (int i = 0; i < 16; ++i)
+            r.put (i, 60);
+        auto& lane = p.mods[0];
+        lane.to[0] = (std::uint8_t) ModTo::velocity;
+        lane.steps[1] = 40; lane.steps[2] = -100; lane.steps[3] = 100;
+        lane.sends[0] = send::firstController + 74;
+        lane.sends[1] = send::bend;
+        r.engine.setRunning (true, true);
+        r.run (3.9);
+        const auto e = r.ons();
+        check (e.size() >= 4 && e[0].velocity == 75 && e[1].velocity == 75 + 51 && e[2].velocity == 1 && e[3].velocity == 127, "a lane moves the velocity step by step, within its limits");
+        std::vector<int> cc, bends;
+        for (const auto& x : r.sent)
+            (x.what == send::bend ? bends : cc).push_back (x.value);
+        check (cc == std::vector<int> ({ 0, 51, 0, 127, 0 }), "a controller is sent only as it changes, and none below nought");
+        check (bends == std::vector<int> ({ 8192, 11469, 0, 16383, 8192 }), "the wheel goes both ways");
+        lane.offset = 50;
+        r.run (0.1);
+        check (r.sent.back().value == 12288 || r.sent.back().value == 64, "its offset moves the whole of it");
+        r.engine.setRunning (false, true);
+        r.run (0.1);
+        check (r.sent.back().what == send::bend && r.sent.back().value == send::centre, "and goes back to its middle when it stops");
+    }
+    {
+        Rig r (false);
+        for (int i = 0; i < 16; ++i)
+            r.put (i, 60);
+        auto& p = r.pattern();
+        p.scale = 1; p.root = 48; // major
+        p.mods[2].to[1] = (std::uint8_t) ModTo::pitch;
+        p.mods[2].amount[1] = 50;
+        for (int i = 0; i < 16; ++i)
+            p.mods[2].steps[(size_t) i] = (std::int8_t) (i % 2 ? 100 : 0);
+        p.mods[3].to[0] = (std::uint8_t) ModTo::chance;
+        p.mods[3].linked = 0; p.mods[3].init = 0; p.mods[3].end = 1; // two steps of its own
+        p.mods[3].steps[0] = -100;
+        r.engine.setRunning (true, true);
+        r.run (3.9);
+        const auto n = r.notes();
+        check (n.size() == 8 && n[0] == 72, "a lane of its own length rests every other step, and half of a lane is an octave");
+        p.mods[3].muted = 1; r.events.clear();
+        r.run (2.0);
+        check (r.ons().size() == 8, "a muted lane does nothing");
+    }
+    {
+        // The song's place decides, so a render from the middle hears the same.
+        const auto from = [] (double beat)
+        {
+            Rig r;
+            for (int i = 0; i < 16; ++i)
+                r.put (i, 60);
+            auto& p = r.pattern();
+            p.lfos[0].wave = waves::line; p.lfos[0].to = (std::uint8_t) ModTo::velocity; p.lfos[0].amount = 60; p.lfos[0].rate = -7;
+            p.mods[1].random = 80; p.mods[1].to[0] = (std::uint8_t) ModTo::gate;
+            r.followSong (beat);
+            r.run (12.02 - beat);
+            std::vector<int> v;
+            for (const auto& e : r.ons())
+                if (e.beat > 8.1)
+                    v.push_back (e.velocity);
+            return v;
+        };
+        const auto a = from (0.0), b = from (7.9);
+        check (a.size() > 10 && a == b, "luck and LFOs give the same at the same place in the song");
+    }
+    {
+        Rig r (false);
+        auto& p = r.pattern();
+        r.put (0, 60);
+        r.project.cvs[0].type = CvSocket::firstSource + 0;
+        r.project.cvs[1].sequencer = 1; r.project.cvs[1].type = CvSocket::firstSource + numModLanes;
+        r.project.gates[0].type = GateSocket::over; r.project.gates[0].voice = 0; r.project.gates[0].threshold = 64;
+        p.mods[0].steps[0] = 100; p.mods[0].steps[1] = 40;
+        p.lfos[0].wave = waves::square; p.lfos[0].rate = -8; // a bar and more
+        r.engine.setRunning (true, true);
+        r.run (0.2);
+        auto& bay = r.engine.patchBay();
+        const auto volts = [&] (const char* id) { return bay.readOutput (bay.findOutput (id)); };
+        check (near (volts ("cv1"), 5.0) && near (volts ("cv2"), 5.0) && volts ("gate1") > 4.0f, "a lane and an LFO at the sockets, and a gate while the lane is high");
+        r.run (0.25);
+        check (near (volts ("cv1"), 2.0) && volts ("gate1") < 1.0f, "and at the next step");
+        check (std::abs (volts ("cv1")) < 5.1f, "within its volts");
+    }
+    {
+        Rig r (false);
+        for (int i = 0; i < 16; ++i)
+            r.put (i, 60);
+        auto& bay = r.engine.patchBay();
+        bay.setExternal (0, 1);
+        bay.resolveIfChanged();
+        bay.writeExternal (0, 2.5f);
+        r.project.inputs[0].to = (std::uint8_t) ModTo::octave;
+        r.project.inputs[0].sends = send::firstController + 1;
+        r.engine.setRunning (true, true);
+        r.run (0.2);
+        check (! r.notes().empty() && r.notes()[0] == 84 && ! r.sent.empty() && r.sent[0].value == 64, "volts at CV IN 1 move the octave and a controller");
+    }
+    {
+        Rig r (false);
+        r.put (0, 60);
+        r.project.recording = 1;
+        r.engine.setRunning (true, true);
+        r.run (0.1);
+        r.project.hands[4] = 70;
+        r.run (0.5);
+        const auto& lane = r.pattern().mods[4];
+        check (lane.steps[0] == 70 && lane.steps[1] == 70 && lane.steps[2] == 70 && lane.steps[5] == 0, "a lane's knob turned while recording writes the steps it passes, and no more");
+    }
+}
+
 void checkRandomUse()
 {
     Rig r;
@@ -750,7 +869,7 @@ void checkRandomUse()
     {
         const int q = upTo (8), row = upTo (8), at = upTo (maxSteps);
         auto& p = r.pattern (q);
-        switch (upTo (15))
+        switch (upTo (17))
         {
             case 0: p.mode = (std::uint8_t) (upTo (4) == 0 ? Mode::matriceal : upTo (4) == 0 ? Mode::stochastic : upTo (3) == 0 ? Mode::multitrack : upTo (3) == 0 ? Mode::chord : upTo (2) ? Mode::poly : Mode::mono); p.bass = (std::uint8_t) upTo (2); p.leader = (std::uint8_t) (upTo (2) * upTo (9)); break;
             case 1: p.tracks[(size_t) row].division = (std::uint8_t) upTo (numDivisions); break;
@@ -785,6 +904,28 @@ void checkRandomUse()
                 break;
             }
             case 12: p.drums.density[(size_t) upTo (3)] = (std::uint8_t) upTo (101); p.drums.x = (std::uint8_t) upTo (128); p.tune.newPitch = (std::uint8_t) upTo (9); p.tune.newRhythm = (std::uint8_t) upTo (9); break;
+            case 13:
+            {
+                auto& m = p.mods[(size_t) upTo (numModLanes)];
+                m.steps[(size_t) at] = (std::int8_t) (upTo (256) - 128);
+                m.to[(size_t) upTo (2)] = (std::uint8_t) upTo (256);
+                m.sends[(size_t) upTo (2)] = (std::uint8_t) upTo (256);
+                m.low = (std::int8_t) (upTo (256) - 128);
+                m.init = (std::uint8_t) upTo (256); m.end = (std::uint8_t) upTo (256); m.division = (std::uint8_t) upTo (256); m.linked = (std::uint8_t) upTo (2);
+                m.smooth = (std::uint8_t) upTo (101); m.random = (std::int8_t) (upTo (256) - 128);
+                r.project.hands[(size_t) upTo (numModLanes)] = (std::int16_t) (upTo (400) - 200);
+                break;
+            }
+            case 14:
+            {
+                auto& l = p.lfos[(size_t) upTo (numLfos)];
+                l.wave = (std::uint8_t) upTo (256); l.to = (std::uint8_t) upTo (256); l.sends = (std::uint8_t) upTo (256); l.rate = (std::int8_t) (upTo (256) - 128);
+                l.amount = (std::int8_t) (upTo (256) - 128); l.retrigger = (std::uint8_t) upTo (2); l.phase = (std::uint8_t) upTo (256);
+                r.project.cvs[(size_t) upTo (numCvs)].type = (std::uint8_t) upTo (256);
+                r.project.gates[(size_t) upTo (numGates)].type = (std::uint8_t) upTo (GateSocket::numTypes);
+                r.project.inputs[(size_t) upTo (2)].to = (std::uint8_t) upTo (256);
+                break;
+            }
             case 6: r.s.muted[(size_t) q] = upTo (2) != 0; break;
             case 7: r.engine.keyDown (q, row, 40 + upTo (30), 80); break;
             case 8: r.engine.keyUp (q, row, 40 + upTo (30)); break;
@@ -826,6 +967,7 @@ int main()
     checkDrumsAndLuck();
     checkMatrix();
     checkFollowing();
+    checkMods();
     checkRandomUse();
     std::printf ("%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;

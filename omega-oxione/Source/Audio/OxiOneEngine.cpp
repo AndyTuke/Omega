@@ -41,6 +41,9 @@ void OxiOneEngine::prepare (double engineSampleRate)
     cvSockets = {};
     gateSockets = {};
     stepKeysDown = 0;
+    sent = {};
+    handFor = {};
+    controlIn = sendIn = 0;
     beat = oldBeat = 0.0;
     steps = -1;
     wasRunning = false;
@@ -216,6 +219,7 @@ void OxiOneEngine::play (int sequencer)
 {
     auto& player = players[(size_t) sequencer];
     const auto& pattern = project.playing.playing ((size_t) sequencer);
+    player.moved = movedNow (sequencer);
 
     // Everything due by now, the earliest first; at the same moment ends come before repeats, and those before new steps.
     for (int guard = 0; guard < 256; ++guard)
@@ -283,19 +287,30 @@ void OxiOneEngine::play (int sequencer)
 }
 
 // What the pattern's wandering makes of a step that is about to play. False: it rests this time.
-bool OxiOneEngine::wanders (const Pattern& pattern, int row, std::int64_t count, int voiceLuck, Sound& sound) noexcept
+bool OxiOneEngine::wanders (const Pattern& pattern, const Moved& moved, int row, std::int64_t count, int voiceLuck, Sound& sound) noexcept
 {
+    // First what the lanes, LFOs and inputs make of it, which is the same each time.
+    sound.velocity = moved.on (ModTo::velocity, sound.velocity, 1, 127);
+    if (sound.gate <= gate::longest)
+        sound.gate = moved.on (ModTo::gate, sound.gate, gate::shortest, gate::longest);
+    sound.repeats = moved.on (ModTo::repeats, sound.repeats, 1, 15);
+    sound.glide = moved.on (ModTo::glide, sound.glide, 0, 100);
+    if (const int rests = -moved.of (ModTo::chance); rests > 0 && luck (count, voiceLuck, 50) * 100.0f < (float) rests)
+        return false;
+
     const auto& w = pattern.wander;
     if ((w.spared >> row) & 1)
         return true;
+    const auto as = [&moved] (ModTo to, int own, int low = 0) { return moved.on (to, own, low, 100); };
+    const int trig = as (ModTo::wTrig, w.trig), again = as (ModTo::wRetrigger, w.retrigger, -100), velocity = as (ModTo::wVelocity, w.velocity), length = as (ModTo::wGate, w.gate), repeats = as (ModTo::wRepeats, w.repeats);
     const auto chance = [&] (int percent, std::uint32_t what) { return percent > 0 && luck (count, voiceLuck, what) * 100.0f < (float) percent; };
     const auto either = [&] (std::uint32_t what) { return luck (count, voiceLuck, what) * 2.0f - 1.0f; };
-    if (chance (w.trig, 51) || chance (w.retrigger < 0 ? -w.retrigger : w.retrigger / 3, 52))
+    if (chance (trig, 51) || chance (again < 0 ? -again : again / 3, 52))
         return false;
-    sound.velocity = std::clamp (sound.velocity + (int) std::lround (either (53) * 0.64f * (float) w.velocity), 1, 127);
+    sound.velocity = std::clamp (sound.velocity + (int) std::lround (either (53) * 0.64f * (float) velocity), 1, 127);
     if (sound.gate <= gate::longest)
-        sound.gate = std::clamp ((int) std::lround ((float) sound.gate * std::exp2 (either (54) * 0.02f * (float) w.gate)), (int) gate::shortest, (int) gate::longest);
-    if (chance (w.repeats, 55) || chance (w.retrigger, 56))
+        sound.gate = std::clamp ((int) std::lround ((float) sound.gate * std::exp2 (either (54) * 0.02f * (float) length)), (int) gate::shortest, (int) gate::longest);
+    if (chance (repeats, 55) || chance (again, 56))
         sound.repeats = 2 + std::min (2, (int) (luck (count, voiceLuck, 57) * 3.0f));
     return true;
 }
@@ -329,11 +344,11 @@ void OxiOneEngine::beginStep (int sequencer, int row)
 
     auto& step = pattern.steps[(size_t) row][(size_t) l.step];
     if (mode == Mode::stochastic)
-        inventStep (pattern, step, count, voiceLuck);
+        inventStep (pattern, player.moved, step, count, voiceLuck);
     auto notes = Notes::checked (step.notes);
     auto sound = step.getSound();
     if (mode == Mode::multitrack && row < numDrumLines && notes == 0)
-        if (const auto hit = drums::at (pattern.drums, row, l.step, count, voiceLuck); hit.on)
+        if (const auto hit = drums::at (pattern.drums, row, l.step, count, voiceLuck, player.moved.of (ModTo::drums)); hit.on)
         {
             notes = Notes::only (track.note);
             sound = {};
@@ -348,7 +363,7 @@ void OxiOneEngine::beginStep (int sequencer, int row)
     const bool passes = isOn && when::passes (sound.trig, { round, luck (count, voiceLuck, 3), l.lastPassed, project.flowHeld != 0 });
     if (isOn && sound.trig > when::always && sound.trig != when::before && sound.trig != when::notBefore)
         l.lastPassed = passes;
-    const bool drops = passes && ! wanders (pattern, row, count, voiceLuck, sound);
+    const bool drops = passes && ! wanders (pattern, player.moved, row, count, voiceLuck, sound);
     if (! passes || byHand || drops)
     {
         if (! byHand)
@@ -414,16 +429,18 @@ void OxiOneEngine::strike (int sequencer, int row, double at, double stepBeats)
     int by = movesNow ? l.climb.after (climbs) : 0;
     if (l.sound.range > 0)
         by += (int) std::floor (luck (l.count * 16 + l.repeatIndex, sequencer * numRows + row, 6) * (float) (2 * l.sound.range + 1)) - l.sound.range;
-    const int transpose = settings.transpose[(size_t) sequencer];
+    int transpose = settings.transpose[(size_t) sequencer];
     int octaves = 0;
     if (const auto& w = pattern.wander; ((w.spared >> row) & 1) == 0)
     {
         const auto chance = [&] (int percent, std::uint32_t what) { return luck (l.count - 1, sequencer * numRows + row, what) * 100.0f < (float) percent; };
-        if (chance (w.octave, 41))
+        if (chance (player.moved.on (ModTo::wOctave, w.octave, 0, 100), 41))
             octaves = luck (l.count - 1, sequencer * numRows + row, 42) < 0.5f ? -12 : 12;
-        if (chance (w.note, 43))
+        if (chance (player.moved.on (ModTo::wNote, w.note, 0, 100), 43))
             by += (int) std::floor (luck (l.count - 1, sequencer * numRows + row, 44) * 9.0f) - 4;
     }
+    octaves += 12 * player.moved.of (ModTo::octave);
+    transpose += player.moved.of (ModTo::pitch);
     const auto chord = leadersChord (sequencer);
     const int chordSize = Notes::count (chord), home = pattern.rows() > 1 ? (int) track.note : (int) pattern.root;
     auto notes = Notes::each (l.notes, [&] (int n)
@@ -442,8 +459,12 @@ void OxiOneEngine::strike (int sequencer, int row, double at, double stepBeats)
     int strum = 0;
     if (mode == Mode::chord)
     {
-        notes = notesOf (l.chord, Notes::at (notes, 0), scale, pattern.bass != 0);
-        strum = l.chord.strum;
+        auto kind = l.chord;
+        kind.type = player.moved.on (ModTo::chordType, kind.type, 0, Chord::numTypes - 1);
+        kind.voicing = player.moved.on (ModTo::voicing, kind.voicing, 0, Chord::numVoicings - 1);
+        kind.spread = player.moved.on (ModTo::spread, kind.spread, 0, Chord::mostSpread);
+        strum = player.moved.on (ModTo::strum, kind.strum, -100, 100);
+        notes = notesOf (kind, Notes::at (notes, 0), scale, pattern.bass != 0);
         l.bass = pattern.bass != 0 ? Notes::at (notes, 0) : -1;
     }
 
@@ -561,12 +582,12 @@ void OxiOneEngine::sound (int sequencer, int row, int note, int velocity, double
 }
 
 // A step of a tune made up by luck: made the first time it is come to, then every so often anew.
-void OxiOneEngine::inventStep (Pattern& pattern, Step& step, std::int64_t count, int voiceLuck) noexcept
+void OxiOneEngine::inventStep (Pattern& pattern, const Moved& moved, Step& step, std::int64_t count, int voiceLuck) noexcept
 {
     const auto& tune = pattern.tune;
     const bool isNew = ! step.isOn();
     const auto falls = [&] (int level, std::uint32_t what) { return luck (count, voiceLuck, what) * (float) Luck::most < (float) level; };
-    if (isNew || falls (tune.newPitch, 61))
+    if (isNew || falls (moved.on (ModTo::newPitch, tune.newPitch, 0, Luck::most), 61))
     {
         const auto scale = pattern.scaleOnRoot();
         const int lowest = pattern.root - pattern.root % 12;
@@ -594,8 +615,8 @@ void OxiOneEngine::inventStep (Pattern& pattern, Step& step, std::int64_t count,
             note += 12 * octaves[(size_t) std::min (numOctaves - 1, (int) (luck (count, voiceLuck, 63) * (float) numOctaves))];
         step.notes = Notes::only (lowest + note);
     }
-    if (isNew || falls (tune.newRhythm, 64))
-        step.changeSound ([&] (Sound& s) { s.muted = ! falls (tune.density, 65); });
+    if (isNew || falls (moved.on (ModTo::newRhythm, tune.newRhythm, 0, Luck::most), 64))
+        step.changeSound ([&] (Sound& s) { s.muted = ! falls (moved.on (ModTo::density, tune.density, 0, Luck::most), 65); });
 }
 
 // What a matrix's track does at this tick. False: nothing begins.
@@ -619,7 +640,7 @@ bool OxiOneEngine::beginMatrixStep (int sequencer, int row, std::int64_t count)
         l.sound.velocity = v[Lane::velocity];
         l.sound.gate = v[Lane::gate];
         l.sound.glide = v[Lane::glide];
-        l.fired = v[Lane::trigger] != 0 && v[Lane::retrigger] > 0 && luck (count, voiceLuck, 90) * 100.0f < (float) v[Lane::chance] && wanders (pattern, row, count, voiceLuck, l.sound);
+        l.fired = v[Lane::trigger] != 0 && v[Lane::retrigger] > 0 && luck (count, voiceLuck, 90) * 100.0f < (float) v[Lane::chance] && wanders (pattern, players[(size_t) sequencer].moved, row, count, voiceLuck, l.sound);
         if (l.fired && l.sound.repeats == 1)
             l.sound.repeats = v[Lane::retrigger];
         const auto& track = pattern.tracks[(size_t) row];
@@ -704,7 +725,7 @@ void OxiOneEngine::playArp (int sequencer, bool byHand)
     if (rolls || arpSounds (set, a.tick))
     {
         const int row = std::min (a.row, pattern.rows() - 1), voiceLuck = sequencer * numRows + row;
-        const int gatePercent = rolls ? 50 : std::clamp<int> (set.gate, gate::shortest, gate::longest);
+        const int gatePercent = rolls ? 50 : player.moved.on (ModTo::arpGate, set.gate, gate::shortest, gate::longest);
         const float accent = rolls ? 0.0f : (float) set.accent * 0.01f * (a.tick % 4 == 0 ? 0.6f : -0.3f);
         const int velocity = std::clamp ((int) std::lround ((float) a.velocity * (1.0f + accent)), 1, 127);
         const double until = at + a.beats * gatePercent * 0.01;
@@ -718,7 +739,7 @@ void OxiOneEngine::playArp (int sequencer, bool byHand)
             for (int i = 0; i < Notes::count (a.notes); ++i)
                 one (Notes::at (a.notes, i));
         else
-            one (Arpeggio::note (set.type, a.notes, std::clamp<int> (set.octaves, -7, 7), a.count, voiceLuck));
+            one (Arpeggio::note (set.type, a.notes, player.moved.on (ModTo::arpOctaves, set.octaves, -7, 7), a.count, voiceLuck));
         ++a.count;
     }
     ++a.tick;
@@ -982,9 +1003,143 @@ void OxiOneEngine::tick()
         for (auto& p : players)
             for (auto& l : p.lines)
                 l.repeatAt = l.strum.at = forever;
+        letControllersGo();
     }
     wasRunning = going;
+    if (--controlIn <= 0)
+    {
+        controlIn = std::max (1, (int) (0.001 * sampleRate));
+        control();
+    }
     driveSockets();
+}
+
+// ---- What moves the steps, the sockets and other people's controllers
+
+// The volts at an input, 5 of them the whole of it.
+float OxiOneEngine::inputNow (int i) const noexcept
+{
+    return bay.isCabled (inCv1 + i) ? std::clamp (bay.read (inCv1 + i) / 5.0f, -1.0f, 1.0f) : 0.0f;
+}
+
+Moved OxiOneEngine::movedNow (int sequencer) const noexcept
+{
+    Moved moved;
+    addSources (moved, project.playing.playing ((size_t) sequencer), modTime (sequencer), sequencer);
+    for (int i = 0; i < 2; ++i)
+        if (const auto& in = project.inputs[(size_t) i]; in.to != 0 && sequencerOf (in) == sequencer)
+            moved.add (in.to, inputNow (i) * (float) in.amount * 0.01f);
+    return moved;
+}
+
+// A thousand times a second: the sockets that carry a lane or an LFO, and the lanes that are being recorded. Controllers go out
+// a fifth as often, and only as they change.
+void OxiOneEngine::control()
+{
+    if (! clock.isRunning())
+        return;
+    for (size_t i = 0; i < numCvs; ++i)
+        if (const auto& set = project.cvs[i]; set.type >= CvSocket::firstSource && set.sequencer >= 1 && set.sequencer <= numSequencers)
+        {
+            // A lane gives 0 to 5 volts, or as far below; an LFO, which goes both ways, stands around the middle of it.
+            const int from = set.sequencer - 1, source = std::min<int> (set.type - CvSocket::firstSource, numModSources - 1);
+            const float v = sourceValue (project.playing.playing ((size_t) from), source, modTime (from), from);
+            auto& s = cvSockets[i];
+            s.target = std::clamp ((source >= numModLanes ? 0.5f * (v + 1.0f) : v) * 5.0f + (float) set.offset / 12.0f, -3.0f, 5.0f);
+            s.rate = std::abs (s.target - s.volts) / (float) std::max (1, controlIn);
+        }
+    recordLanes();
+    if (--sendIn <= 0)
+    {
+        sendIn = 5;
+        sendControllers();
+    }
+}
+
+// While REC is on and a lane's knob is being turned, the steps it passes take the knob's value; and for a moment after, so
+// that a hand that rests does not leave holes.
+void OxiOneEngine::recordLanes()
+{
+    const int s = project.selected & 7;
+    auto& pattern = project.playing.playing ((size_t) s);
+    const auto time = modTime (s);
+    for (size_t i = 0; i < numModLanes; ++i)
+    {
+        auto& lane = pattern.mods[i];
+        int at = 0;
+        const auto& t = pattern.tracks[0];
+        valueOf (lane, time.passed, t.first(), t.length(), 0, &at);
+        project.lanesOn[i] = (std::int16_t) at;
+        if (const int hand = project.hands[i]; hand != Project::noHand)
+        {
+            handValue[i] = hand;
+            handFor[i] = 300;
+            project.hands[i] = (std::int16_t) Project::noHand;
+        }
+        if (handFor[i] > 0)
+        {
+            --handFor[i];
+            if (project.recording != 0)
+                lane.steps[(size_t) at] = (std::int8_t) std::clamp (handValue[i], -100, 100);
+        }
+    }
+}
+
+void OxiOneEngine::sendTo (int sequencer, int place, int what, int value)
+{
+    auto& last = sent[(size_t) sequencer][(size_t) place];
+    if (last.what == what && last.value == value)
+        return;
+    const auto was = std::exchange (last, { what, value });
+    const int channel = (project.playing.playing ((size_t) sequencer).tracks[0].channel & 15) + 1;
+    if (was.what == send::bend && what != send::bend && was.value >= 0)
+        listener.controllerChanged (channel, send::bend, send::centre); // the wheel is not left where it was
+    if (what != send::nothing)
+        listener.controllerChanged (channel, what, value);
+}
+
+void OxiOneEngine::sendControllers()
+{
+    for (int s = 0; s < numSequencers; ++s)
+    {
+        const auto& p = project.playing.playing ((size_t) s);
+        const auto time = modTime (s);
+        const bool silent = settings.muted[(size_t) s];
+        const auto put = [&] (int place, int what, float v, int low, int high)
+        {
+            what = std::min<int> (what, send::count - 1);
+            sendTo (s, place, what, what == send::nothing ? -1 : send::valueFor (what, v, low, high));
+        };
+        for (int i = 0; i < numModLanes; ++i)
+        {
+            const auto& lane = p.mods[(size_t) i];
+            const bool wanted = (lane.sends[0] | lane.sends[1]) != 0 && lane.muted == 0 && ! silent;
+            const float v = wanted ? sourceValue (p, i, time, s) : 0.0f;
+            for (int k = 0; k < 2; ++k)
+                put (2 * i + k, wanted ? (int) lane.sends[(size_t) k] : (int) send::nothing, v, lane.low, lane.high);
+        }
+        for (int i = 0; i < numLfos; ++i)
+        {
+            const int what = silent ? 0 : (int) p.lfos[(size_t) i].sends;
+            const float v = what != 0 ? sourceValue (p, numModLanes + i, time, s) : 0.0f;
+            put (2 * numModLanes + i, what, what == send::bend ? v : 0.5f * (v + 1.0f), 0, 127);
+        }
+        for (int i = 0; i < 2; ++i)
+        {
+            const auto& in = project.inputs[(size_t) i];
+            const bool mine = sequencerOf (in) == s && bay.isCabled (inCv1 + i);
+            put (2 * numModLanes + numLfos + i, mine ? (int) in.sends : (int) send::nothing, inputNow (i) * (float) in.amount * 0.01f, 0, 127);
+        }
+    }
+}
+
+// It has stopped: every wheel back to its middle, and next time everything is sent anew.
+void OxiOneEngine::letControllersGo()
+{
+    for (int s = 0; s < numSequencers; ++s)
+        for (int i = 0; i < numSent; ++i)
+            sendTo (s, i, send::nothing, -1);
+    handFor = {};
 }
 
 void OxiOneEngine::driveSockets()
@@ -993,7 +1148,7 @@ void OxiOneEngine::driveSockets()
     {
         auto& s = cvSockets[i];
         const auto& set = project.cvs[i];
-        if (const int from = set.sequencer; from >= 1 && from <= numSequencers)
+        if (const int from = set.sequencer; from >= 1 && from <= numSequencers && set.type < CvSocket::firstSource)
         {
             const auto& v = players[(size_t) from - 1].voices[std::min<size_t> (set.voice, 7)];
             if (v.note >= 0)
@@ -1019,6 +1174,14 @@ void OxiOneEngine::driveSockets()
         {
             const double part = beat / divisions[std::min<size_t> (set.division, numDivisions - 1)].beats;
             high = clock.isRunning() && part - std::floor (part) < 0.5;
+        }
+        else if (const int whose = set.sequencer; set.type == GateSocket::over)
+        {
+            high = s.high;
+            if (! clock.isRunning() || whose < 1 || whose > numSequencers)
+                high = false;
+            else if (controlIn == 1)
+                high = sourceValue (project.playing.playing ((size_t) whose - 1), std::min<int> (set.voice, numModSources - 1), modTime (whose - 1), whose - 1) * 127.0f > (float) set.threshold;
         }
         else if (const int from = set.sequencer; from >= 1 && from <= numSequencers)
         {

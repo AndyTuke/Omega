@@ -63,6 +63,7 @@ GrindProcessor::GrindProcessor() : SynthProcessor (product, stateType, createLay
         cacheButton (b.id);
     cacheCableParameters (engine.patchBay());
     engine.setRunning (false, true);
+    patterns.startWith (engine.memory());
     captureDefaultState();
 }
 

@@ -94,6 +94,7 @@ Mother32Processor::Mother32Processor() : SynthProcessor (product, stateType, cre
         cacheButton (b.id);
     cacheCableParameters (engine.patchBay());
     engine.setRunning (false, true);
+    patterns.startWith (engine.sequencerState());
     captureDefaultState();
 }
 

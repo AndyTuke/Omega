@@ -10,7 +10,7 @@ Built in four stages. The first two are done, 2026-12-30.
 |---|---|---|
 | 1 | Mono, poly and multitrack sequencers; the step's settings, accumulator, conditions; patterns; recording; sockets | done |
 | 2 | Chord, stochastic and matriceal sequencers; harmoniser, arpeggiators, roller, generators, RANDOM | done |
-| 3 | Domino, Saga and the MIDI file player; modulation lanes, LFOs, the voltage inputs | to do |
+| 3 | Modulation lanes, LFOs, the voltage inputs (done); Domino, Saga and the MIDI file player (to do) | under way |
 | 4 | Arranger, FLOW's loops, groove, snapshots, PERFORM | to do |
 
 Keys whose stage has not come say NOT YET on the screen.
@@ -35,6 +35,9 @@ Keys whose stage has not come say NOT YET on the screen.
 | 2026-12-30 | The harmoniser | A follower's degrees are the notes of the leader's chord, the lowest nearest to its own root. SCAL turned below its first scale, then ROOT says whose |
 | 2026-12-30 | An arpeggio's rhythm | Its ticks stay on the song's grid; its order begins again with each new chord |
 | 2026-12-30 | The chord types, the drum rhythms and the presets | Our own |
+| 2026-12-30 | The LFOs' rates and waves | Our own set. Worked out from the place in the song, so the same place gives the same value |
+| 2026-12-30 | What the two voltage inputs do | SHIFT and MOD opens their page: each is sent to a destination with an amount |
+| 2026-12-30 | The modulation matrix, and MIDI controllers taking over a lane | Left out: a lane, an LFO or an input already reaches every destination |
 | 2026-12-30 | Bluetooth, USB, power, the maker's app | Left out |
 
 ## Behaviour
@@ -61,7 +64,9 @@ Keys whose stage has not come say NOT YET on the screen.
 
 **Recording** from the pads as a keyboard or from MIDI, to the nearest step or as loosely as it was played; or step by step.
 
-**Out of the sockets:** each CV carries a sequencer's pitch or velocity, each GATE its notes, an accent or a clock; a gate can be turned upside down. CLOCK OUT at 24, 4, 2 or 1 pulses to a beat; CLOCK IN the same.
+**Modulation:** every sequencer has eight lanes of a value to each step, each going round with the notes or with its own length and division, stepped or sliding from one to the next, with some luck if wanted, and two LFOs of 23 waves, in time with the song or at a speed of their own. A lane or an LFO goes out as a MIDI controller, as pitch bend or pressure, to a CV socket, or moves something of the sequencer itself. Lanes are drawn on the pads and recorded from the knobs or from MIDI controllers. The two voltage inputs can move the same things.
+
+**Out of the sockets:** each CV carries a sequencer's pitch or velocity, a lane or an LFO, each GATE its notes, an accent, a clock or a lane that rises over half; a gate can be turned upside down. CLOCK OUT at 24, 4, 2 or 1 pulses to a beat; CLOCK IN the same.
 
 **Tempo:** the song's, its own, MIDI clock or CLOCK IN (CONFIG).
 
@@ -71,4 +76,4 @@ Keys whose stage has not come say NOT YET on the screen.
 
 ## Tests
 
-`EngineTests.cpp` (timing, every direction, conditions, repeats, the accumulator, launching, recording, the sockets, chords, arpeggios, tunes by luck, matrices, following, and 1,500 random changes while it plays), `SurfaceTests.cpp` (what the pads, keys and knobs do, and 40,000 presses at random) and `ProcessorTests.cpp` (notes to the host, tempo and MIDI clock, saving, damaged projects, presets, the window).
+`EngineTests.cpp` (timing, every direction, conditions, repeats, the accumulator, launching, recording, the sockets, chords, arpeggios, tunes by luck, matrices, following, modulation, and 1,500 random changes while it plays), `SurfaceTests.cpp` (what the pads, keys and knobs do, and 40,000 presses at random) and `ProcessorTests.cpp` (notes to the host, tempo and MIDI clock, saving, damaged projects, presets, the window).

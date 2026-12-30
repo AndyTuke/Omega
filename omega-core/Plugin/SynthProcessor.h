@@ -95,6 +95,8 @@ protected:
     // From tickEngine: a note to whatever the host plays with this product's notes (its info says producesMidi), at this
     // sample. A note still sounding is ended when the plugin is bypassed.
     void sendNote (int channel, int note, bool on, int velocity = 100) noexcept;
+    // Anything but a note, such as a controller; dropped when the block is nearly full.
+    void sendControl (const juce::MidiMessage&) noexcept;
     void endSentNotes (juce::MidiBuffer&) noexcept override;
 
     // Called when the sample rate is known: the engine runs at kEngineOversampling times the host rate.

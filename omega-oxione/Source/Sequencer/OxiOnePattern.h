@@ -288,6 +288,25 @@ struct Matrix
     Cell<std::int8_t> low { -7 }, high { 7 };            // where the intervals turn over
 };
 
+// A line of values beside the notes: a hundredth each, up or down. It moves up to two things of the sequencer's own and up to
+// two controllers of what it plays (OxiOneMod.h).
+inline constexpr int numModLanes = 8, numLfos = 2, numModSources = numModLanes + numLfos;
+struct ModLane
+{
+    std::array<Cell<std::int8_t>, maxSteps> steps {};
+    Cell<std::int8_t> offset { 0 }, random { 0 }, low { 0 }, high { 127 }; // the last two: of the controllers
+    std::array<Cell<std::int8_t>, 2> amount { Cell<std::int8_t> { (std::int8_t) 100 }, Cell<std::int8_t> { (std::int8_t) 100 } };
+    std::array<Cell<std::uint8_t>, 2> to {}, sends {}; // ModTo; send:: something
+    Cell<std::uint8_t> init { 0 }, end { pageSteps - 1 }, division { sixteenths }, smooth { 0 }, muted { 0 };
+    Cell<std::uint8_t> linked { 1 }; // goes round with the notes, from their first step to their last
+};
+struct Lfo
+{
+    Cell<std::uint8_t> wave { 0 }, retrigger { 0 }, to { 0 }, sends { 0 };
+    Cell<std::int8_t> rate { -5 }, amount { 100 }, offset { 0 }; // the rate below nought: a division of the song's, from -10
+    Cell<std::uint8_t> phase { 0 };
+};
+
 struct Pattern
 {
     Cell<std::uint8_t> mode { (std::uint8_t) Mode::mono }, scale { 0 }, root { 48 }, swing { 50 }, voices { 7 };
@@ -297,6 +316,8 @@ struct Pattern
     Arp gridArp, keyArp; // of the steps' chords; of the keys held
     Drums drums;
     Luck tune;
+    std::array<ModLane, numModLanes> mods;
+    std::array<Lfo, numLfos> lfos;
     std::array<Matrix, numMatrixTracks> matrix;
     std::array<Track, numRows> tracks;
     std::array<std::array<Step, maxSteps>, numRows> steps;

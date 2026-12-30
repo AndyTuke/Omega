@@ -95,6 +95,14 @@ void aWrittenPatternIsSaved()
     const auto p = b->savedMemory().patterns[3][0];
     CHECK (p.notes[0].key == 3 && p.notes[1].key == 7 && p.notes[1].accent == 1);
     CHECK (p.times[0] == Time::note && p.times[1] == Time::tie && p.times[2] == Time::note && p.times[3] == Time::rest);
+
+    // A factory sound is only a sound: what was written stays. Init is a new machine.
+    b->getPresets().loadFactory (1);
+    run (*b, 2);
+    CHECK (b->savedMemory().patterns[3][0].notes[1].key == 7);
+    b->getPresets().loadInit();
+    run (*b, 2);
+    CHECK (b->savedMemory().patterns[3][0].notes[1].key != 7);
 }
 
 // The lights the panel shows, and the keys that are the pattern parameter's.

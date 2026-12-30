@@ -82,6 +82,19 @@ void ProcessorBase::restoreDefaultState()
         restorePreset (*defaultState);
 }
 
+void ProcessorBase::restoreDefaultSound()
+{
+    if (defaultState == nullptr)
+        return;
+    juce::XmlElement sound (*defaultState);
+    for (const auto& name : playersOwn()) // a state that does not mention them leaves them as they are
+    {
+        sound.removeAttribute (name);
+        sound.deleteAllChildElementsWithTagName (name);
+    }
+    restorePreset (sound);
+}
+
 bool ProcessorBase::restorePreset (const juce::XmlElement& preset)
 {
     if (! preset.hasTagName (savedStateType.toString()))

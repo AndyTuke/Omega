@@ -19,9 +19,9 @@ inline constexpr const char* weights[numDrumLines][numStyles] = {
 };
 
 struct Hit { bool on = false; int velocity = 0; };
-inline Hit at (const Drums& d, int line, int step, std::int64_t count, int voiceLuck) noexcept
+inline Hit at (const Drums& d, int line, int step, std::int64_t count, int voiceLuck, int denser = 0) noexcept
 {
-    const float x = (float) d.x / 127.0f, y = (float) d.y / 127.0f, density = (float) d.density[(size_t) line] * 0.01f;
+    const float x = (float) d.x / 127.0f, y = (float) d.y / 127.0f, density = d.density[(size_t) line] == 0 ? 0.0f : (float) std::clamp (d.density[(size_t) line] + denser, 0, 100) * 0.01f;
     const auto weight = [&] (int style) { return (float) (weights[line][style][step & 31] - '0') / 9.0f; };
     const float top = weight (straight) + (weight (broken) - weight (straight)) * x, bottom = weight (slow) + (weight (latin) - weight (slow)) * x;
     const float w = top + (bottom - top) * y + (luck (count, voiceLuck, 81) - 0.5f) * (float) d.chaos * 0.01f;

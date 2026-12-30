@@ -421,6 +421,7 @@ private:
     {
         auto& t = track();
         t.bars[(size_t) writeAt] = barChosen();
+        transpose = 0; // it is the bar's now, not the whole machine's
         ++writeAt;
         const bool atEnd = std::exchange (ending, false);
         t.length = (std::uint8_t) (atEnd || writeAt > t.size() ? writeAt : t.size());
