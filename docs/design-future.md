@@ -44,11 +44,12 @@ The owner's queue (2026-12-25), each a close clone and each a rack instrument fr
 | 14 | [TD-3 and TD-3-MO](td3/design.md) | Roland TB-303 | one engine, sequencer and panel for two machines: one oscillator, a ringing filter, a pattern sequencer with accent and slide; 5 and 13 sockets |
 | 15 | [Grind](grind/design.md) | Behringer Grind | a digital oscillator with 28 models in three banks, knobs and toggle switches, 34 sockets, the Mother-32's kind of sequencer with an arpeggiator |
 | 16 | [V-Sample](vsample/design.md) | Korg volca sample | ten parts playing samples, eleven knobs a part that can be recorded step by step, 16 step keys, 10 sequences and 6 songs; 3 sockets |
-| 17 | BC-5 (`docs/bc5/design.md`, to be written) | Cre8audio Boom Chick | 29 knobs, 16 step keys, 18 sockets; five analogue voices on six tracks, each track with its own length and speed |
+| 17 | [BC-5](bc5/design.md) | Cre8audio Boom Chick | 29 knobs, 16 step keys, 18 sockets; five analogue voices on six tracks, each track with its own length and speed |
+| 18 | AB-16 (`docs/ab16/design.md`, to be written) | Korg SQ-1 (MK2) | two rows of eight knobs and eight lit keys, a mode knob with eight positions, sockets for two voltages, two gates and sync; no sound of its own |
 
 The drum machines have a drum sequencer with 16 step keys, patterns and songs, and the SDS-3's, still to come, will use it too. That sequencer is one shared part in omega-core with a panel layout per product, never one written per product. Its core is `omega-core/Sequencer/DrumSequencer.h`: 32 patterns (16 keys, A and B) of up to 64 steps and 24 voices, accents, a pattern change that waits for the bar line, and a place on the host's timeline. `omega-core/Sequencer/DrumPlayer.h` plays it: the host, MIDI clock, a sync jack or its own tempo, with swing and recording by hand. Songs and steps left out are in it since the V-Sample. The BC-5, whose tracks each run by themselves, brings a second shared one, `TrackSequencer` ([design-plugin-family.md](design-plugin-family.md), "Tracks that run by themselves").
 
-Numbers 1 to 16 are written; number 17 is not started.
+Numbers 1 to 17 are written; number 18 was begun on 2026-12-30.
 
 ## Unscheduled ideas
 

@@ -20,6 +20,8 @@ A family of Windows VST3 + CLAP synth and sequencer plugins, each modelled on a 
 | Drum machine | Behringer RD-9 (after the Roland TR-909) | Seven drums modelled from the original's circuit and four cymbals of our own making played as its memory chips are, 32 patterns with two kinds of accent, flams, repeats and chance, a wave designer and a filter. |
 | Hybrid mono synth | Behringer Grind | Mono synth: a digital oscillator with twenty models in two banks (sixteen from Plaits' open source, four ours), a low-pass and high-pass filter, envelope, LFO, a low-pass gate, a 32-step sequencer, an arpeggiator and a patch bay. |
 | Sample sequencer | Korg volca sample | Ten parts playing a hundred samples, the player's own among them, at the original's 31.25 kHz, with 16 steps, recorded knob movements, a reverb and a bass and treble isolator. |
+| Drum machine | Cre8audio Boom Chick | Five analogue-style voices on six tracks, each track with its own length and speed, with rolls, chance, shifted steps and a patch bay. |
+| Step sequencer (being written) | Korg SQ-1 (MK2) | Two rows of eight steps, played one after the other, in turn or side by side, with a voltage and a gate for each row. No sound of its own. |
 | Omega Rack (owner name, 2026-12-23) | none (an Omega container) | Eight slots, each holding any Omega instrument or nothing, patched together with cables, with a basic mixer. Plugin and Standalone. See "Hosting instruments: Omega Rack" below and [rack/design.md](rack/design.md). |
 
 Product names, plugin codes and folder names are set by the owner and recorded in [design-naming.md](design-naming.md) before a product folder is created.
@@ -153,6 +155,14 @@ The patchable synths (DFAM, Subharmonicon, Mother-32) share `Plugin/SynthProcess
 - **Luck is worked out from the count of the clock** (chance and humanize), not thrown: the block size changes nothing, and a song written to a file sounds the same each time.
 - What the maker saves with a sequence (length, division, swing and so on) is in the pattern; what stays when the sequence changes (mutes, tempo, clock source) is a parameter.
 - Making patterns (Euclid, random) is plain functions in omega-core that return a pattern; what the keys do stays in the product.
+
+**Sequencers with no sound of their own** (ruling 2026-12-30, before the Omega AB-16, the third with rows of knobs; to be written with it). The 1601, the BQ-10 and the AB-16 derive from `Plugin/SequencerProcessor`, keep time with `Sequencer/StepClock` and carry volts in a `PatchBay`. What the first two each wrote for themselves moves into omega-core before the third is written, and they move onto it with their behaviour unchanged:
+
+- `Sequencer/StepClock.h` also takes over whether the sequence runs: START, the DAW's transport and joining the song in its place. The bass line machines (`Audio/BassLineEngine.h`) hold the same code and move too.
+- `Sequencer/RowNotes.h`: a row's voltage and gate as a MIDI note, with the short wait that lets a cable to RESET act first, and `noteFromVolts` (0 V is note 36).
+- `Sequencer/Random.h` gains `luck`, taken out of `TrackPlayer`: chance worked out from the place in the song. The 1601 and the BQ-10 keep their own random orders, as another would change songs already made with them.
+- Scales are `Sequencer/Quantizer.h`; `TuningQuantizer` is for the Subharmonicon's tunings and has no minor. A slide is `Audio/Smoother.h`.
+- The order of the steps, what the keys do and the panel stay in each product.
 
 ## Hosting instruments: Omega Rack
 
