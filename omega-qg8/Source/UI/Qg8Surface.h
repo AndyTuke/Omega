@@ -1,7 +1,9 @@
 #pragma once
 
+#include "Sequencer/Qg8Arps.h"
 #include "Sequencer/Qg8Chords.h"
 #include "Sequencer/Qg8Generators.h"
+#include "Sequencer/Qg8Matrix.h"
 #include "Sequencer/Qg8Project.h"
 
 #include <algorithm>
@@ -90,12 +92,12 @@ public:
     int row() const { return project.selectedRow; }
 
 private:
-    enum class View { steps, velocity, gates, repeats, keys, load, save, sockets };
-    enum class Menu { none, setup, track, stepsAll, stepHeld, nudge, config, recording, socket, transposing, euclid, randomise, wander };
+    enum class View { steps, velocity, gates, repeats, lane, keys, load, save, sockets };
+    enum class Menu { none, setup, track, stepsAll, stepHeld, nudge, config, recording, socket, transposing, euclid, randomise, wander, arp };
     struct Knob { std::string name, value; std::function<void (int)> turn; std::function<void()> tap; };
 
     Pattern& pattern() const { return project.playing.edited ((size_t) selected()); }
-    int line() const { return pattern().rows() > 1 ? row() : 0; }
+    int line() const { return std::min (row(), pattern().rows() - 1); }
     Track& track() const { return pattern().tracks[(size_t) line()]; }
     Step& step (int at) const { return pattern().steps[(size_t) line()][(size_t) at]; }
     ScaleOnRoot scale() const { return pattern().scaleOnRoot(); }
@@ -109,6 +111,11 @@ private:
     void say (std::string text) { message = std::move (text); messageFor = 30; }
     void turnTo (View v) { view = view == v ? View::steps : v; menu = Menu::none; menuPage = 0; }
     void open (Menu m) { menu = menu == m ? Menu::none : m; menuPage = 0; }
+    void settle() // no page that this sequencer's mode does not have
+    {
+        if (isMatrix() ? view == View::velocity || view == View::gates || view == View::repeats : view == View::lane)
+            view = View::steps;
+    }
     void letGo (Key k) { latched[(size_t) k] = false; }
     void select (int sequencer);
     void pressSequencer (int sequencer, bool shifted);
@@ -124,6 +131,24 @@ private:
     std::string chordPadHint (int column, int padRow) const;
     bool isChords() const { return pattern().getMode() == Mode::chord; }
     Chord handChord() const { return Chord::from (project.handChord); }
+    // A tune made up by luck: the pads say what is likely.
+    bool isTune() const { return pattern().getMode() == Mode::stochastic; }
+    void pressTune (int column, int padRow, bool canClear);
+    Colour tuneColour (int column, int padRow) const;
+    std::string tuneHint (int column, int padRow) const;
+    // A matrix: four tracks side by side, each with its sixteen steps, the pads of its lanes and its own along the bottom.
+    bool isMatrix() const { return pattern().getMode() == Mode::matriceal; }
+    int laneOn() const { return lanes[(size_t) line()]; }
+    Lane& laneNow() const { return pattern().matrix[(size_t) line()].lanes[(size_t) laneOn()]; }
+    void pressMatrix (int column, int padRow, bool held);
+    void pressLane (int column, int padRow);
+    void setLaneEnd (int at);
+    Colour laneColour (int kind, int value) const;
+    Colour matrixColour (int column, int padRow) const;
+    std::string matrixHint (int column, int padRow) const;
+    std::vector<Knob> matrixKnobs() const;
+    void generateLane();
+    bool arpIsOfSteps() const { return view != View::keys && (isChords() || pattern().getMode() == Mode::poly); }
     void placeNote (int at, int note);
     void tieTo (int column);
     void shift (int across, int up);
@@ -143,7 +168,7 @@ private:
     std::vector<Knob> knobs() const;
     std::vector<Knob> generatorKnobs() const;
     void generate();                                     // GEN's or RANDOM's, from the pattern as it was when the page was opened
-    int pagesOf (Menu m) const { return m == Menu::stepsAll || m == Menu::stepHeld ? (isChords() ? 4 : 3) : m == Menu::euclid ? 2 : 1; }
+    int pagesOf (Menu m) const { return m == Menu::stepsAll || m == Menu::stepHeld ? (isMatrix() ? 1 : isChords() ? 4 : 3) : m == Menu::euclid ? (isMatrix() ? 1 : pattern().getMode() == Mode::multitrack && line() < numDrumLines ? 3 : 2) : m == Menu::arp ? 2 : 1; }
     std::string titleOf (Menu) const;
     Colour stepColour (int column, int padRow) const;
 
@@ -152,6 +177,7 @@ private:
     View view = View::steps;
     Menu menu = Menu::none;
     int menuPage = 0, page = 0, octave = 0, keyOctave = 3, socket = 0, wantedMode = -1;
+    std::array<int, numMatrixTracks> lanes {}; // the one each of a matrix's tracks shows
     int bank = 0; // of the chord types shown: 0 or 1
     int keyVelocity = 100, lastNote = 48, playedNote = -1, playedRow = 0, playedSequencer = 0;
     int pressedColumn = -1, pressedRow = -1, lastKnob = -1;
@@ -171,6 +197,7 @@ private:
     struct Past { int sequencer; std::unique_ptr<Pattern> was; };
     std::vector<Past> past, future;
     std::vector<Step> copiedSteps;
+    std::unique_ptr<Matrix> copiedMatrix;
     EuclidSettings euclidean;
     RandomSettings randomising;
     std::unique_ptr<Pattern> generateFrom;

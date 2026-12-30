@@ -1,4 +1,6 @@
 #include "Persistence/Qg8State.h"
+#include "Sequencer/Qg8Arps.h"
+#include "Sequencer/Qg8Matrix.h"
 
 namespace omega::qg8
 {
@@ -7,7 +9,57 @@ namespace
 const juce::Identifier treeType { "GRID" }, patternType { "PATTERN" }, lineType { "LINE" }, version { "version" }, sequencer { "seq" }, place { "slot" }, stepsText { "steps" },
                        modeId { "mode" }, scaleId { "scale" }, rootId { "root" }, swingId { "swing" }, voicesId { "voices" }, rowId { "row" }, initId { "init" }, endId { "end" },
                        directionId { "dir" }, divisionId { "div" }, noteId { "note" }, channelId { "ch" }, mutedId { "muted" }, slotsId { "slots" }, nudgesId { "nudges" },
-                       cvsId { "cvs" }, gatesId { "gates" }, launchId { "launch" }, clockInId { "clockIn" }, clockOutId { "clockOut" }, looseId { "loose" }, wanderId { "wander" }, sparedId { "spared" }, bassId { "bass" }, bassChannelId { "bassCh" }, chordsId { "chords" };
+                       cvsId { "cvs" }, gatesId { "gates" }, launchId { "launch" }, clockInId { "clockIn" }, clockOutId { "clockOut" }, looseId { "loose" }, wanderId { "wander" }, sparedId { "spared" }, bassId { "bass" }, bassChannelId { "bassCh" }, chordsId { "chords" },
+                       gridArpId { "stepArp" }, keyArpId { "keyArp" }, drumsId { "drums" }, tuneId { "tune" }, trackType { "TRACK" }, setId { "set" }, lanesId { "lanes" }, latchId { "latch" }, rollId { "roll" };
+
+// Groups of small numbers, each saved as one line of text in this order.
+template <typename F> void eachOf (Arp& a, F&& f)
+{
+    f (a.type, 0, Arpeggio::numTypes - 1); f (a.gate, gate::shortest, gate::longest); f (a.division, 0, numDivisions - 1); f (a.length, 1, 32); f (a.pulses, 1, 32);
+    f (a.repeats, 0, 16); f (a.octaves, -7, 7); f (a.accent, -100, 100); f (a.turned, -31, 31);
+}
+template <typename F> void eachOf (Drums& d, F&& f)
+{
+    for (auto& c : d.density)
+        f (c, 0, 100);
+    f (d.x, 0, 127); f (d.y, 0, 127); f (d.chaos, 0, 100);
+}
+template <typename F> void eachOf (Luck& l, F&& f)
+{
+    for (auto& c : l.notes)
+        f (c, 0, Luck::most);
+    f (l.octaves, 1, 255); f (l.density, 0, Luck::most); f (l.newPitch, 0, Luck::most); f (l.newRhythm, 0, Luck::most);
+}
+template <typename F> void eachOf (Matrix& m, F&& f)
+{
+    f (m.restart, 0, 128); f (m.pulseType, 0, Matrix::numPulseTypes - 1); f (m.low, -24, 0); f (m.high, 0, 24);
+}
+template <typename F> void eachOf (Lane& l, int kind, F&& f)
+{
+    f (l.init, 0, laneSteps - 1); f (l.end, 0, laneSteps - 1); f (l.direction, 0, (int) Direction::count - 1); f (l.division, 0, numDivisions);
+    for (auto& s : l.steps)
+    {
+        f (s.value, laneInfos[(size_t) kind].low, laneInfos[(size_t) kind].high);
+        f (s.chance, 0, 100);
+    }
+}
+template <typename Group, typename... Kind> juce::String textOf (const Group& group, Kind... kind)
+{
+    juce::StringArray all;
+    eachOf (const_cast<Group&> (group), kind..., [&all] (auto& cell, int, int) { all.add (juce::String ((int) cell.get())); });
+    return all.joinIntoString (" ");
+}
+template <typename Group, typename... Kind> void readInto (Group& group, const juce::String& text, Kind... kind)
+{
+    const auto words = juce::StringArray::fromTokens (text, " ", "");
+    int at = 0;
+    eachOf (group, kind..., [&] (auto& cell, int low, int high)
+    {
+        if (at < words.size() && words[at].isNotEmpty())
+            cell = (std::remove_cvref_t<decltype (cell.get())>) juce::jlimit (low, high, words[at].getIntValue());
+        ++at;
+    });
+}
 
 juce::ValueTree treeOf (const Pattern& p)
 {
@@ -19,6 +71,22 @@ juce::ValueTree treeOf (const Pattern& p)
         wander.add (juce::String ((int) *cell));
     tree.setProperty (wanderId, wander.joinIntoString (" "), nullptr).setProperty (sparedId, (int) p.wander.spared, nullptr)
         .setProperty (bassId, (int) p.bass, nullptr).setProperty (bassChannelId, (int) p.bassChannel, nullptr);
+    tree.setProperty (gridArpId, textOf (p.gridArp), nullptr).setProperty (keyArpId, textOf (p.keyArp), nullptr);
+    if (p.getMode() == Mode::multitrack)
+        tree.setProperty (drumsId, textOf (p.drums), nullptr);
+    if (p.getMode() == Mode::stochastic)
+        tree.setProperty (tuneId, textOf (p.tune), nullptr);
+    if (p.getMode() == Mode::matriceal)
+        for (int t = 0; t < numMatrixTracks; ++t)
+        {
+            const auto& m = p.matrix[(size_t) t];
+            juce::ValueTree track (trackType);
+            juce::StringArray lanes;
+            for (int k = 0; k < Lane::numKinds; ++k)
+                lanes.add (textOf (m.lanes[(size_t) k], k));
+            track.setProperty (rowId, t, nullptr).setProperty (setId, textOf (m), nullptr).setProperty (lanesId, lanes.joinIntoString ("|"), nullptr);
+            tree.appendChild (track, nullptr);
+        }
     for (int row = 0; row < p.rows(); ++row)
     {
         const auto& t = p.tracks[(size_t) row];
@@ -68,6 +136,19 @@ std::unique_ptr<Pattern> patternFrom (const juce::ValueTree& tree)
     const auto wander = juce::StringArray::fromTokens (tree[wanderId].toString(), " ", "");
     for (int i = 0; i < std::min (7, wander.size()); ++i)
         *p->wander.all()[(size_t) i] = (std::int8_t) juce::jlimit (i == 6 ? -100 : 0, 100, wander[i].getIntValue());
+    readInto (p->gridArp, tree[gridArpId].toString());
+    readInto (p->keyArp, tree[keyArpId].toString());
+    readInto (p->drums, tree[drumsId].toString());
+    readInto (p->tune, tree[tuneId].toString());
+    for (const auto track : tree)
+        if (const int t = track[rowId]; track.hasType (trackType) && juce::isPositiveAndBelow (t, numMatrixTracks))
+        {
+            auto& m = p->matrix[(size_t) t];
+            readInto (m, track[setId].toString());
+            const auto lanes = juce::StringArray::fromTokens (track[lanesId].toString(), "|", "");
+            for (int k = 0; k < std::min ((int) Lane::numKinds, lanes.size()); ++k)
+                readInto (m.lanes[(size_t) k], lanes[k], k);
+        }
     for (const auto line : tree)
     {
         const int row = line[rowId];
@@ -123,7 +204,7 @@ void writeProject (juce::ValueTree& state, const Project& project)
     juce::ValueTree tree (treeType);
     tree.setProperty (version, 1, nullptr).setProperty (slotsId, listOf (project.slot), nullptr).setProperty (nudgesId, listOf (project.nudge), nullptr)
         .setProperty (launchId, (int) project.launch, nullptr).setProperty (clockInId, (int) project.clockIn, nullptr).setProperty (clockOutId, (int) project.clockOut, nullptr)
-        .setProperty (looseId, (int) project.recordsLoose, nullptr);
+        .setProperty (looseId, (int) project.recordsLoose, nullptr).setProperty (latchId, (int) project.latch, nullptr).setProperty (rollId, (int) project.roll, nullptr);
     juce::StringArray cvs, gates, chords { juce::String::toHexString ((juce::int64) project.handChord.get()) };
     for (const auto& c : project.keptChords)
         chords.add (juce::String::toHexString ((juce::int64) c.get()));
@@ -221,6 +302,9 @@ bool readProject (const juce::ValueTree& state, Project& project)
     take (project.clockIn, tree, clockInId, 0, (int) clockRates.size() - 1);
     take (project.clockOut, tree, clockOutId, 0, (int) clockRates.size() - 1);
     take (project.recordsLoose, tree, looseId, 0, 1);
+    project.latch = project.roll = 0;
+    take (project.latch, tree, latchId, 0, 1);
+    take (project.roll, tree, rollId, 0, (int) rollRates.size());
     return true;
 }
 } // namespace omega::qg8

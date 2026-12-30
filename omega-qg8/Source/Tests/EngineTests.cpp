@@ -1,7 +1,9 @@
 // Unit tests for the QG-8's engine and patterns: JUCE-free, so a plain executable run by CTest.
 
 #include "Audio/Qg8Engine.h"
+#include "Sequencer/Qg8Arps.h"
 #include "Sequencer/Qg8Chords.h"
+#include "Sequencer/Qg8Drums.h"
 
 #include <Tests/TestSupport.h>
 
@@ -508,6 +510,206 @@ void checkWandering()
     check (count (played ([] (Wander& w) { w.trig = 100; w.spared = 1; }), any) == 64, "a line that is spared plays on");
 }
 
+void checkArps()
+{
+    // C E G over one octave more.
+    const auto notes = Notes::with (Notes::with (Notes::only (64), 60, 8), 67, 8);
+    const auto first = [&] (int type, int octaves, int n) { std::vector<int> all; for (int i = 0; i < n; ++i) all.push_back (Arpeggio::note (type, notes, octaves, i, 0)); return all; };
+    using V = std::vector<int>;
+    check (first (Arpeggio::up, 0, 4) == V { 60, 64, 67, 60 } && first (Arpeggio::down, 0, 4) == V { 67, 64, 60, 67 } && first (Arpeggio::upDown, 0, 5) == V { 60, 64, 67, 64, 60 }, "up, down, and there and back");
+    check (first (Arpeggio::up, 1, 7) == V { 60, 64, 67, 72, 76, 79, 60 } && first (Arpeggio::up, -1, 3) == V { 48, 52, 55 }, "over the octaves");
+    check (first (Arpeggio::asPlayed, 0, 3) == V { 64, 60, 67 } && first (Arpeggio::twice, 0, 4) == V { 60, 60, 64, 64 } && first (Arpeggio::inwards, 0, 3) == V { 67, 60, 64 }, "as played, each twice, inwards");
+    check (first (Arpeggio::thumb, 0, 4) == V { 60, 64, 60, 67 } && first (Arpeggio::pinky, 0, 4) == V { 60, 67, 64, 67 }, "thumb and little finger");
+    bool within = true;
+    for (int type = 1; type < Arpeggio::numTypes; ++type)
+        for (int octaves = -7; octaves <= 7; ++octaves)
+            for (int n = 0; n < 200; ++n)
+                within = within && Arpeggio::note (type, Notes::only (60), octaves, n, 3) >= 0 && Arpeggio::note (type, notes, octaves, n, 3) <= 127;
+    check (within, "every kind, over any octaves");
+
+    // The chords of the steps, an eighth each while they sound.
+    Rig r;
+    auto& p = r.pattern();
+    p.mode = (std::uint8_t) Mode::poly;
+    for (int i = 0; i < 8; ++i)
+    {
+        r.step (i).notes = notes;
+        r.step (i).changeSound ([&] (Sound& s) { s.gate = i < 7 ? (int) gate::tie : 90; });
+    }
+    p.gridArp.type = Arpeggio::up;
+    p.gridArp.division = 3;
+    r.run (3.9);
+    auto on = r.ons (1);
+    check (on.size() == 4 && on[0].note == 60 && on[1].note == 64 && on[2].note == 67 && on[3].note == 60 && std::abs (on[3].beat - 1.5) < 0.01, "a tied chord is played note by note");
+    check (r.silent() && ! r.everDoubled, "and ends with it");
+
+    // Keys, held; pulses with something after each.
+    Rig k;
+    k.project.latch = 1;
+    k.pattern().keyArp.type = Arpeggio::up;
+    k.pattern().keyArp.pulses = 1;
+    k.pattern().keyArp.repeats = 8;
+    k.run (0.01);
+    k.engine.keyDown (0, 0, 60, 100);
+    k.engine.keyDown (0, 0, 72, 100);
+    k.engine.keyUp (0, 0, 60);
+    k.engine.keyUp (0, 0, 72);
+    k.run (3.95);
+    on = k.ons (1);
+    check (on.size() == 8 && on[0].note == 60 && on[1].note == 72, "LATCH holds the keys; one pulse and eight after it, of which the first had gone by");
+    k.project.latch = 0;
+    k.run (0.1);
+    k.events.clear();
+    k.run (4.0);
+    check (k.ons (1).empty() && k.silent(), "let go, it stops");
+    k.pattern().keyArp.type = Arpeggio::off;
+    k.project.roll = 5;
+    k.engine.keyDown (0, 0, 50, 100);
+    k.run (2.0);
+    k.engine.keyUp (0, 0, 50);
+    k.run (0.5);
+    check (k.ons (1).size() == 4 && k.silent(), "ROLL: an eighth note, over and over");
+}
+
+void checkDrumsAndLuck()
+{
+    const auto drummed = [] (int density, int x)
+    {
+        Rig r;
+        auto& p = r.pattern();
+        p.mode = (std::uint8_t) Mode::multitrack;
+        p.drums.density[0] = (std::uint8_t) density;
+        p.drums.x = (std::uint8_t) x;
+        for (auto& t : p.tracks)
+            t.end = 31;
+        r.run (8.0);
+        std::vector<double> at;
+        for (const auto& e : r.ons (1))
+            at.push_back (std::round (e.beat * 4.0));
+        return at;
+    };
+    const auto few = drummed (12, 0), many = drummed (70, 0);
+    check (few.size() >= 7 && few[1] == 4.0 && few[2] == 8.0 && many.size() > few.size() && drummed (0, 0).empty(), "drums made up: four to the bar first, then more");
+    check (drummed (40, 127) != drummed (40, 0), "and another style at the other side");
+
+    Rig r;
+    auto& p = r.pattern();
+    p.mode = (std::uint8_t) Mode::stochastic;
+    p.scale = 1; // major
+    p.tune.density = 8;
+    p.tune.newPitch = p.tune.newRhythm = 0;
+    p.tune.octaves = 1 << 3 | 1 << 4;
+    p.tune.notes[0] = 0;
+    r.run (3.99);
+    const auto one = r.ons (1);
+    r.events.clear();
+    r.run (4.0);
+    const auto two = r.ons (1);
+    bool same = one.size() == 16 && two.size() == 16, allowed = true;
+    for (size_t i = 0; i < one.size(); ++i)
+    {
+        same = same && one[i].note == two[i].note;
+        allowed = allowed && p.scaleOnRoot().has (one[i].note) && one[i].note % 12 != 0 && one[i].note >= 48 && one[i].note < 72;
+    }
+    check (same, "a tune by luck comes again while nothing is new");
+    check (allowed, "of the notes and octaves that are likely");
+    p.tune.newPitch = 8;
+    r.events.clear();
+    r.run (4.0);
+    int changed = 0;
+    const auto three = r.ons (1);
+    for (size_t i = 0; i < std::min (one.size(), three.size()); ++i)
+        changed += three[i].note != one[i].note;
+    check (changed > 8, "and another each time when everything is");
+    for (auto& w : p.tune.notes)
+        w = 0;
+    r.run (4.0);
+    r.events.clear();
+    r.run (4.0);
+    check (r.ons (1).empty(), "without a likely note it rests");
+}
+
+void checkMatrix()
+{
+    const auto lane = [] (Pattern& p, int row, int kind) -> Lane& { return p.matrix[(size_t) row].lanes[(size_t) kind]; };
+    const auto setUp = [&] (Rig& r) -> Pattern&
+    {
+        auto& p = r.pattern();
+        p.mode = (std::uint8_t) Mode::matriceal;
+        p.tracks[0].note = 48;
+        for (int i = 0; i < 16; i += 4)
+            lane (p, 0, Lane::trigger).steps[(size_t) i].value = 1;
+        return p;
+    };
+    const auto notesOn = [] (const Rig& r) { std::vector<int> all; for (const auto& e : r.ons (1)) all.push_back (e.note); return all; };
+    using V = std::vector<int>;
+    {
+        Rig r;
+        auto& p = setUp (r);
+        p.scale = 1;
+        auto& notes = lane (p, 0, Lane::note);
+        notes.end = 4; // five steps against sixteen
+        notes.steps[4].value = 2;
+        notes.steps[3].value = 1;
+        r.run (4.95);
+        check (notesOn (r) == V { 48, 52, 50, 48, 48 }, "a lane of its own length against the triggers");
+    }
+    {
+        Rig r;
+        auto& p = setUp (r);
+        lane (p, 0, Lane::interval).steps[0].value = 3;
+        r.run (12.9);
+        const auto all = notesOn (r);
+        check (all.size() == 13 && all[0] == 51 && all[3] == 51 && all[4] == 54 && all[8] == 41, "an interval climbs each time round, and turns over at the limit");
+    }
+    {
+        Rig r;
+        auto& p = setUp (r);
+        lane (p, 0, Lane::pulses).steps[0].value = 3;
+        r.run (4.4);
+        const auto on = r.ons (1);
+        check (on.size() == 6 && std::abs (on[2].beat - 0.5) < 0.01 && std::abs (on[3].beat - 1.5) < 0.01, "a step of three pulses lasts three times as long and sounds each");
+        const auto again = [&r]
+        {
+            r.engine.setRunning (false, true);
+            r.run (0.1);
+            r.engine.setRunning (true, true);
+            r.events.clear();
+        };
+        p.matrix[0].pulseType = Matrix::tied;
+        again();
+        r.run (1.4);
+        check (r.ons (1).size() == 1 && r.events.size() == 2 && r.events[1].beat > 0.6 && r.events[1].beat < 0.7, "or once, held through them");
+        p.matrix[0].pulseType = Matrix::firstOnly;
+        p.matrix[0].restart = 6; // two on the first step, then the second begins again
+        again();
+        r.run (4.4);
+        check (r.ons (1).size() == 3 && std::abs (r.ons (1)[1].beat - 1.5) < 0.01, "RLen sends every lane back to its beginning");
+    }
+    {
+        // Started in the middle of a song, it is where it would have been.
+        const auto from = [&] (double beat, double length)
+        {
+            Rig r;
+            auto& p = setUp (r);
+            lane (p, 0, Lane::pulses).end = 6;
+            lane (p, 0, Lane::pulses).steps[2].value = 4;
+            lane (p, 0, Lane::note).steps[4].value = 5;
+            lane (p, 0, Lane::note).division = 4;
+            lane (p, 0, Lane::octave).steps[8].value = 1;
+            r.followSong (beat);
+            r.run (length);
+            std::vector<std::pair<long, int>> all;
+            for (const auto& e : r.ons (1))
+                if (e.beat > 605.0)
+                    all.push_back ({ std::lround (e.beat * 100.0), e.note });
+            return all;
+        };
+        const auto late = from (600.0, 20.0), early = from (560.0, 60.0);
+        check (late.size() > 5 && late == early, "wherever the song is started, it is at the same place");
+    }
+}
+
 // Everything at once, thrown at random: nothing may hang, sound for ever or run away.
 void checkRandomUse()
 {
@@ -519,15 +721,41 @@ void checkRandomUse()
     {
         const int q = upTo (8), row = upTo (8), at = upTo (maxSteps);
         auto& p = r.pattern (q);
-        switch (upTo (12))
+        switch (upTo (15))
         {
-            case 0: p.mode = (std::uint8_t) (upTo (3) == 0 ? Mode::multitrack : upTo (3) == 0 ? Mode::chord : upTo (2) ? Mode::poly : Mode::mono); p.bass = (std::uint8_t) upTo (2); break;
+            case 0: p.mode = (std::uint8_t) (upTo (4) == 0 ? Mode::matriceal : upTo (4) == 0 ? Mode::stochastic : upTo (3) == 0 ? Mode::multitrack : upTo (3) == 0 ? Mode::chord : upTo (2) ? Mode::poly : Mode::mono); p.bass = (std::uint8_t) upTo (2); break;
             case 1: p.tracks[(size_t) row].division = (std::uint8_t) upTo (numDivisions); break;
             case 2: p.tracks[(size_t) row].init = (std::uint8_t) upTo (maxSteps); p.tracks[(size_t) row].end = (std::uint8_t) upTo (maxSteps); break;
             case 3: p.tracks[(size_t) row].direction = (std::uint8_t) upTo ((int) Direction::count); break;
             case 4: r.songBeat = upTo (64) + 0.13 * upTo (9); break;
             case 5: { auto f = std::make_unique<Pattern> (p); upTo (2) ? r.project.playing.put ((size_t) q, std::move (f)) : r.project.playing.launch ((size_t) q, std::move (f)); break; }
             case 9: *p.wander.all()[(size_t) upTo (7)] = (std::int8_t) (upTo (201) - 100); break;
+            case 10:
+                (upTo (2) ? p.gridArp : p.keyArp).type = (std::uint8_t) upTo (Arpeggio::numTypes);
+                (upTo (2) ? p.gridArp : p.keyArp).division = (std::uint8_t) upTo (numDivisions);
+                p.keyArp.octaves = (std::int8_t) (upTo (15) - 7);
+                p.gridArp.pulses = (std::uint8_t) upTo (33);
+                r.project.latch = (std::uint8_t) upTo (2);
+                r.project.roll = (std::uint8_t) (upTo (2) * upTo (9));
+                r.project.recording = (std::uint8_t) (upTo (4) == 0);
+                break;
+            case 11:
+            {
+                auto& m = p.matrix[(size_t) upTo (numMatrixTracks)];
+                for (auto& l : m.lanes)
+                {
+                    l.steps[(size_t) upTo (16)].value = (std::int8_t) (upTo (256) - 128);
+                    l.steps[(size_t) upTo (16)].chance = (std::uint8_t) upTo (101);
+                    l.direction = (std::uint8_t) upTo ((int) Direction::count);
+                    l.init = (std::uint8_t) upTo (16);
+                    l.end = (std::uint8_t) upTo (16);
+                    l.division = (std::uint8_t) upTo (numDivisions + 1);
+                }
+                m.restart = (std::uint8_t) (upTo (2) * upTo (40));
+                m.pulseType = (std::uint8_t) upTo (3);
+                break;
+            }
+            case 12: p.drums.density[(size_t) upTo (3)] = (std::uint8_t) upTo (101); p.drums.x = (std::uint8_t) upTo (128); p.tune.newPitch = (std::uint8_t) upTo (9); p.tune.newRhythm = (std::uint8_t) upTo (9); break;
             case 6: r.s.muted[(size_t) q] = upTo (2) != 0; break;
             case 7: r.engine.keyDown (q, row, 40 + upTo (30), 80); break;
             case 8: r.engine.keyUp (q, row, 40 + upTo (30)); break;
@@ -565,6 +793,9 @@ int main()
     checkSockets();
     checkWandering();
     checkChords();
+    checkArps();
+    checkDrumsAndLuck();
+    checkMatrix();
     checkRandomUse();
     std::printf ("%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;

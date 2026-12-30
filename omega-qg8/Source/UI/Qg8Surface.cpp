@@ -111,7 +111,8 @@ void Qg8Surface::padDown (int column, int padRow, bool held)
         case View::load:
         case View::save:     pressSlot (column, padRow); return;
         case View::sockets:  pressSocket (column, padRow); return;
-        case View::steps:    pressStep (column, padRow, held); return;
+        case View::steps:    isMatrix() ? pressMatrix (column, padRow, held) : pressStep (column, padRow, held); return;
+        case View::lane:     pressLane (column, padRow); return;
         default:             pressLevel (column, padRow, true); return;
     }
 }
@@ -155,6 +156,8 @@ void Qg8Surface::pressStep (int column, int padRow, bool held)
             step (at).changeSound ([] (Sound& s) { s.muted = ! s.muted; });
         return;
     }
+    if (isTune() && ! isDown (keyCopy) && ! isDown (keyPaste))
+        return pressTune (column, padRow, true);
     if (isDown (keyCopy)) { copyFrom (at); letGo (keyCopy); return; }
     if (isDown (keyPaste)) { pasteTo (at); letGo (keyPaste); return; }
 
@@ -241,7 +244,16 @@ void Qg8Surface::padDrag (int column, int padRow)
             if (! isChords() || (column < 12 && padRow > 0 && pressedColumn < 12 && pressedRow > 0))
                 playKey (column, padRow);
             break;
+        case View::lane: pressLane (column, padRow); break;
         case View::steps:
+            if (isMatrix())
+                break;
+            if (isTune())
+            {
+                if (gestureSaved && column >= 0 && column != 12 && pressedColumn != 12)
+                    pressTune (column, padRow, false);
+                break;
+            }
             if (isDown (keyMute) || isDown (keyInit) || isDown (keyEnd) || anyHeld())
                 break;
             if (! gestureSaved && ! step (stepOf (pressedColumn)).isOn())
@@ -289,6 +301,308 @@ void Qg8Surface::pressLevel (int column, int padRow, bool canRemove)
         else                           sound.repeats = level;
     });
 }
+
+// ---- A tune made up by luck
+
+void Qg8Surface::pressTune (int column, int padRow, bool canClear)
+{
+    auto& tune = edit().tune;
+    if (column == 12)
+    {
+        const auto bit = 1 << (rows - 1 - padRow);
+        tune.octaves = (std::uint8_t) (tune.octaves ^ bit);
+        if (tune.octaves == 0)
+            tune.octaves = (std::uint8_t) bit; // one at the least
+        return;
+    }
+    auto& level = column < 12 ? tune.notes[(size_t) column] : column == 13 ? tune.density : column == 14 ? tune.newPitch : tune.newRhythm;
+    const int wanted = rows - padRow;
+    level = (std::uint8_t) (canClear && wanted == 1 && level == 1 ? 0 : wanted);
+    constexpr const char* names[] = { "DENSITY ", "NEW PITCH ", "NEW RHYTHM " };
+    say (column < 12 ? std::string (noteNames[column]) + " " + percent (level * 100 / Luck::most) : names[column - 13] + (level == 0 && column > 13 ? "OFF" : percent (level * 100 / Luck::most)));
+}
+
+Qg8Surface::Colour Qg8Surface::tuneColour (int column, int padRow) const
+{
+    const auto& tune = pattern().tune;
+    const auto own = sequencerColour (selected());
+    const int level = rows - padRow, now = device.isRunning() ? device.playingStep (selected(), 0) : -1;
+    if (isDown (keyInit) && stepOf (column) == track().first()) return white;
+    if (isDown (keyEnd) && stepOf (column) == track().first() + track().length() - 1) return white;
+    Colour c = 0;
+    if (column < 12)
+    {
+        const bool plays = now >= 0 && step (now).isOn() && ! step (now).getSound().muted && Notes::at (step (now).notes, 0) % 12 == column;
+        const auto from = scale().has (column + 120) ? own : (Colour) red;
+        c = plays ? shade (white, 0.8f) : level <= tune.notes[(size_t) column] ? shade (from, 0.5f + 0.06f * (float) level) : shade (from, 0.05f);
+        c = plays && level > tune.notes[(size_t) column] ? shade (white, 0.25f) : c;
+    }
+    else if (column == 12)
+        c = (tune.octaves >> (level - 1)) & 1 ? (level == 4 ? white : yellow) : shade (yellow, level == 4 ? 0.2f : 0.08f);
+    else
+    {
+        const int set = column == 13 ? tune.density : column == 14 ? tune.newPitch : tune.newRhythm;
+        const Colour from = column == 13 ? 0x50e6a0 : column == 14 ? orange : 0x35d6e6;
+        c = shade (from, level <= set ? 0.9f : 0.07f);
+    }
+    return now >= 0 && now == stepOf (column) && padRow == 0 ? shade (white, 0.6f) : c;
+}
+
+std::string Qg8Surface::tuneHint (int column, int padRow) const
+{
+    const auto& tune = pattern().tune;
+    if (column < 12)
+        return std::string (noteNames[column]) + (scale().has (column + 120) ? ": how likely it is, now " + percent (tune.notes[(size_t) column] * 100 / Luck::most) + ".  The lowest pad again: never" : ": not a note of this scale, so it does not play");
+    if (column == 12)
+        return "OCTAVE " + signedText (rows - 1 - padRow - 3) + ": click it in or out";
+    if (column == 13)
+        return "DENSITY: how many of the steps play, now " + percent (tune.density * 100 / Luck::most);
+    const int level = column == 14 ? tune.newPitch : tune.newRhythm;
+    return std::string (column == 14 ? "NEW PITCH" : "NEW RHYTHM") + ": how many steps are made anew each time round, now " + percent (level * 100 / Luck::most) + ".  The lowest pad again: none, it stays as it is";
+}
+
+// ---- A matrix
+
+void Qg8Surface::setLaneEnd (int at)
+{
+    edit();
+    const auto put = [&] (auto& of)
+    {
+        if (isDown (keyInit))
+        {
+            of.init = (std::uint8_t) at;
+            of.end = (std::uint8_t) std::max<int> (at, of.end);
+        }
+        else
+        {
+            of.end = (std::uint8_t) at;
+            of.init = (std::uint8_t) std::min<int> (at, of.init);
+        }
+        say (std::string (laneInfos[(size_t) laneOn()].name) + ": " + std::to_string (of.first() + 1) + " to " + std::to_string (of.first() + of.length()));
+    };
+    laneOn() == Lane::trigger ? put (track()) : put (laneNow());
+    letGo (keyInit);
+    letGo (keyEnd);
+}
+
+void Qg8Surface::pressMatrix (int column, int padRow, bool held)
+{
+    const bool sameTrack = line() == column / 4;
+    project.selectedRow = (std::uint8_t) (column / 4);
+    if (! sameTrack)
+    {
+        heldLow = 0;
+        if (menu == Menu::stepHeld)
+            menu = Menu::none;
+    }
+    if (isDown (keyMute))
+    {
+        edit();
+        track().muted = track().muted ? 0 : 1;
+        return;
+    }
+    if (isDown (keyCopy))
+    {
+        copiedMatrix = std::make_unique<Matrix> (pattern().matrix[(size_t) line()]);
+        letGo (keyCopy);
+        return say ("TRACK COPIED");
+    }
+    if (isDown (keyPaste))
+    {
+        letGo (keyPaste);
+        if (copiedMatrix == nullptr)
+            return say ("NOTHING COPIED");
+        edit().matrix[(size_t) line()] = *copiedMatrix;
+        return say ("PASTED");
+    }
+    if (padRow == rows - 1)
+    {
+        if (held)
+            open (Menu::track);
+        return;
+    }
+    if (padRow >= 4)
+    {
+        const int kind = (padRow - 4) * 4 + column % 4;
+        if (kind >= Lane::numKinds)
+            return;
+        heldLow = 0;
+        if (menu == Menu::stepHeld)
+            menu = Menu::none;
+        if (sameTrack && laneOn() == kind && kind != Lane::trigger)
+            view = View::lane;
+        lanes[(size_t) line()] = kind;
+        generateFor = -1;
+        return;
+    }
+    const int at = padRow * 4 + column % 4;
+    if (isDown (keyInit) || isDown (keyEnd))
+        return setLaneEnd (at);
+    if (laneOn() == Lane::trigger && ! held)
+    {
+        edit();
+        auto& on = laneNow().steps[(size_t) at].value;
+        on = on ? 0 : 1;
+        return;
+    }
+    const bool wasHeld = isHeld (at);
+    if (! held)
+        heldLow = 0;
+    hold (at, ! wasHeld);
+    menu = anyHeld() ? Menu::stepHeld : Menu::none;
+}
+
+// One lane over all the pads: a bar for each step.
+void Qg8Surface::pressLane (int column, int padRow)
+{
+    if (isDown (keyInit) || isDown (keyEnd))
+        return setLaneEnd (column);
+    const auto& of = laneInfos[(size_t) laneOn()];
+    edit();
+    laneNow().steps[(size_t) column].value = (std::int8_t) std::clamp (of.barFrom + of.barStep * (rows - 1 - padRow), of.low, of.high);
+}
+
+namespace
+{
+std::string laneText (int kind, int v)
+{
+    switch (kind)
+    {
+        case Lane::trigger:   return v ? "On" : "Off";
+        case Lane::note: case Lane::interval: case Lane::octave: return signedText (v);
+        case Lane::gate:      return gateText (v);
+        case Lane::chance: case Lane::glide: return percent (v);
+        case Lane::retrigger: return v == 0 ? "Skip" : std::to_string (v);
+        default:              return std::to_string (v);
+    }
+}
+} // namespace
+
+Qg8Surface::Colour Qg8Surface::laneColour (int kind, int v) const
+{
+    const auto far = [] (int by, int most) { return 0.35f + 0.65f * std::min (1.0f, (float) std::abs (by) / (float) most); };
+    switch (kind)
+    {
+        case Lane::trigger:   return v ? white : shade (white, 0.08f);
+        case Lane::note:      return v == 0 ? shade (yellow, 0.12f) : shade (v > 0 ? yellow : red, far (v, 12));
+        case Lane::interval:  return v == 0 ? shade (0xff6fa0, 0.12f) : shade (v > 0 ? 0xff6fa0 : red, far (v, 7));
+        case Lane::pulses:    return shade (orange, v <= 1 ? 0.12f : far (v, 9));
+        case Lane::velocity:  return shade (0x50e6a0, 0.15f + 0.85f * (float) v / 127.0f);
+        case Lane::octave:    return v == 0 ? shade (0x4f8dff, 0.12f) : shade (v > 0 ? 0x4f8dff : red, far (v, 4));
+        case Lane::gate:      return shade (0xa060ff, 0.2f + 0.8f * (float) v / 101.0f);
+        case Lane::chance:    return shade (0x8040ff, v >= 100 ? 0.1f : far (100 - v, 100));
+        case Lane::retrigger: return v == 1 ? shade (0x40ff70, 0.1f) : v == 0 ? shade (red, 0.5f) : shade (0x40ff70, far (v, 6));
+        default:              return shade (0x80d0ff, 0.12f + 0.88f * (float) v / 100.0f);
+    }
+}
+
+Qg8Surface::Colour Qg8Surface::matrixColour (int column, int padRow) const
+{
+    const int t = column / 4;
+    const bool chosen = line() == t;
+    const auto& p = pattern();
+    const auto& muted = p.tracks[(size_t) t].muted;
+    if (padRow == rows - 1)
+        return muted ? (chosen ? shade (red, 0.5f) : 0) : shade (white, chosen ? 1.0f : 0.25f);
+    const int kind = padRow < 4 ? lanes[(size_t) t] : (padRow - 4) * 4 + column % 4;
+    if (kind >= Lane::numKinds)
+        return 0;
+    if (padRow >= 4)
+    {
+        constexpr Colour own[Lane::numKinds] = { white, yellow, 0xff6fa0, orange, 0x50e6a0, 0x4f8dff, 0xa060ff, 0x8040ff, 0x40ff70, 0x80d0ff };
+        return shade (own[kind], lanes[(size_t) t] == kind ? (chosen ? 1.0f : 0.6f) : 0.2f);
+    }
+    const auto& lane = p.matrix[(size_t) t].lanes[(size_t) kind];
+    const int at = padRow * 4 + column % 4;
+    if (chosen && isHeld (at))
+        return white;
+    const int first = kind == Lane::trigger ? p.tracks[(size_t) t].first() : lane.first(), length = kind == Lane::trigger ? p.tracks[(size_t) t].length() : lane.length();
+    if (chosen && ((isDown (keyInit) && at == first) || (isDown (keyEnd) && at == first + length - 1)))
+        return white;
+    const auto c = laneColour (kind, laneValue (lane, kind, at));
+    if (device.isRunning() && device.playingStep (selected(), t) >= 0 && project.lanesAt[(size_t) selected()][(size_t) t][(size_t) kind] == at)
+        return kind == Lane::trigger && laneValue (lane, kind, at) == 0 ? shade (white, 0.4f) : kind == Lane::trigger ? shade (0x40ff70, 1.2f) : shade (c, 1.6f);
+    return at >= first && at < first + length ? c : shade (c, 0.3f);
+}
+
+std::string Qg8Surface::matrixHint (int column, int padRow) const
+{
+    constexpr const char* what[Lane::numKinds] = { "TRIGGER: which steps play", "NOTE: up or down from the track's own, in notes of the scale", "INTERVAL: added each time its step plays, so the tune climbs",
+                                                   "PULSES: how long a step lasts", "VELOCITY", "OCTAVE", "GATE", "CHANCE that a trigger plays", "RETRIGGER: how many times it is struck within the step; 0 skips it",
+                                                   "GLIDE of the CV sockets" };
+    const auto name = "Track " + std::to_string (column / 4 + 1);
+    if (padRow == rows - 1)
+        return name + ", " + noteName (pattern().tracks[(size_t) (column / 4)].note) + ".  Click: choose it; right-click: its settings.  MUTE, COPY and PASTE, then a pad of it";
+    const int kind = padRow < 4 ? lanes[(size_t) (column / 4)] : (padRow - 4) * 4 + column % 4;
+    if (kind >= Lane::numKinds)
+        return {};
+    if (padRow >= 4)
+        return name + ", " + what[kind] + (kind == Lane::trigger ? ".  Click: show it above" : ".  Click: show it above; again: over all the pads");
+    const int at = padRow * 4 + column % 4;
+    return name + ", step " + std::to_string (at + 1) + ", " + laneInfos[(size_t) kind].name + " " + laneText (kind, laneValue (pattern().matrix[(size_t) (column / 4)].lanes[(size_t) kind], kind, at))
+         + (kind == Lane::trigger ? ".  Click: on or off; right-click: hold it, and the knobs set it" : ".  Click: hold it, and the knobs set it; right-click: hold more");
+}
+
+// The lane's: of the steps held, or of them all.
+std::vector<Qg8Surface::Knob> Qg8Surface::matrixKnobs() const
+{
+    auto* self = const_cast<Qg8Surface*> (this);
+    const int kind = laneOn();
+    const auto& of = laneInfos[(size_t) kind];
+    const auto& lane = laneNow();
+    const bool isTrigger = kind == Lane::trigger;
+    const int at = firstHeld();
+    const auto each = [self] (auto change) { return [self, change] (int by)
+    {
+        self->edit();
+        auto& l = self->laneNow();
+        for (int i = 0; i < laneSteps; ++i)
+            if (self->isHeld (i) || ! self->anyHeld())
+                change (l.steps[(size_t) i], by);
+    }; };
+    std::vector<Knob> all {
+        { of.name, laneText (kind, laneValue (lane, kind, at)), each ([low = of.low, high = of.high] (Lane::Value& v, int by) { nudgeCell (v.value, by, low, high); }), {} },
+        { "Prob", percent (lane.steps[(size_t) at].chance), each ([] (Lane::Value& v, int by) { nudgeCell (v.chance, by, 0, 100); }), {} },
+    };
+    if (menu == Menu::stepHeld)
+        return all;
+    const int division = isTrigger ? track().division + 1 : (int) lane.division, direction = isTrigger ? track().direction : lane.direction;
+    all.push_back ({ "Div", division == 0 || kind == Lane::pulses ? "Same" : divisions[(size_t) std::min (division, numDivisions) - 1].name, [self, isTrigger] (int by)
+                     {
+                         self->edit();
+                         isTrigger ? nudgeCell (self->track().division, by, 0, numDivisions - 1) : nudgeCell (self->laneNow().division, by, 0, numDivisions);
+                     }, {} });
+    all.push_back ({ "Dir", directionNames[std::min (direction, (int) Direction::count - 1)], [self, isTrigger] (int by)
+                     { self->edit(); nudgeCell (isTrigger ? self->track().direction : self->laneNow().direction, by, 0, (int) Direction::count - 1); }, {} });
+    return all;
+}
+
+// GEN writes the triggers, RANDOM the lane that is shown.
+void Qg8Surface::generateLane()
+{
+    const auto& was = generateFrom->matrix[(size_t) line()].lanes;
+    if (menu == Menu::euclid)
+    {
+        const int length = std::min (euclidean.length, laneSteps);
+        track().init = 0;
+        track().end = (std::uint8_t) (length - 1);
+        for (int i = 0; i < laneSteps; ++i)
+            pattern().matrix[(size_t) line()].lanes[Lane::trigger].steps[(size_t) i].value = euclid (i, length, euclidean.pulses, euclidean.turned) != euclidean.inverted ? 1 : 0;
+        return;
+    }
+    const auto& of = laneInfos[(size_t) laneOn()];
+    for (int i = 0; i < laneSteps; ++i)
+    {
+        auto& v = laneNow().steps[(size_t) i];
+        v = was[(size_t) laneOn()].steps[(size_t) i];
+        if (laneOn() == Lane::trigger)
+            v.value = luck (i, seed, 102) * 100.0f < (float) randomising.amount ? 1 : 0;
+        else if (luck (i, seed, 101) * 100.0f < (float) randomising.amount)
+            v.value = (std::int8_t) std::clamp (of.barFrom + of.barStep * (int) (luck (i, seed, 102) * (float) rows), of.low, of.high);
+    }
+}
+
+// ---- Chords
 
 // The chord pads: two columns of types, one of voicings, one of how far it is spread; and along the top the player's own.
 void Qg8Surface::pressChordPad (int column, int padRow, bool held)
@@ -367,6 +681,11 @@ std::string Qg8Surface::chordPadHint (int column, int padRow) const
 // The keyboard as printed under the pads: a semitone a column, an octave a row.
 void Qg8Surface::playKey (int column, int padRow)
 {
+    if (column == 12 && ! isChords() && playedNote < 0)
+    {
+        project.roll = (std::uint8_t) (project.roll == padRow + 1 ? 0 : padRow + 1);
+        say (project.roll ? std::string ("ROLL ") + rollRates[(size_t) padRow].name : "ROLL OFF");
+    }
     if (column >= 12)
         return;
     if (isChords())
@@ -443,6 +762,7 @@ void Qg8Surface::load (int s, int slot)
         project.playing.launch ((size_t) s, std::move (fresh));
     else
         project.playing.put ((size_t) s, std::move (fresh));
+    settle();
     heldLow = heldHigh = 0;
     say (sequencerName (s) + " PATTERN " + std::to_string (slot + 1));
     edited();
@@ -611,7 +931,17 @@ void Qg8Surface::keyDown (Key k, bool held, double seconds)
             break;
         case keyPerf:     open (Menu::transposing); break;
         case keyArranger: say ("ARRANGER: NOT YET"); break;
-        case keyArp:      say ("ARP: NOT YET"); break;
+        case keyArp:
+            if (shifted)
+            {
+                project.latch = project.latch ? 0 : 1;
+                say (project.latch ? "LATCH ON" : "LATCH OFF");
+                break;
+            }
+            if (! arpIsOfSteps())
+                view = View::keys;
+            open (Menu::arp);
+            break;
         case keyMod:      say ("MOD: NOT YET"); break;
         case keyRandom:
             view = View::steps;
@@ -640,6 +970,7 @@ void Qg8Surface::select (int s)
     }
     project.selected = (std::uint8_t) s;
     project.recordStep = track().first();
+    settle();
 }
 
 void Qg8Surface::pressSequencer (int s, bool shifted)
@@ -665,6 +996,7 @@ void Qg8Surface::pressSequencer (int s, bool shifted)
         if (fresh->rows() == 1)
             fresh->tracks[0].channel = channel; // it goes on playing the same instrument
         project.playing.put ((size_t) s, std::move (fresh));
+        settle();
         say ("PASTED IN " + sequencerName (s));
     }
     else
@@ -683,6 +1015,8 @@ void Qg8Surface::pressPage (int which, bool shifted)
         constexpr int across[] = { -1, 0, 0, 1 }, up[] = { 0, 1, -1, 0 };
         return shift (across[which], up[which]);
     }
+    if (isMatrix())
+        return say ("ONE PAGE ONLY");
     const int first = which * pageSteps;
     if (isDown (keyCopy))
     {
@@ -705,6 +1039,18 @@ void Qg8Surface::pressPage (int which, bool shifted)
 void Qg8Surface::shift (int across, int up)
 {
     auto& p = edit();
+    if (isMatrix())
+    {
+        auto& lane = laneNow();
+        const bool isTrigger = laneOn() == Lane::trigger;
+        const auto first = lane.steps.begin() + (isTrigger ? track().first() : lane.first()), last = first + (isTrigger ? track().length() : lane.length());
+        if (across != 0)
+            across > 0 ? std::rotate (first, last - 1, last) : std::rotate (first, first + 1, last);
+        if (up != 0 && ! isTrigger)
+            for (auto& s : lane.steps)
+                nudgeCell (s.value, up, laneInfos[(size_t) laneOn()].low, laneInfos[(size_t) laneOn()].high);
+        return;
+    }
     auto& steps = p.steps[(size_t) line()];
     if (up != 0 && p.rows() > 1)
         track().note = (std::uint8_t) std::clamp (track().note + up, 0, 127);
@@ -722,6 +1068,8 @@ void Qg8Surface::clearLine()
 {
     auto& p = edit();
     p.steps[(size_t) line()].fill (Step());
+    if (isMatrix())
+        p.matrix[(size_t) line()] = Matrix();
     heldLow = heldHigh = 0;
     if (menu == Menu::stepHeld)
         menu = Menu::none;
@@ -730,6 +1078,8 @@ void Qg8Surface::clearLine()
 
 void Qg8Surface::duplicate()
 {
+    if (isMatrix())
+        return say ("NOT IN MATR");
     auto& p = edit();
     auto& steps = p.steps[(size_t) line()];
     const int first = track().first(), length = std::min (track().length(), maxSteps - first - track().length());
@@ -743,6 +1093,8 @@ void Qg8Surface::duplicate()
 // The same music on twice as many steps, each half as long; or on half as many, where what falls between is lost.
 void Qg8Surface::stretch (bool longer)
 {
+    if (isMatrix())
+        return say ("NOT IN MATR");
     const int first = track().first(), length = track().length(), division = divisionTimes (track().division, longer);
     if (division == track().division || (longer && length * 2 + first > maxSteps) || (! longer && length < 2))
         return say (longer ? "CANNOT EXPAND" : "CANNOT CONDENSE");
@@ -804,9 +1156,22 @@ void Qg8Surface::setMode (Mode m)
     auto fresh = copyOf (selected());
     const auto was = fresh->getMode();
     fresh->mode = (std::uint8_t) m;
-    if (m == Mode::multitrack && was != m)
+    if (fresh->rows() > 1 && (was < Mode::multitrack || was == Mode::stochastic))
         for (size_t r = 1; r < numRows; ++r)
             fresh->tracks[r].channel = fresh->tracks[0].channel.get();
+    if (was == Mode::stochastic && m != was) // its rests are steps no longer
+        for (auto& s : fresh->steps[0])
+            if (s.getSound().muted)
+                s = Step();
+    if (m == Mode::matriceal)
+        for (auto& t : fresh->tracks)
+        {
+            t.init = (std::uint8_t) std::min<int> (t.init, laneSteps - 1);
+            t.end = (std::uint8_t) std::min<int> (t.end, laneSteps - 1);
+        }
+    if (view != View::keys)
+        view = View::steps;
+    page = 0;
     if (fresh->mostNotes() == 1)
         for (auto& s : fresh->steps[0])
             if (s.isOn())
@@ -863,6 +1228,22 @@ std::vector<Qg8Surface::Knob> Qg8Surface::knobs() const
             return all;
         }
         case Menu::track:
+            if (isMatrix())
+            {
+                auto& m = pattern().matrix[(size_t) line()];
+                constexpr const char* types[] = { "All", "First", "Tied" };
+                const auto cell = [self] (auto& c, int low, int high) { return [self, &c, low, high] (int by) { self->edit(); nudgeCell (c, by, low, high); }; };
+                return {
+                    { "Ch", channelText, channel(), {} },
+                    { "Ofs", noteName (track().note), cell (track().note, 0, 127), {} },
+                    { "RLen", m.restart == 0 ? "Off" : std::to_string (m.restart), cell (m.restart, 0, 128), {} },
+                    { "Puls", types[std::min<int> (m.pulseType, Matrix::numPulseTypes - 1)], cell (m.pulseType, 0, Matrix::numPulseTypes - 1), {} },
+                    { "Div", divisionText, division(), {} },
+                    { "Dir", directionText, direction(), {} },
+                    { "IntMn", signedText (m.low), cell (m.low, -24, 0), {} },
+                    { "IntMx", signedText (m.high), cell (m.high, 0, 24), {} },
+                };
+            }
             if (pattern().rows() > 1)
                 return {
                     { "Ch", channelText, channel(), {} },
@@ -887,6 +1268,8 @@ std::vector<Qg8Surface::Knob> Qg8Surface::knobs() const
         case Menu::stepHeld:
         case Menu::stepsAll:
         {
+            if (isMatrix())
+                return matrixKnobs();
             const int which = menuPage % pagesOf (menu);
             if (which == 0)
                 return {
@@ -988,6 +1371,29 @@ std::vector<Qg8Surface::Knob> Qg8Surface::knobs() const
         case Menu::euclid:
         case Menu::randomise:
         case Menu::wander: return generatorKnobs();
+        case Menu::arp:
+        {
+            const bool ofSteps = arpIsOfSteps();
+            auto& a = ofSteps ? pattern().gridArp : pattern().keyArp;
+            const auto cell = [self] (auto& c, int low, int high) { return [self, &c, low, high] (int by) { self->edit(); nudgeCell (c, by, low, high); }; };
+            if (menuPage % 2 == 1)
+            {
+                std::vector<Knob> all { { "Rot", signedText (a.turned), cell (a.turned, -31, 31), {} } };
+                if (! ofSteps)
+                    all.push_back ({ "Latch", project.latch ? "On" : "Off", [self] (int by) { self->project.latch = by > 0 ? 1 : 0; }, {} });
+                return all;
+            }
+            return {
+                { "Type", Arpeggio::names[std::min<int> (a.type, Arpeggio::numTypes - 1)], cell (a.type, 0, Arpeggio::numTypes - 1), {} },
+                { "OctV", signedText (a.octaves), cell (a.octaves, -7, 7), {} },
+                { "Gate", percent (a.gate), cell (a.gate, gate::shortest, gate::longest), {} },
+                { "Div", divisions[std::min<int> (a.division, numDivisions - 1)].name, cell (a.division, 0, numDivisions - 1), {} },
+                { "Accnt", signedText (a.accent), cell (a.accent, -100, 100), {} },
+                { "Leng", std::to_string (a.length), cell (a.length, 1, 32), {} },
+                { "Puls", std::to_string (a.pulses), cell (a.pulses, 1, 32), {} },
+                { "Rept", std::to_string (a.repeats), cell (a.repeats, 0, 16), {} },
+            };
+        }
         case Menu::none: break;
     }
 
@@ -1000,8 +1406,10 @@ std::vector<Qg8Surface::Knob> Qg8Surface::knobs() const
                  { "SWNG", {}, [self, limited] (int by) { auto& p = self->edit(); p.swing = (std::uint8_t) limited (p.swing, by, 10, 90); }, [self] { self->edit().swing = 50; } },
                  { "SCAL", {}, [self, limited] (int by) { auto& p = self->edit(); p.scale = (std::uint8_t) limited (p.scale, by, 0, numScales - 1); }, [self] { self->edit().scale = 0; } },
                  { "ROOT", {}, [self, limited] (int by) { auto& p = self->edit(); p.root = (std::uint8_t) limited (p.root, by, 0, 119); }, [self] { self->edit().root = 48; } } };
+    if (isMatrix())
+        return matrixKnobs();
     return { { "VEL",  {}, onSound ([limited] (Sound& w, int by) { w.velocity = limited (w.velocity, by, 1, 127); }), [self] { self->turnTo (View::velocity); } },
-             { "OCT",  {}, [self, limited] (int by) { if (self->pattern().rows() > 1) self->shift (0, by * 12); else self->octave = limited (self->octave, by, -4, 6); }, [self] { self->octave = 0; } },
+             { "OCT",  {}, [self, limited] (int by) { if (self->pattern().rows() > 1) self->shift (0, by * 12); else if (self->isTune()) { auto& root = self->edit().root; root = (std::uint8_t) (std::clamp (root / 12 + by, 0, 8) * 12 + root % 12); } else self->octave = limited (self->octave, by, -4, 6); }, [self] { self->octave = 0; } },
              { "GATE", {}, onSound ([limited] (Sound& w, int by) { w.gate = limited (w.gate, by, gate::shortest, gate::legato); }), [self] { self->turnTo (View::gates); } },
              { "REPT", {}, onSound ([limited] (Sound& w, int by) { w.repeats = limited (w.repeats, by, 1, 15); }), [self] { self->turnTo (View::repeats); } } };
 }
@@ -1024,6 +1432,8 @@ std::vector<Qg8Surface::Knob> Qg8Surface::generatorKnobs() const
     if (menu == Menu::randomise)
     {
         auto& r = self->randomising;
+        if (isMatrix())
+            return { { "Rnd", percent (r.amount), set (r.amount, 0, 100), [self] { ++self->seed; self->generate(); } } };
         constexpr const char* special[] = { "Flip", "Pitch", "Order", "Human" };
         return { { "Bias", signedText (r.bias), set (r.bias, -24, 24), {} }, { "Rang", std::to_string (r.range), set (r.range, 0, 24), {} }, { "Rand", percent (r.amount), set (r.amount, 0, 100), {} },
                  { "Den", r.density >= 1 ? percent (r.density) : special[r.density - RandomSettings::least], set (r.density, RandomSettings::least, RandomSettings::most),
@@ -1031,7 +1441,18 @@ std::vector<Qg8Surface::Knob> Qg8Surface::generatorKnobs() const
     }
     auto& e = self->euclidean;
     const auto yes = [] (int v) { return percent (v); };
-    if (menuPage % 2 == 0)
+    if (isMatrix())
+        return { { "eLen", std::to_string (std::min (e.length, laneSteps)), set (e.length, 1, laneSteps), {} }, { "ePuls", std::to_string (e.pulses), set (e.pulses, 0, laneSteps), {} },
+                 { "eRot", signedText (e.turned), set (e.turned, -16, 16), {} } };
+    if (menuPage % pagesOf (menu) == 2) // drums made up while it plays, over what is there
+    {
+        auto& d = pattern().drums;
+        auto& mine = d.density[(size_t) line()];
+        const auto cell = [self] (Cell<std::uint8_t>& c, int high) { return [self, &c, high] (int by) { self->edit(); nudgeCell (c, by, 0, high); }; };
+        return { { "Drum%", mine == 0 ? "Off" : percent (mine), cell (mine, 100), {} }, { "X", std::to_string (d.x), cell (d.x, 127), {} }, { "Y", std::to_string (d.y), cell (d.y, 127), {} },
+                 { "Chaos", percent (d.chaos), cell (d.chaos, 100), {} } };
+    }
+    if (menuPage % pagesOf (menu) == 0)
         return { { "eLen", std::to_string (e.length), set (e.length, 1, maxSteps), {} }, { "ePuls", std::to_string (e.pulses), set (e.pulses, 0, maxSteps), {} },
                  { "eRot", signedText (e.turned), set (e.turned, -64, 64), {} }, { "Dens", signedText (e.density), set (e.density, -100, 100), {} },
                  { "NteR", std::to_string (e.noteRange), set (e.noteRange, 0, 24), {} }, { "Nte%", yes (e.noteChance), set (e.noteChance, 0, 100), {} },
@@ -1051,6 +1472,8 @@ void Qg8Surface::generate()
     auto& p = edit();
     if (const int now = selected() * numRows + line(); std::exchange (generateFor, now) != now || generateFrom == nullptr)
         generateFrom = copyOf (selected());
+    if (isMatrix())
+        return generateLane();
     const int base = p.rows() > 1 ? (int) track().note : (int) p.root;
     if (menu == Menu::randomise)
         generate::withRandom (p, *generateFrom, line(), randomising, base, seed);
@@ -1073,6 +1496,12 @@ void Qg8Surface::turn (int knob, int by)
         const auto& p = pattern();
         const std::string now[] = { std::to_string ((int) std::lround (device.tempo())) + (device.followsSong() ? " (SONG)" : ""), percent (p.swing), scales[p.scale].name, noteName (p.root) };
         say (std::string (all[(size_t) knob].name) + " " + now[knob]);
+    }
+    else if (isMatrix() && menu == Menu::none && view != View::keys)
+    {
+        const auto now = knobs();
+        if ((size_t) knob < now.size())
+            say (now[(size_t) knob].name + " " + now[(size_t) knob].value);
     }
     else if (menu == Menu::none && view != View::keys && knob != 1)
     {
@@ -1119,6 +1548,7 @@ std::string Qg8Surface::titleOf (Menu m) const
         case Menu::euclid:      return paged (of ("Gen"));
         case Menu::randomise:   return of ("Random");
         case Menu::wander:      return of ("Play");
+        case Menu::arp:         return paged (of (arpIsOfSteps() ? "Step Arp" : "Key Arp"));
         case Menu::none:        break;
     }
     return view == View::keys ? "Keyboard" : "";
@@ -1214,11 +1644,25 @@ Qg8Surface::Colour Qg8Surface::padColour (int column, int padRow) const
             const_cast<Qg8Surface*> (this)->page = now / pageSteps;
     switch (view)
     {
-        case View::steps: return stepColour (column, padRow);
+        case View::steps: return isMatrix() ? matrixColour (column, padRow) : isTune() ? tuneColour (column, padRow) : stepColour (column, padRow);
+        case View::lane:
+        {
+            const int kind = laneOn(), v = laneValue (laneNow(), kind, column), level = rows - 1 - padRow;
+            const auto& of = laneInfos[(size_t) kind];
+            const bool centred = of.barFrom < 0; // its bars grow from nought
+            const int zero = centred ? -of.barFrom / of.barStep : 0, now = std::clamp ((v - of.barFrom + of.barStep / 2) / of.barStep, 0, rows - 1);
+            const bool lit = level >= std::min (zero, now) && level <= std::max (zero, now);
+            const bool inside = column >= laneNow().first() && column < laneNow().first() + laneNow().length();
+            const bool playing = device.isRunning() && project.lanesAt[(size_t) selected()][(size_t) line()][(size_t) kind] == column;
+            const auto c = lit ? laneColour (kind, v == of.usual ? of.barFrom + of.barStep * (rows - 1) : v) : shade (own, 0.05f);
+            return playing && lit ? shade (c, 1.5f) : inside ? c : shade (c, 0.3f);
+        }
         case View::keys:
         {
             if (isChords() && (column >= 12 || padRow == 0))
                 return chordPadColour (column, padRow);
+            if (column == 12)
+                return project.roll == padRow + 1 ? white : shade (white, 0.12f);
             if (column >= 12)
                 return 0;
             const int note = (keyOctave + rows - 1 - padRow) * 12 + column;
@@ -1274,6 +1718,7 @@ Qg8Surface::Light Qg8Surface::keyLight (Key k) const
         case keyLoad:     return when (view == View::load);
         case keySave:     return when (view == View::save);
         case keyTrack:    return when (menu == Menu::track);
+        case keyArp:      return when (project.latch || menu == Menu::arp || (arpIsOfSteps() ? pattern().gridArp.type : pattern().keyArp.type) != 0);
         case keyGen:      return when (view == View::sockets || menu == Menu::euclid);
         case keyRandom:   return when (menu == Menu::randomise || menu == Menu::wander);
         case keyStep:     return when (menu == Menu::stepsAll || menu == Menu::stepHeld);
@@ -1299,7 +1744,7 @@ std::string Qg8Surface::keyHint (Key k) const
         case keyBack:     return "BACK: out of a page, back to the steps, everything let go.  SHIFT: CONFIG, sync and clock";
         case keyArranger: return "ARRANGER: songs. Not made yet";
         case keyKeyboard: return "KEYBOARD: the pads are keys, a semitone a column, an octave a row.  SHIFT: PREVIEW, hear a note as it is placed";
-        case keyArp:      return "ARPEGGIATOR. Not made yet";
+        case keyArp:      return "ARPEGGIATOR: plays the keys held one by one while the sequencer runs; from the steps of POLY and CHRD, their chords.  SHIFT: LATCH, keys stay down";
         case keyShift:    return "SHIFT: the next key does what is printed in blue; the knobs are tempo, swing, scale and root. The keyboard's Shift key works too";
         case keyLoad:     return "LOAD: the pads are the patterns, a row for each sequencer; one that is chosen while it plays waits for its moment.  SHIFT: the saved one again";
         case keyCopy:     return "COPY, then a step, a page or a sequencer.  SHIFT: DUPLICATE, the sequence twice over";
@@ -1337,12 +1782,20 @@ std::string Qg8Surface::padHint (int column, int padRow) const
         case View::keys:
             if (isChords() && (column >= 12 || padRow == 0))
                 return chordPadHint (column, padRow);
+            if (column == 12)
+                return std::string ("ROLL ") + rollRates[(size_t) padRow].name + ": the keys held play over and over while the sequencer runs, if the arpeggiator is off";
             return column < 12 ? noteName (std::min (127, (keyOctave + rows - 1 - padRow) * 12 + column)) : std::string();
         case View::load:    return "LOAD " + sequencerName (padRow) + ", pattern " + std::to_string (column + 1) + (project.saved[(size_t) padRow][(size_t) column] ? "" : " (empty)");
         case View::save:    return "SAVE " + sequencerName (padRow) + " as pattern " + std::to_string (column + 1) + ".  SHIFT: clear it";
         case View::sockets: return (column < numCvs ? "CV " + std::to_string (column + 1) : "GATE " + std::to_string (column - numCvs + 1)) + " from " + sequencerName (padRow);
         default: break;
     }
+    if (view == View::lane)
+        return "Step " + std::to_string (column + 1) + ", " + laneInfos[(size_t) laneOn()].name + " " + laneText (laneOn(), laneValue (laneNow(), laneOn(), column)) + ".  Click or drag to draw; BACK: the matrix again";
+    if (view == View::steps && isMatrix())
+        return matrixHint (column, padRow);
+    if (view == View::steps && isTune())
+        return tuneHint (column, padRow);
     const bool many = pattern().rows() > 1;
     const int on = many ? rows - 1 - padRow : 0, at = stepOf (column);
     const auto& s = pattern().steps[(size_t) on][(size_t) at];

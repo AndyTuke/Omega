@@ -300,6 +300,75 @@ void generators()
     check (r.pattern().wander.velocity == 30 && r.surface.screen().fields.size() == 7, "RANDOM alone: playing it differently");
 }
 
+void luckArpsAndMatrix()
+{
+    Rig r;
+    r.pad (0, 7);
+    r.mode (0, Mode::stochastic);
+    r.pad (4, 1); // E, seven of eight
+    r.pad (7, 7); // G, one
+    r.pad (7, 7); // and none
+    r.pad (12, 3); // an octave up as well
+    r.pad (14, 7);
+    r.pad (14, 7);
+    const auto& tune = r.pattern().tune;
+    check (tune.notes[4] == 7 && tune.notes[7] == 0 && tune.octaves == 0x18 && tune.newPitch == 0, "STCH: the pads say what is likely");
+    r.step (1).changeSound ([] (Sound& s) { s.muted = true; });
+    r.step (1).notes = Notes::only (50);
+    r.mode (0, Mode::mono);
+    check (r.step (0).isOn() && ! r.step (1).isOn(), "its tune can be kept, its rests as rests");
+
+    r.press (keyArp);
+    r.surface.turn (0, 3);
+    check (r.pattern().keyArp.type == 3 && r.surface.screen().title == "SEQ1 Key Arp 1/2", "ARP for the keys");
+    r.withShift (keyArp);
+    check (r.project.latch == 1, "and LATCH");
+    r.pad (12, 2);
+    check (r.project.roll == 3, "a roll is chosen on the thirteenth column");
+    r.press (keyBack);
+    r.press (keyBack);
+    r.mode (1, Mode::poly);
+    r.press (keyArp);
+    r.surface.turn (0, 1);
+    check (r.pattern (1).gridArp.type == 1 && r.pattern (1).keyArp.type == 0, "and from the steps of POLY, for its chords");
+
+    r.mode (2, Mode::matriceal);
+    auto& matrix = r.pattern (2).matrix;
+    r.pad (5, 1); // the second track's sixth step
+    r.pad (5, 7);
+    r.pad (5, 4); // its notes
+    r.pad (6, 0);
+    r.surface.turn (0, 5);
+    r.surface.turn (1, -40);
+    check (matrix[1].lanes[Lane::trigger].steps[5].value == 1 && matrix[1].lanes[Lane::note].steps[2].value == 5 && matrix[1].lanes[Lane::note].steps[2].chance == 60
+               && matrix[1].lanes[Lane::note].steps[3].value == 0, "MATR: a trigger, and the note of the step that is held");
+    r.pad (5, 4);
+    r.pad (5, 4); // over all the pads
+    r.pad (9, 2);
+    check (matrix[1].lanes[Lane::note].steps[9].value == 5, "a lane drawn over all the pads");
+    r.press (keyEnd);
+    r.pad (11, 0);
+    check (matrix[1].lanes[Lane::note].end == 11, "with an end of its own");
+    r.press (keyBack);
+    r.press (keyUndo);
+    check (r.pattern (2).matrix[1].lanes[Lane::note].end == 15, "UNDO takes it back");
+    r.pad (0, 4 - 0);
+    r.pad (0, 7);
+    r.press (keyGen);
+    r.surface.turn (1, 4);
+    int triggers = 0;
+    for (const auto& s : r.pattern (2).matrix[0].lanes[Lane::trigger].steps)
+        triggers += s.value;
+    check (triggers == 8, "GEN writes the triggers");
+
+    r.mode (3, Mode::multitrack);
+    r.press (keyGen);
+    r.press (keyPage);
+    r.press (keyPage);
+    r.surface.turn (0, 60);
+    check (r.pattern (3).drums.density[0] == 60 && ! r.step (0, 0, 3).isOn(), "drums made up while it plays write nothing");
+}
+
 // Thousands of presses and turns, whatever they are: nothing out of range, nothing that does not fit the screen.
 void anythingAtAll()
 {
@@ -357,6 +426,7 @@ int main()
     copies();
     theOtherKeys();
     generators();
+    luckArpsAndMatrix();
     anythingAtAll();
     std::printf ("%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;

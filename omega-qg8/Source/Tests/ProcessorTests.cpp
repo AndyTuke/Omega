@@ -212,6 +212,21 @@ void isSavedAndLoaded()
     project.gates[5].threshold = 17;
     project.nudge[1] = -40;
     project.slot[4] = 9;
+    {
+        auto matrix = std::make_unique<Pattern>();
+        matrix->mode = (std::uint8_t) Mode::matriceal;
+        matrix->matrix[3].lanes[Lane::interval].steps[15].value = -5;
+        matrix->matrix[3].lanes[Lane::interval].steps[15].chance = 33;
+        matrix->matrix[1].restart = 12;
+        project.saved[1][0] = std::move (matrix);
+        auto tune = std::make_unique<Pattern>();
+        tune->mode = (std::uint8_t) Mode::stochastic;
+        tune->tune.notes[11] = 8;
+        tune->tune.octaves = 3;
+        tune->keyArp.turned = -7;
+        project.saved[1][1] = std::move (tune);
+        project.latch = 1;
+    }
     juce::MemoryBlock saved;
     r.p.getStateInformation (saved);
 
@@ -223,6 +238,13 @@ void isSavedAndLoaded()
     const auto& copy = q.playing.edited (0);
     CHECK (Notes::at (copy.steps[0][4].notes, 0) == 64 && copy.scale == 3 && copy.tracks[0].direction == (int) Direction::pong && copy.tracks[0].end == 100);
     CHECK (copy.steps[0][4].sound.get() == p.steps[0][4].sound.get() && copy.steps[0][8].climb.get() == p.steps[0][8].climb.get());
+    CHECK (q.latch == 1 && q.saved[1][0] != nullptr && q.saved[1][1] != nullptr);
+    if (q.saved[1][0] != nullptr && q.saved[1][1] != nullptr)
+    {
+        const auto& last = q.saved[1][0]->matrix[3].lanes[Lane::interval].steps[15];
+        CHECK (last.value == -5 && last.chance == 33 && q.saved[1][0]->matrix[1].restart == 12 && q.saved[1][0]->matrix[0].lanes[Lane::velocity].steps[7].value == 75);
+        CHECK (q.saved[1][1]->tune.notes[11] == 8 && q.saved[1][1]->tune.notes[10] == 4 && q.saved[1][1]->tune.octaves == 3 && q.saved[1][1]->keyArp.turned == -7);
+    }
     CHECK (q.saved[6][15] != nullptr && q.saved[6][14] == nullptr);
     if (q.saved[6][15] != nullptr)
         CHECK (Notes::at (q.saved[6][15]->steps[7][127].notes, 0) == 41 && q.saved[6][15]->tracks[7].muted == 1);

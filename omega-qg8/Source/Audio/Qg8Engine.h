@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Sequencer/Qg8Matrix.h"
 #include "Sequencer/Qg8Project.h"
 
 #include <Modulation/PatchBay.h>
@@ -92,11 +93,24 @@ private:
         Chord chord;
         int bass = -1; // the note under it
         std::int64_t climbed = 0;
+        MatrixWalk walk;
+        bool fired = false; // the matrix step it is in sounds
         // The rest of a chord that is strummed, one note after another.
         struct { std::uint64_t notes = 0; int index = 0; double at = forever, every = 0.0, until = 0.0, glide = 0.0; int velocity = 0; bool ties = false; } strum;
     };
+    // Notes played one after another, or rolled.
+    struct ArpPlayer
+    {
+        std::uint64_t notes = 0;
+        int count = 0, row = 0, velocity = 0;
+        std::int64_t tick = 0;
+        double at = forever, beats = 0.0, until = forever;
+        bool ties = false;
+    };
     struct Player
     {
+        ArpPlayer grid, hand; // of the steps, of the keys
+        std::uint64_t keys = 0; // down, for the second
         std::array<Line, numRows> lines;
         std::array<Voice, 8> voices;
         double origin = 0.0, next = forever, launchTime = -1.0;
@@ -121,8 +135,17 @@ private:
     void endTied (int sequencer, int row, std::uint64_t except);
     void endAll();
     void sound (int sequencer, int row, int note, int velocity, double until, bool ties, bool overlaps, bool mayRingOn, double glide);
+    bool beginMatrixStep (int sequencer, int row, std::int64_t count);
+    static void inventStep (Pattern&, Step&, std::int64_t count, int voiceLuck) noexcept;
+    double arpBeats (const Pattern&, bool byHand) const noexcept;
+    double arpTime (const Pattern&, int sequencer, std::int64_t tick, double beats) const noexcept;
+    void placeArp (int sequencer, bool byHand, double from) noexcept;
+    void playArp (int sequencer, bool byHand);
+    std::uint64_t handNotes (int sequencer) const noexcept;
+    bool arpeggiates (const Pattern&) const noexcept;
+    double nudgeOf (int sequencer) const noexcept { return (double) project.nudge[(size_t) sequencer].get() * 0.001 * settings.tempo / 60.0; }
     int voiceFor (Player&, int note, int numVoices) const noexcept;
-    void write (int sequencer, int row, int note, int velocity);
+    void write (int sequencer, int row, int note, int velocity, int gateOfItsOwn = 0);
     void writeEnd (int sequencer, int row, int note);
     void driveSockets();
 

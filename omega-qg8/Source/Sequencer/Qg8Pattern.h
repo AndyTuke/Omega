@@ -14,7 +14,7 @@ inline constexpr int numSequencers = 8, numRows = 8, maxSteps = 128, pageSteps =
 
 enum class Mode { mono, poly, chord, multitrack, stochastic, matriceal, domino, saga, player, count };
 inline constexpr const char* modeNames[(int) Mode::count] = { "MONO", "POLY", "CHRD", "MULT", "STCH", "MATR", "DOMI", "SAGA", "PLYR" };
-inline constexpr bool modeIsMade (Mode m) { return m <= Mode::multitrack; }
+inline constexpr bool modeIsMade (Mode m) { return m <= Mode::matriceal; }
 
 enum class Direction { forwards, reverse, pendulum, random, drunk, pong, count };
 inline constexpr const char* directionNames[(int) Direction::count] = { "FWD", "REV", "PEND", "RAND", "DRNK", "PONG" };
@@ -233,16 +233,75 @@ struct Wander
     std::array<const Cell<std::int8_t>*, 7> all() const noexcept { return { &velocity, &octave, &gate, &repeats, &trig, &note, &retrigger }; }
 };
 
+// An arpeggiator's settings (Qg8Arps.h).
+struct Arp
+{
+    Cell<std::uint8_t> type { 0 }, gate { 50 }, division { sixteenths }, length { 16 }, pulses { 16 }, repeats { 0 };
+    Cell<std::int8_t> octaves { 0 }, accent { 0 }, turned { 0 };
+};
+
+// Drums made up while a multitrack plays (Qg8Drums.h), on its first lines; at a density of 0 there are none.
+inline constexpr int numDrumLines = 3;
+struct Drums
+{
+    std::array<Cell<std::uint8_t>, numDrumLines> density {}; // percent
+    Cell<std::uint8_t> x { 0 }, y { 0 }, chaos { 0 };        // to 127; percent
+};
+
+// A tune made up by luck. Its steps are the pattern's own, so it can be kept, saved and copied: a rest is a muted step.
+struct Luck
+{
+    static constexpr int most = 8;
+    std::array<Cell<std::uint8_t>, 12> notes = everyNote();  // how likely each is
+    Cell<std::uint8_t> octaves { 1 << 3 };                   // bit by bit, from three down to four up
+    Cell<std::uint8_t> density { 5 }, newPitch { 2 }, newRhythm { 1 }; // the last two: how many steps are made anew each time round
+
+private:
+    static std::array<Cell<std::uint8_t>, 12> everyNote() { std::array<Cell<std::uint8_t>, 12> all; all.fill ((std::uint8_t) 4); return all; }
+};
+
+// A matrix's track: ten lanes of sixteen steps, each going round in its own way (Qg8Matrix.h). Its triggers go as the
+// pattern's line does; their lane holds only which steps they are.
+inline constexpr int numMatrixTracks = 4, laneSteps = 16;
+struct Lane
+{
+    enum Kind { trigger, note, interval, pulses, velocity, octave, gate, chance, retrigger, glide, numKinds };
+    struct Value { Cell<std::int8_t> value { 0 }; Cell<std::uint8_t> chance { 100 }; };
+    std::array<Value, laneSteps> steps;
+    Cell<std::uint8_t> init { 0 }, end { laneSteps - 1 }, direction { 0 }, division { 0 }; // the last from 1; 0: as the triggers
+
+    int first() const noexcept { return std::min<int> (init, laneSteps - 1); }
+    int length() const noexcept { return std::clamp (end - first() + 1, 1, laneSteps - first()); }
+};
+struct Matrix
+{
+    enum PulseType { all, firstOnly, tied, numPulseTypes };
+    Matrix()
+    {
+        constexpr int usual[Lane::numKinds] = { 0, 0, 0, 1, 75, 0, 50, 100, 1, 0 };
+        for (size_t k = 0; k < Lane::numKinds; ++k)
+            for (auto& s : lanes[k].steps)
+                s.value = (std::int8_t) usual[k];
+    }
+    std::array<Lane, Lane::numKinds> lanes;
+    Cell<std::uint8_t> restart { 0 }, pulseType { all }; // every lane from its beginning after so many ticks; 0: never
+    Cell<std::int8_t> low { -7 }, high { 7 };            // where the intervals turn over
+};
+
 struct Pattern
 {
     Cell<std::uint8_t> mode { (std::uint8_t) Mode::mono }, scale { 0 }, root { 48 }, swing { 50 }, voices { 7 };
     Cell<std::uint8_t> bass { 0 }, bassChannel { 0 }; // of chords: a note under each, on its own channel (1 to 16) or, at 0, on theirs
     Wander wander;
+    Arp gridArp, keyArp; // of the steps' chords; of the keys held
+    Drums drums;
+    Luck tune;
+    std::array<Matrix, numMatrixTracks> matrix;
     std::array<Track, numRows> tracks;
     std::array<std::array<Step, maxSteps>, numRows> steps;
 
     Mode getMode() const noexcept { return (Mode) std::min<int> (mode, (int) Mode::count - 1); }
-    int rows() const noexcept { return getMode() == Mode::multitrack ? numRows : 1; }
+    int rows() const noexcept { return getMode() == Mode::multitrack ? numRows : getMode() == Mode::matriceal ? numMatrixTracks : 1; }
     int mostNotes() const noexcept { return getMode() == Mode::poly ? 7 : 1; }
     ScaleOnRoot scaleOnRoot() const noexcept { return { scale, root }; }
 };
