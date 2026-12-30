@@ -1,5 +1,7 @@
 #include "UI/VSamplePrint.h"
 
+#include "Audio/VSampleParams.h"
+
 #include <UI/PanelArt.h>
 
 namespace omega::vsample
@@ -52,16 +54,16 @@ void printPanel (juce::Graphics& g, const juce::String& title)
     say ("IN", 1234, 165, name, grey);
     say ("SYNC", 1283, 165, name, grey);
     say ("OUT", 1333, 165, name, grey);
-    p.line ({ p.map.at (1247, 165), p.map.at (1259, 165) }, grey);
-    p.line ({ p.map.at (1307, 165), p.map.at (1314, 165) }, grey);
+    p.line ({ { 1247, 165 }, { 1259, 165 } }, grey);
+    p.line ({ { 1306, 165 }, { 1315, 165 } }, grey);
     say ("PHONES", 1433, 165, name, grey);
     {
         // The maker's mark is lettered at one size everywhere, so it sits in its own box.
         const PanelPrinter maker (g, picture, grey);
         maker.mark (136, 306);
     }
-    p.say (title, 256, 292, 27.0f, Face::square, red, 1);
-    p.say ("DIGITAL SAMPLE SEQUENCER", 257, 324, 13.0f, Face::narrowThin, red, 1);
+    p.say (title, 256, 291, 27.0f, Face::square, red, 1);
+    p.say ("DIGITAL SAMPLE SEQUENCER", 257, 330, 12.5f, Face::narrowThin, red, 1);
 
     // The isolator
     say ("ANALOGUE ISOLATOR", 210, 371, name, grey);
@@ -90,7 +92,7 @@ void printPanel (juce::Graphics& g, const juce::String& title)
         say (globals[i], right[i], rows[0] - 51, name, grey);
 
     // The buttons: what one does on its own in black, with FUNC in white
-    const auto arrow = [&p] (float x, float way) { p.line ({ p.map.at (x + way * 9, 477), p.map.at (x - way * 9, 486), p.map.at (x + way * 9, 495) }, ink, 1.6f); };
+    const auto arrow = [&p] (float x, float way) { p.line ({ { x + way * 9, 477 }, { x - way * 9, 486 }, { x + way * 9, 495 } }, ink, 1.6f); };
     arrow (1036, 1);
     arrow (1181, -1);
     say ("PART", 1108, 486, name, ink);
@@ -118,22 +120,20 @@ void printPanel (juce::Graphics& g, const juce::String& title)
     const auto x = [] (int key) { return keyX + keyStep * (float) key; };
     for (int i = 0; i < 4; ++i)
         p.solid (x (4 * i) - 36, 780, x (4 * i + 3) + 34, 784, 0.0f, grey);
-    for (int i = 0; i < 10; ++i)
-        if (i != 9)
-            say (juce::String (i + 1).toRawUTF8(), x (i), 935, small, ink);
-    say ("10", x (9), 935, small, ink);
-    p.heading ("PART", x (4) + 45, 917, x (0) - 34, x (9) + 36, small, Face::narrowBold, 1.2f);
-    say ("ALT", x (8) + 45, 935, small, ink);
-    p.line ({ p.map.at (x (8) + 12, 935), p.map.at (x (8) + 28, 935) });
-    p.line ({ p.map.at (x (8) + 62, 935), p.map.at (x (8) + 76, 935) });
-    say ("LOOP", x (10), 917, small, ink);
-    say ("ON/OFF", x (10), 935, small, ink);
-    p.heading ("MOTION SEQ", x (11) + 47, 917, x (11) - 32, x (12) + 38, small, Face::narrowBold, 1.2f);
-    say ("ON/OFF", x (11), 935, small, ink);
-    say ("CLEAR", x (12), 935, small, ink);
-    p.heading ("CLEAR", x (14), 917, x (13) - 33, x (15) + 38, small, Face::narrowBold, 1.2f);
-    say ("ACT.STEP", x (13), 935, small, ink);
-    say ("PART", x (14), 935, small, ink);
-    say ("ALL", x (15), 935, small, ink);
+    for (int i = 0; i < numParts; ++i)
+        say (juce::String (i + 1).toRawUTF8(), x (i), 943, small, ink);
+    p.heading ("PART", x (4) + 45, 922, x (0) - 34, x (9) + 36, small, Face::narrowBold, 1.2f);
+    say ("ALT", x (8) + 45, 943, small, ink);
+    p.line ({ { x (8) + 12, 943 }, { x (8) + 27, 943 } });
+    p.line ({ { x (8) + 63, 943 }, { x (8) + 76, 943 } });
+    say ("LOOP", x (10), 922, small, ink);
+    say ("ON/OFF", x (10), 943, small, ink);
+    p.heading ("MOTION SEQ", x (11) + 47, 922, x (11) - 32, x (12) + 38, small, Face::narrowBold, 1.2f);
+    say ("ON/OFF", x (11), 943, small, ink);
+    say ("CLEAR", x (12), 943, small, ink);
+    p.heading ("CLEAR", x (14), 922, x (13) - 33, x (15) + 38, small, Face::narrowBold, 1.2f);
+    say ("ACT.STEP", x (13), 943, small, ink);
+    say ("PART", x (14), 943, small, ink);
+    say ("ALL", x (15), 943, small, ink);
 }
 } // namespace omega::vsample

@@ -264,6 +264,7 @@ art::Key LedButton::keyShape() const
         case Look::framedBroad:  return art::Key::framedBroad;
         case Look::keyStep:      return art::Key::step;
         case Look::keyLamped:    return art::Key::lamped;
+        case Look::touch:
         case Look::lettering:    return art::Key::lettering;
         default:                 return art::Key::square;
     }
@@ -354,12 +355,6 @@ void LedButton::paint (juce::Graphics& g)
             if (look == Look::keyStep)
             {
                 art::key (g, c, (float) diameter, art::Key::step, down ? restColour.darker (0.25f) : restColour, false);
-                if (drawSign)
-                {
-                    const juce::Graphics::ScopedSaveState saved (g);
-                    g.setColour (colour::keyInk);
-                    drawSign (g, c);
-                }
                 art::lens (g, c.translated (0.0f, (float) diameter * -0.38f), 3.6f, lit ? colour : juce::Colour (0xff34302f), lit, 9.0f);
                 break;
             }
@@ -380,6 +375,19 @@ void LedButton::paint (juce::Graphics& g)
                 }
                 g.setColour (lit ? colour : colour::keyWindowOff);
                 g.fillRoundedRectangle (window, 0.8f);
+                break;
+            }
+            if (look == Look::touch)
+            {
+                if (down)
+                {
+                    g.setColour (juce::Colours::black.withAlpha (0.10f));
+                    g.fillRoundedRectangle (juce::Rectangle<float> ((float) faceWidth, (float) diameter).withCentre (c), 2.0f);
+                }
+                art::lens (g, c.translated (0.0f, (float) diameter * -0.36f), 4.2f, lit ? colour : colour::bitOff, lit, 15.0f);
+                g.setColour (colour::keyInk);
+                if (drawSign)
+                    drawSign (g, c);
                 break;
             }
             if (look == Look::lettering)

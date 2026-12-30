@@ -160,6 +160,7 @@ public:
         keyBlock,   // ... square
         keyStep,    // ... with a lamp in its top end, which lights instead of the key
         keyLamped,  // ... square, in a sloping surround
+        touch,      // a flat pad printed on the panel's face, which the finger touches: only its lamp, and its sign, are the button's
         lettering,  // no key at all: its name on the panel, which can be clicked (the RD-9's ACCENT)
         framedPad,    // a black key in a frame that lights up, its name printed on it: big, with a tab for a number
         framedSquare, // ... big and square
@@ -225,7 +226,7 @@ private:
     juce::Point<float> buttonCentre() const;
     art::Key keyShape() const;
     bool isFramed() const { return art::isFramed (keyShape()); }
-    bool printedOnKey() const { return look == Look::keyNamed || look == Look::keyWide || look == Look::keyStep || look == Look::keyLamped || look == Look::lettering || isFramed(); }
+    bool printedOnKey() const { return look == Look::keyNamed || look == Look::keyWide || look == Look::keyStep || look == Look::keyLamped || look == Look::touch || look == Look::lettering || isFramed(); }
     void paintFramedName (juce::Graphics&, juce::Point<float> centre, bool bright) const;
 
     juce::String label, readout, hint;

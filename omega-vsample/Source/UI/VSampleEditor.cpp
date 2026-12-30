@@ -11,9 +11,9 @@ using namespace omega::ui;
 namespace
 {
 constexpr float turn = juce::MathConstants<float>::pi / 180.0f * 145.0f; // a knob's travel, either way from the top
-constexpr int smallKnob = 37, bigKnob = 64, keyHeight = 80, buttonHeight = 36;
+constexpr int smallKnob = 37, bigKnob = 64, keyHeight = 78, buttonHeight = 36;
 constexpr int messageTurns = 24, stepsPerTurnOfWheel = 3;
-const juce::Colour black (0xff1a1a1b), lineWhite (0xfff1f1ee), knobRed (0xffff5f58), keyGrey (0xff8e9090), keyWhite (0xfff0f0ee), red (0xffff3228), warm (0xffffb4aa), darkRed (0xffd03a2c);
+const juce::Colour black (0xff1a1a1b), lineWhite (0xfff1f1ee), knobRed (0xffff5f58), keyWhite (0xfff0f0ee), red (0xffff3228), warm (0xffffb4aa), darkRed (0xffd03a2c);
 constexpr const char* soundFiles = "*.wav;*.aif;*.aiff;*.flac;*.mp3;*.ogg";
 
 // The value a knob's display shows, as the original's: 0 to 127, or either side of 0.
@@ -182,25 +182,24 @@ void VSampleEditor::addButtons()
 void VSampleEditor::addKeys()
 {
     using namespace place;
-    std::vector<juce::Point<int>> lamps;
+    std::vector<juce::Point<int>> places;
     for (int i = 0; i < numSteps; ++i)
     {
         const auto at = picture.spot (keyX + keyStep * (float) i, keyY);
-        auto& k = led ("", at.x, at.y, LedButton::Look::keyStep, red, keyHeight, 58);
-        k.setRestColour (keyGrey);
+        auto& k = led ("", at.x, at.y, LedButton::Look::touch, red, keyHeight, 64);
         k.setHint ([this, i] { return keyHint (i); }, &status);
         k.drawSign = [i] (juce::Graphics& g, juce::Point<float> c)
         {
             g.setFont (juce::Font (juce::FontOptions ("Bahnschrift", 13.5f, juce::Font::bold)));
             const auto line = juce::Rectangle<float> (40.0f, 12.0f);
-            g.drawText ("M", line.withCentre (c.translated (0.0f, 9.0f)), juce::Justification::centred, false);
-            g.drawText (juce::String (i + 1), line.withCentre (c.translated (0.0f, 21.0f)), juce::Justification::centred, false);
+            g.drawText ("M", line.withCentre (c.translated (0.0f, 12.0f)), juce::Justification::centred, false);
+            g.drawText (juce::String (i + 1), line.withCentre (c.translated (0.0f, 25.0f)), juce::Justification::centred, false);
         };
         k.onDown = [this, i] (bool secondary) { pressKey (i, secondary); refresh(); };
         keys[(size_t) i] = &k;
-        lamps.push_back (picture.spot (keyX + keyStep * (float) i, lampY));
+        places.push_back (picture.spot (keyX + keyStep * (float) i, lampY));
     }
-    lightRow (lamps, red, [this] { return lowerLights(); }, 9);
+    lightRow (places, red, [this] { return lowerLights(); }, 9);
 }
 
 void VSampleEditor::addDisplay()
@@ -587,8 +586,8 @@ void VSampleEditor::refresh()
     const auto lights = keyLights();
     for (int i = 0; i < numSteps; ++i)
     {
-        keys[(size_t) i]->setLit ((lights >> i & 1u) != 0);
-        keys[(size_t) i]->setRestColour (i == held ? keyGrey.interpolatedWith (red, 0.35f) : keyGrey);
+        keys[(size_t) i]->setLit ((lights >> i & 1u) != 0 || i == held);
+        keys[(size_t) i]->setLitColour (i == held ? juce::Colour (0xffffe0d0) : red);
     }
     funcKey->setLit (func);
     muteKey->setLit (keysAre == Keys::mute || keysAre == Keys::solo);
@@ -604,7 +603,7 @@ void VSampleEditor::showSampleMenu()
 {
     enum { loadFile = 1000, original, followHost, everyStep, everySecond };
     const int p = part(), current = sampleOf (p);
-    juce::PopupMenu menu, pulses;
+    juce::PopupMenu menu, sync;
     for (int ten = 0; ten < numPlaces; ten += 10)
     {
         juce::PopupMenu names;
@@ -617,9 +616,9 @@ void VSampleEditor::showSampleMenu()
     menu.addItem (original, "Put the original sound back there", synth.hasOwnSample (current));
     menu.addSeparator();
     menu.addItem (followHost, "Follow the DAW's tempo", true, choiceOf ("hostSync") != 0);
-    pulses.addItem (everyStep, "A pulse for every step", true, choiceOf ("syncRate") == 0);
-    pulses.addItem (everySecond, "A pulse for every second step", true, choiceOf ("syncRate") != 0);
-    menu.addSubMenu ("SYNC sockets", pulses);
+    sync.addItem (everyStep, "A pulse for every step", true, choiceOf ("syncRate") == 0);
+    sync.addItem (everySecond, "A pulse for every second step", true, choiceOf ("syncRate") != 0);
+    menu.addSubMenu ("SYNC sockets", sync);
     menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (digits), [safe = juce::Component::SafePointer<VSampleEditor> (this), p, current] (int chosen)
     {
         if (safe == nullptr || chosen == 0)

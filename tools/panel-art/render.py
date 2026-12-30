@@ -997,7 +997,8 @@ def vsample_face():
     ink.print([box(20, 140, 1580, 1055, 6)], white)
     ink.print([box(390, 345, 955, 738, 1), box(972, 464, 1542, 738, 1)], grey)
     ink.print([box(20, 343, 1580, 345.5, 0), box(20, 749, 1580, 751.5, 0)], (0.520, 0.520, 0.515))
-    ink.print([box(61, 773, 1537, 968, 6)], shade)
+    ink.print([box(61, 773, 1537, 980, 6)], shade)
+    ink.print([box(120 + 90.5 * i - 35, 789, 120 + 90.5 * i + 35, 906, 3) for i in range(16)], (0.500, 0.503, 0.503))  # the touch pads
     ink.print([box(79, 588, 343, 720, 4)], (0.500, 0.480, 0.480))  # the display's surround
     screws = [(bright_screw, VS_X(x), VS_Y(y)) for x, y in ((51, 180), (1547, 180), (51, 722), (1558, 722))]
     front(ink, screws=(), rough=0.40, sockets=[(scaled(midi_socket, 1.6), VS_X(1088), VS_Y(258), 40.0)],
