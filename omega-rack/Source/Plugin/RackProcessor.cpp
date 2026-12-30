@@ -861,6 +861,14 @@ void RackProcessor::sendMidi (const juce::MidiMessage& message) noexcept
         }
 }
 
+// SysEx has no channel that a slot's setting could mean; each instrument knows its own from the others'.
+void RackProcessor::sendLongMidi (const juce::uint8* bytes, int length) noexcept
+{
+    for (auto* p : current->slots)
+        if (p != nullptr)
+            p->handleLongMidi (bytes, length);
+}
+
 void RackProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
 {
     juce::ScopedNoDenormals noDenormals;
@@ -893,6 +901,8 @@ void RackProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBu
         for (const auto metadata : midi)
             if (metadata.numBytes <= 3)
                 sendMidi (metadata.getMessage());
+            else
+                sendLongMidi (metadata.data, metadata.numBytes);
     for (int start = 0; start < numSamples; start += maxBlock)
         processChunk (buffer, start, std::min (maxBlock, numSamples - start), midi);
     midi.clear();
@@ -939,6 +949,8 @@ void RackProcessor::processChunk (juce::AudioBuffer<float>& buffer, int start, i
         // Only short messages matter to the instruments; a longer one (SysEx) would allocate here.
         if (metadata.numBytes <= 3)
             sendMidi (metadata.getMessage());
+        else
+            sendLongMidi (metadata.data, metadata.numBytes);
     }
     generateUpTo (numSamples);
 

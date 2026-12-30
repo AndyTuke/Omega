@@ -214,7 +214,7 @@ juce::String VModularEditor::funcHint (int key) const
     {
         case 0:  return "SCALE:  then a key chooses the scale printed under it, whose notes the keys are then: now " + parameter ("scale")->getCurrentValueAsText();
         case 1:  return "TONIC:  then a key chooses the note the scale begins on, from A: now " + parameter ("tonic")->getCurrentValueAsText();
-        case 2:  return "MICROTUNING EDIT:  then hold a key and turn AMOUNT to tune its note, 100 cents either way. FUNC when done";
+        case 2:  return "MICROTUNING EDIT:  then press a key and turn AMOUNT to tune its note, 100 cents either way. FUNC when done";
         case 3:  return "MICROTUNING CLEAR:  every note back in tune";
         case 4: case 5: return juce::String (key == 4 ? "OCTAVE DOWN" : "OCTAVE UP") + ":  now " + parameter ("octave")->getCurrentValueAsText();
         case 6:  return "RANDOMIZE NOTE:  other notes of the scale for this sequence";

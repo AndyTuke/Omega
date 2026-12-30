@@ -27,6 +27,7 @@ protected:
     omega::StereoSample tickEngine() noexcept override { return engine.tick(); }
     void handleMidi (const juce::MidiMessage&) override;
     void handleLongMidi (const juce::uint8*, int) override;
+    bool isStereo() const noexcept override { return true; }
     void endBlock() override;
     const std::vector<omega::FactoryPreset>& presetTable() const override;
     void applyPresetExtras (const omega::FactoryPreset&) override;

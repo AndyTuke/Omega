@@ -97,6 +97,7 @@ add_subdirectory(omega-vperc)
 add_subdirectory(omega-vmodular)
 add_subdirectory(omega-bc5)
 add_subdirectory(omega-ab16)
+add_subdirectory(omega-qg8)
 
 # Omega Rack holds the instruments above, so it comes after them.
 add_subdirectory(omega-rack)

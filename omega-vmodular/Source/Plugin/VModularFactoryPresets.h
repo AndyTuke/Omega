@@ -36,7 +36,7 @@ inline const std::vector<omega::FactoryPreset>& factoryPresets()
         { "Rusty Gate", { { "tempo", 126.0f }, { "mod", 0.55f }, { "fold", 0.45f }, { "release", 0.35f }, { "cutoff1", 0.7f }, { "space", 0.15f }, { "volume", 0.30f } },
           { { "mod", "AHR -" } } },
         { "Uneven Floor", { { "tempo", 116.0f }, { "fold", 0.2f }, { "release", 0.42f }, { "scaling", 0.6f }, { "volume", 0.30f } },
-          { { "hold", "GATE" }, { "b", "WOGGLE SMOOTH" }, { "clock", "a+bxc" }, { "fold", "WOGGLE STEPPED" } } },
+          { { "hold", "GATE" }, { "b", "WOGGLE SMOOTH" }, { "release", "a+bxc" }, { "fold", "WOGGLE STEPPED" } } },
         { "Lighthouse", { { "tempo", 80.0f }, { "ratio", 1.0f }, { "fold", 0.05f }, { "attack", 0.6f }, { "release", 0.75f }, { "shape", 0.5f }, { "time", 0.8f }, { "space", 0.75f }, { "volume", 0.32f } },
           { { "trigger", "RISE-FALL END" }, { "fold", "RISE-FALL +" }, { "lpg2", "MODULATOR" }, { "lpg2Level", "RISE-FALL -" } } },
         { "Tin Birds", { { "tempo", 138.0f }, { "mod", 0.3f }, { "fold", 0.0f }, { "shape", 0.0f }, { "time", 0.33f }, { "space", 0.5f }, { "volume", 0.96f } },

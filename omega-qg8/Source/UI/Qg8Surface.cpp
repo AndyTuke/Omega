@@ -822,7 +822,7 @@ std::vector<Qg8Surface::Knob> Qg8Surface::knobs() const
             std::vector<Knob> all;
             for (int i = 0; i < numSequencers; ++i)
                 if (menu == Menu::nudge)
-                    all.push_back ({ sequencerName (i), signedText (project.nudge[(size_t) i]) + "ms", [self, i] (int by) { nudgeCell (self->project.nudge[(size_t) i], by, -100, 100); self->edited(); },
+                    all.push_back ({ sequencerName (i), signedText (project.nudge[(size_t) i]), [self, i] (int by) { nudgeCell (self->project.nudge[(size_t) i], by, -100, 100); self->edited(); },
                                      {} });
                 else
                     all.push_back ({ sequencerName (i), signedText (device.transposeOf (i)), [self, i, limited] (int by) { self->device.setTranspose (i, limited (self->device.transposeOf (i), by, -24, 24)); }, {} });
@@ -864,7 +864,7 @@ std::vector<Qg8Surface::Knob> Qg8Surface::knobs() const
             else
                 all.push_back ({ "Voice", std::to_string (c.voice + 1), voice (c.voice), {} });
             if (c.type == GateSocket::accent)
-                all.push_back ({ "Trshld", std::to_string (c.threshold), [self, &c] (int by) { nudgeCell (c.threshold, by, 0, 127); self->edited(); }, {} });
+                all.push_back ({ "Thrsh", std::to_string (c.threshold), [self, &c] (int by) { nudgeCell (c.threshold, by, 0, 127); self->edited(); }, {} });
             all.push_back ({ "Mode", c.falls ? "S-Trg" : "V-Trg", [self, &c] (int by) { c.falls = by > 0 ? 1 : 0; self->edited(); }, {} });
             return all;
         }

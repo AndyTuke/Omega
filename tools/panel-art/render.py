@@ -1258,6 +1258,35 @@ def ab16_face():
     jacks = [(jack_collar, AB_X(x), AB_Y(226)) for x in (570, 690, 797, 884, 976, 1062, 1153, 1239)]
     front(ink, screws=(), rough=0.48, shine=0.15, fixtures=jacks + [(socket_screw, AB_X(x), AB_Y(y)) for x, y in ((59, 180), (1443, 179), (59, 727), (1443, 726))])
 
+# The QG-8's front (Qg8Print.h): a satin blue-black plate with a bright edge, its rubber pads and keys, four turned knobs, a
+# dark window; and above it the case's back edge, where the sockets are. The plugin draws only the light in the keys.
+QG_X, QG_Y = (lambda x: 22 + (x - 237) * 0.8166), (lambda y: (y - 328.6) * 0.8166)
+def rubber(w, h):  # a flat key with round edges
+    q = 3.0
+    corners = [(-w / 2 + q, -h / 2 + q), (w / 2 - q, -h / 2 + q), (w / 2 - q, h / 2 - q), (-w / 2 + q, h / 2 - q)]
+    moulded(corners, q, [(-1.5, 0.05), (-1.5, 0.1)], dark_hole())
+    m = material('rubber', (0.0105, 0.0125, 0.0155), 0.0, 0.52, 0.30, bump=('noise', 1.6, 0.16, 0.10))
+    moulded(corners, q, [(0.0, 0.0), (0.0, 3.6), (0.35, 4.7), (1.0, 5.3), (1.8, 5.5), (2.6, 5.55), (2.9, 5.6)], m, 60)
+def turned_knob():  # radius 29: anodised black, finely toothed round its side, its flat top turned in fine rings
+    lathe('gap', [(30.4, 0.1), (27.0, 0.1)], dark_hole(), 128)
+    m = material('anodised', (0.020, 0.020, 0.022), 0.85, 0.34)
+    lathe('side', [(28.6, 0.6), (28.6, 20.0), (27.8, 21.6)], m, 720, lambda a, r, z: r - 0.9 * (0.5 - 0.5 * math.cos(72 * a)) if 1.0 < z < 21.0 else r, 30)
+    lathe('top', [(27.9, 21.5), (26.8, 22.4), (0.01, 22.4)], material('turned', (0.050, 0.050, 0.054), 1.0, 0.30, aniso=0.85, bump=('rings', 1.6, 0.16, 0.10)), 256, None, 50)
+def qg8_face():
+    ink = Ink((0.0150, 0.0165, 0.0190))
+    ink.print([ink.box(0, 131, 1500, 139, 0)], (0.0015, 0.0015, 0.0018))
+    ink.print([ink.box(23, 139, 1477, 638, 14)], (0.330, 0.345, 0.360))
+    ink.print([ink.box(25.6, 141.6, 1474.4, 635.4, 11.6)], (0.0070, 0.0085, 0.0115))
+    ink.print([ink.box(QG_X(385), QG_Y(507), QG_X(633), QG_Y(624), 6)], (0.0012, 0.0012, 0.0014))
+    at = lambda model, x, y: (model, QG_X(x), QG_Y(y))
+    pads = [((lambda: rubber(41, 41)), 527 + (c + 0.5) * 939 / 16, 155 + (r + 0.5) * 466 / 8) for c in range(16) for r in range(8)]
+    keys = [at(lambda: rubber(43, 43), 817, 554 + 71.3 * r) for r in range(8)]
+    keys += [at(lambda: rubber(68, 41), x, y) for x in (302, 711) for y in (755, 828, 901, 974, 1052)]
+    keys += [at(lambda: rubber(65, 33), x, y) for x in (409, 507, 604) for y in (749, 807, 867, 923)]
+    keys += [at(lambda: rubber(43, 27), x, 980) for x in (400, 473, 545, 616)]
+    keys += [at(lambda: rubber(65, 43), x, 1050) for x in (411, 507, 604)]
+    front(ink, screws=(), rough=0.44, shine=0.22, fixtures=pads + keys + [at(turned_knob, x, 685) for x in (297, 432, 570, 707)])
+
 # The walnut ends: a real board, 22 wide, with its outer edge rounded over, lit like everything else.
 def wood(left):
     m = material('walnut', (0.2, 0.1, 0.05), 0.0, 0.36, 0.45)
@@ -1379,7 +1408,7 @@ parts += [('plug-collar', plug_collar, 11, 11),
           ('face-td3', td3_face, FACE_W / 2, FACE_H / 2), ('face-td3mo', td3mo_face, FACE_W / 2, FACE_H / 2),
           ('face-grind', grind_face, FACE_W / 2, FACE_H / 2),
           ('face-vsample', vsample_face, FACE_W / 2, FACE_H / 2), ('face-vbeats', vbeats_face, FACE_W / 2, FACE_H / 2), ('face-vtrio', vtrio_face, FACE_W / 2, FACE_H / 2), ('face-vtube', vtube_face, FACE_W / 2, FACE_H / 2), ('face-vkeys', vkeys_face, FACE_W / 2, FACE_H / 2), ('face-vfm', vfm_face, FACE_W / 2, FACE_H / 2), ('face-vthump', vthump_face, FACE_W / 2, FACE_H / 2), ('face-vperc', vperc_face, FACE_W / 2, FACE_H / 2), ('face-vmodular', vmodular_face, FACE_W / 2, FACE_H / 2), ('face-bc5', bc5_face, FACE_W / 2, FACE_H / 2),
-          ('face-ab16', ab16_face, FACE_W / 2, FACE_H / 2)]
+          ('face-ab16', ab16_face, FACE_W / 2, FACE_H / 2), ('face-qg8', qg8_face, FACE_W / 2, FACE_H / 2)]
 shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small', small_knob, 40, 40),
            ('shadow-knob-skirted', skirted_knob, 58, 58),
            ('shadow-toggle-up', lambda: toggle(1), 36, 40), ('shadow-toggle-middle', lambda: toggle(0), 36, 40),

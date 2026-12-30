@@ -1,0 +1,199 @@
+#include "Persistence/Qg8State.h"
+
+namespace omega::qg8
+{
+namespace
+{
+const juce::Identifier treeType { "GRID" }, patternType { "PATTERN" }, lineType { "LINE" }, version { "version" }, sequencer { "seq" }, place { "slot" }, stepsText { "steps" },
+                       modeId { "mode" }, scaleId { "scale" }, rootId { "root" }, swingId { "swing" }, voicesId { "voices" }, rowId { "row" }, initId { "init" }, endId { "end" },
+                       directionId { "dir" }, divisionId { "div" }, noteId { "note" }, channelId { "ch" }, mutedId { "muted" }, slotsId { "slots" }, nudgesId { "nudges" },
+                       cvsId { "cvs" }, gatesId { "gates" }, launchId { "launch" }, clockInId { "clockIn" }, clockOutId { "clockOut" }, looseId { "loose" };
+
+juce::ValueTree treeOf (const Pattern& p)
+{
+    juce::ValueTree tree (patternType);
+    tree.setProperty (modeId, (int) p.mode, nullptr).setProperty (scaleId, (int) p.scale, nullptr).setProperty (rootId, (int) p.root, nullptr)
+        .setProperty (swingId, (int) p.swing, nullptr).setProperty (voicesId, (int) p.voices, nullptr);
+    for (int row = 0; row < p.rows(); ++row)
+    {
+        const auto& t = p.tracks[(size_t) row];
+        juce::ValueTree line (lineType);
+        line.setProperty (rowId, row, nullptr).setProperty (initId, (int) t.init, nullptr).setProperty (endId, (int) t.end, nullptr).setProperty (directionId, (int) t.direction, nullptr)
+            .setProperty (divisionId, (int) t.division, nullptr).setProperty (noteId, (int) t.note, nullptr).setProperty (channelId, (int) t.channel, nullptr)
+            .setProperty (swingId, (int) t.swing, nullptr).setProperty (mutedId, (int) t.muted, nullptr);
+        juce::String text;
+        for (int i = 0; i < maxSteps; ++i)
+        {
+            const auto& s = p.steps[(size_t) row][(size_t) i];
+            if (s.isPlain())
+                continue;
+            text << i << ':' << juce::String::toHexString ((juce::int64) s.notes.get()) << ':' << juce::String::toHexString ((juce::int64) s.sound.get());
+            if (s.climb.get() != Climb().packed())
+                text << ':' << juce::String::toHexString ((juce::int64) s.climb.get());
+            text << ' ';
+        }
+        line.setProperty (stepsText, text.trimEnd(), nullptr);
+        tree.appendChild (line, nullptr);
+    }
+    return tree;
+}
+
+template <typename T> void take (Cell<T>& cell, const juce::ValueTree& tree, const juce::Identifier& id, int low, int high)
+{
+    if (tree.hasProperty (id))
+        cell = (T) juce::jlimit (low, high, (int) tree[id]);
+}
+
+std::unique_ptr<Pattern> patternFrom (const juce::ValueTree& tree)
+{
+    auto p = std::make_unique<Pattern>();
+    take (p->mode, tree, modeId, 0, (int) Mode::count - 1);
+    if (! modeIsMade (p->getMode()))
+        p->mode = (std::uint8_t) Mode::mono;
+    take (p->scale, tree, scaleId, 0, numScales - 1);
+    take (p->root, tree, rootId, 0, 119);
+    take (p->swing, tree, swingId, 10, 90);
+    take (p->voices, tree, voicesId, 1, 7);
+    for (const auto line : tree)
+    {
+        const int row = line[rowId];
+        if (! line.hasType (lineType) || ! juce::isPositiveAndBelow (row, p->rows()))
+            continue;
+        auto& t = p->tracks[(size_t) row];
+        take (t.init, line, initId, 0, maxSteps - 1);
+        take (t.end, line, endId, 0, maxSteps - 1);
+        take (t.direction, line, directionId, 0, (int) Direction::count - 1);
+        take (t.division, line, divisionId, 0, numDivisions - 1);
+        take (t.note, line, noteId, 0, 127);
+        take (t.channel, line, channelId, 0, 15);
+        take (t.muted, line, mutedId, 0, 1);
+        if (const int swing = line[swingId]; swing >= 10)
+            t.swing = (std::uint8_t) std::min (swing, 90);
+        for (const auto& word : juce::StringArray::fromTokens (line[stepsText].toString(), " ", ""))
+        {
+            const auto parts = juce::StringArray::fromTokens (word, ":", "");
+            const int at = parts[0].getIntValue();
+            if (parts.size() < 3 || ! juce::isPositiveAndBelow (at, maxSteps))
+                continue;
+            auto& s = p->steps[(size_t) row][(size_t) at];
+            s.notes = Notes::checked ((std::uint64_t) parts[1].getHexValue64());
+            s.sound = Sound::from ((std::uint64_t) parts[2].getHexValue64()).packed();
+            if (parts.size() > 3)
+                s.climb = Climb::from ((std::uint64_t) parts[3].getHexValue64()).packed();
+        }
+    }
+    return p;
+}
+
+template <typename Cells> juce::String listOf (const Cells& cells)
+{
+    juce::StringArray all;
+    for (const auto& c : cells)
+        all.add (juce::String ((int) c));
+    return all.joinIntoString (" ");
+}
+juce::Array<int> numbersIn (const juce::var& text)
+{
+    juce::Array<int> all;
+    for (const auto& word : juce::StringArray::fromTokens (text.toString(), " ", ""))
+        all.add (word.getIntValue());
+    return all;
+}
+} // namespace
+
+void writeProject (juce::ValueTree& state, const Project& project)
+{
+    const std::lock_guard guard (project.lock);
+    juce::ValueTree tree (treeType);
+    tree.setProperty (version, 1, nullptr).setProperty (slotsId, listOf (project.slot), nullptr).setProperty (nudgesId, listOf (project.nudge), nullptr)
+        .setProperty (launchId, (int) project.launch, nullptr).setProperty (clockInId, (int) project.clockIn, nullptr).setProperty (clockOutId, (int) project.clockOut, nullptr)
+        .setProperty (looseId, (int) project.recordsLoose, nullptr);
+    juce::StringArray cvs, gates;
+    for (const auto& c : project.cvs)
+        for (const int v : { (int) c.sequencer, (int) c.type, (int) c.voice, (int) c.offset })
+            cvs.add (juce::String (v));
+    for (const auto& g : project.gates)
+        for (const int v : { (int) g.sequencer, (int) g.type, (int) g.voice, (int) g.division, (int) g.threshold, (int) g.falls })
+            gates.add (juce::String (v));
+    tree.setProperty (cvsId, cvs.joinIntoString (" "), nullptr).setProperty (gatesId, gates.joinIntoString (" "), nullptr);
+
+    for (int s = 0; s < numSequencers; ++s)
+    {
+        const auto add = [&] (const Pattern& p, int slot)
+        {
+            auto child = treeOf (p);
+            child.setProperty (sequencer, s, nullptr).setProperty (place, slot, nullptr);
+            tree.appendChild (child, nullptr);
+        };
+        add (project.playing.edited ((size_t) s), -1);
+        for (int slot = 0; slot < numSlots; ++slot)
+            if (const auto& p = project.saved[(size_t) s][(size_t) slot])
+                add (*p, slot);
+    }
+    while (state.getChildWithName (treeType).isValid())
+        state.removeChild (state.getChildWithName (treeType), nullptr);
+    state.appendChild (tree, nullptr);
+}
+
+bool readProject (const juce::ValueTree& state, Project& project)
+{
+    const auto tree = state.getChildWithName (treeType);
+    if (! tree.isValid())
+        return false;
+    std::array<std::unique_ptr<Pattern>, numSequencers> now;
+    std::array<std::array<std::unique_ptr<Pattern>, numSlots>, numSequencers> saved;
+    for (const auto child : tree)
+    {
+        const int s = child[sequencer], slot = child.getProperty (place, -2);
+        if (! child.hasType (patternType) || ! juce::isPositiveAndBelow (s, numSequencers))
+            continue;
+        if (slot == -1)
+            now[(size_t) s] = patternFrom (child);
+        else if (juce::isPositiveAndBelow (slot, numSlots))
+            saved[(size_t) s][(size_t) slot] = patternFrom (child);
+    }
+
+    const std::lock_guard guard (project.lock);
+    for (int s = 0; s < numSequencers; ++s)
+    {
+        if (now[(size_t) s] == nullptr)
+        {
+            now[(size_t) s] = std::make_unique<Pattern>();
+            Project::setUp (*now[(size_t) s], s);
+        }
+        project.playing.put ((size_t) s, std::move (now[(size_t) s]));
+    }
+    project.saved = std::move (saved);
+    const auto slots = numbersIn (tree[slotsId]), nudges = numbersIn (tree[nudgesId]), cvs = numbersIn (tree[cvsId]), gates = numbersIn (tree[gatesId]);
+    for (int s = 0; s < numSequencers; ++s)
+    {
+        project.slot[(size_t) s] = (std::uint8_t) juce::jlimit (0, numSlots - 1, slots[s]);
+        project.nudge[(size_t) s] = (std::int8_t) juce::jlimit (-100, 100, nudges[s]);
+    }
+    if (cvs.size() == numCvs * 4)
+        for (int i = 0; i < numCvs; ++i)
+        {
+            auto& c = project.cvs[(size_t) i];
+            c.sequencer = (std::uint8_t) juce::jlimit (0, numSequencers, cvs[i * 4]);
+            c.type = (std::uint8_t) juce::jlimit (0, CvSocket::numTypes - 1, cvs[i * 4 + 1]);
+            c.voice = (std::uint8_t) juce::jlimit (0, 7, cvs[i * 4 + 2]);
+            c.offset = (std::int8_t) juce::jlimit (-48, 48, cvs[i * 4 + 3]);
+        }
+    if (gates.size() == numGates * 6)
+        for (int i = 0; i < numGates; ++i)
+        {
+            auto& g = project.gates[(size_t) i];
+            g.sequencer = (std::uint8_t) juce::jlimit (0, numSequencers, gates[i * 6]);
+            g.type = (std::uint8_t) juce::jlimit (0, GateSocket::numTypes - 1, gates[i * 6 + 1]);
+            g.voice = (std::uint8_t) juce::jlimit (0, 7, gates[i * 6 + 2]);
+            g.division = (std::uint8_t) juce::jlimit (0, numDivisions - 1, gates[i * 6 + 3]);
+            g.threshold = (std::uint8_t) juce::jlimit (0, 127, gates[i * 6 + 4]);
+            g.falls = (std::uint8_t) juce::jlimit (0, 1, gates[i * 6 + 5]);
+        }
+    take (project.launch, tree, launchId, 0, launchAt::count - 1);
+    take (project.clockIn, tree, clockInId, 0, (int) clockRates.size() - 1);
+    take (project.clockOut, tree, clockOutId, 0, (int) clockRates.size() - 1);
+    take (project.recordsLoose, tree, looseId, 0, 1);
+    return true;
+}
+} // namespace omega::qg8

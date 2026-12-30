@@ -22,6 +22,7 @@
 #include "Plugin/Pro1Processor.h"
 #include "Plugin/Seq1601Processor.h"
 #include "Plugin/Ab16Processor.h"
+#include "Plugin/Qg8Processor.h"
 #include "Plugin/Bq10Processor.h"
 #include "Plugin/Sy1Processor.h"
 #include "Plugin/Rs9Processor.h"
@@ -276,6 +277,7 @@ int main()
         { [] { return std::make_unique<omega::vmodular::VModularProcessor>(); }, omega::products::vmodular.name, "vmodular", "sync" },
         { [] { return std::make_unique<omega::bc5::Bc5Processor>(); }, omega::products::bc5.name, "bc5", "clock" },
         { [] { return std::make_unique<omega::ab16::Ab16Processor>(); }, omega::products::ab16.name, "ab16", "", false, true },
+        { [] { return std::make_unique<omega::qg8::Qg8Processor>(); }, omega::products::qg8.name, "qg8", "", false, true },
     };
 
     // A saved rack names its instruments by type id, so no two may share one.

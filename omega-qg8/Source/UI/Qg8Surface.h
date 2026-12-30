@@ -2,6 +2,7 @@
 
 #include "Sequencer/Qg8Project.h"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <functional>
@@ -57,6 +58,7 @@ public:
     void padUp();
     void keyDown (Key, bool held = false, double seconds = 0.0);
     void keyUp (Key);
+    void holdShift (bool on) { down[(size_t) keyShift] = on; } // the computer's own
     void turn (int knob, int by);
     void tap (int knob);
 
@@ -65,7 +67,7 @@ public:
     enum class Light { off, dim, on, shifted };
     Light keyLight (Key) const;
     static Colour sequencerColour (int sequencer);
-    struct Field { std::string name, value; bool lower = false, focused = false; };
+    struct Field { std::string name, value; bool lower = false, focused = false; bool operator== (const Field&) const = default; };
     struct Screen
     {
         bool isHome = true;
@@ -97,7 +99,7 @@ private:
     ScaleOnRoot scale() const { return pattern().scaleOnRoot(); }
     bool isDown (Key k) const { return down[(size_t) k] || latched[(size_t) k]; }
     int stepOf (int column) const { return page * pageSteps + column; }
-    int noteOfRow (int padRow) const { return scale().note (baseDegree() + rows - 1 - padRow); }
+    int noteOfRow (int padRow) const { return std::clamp (scale().note (baseDegree() + rows - 1 - padRow), 0, 127); }
     int baseDegree() const;
 
     Pattern& edit();                                     // the pattern, remembered for UNDO as it was before this press

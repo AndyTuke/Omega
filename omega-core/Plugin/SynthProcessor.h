@@ -141,6 +141,7 @@ private:
     std::unique_ptr<juce::dsp::Oversampling<float>> oversampling;
     juce::AudioBuffer<float> silence, decimated;
     juce::MidiBuffer outgoing;
+    static constexpr int outgoingRoom = 65536; // bytes, some seven thousand notes in one block
     std::array<std::bitset<128>, 16> sentNotes;
     int sampleNow = 0; // in the host's block
 

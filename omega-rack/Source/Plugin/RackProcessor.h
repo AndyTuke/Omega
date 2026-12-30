@@ -180,6 +180,7 @@ private:
     void playSnapshot (Snapshot&) noexcept;
     void tickAll (int highIndex) noexcept;
     void sendMidi (const juce::MidiMessage&) noexcept;
+    void sendLongMidi (const juce::uint8*, int length) noexcept;
     void sendToAll (const juce::MidiMessage&) noexcept;
     void readMixer() noexcept;
     void processChunk (juce::AudioBuffer<float>&, int start, int numSamples, const juce::MidiBuffer&) noexcept;

@@ -29,7 +29,7 @@ struct GateSocket
 
 // When a loaded pattern takes over.
 namespace launchAt { enum : int { patternEnd, halfBar, bar, bars2, bars4, bars8, atOnce, count };
-inline constexpr const char* names[count] = { "P.End", "1/2Bar", "1 Bar", "2 Bars", "4 Bars", "8 Bars", "Now" };
+inline constexpr const char* names[count] = { "P.End", "1/2Br", "1 Bar", "2 Bar", "4 Bar", "8 Bar", "Now" };
 inline constexpr double beats[count] = { 0.0, 2.0, 4.0, 8.0, 16.0, 32.0, 0.0 }; }
 
 // Something that happens at a moment, from the window to the audio thread.

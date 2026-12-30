@@ -213,6 +213,7 @@ void SynthProcessor::prepareLockstep (double hostSampleRate, int maxBlockSize)
     outputFade.prepare (hostSampleRate * kEngineOversampling);
     justPrepared = true;
     waitingForSilence = leaving = false;
+    outgoing.ensureSize ((size_t) outgoingRoom);
 }
 
 // False while a loaded preset has to wait: its load is not finished, or the old sound is still fading.
@@ -255,7 +256,6 @@ void SynthProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
     maxBlockSize = std::max (1, maxBlockSize); // a block of pieces 0 long would never end
     prepareLockstep (sampleRate, maxBlockSize);
     prepareBypass (sampleRate);
-    outgoing.ensureSize (4096);
 
     // A 2x half-band oversampler: the factor 2^1 must match kEngineOversampling.
     static_assert (kEngineOversampling == 2);
@@ -356,6 +356,12 @@ void SynthProcessor::processChunk (juce::AudioBuffer<float>& buffer, int start, 
 void SynthProcessor::sendNote (int channel, int note, bool on, int velocity) noexcept
 {
     if (! juce::isPositiveAndBelow (note, 128) || channel < 1 || channel > 16)
+        return;
+    if (! on && ! sentNotes[(size_t) channel - 1][(size_t) note])
+        return; // a bypass has ended it already
+    // Nothing is allocated here: with the room nearly used up no note begins, but those that sound can still end.
+    const int used = outgoing.data.size();
+    if (used > (on ? outgoingRoom * 3 / 4 : outgoingRoom - 16))
         return;
     sentNotes[(size_t) channel - 1][(size_t) note] = on;
     outgoing.addEvent (on ? juce::MidiMessage::noteOn (channel, note, (juce::uint8) velocity) : juce::MidiMessage::noteOff (channel, note), sampleNow);
