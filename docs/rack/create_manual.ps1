@@ -125,15 +125,15 @@ P "The window can be resized freely, from 750 x 600 up to 3000 x 2400. The rack 
 H1 "4. Slots"
 P "The rack has two kinds of slot, eight of each:"
 Bullet "Slots 1 to 8 hold the sound sources: drum machines and synths. Each has its own mixer channel and OUT jack with the same number, so slot 3 plays through channel 3."
-Bullet "Slots A to H hold the sequencers: 1601, BQ-10, RS-9 and AB-16. A sequencer makes no sound itself, so it has no mixer channel or OUT jack, and it does not use up one of the eight sound sources."
+Bullet "Slots A to H hold the sequencers: 1601, BQ-10, RS-9 and SQ-1. A sequencer makes no sound itself, so it has no mixer channel or OUT jack, and it does not use up one of the eight sound sources."
 P "The window shows only the slots that hold an instrument: the sequencers first, from A, then the sound sources, from 1, then one ADD DEVICE row. Empty slots are not shown."
 P "In a rack saved before sequencers had slots of their own, the sequencers move to slots A to H when you open it. They keep their settings, cables and MIDI channels. The drum machines and synths stay where they were."
 
 H2 "Adding an Instrument"
 P "The ADD DEVICE row has one button, CHOOSE A DEVICE. Click it for a list of every instrument, in three groups:"
-Bullet "Drum machines: DFAM, SDS-3, Mini Pops 7, LmDrum, BMX, RD-78, RD-6, RD-8, RD-9, V-Sample and BC-5."
+Bullet "Drum machines: DFAM, SDS-3, Mini Pops 7, LmDrum, BMX, RD-78, RD-6, RD-8, RD-9, Volca Sample and Boom Chick."
 Bullet "Synths: Mother-32, Subharmonicon, Labyrinth, Pro-1, SY-1, MonoPoly, TD-3, TD-3-MO and Grind."
-Bullet "Sequencers: 1601, BQ-10, RS-9 and AB-16."
+Bullet "Sequencers: 1601, BQ-10, RS-9 and SQ-1."
 P "Pick one to load it, at its starting settings, into the first empty slot of its kind, and the window scrolls to it. The status bar confirms it, for example Slot 3: DFAM loaded or Slot A: BQ-10 loaded."
 P "Point at CHOOSE A DEVICE and the status bar counts what you have, for example ADD DEVICE: 3 of 8 sound sources, 1 of 8 sequencers. When all eight slots of a kind are full, its part of the list is greyed out and its heading says (all 8 slots full). The ADD DEVICE row goes only when both kinds are full."
 
@@ -363,7 +363,7 @@ P "Stopping the rack stops the sequencers. You can still play the instruments fr
 
 H3 "One Instrument on Its Own"
 Bullet "An instrument's own RUN or STOP button takes just that instrument out while the others play on. Press it again, or press its START, and it comes back in time. While the rack is stopped, these buttons do not start an instrument on its own."
-Bullet "To give an instrument its own tempo, find HOST SYNC, SYNC or USB on its panel: switch HOST SYNC or USB off, or set SYNC to INT. (On the Grind it is SONG SYNC; on the BC-5, click EDIT and then key 14; on the AB-16, click the power button and then key A4, so that it goes dark; on the V-Sample, click the display and untick Follow the DAW's tempo.) It then keeps to its own tempo control, but still starts and stops with the rack. In the rack, HOST SYNC and USB mean the rack's tempo, in the Standalone too."
+Bullet "To give an instrument its own tempo, find HOST SYNC, SYNC or USB on its panel: switch HOST SYNC or USB off, or set SYNC to INT. (On the Grind it is SONG SYNC; on the Boom Chick, click EDIT and then key 14; on the SQ-1, click the power button and then key A4, so that it goes dark; on the Volca Sample, click the display and untick Follow the DAW's tempo.) It then keeps to its own tempo control, but still starts and stops with the rack. In the rack, HOST SYNC and USB mean the rack's tempo, in the Standalone too."
 Bullet "You can also clock one instrument's sequencer from another instrument's clock or trigger output with a cable."
 
 H2 "MIDI"

@@ -26,18 +26,18 @@ target_link_libraries(omega-instruments-link-check PRIVATE
     omega-td3-instrument
     omega-td3mo-instrument
     omega-grind-instrument
-    omega-vsample-instrument
-    omega-vbeats-instrument
-    omega-vtrio-instrument
-    omega-vtube-instrument
-    omega-vkeys-instrument
-    omega-vfm-instrument
-    omega-vthump-instrument
-    omega-vperc-instrument
-    omega-vmodular-instrument
-    omega-bc5-instrument
-    omega-ab16-instrument
-    omega-qg8-instrument
+    omega-volcasample-instrument
+    omega-volcabeats-instrument
+    omega-volcabass-instrument
+    omega-volcanubass-instrument
+    omega-volcakeys-instrument
+    omega-volcafm-instrument
+    omega-volcakick-instrument
+    omega-volcadrum-instrument
+    omega-volcamodular-instrument
+    omega-boomchick-instrument
+    omega-sq1-instrument
+    omega-oxione-instrument
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 # The same JUCE switches omega_add_plugin gives every plugin.

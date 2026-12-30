@@ -21,8 +21,8 @@
 #include "Plugin/Rd9Processor.h"
 #include "Plugin/Pro1Processor.h"
 #include "Plugin/Seq1601Processor.h"
-#include "Plugin/Ab16Processor.h"
-#include "Plugin/Qg8Processor.h"
+#include "Plugin/Sq1Processor.h"
+#include "Plugin/OxiOneProcessor.h"
 #include "Plugin/Bq10Processor.h"
 #include "Plugin/Sy1Processor.h"
 #include "Plugin/Rs9Processor.h"
@@ -30,16 +30,16 @@
 #include "Plugin/Td3Processor.h"
 #include "Plugin/Td3MoProcessor.h"
 #include "Plugin/GrindProcessor.h"
-#include "Plugin/VSampleProcessor.h"
-#include "Plugin/VBeatsProcessor.h"
-#include "Plugin/VTrioProcessor.h"
-#include "Plugin/VTubeProcessor.h"
-#include "Plugin/VKeysProcessor.h"
-#include "Plugin/VFmProcessor.h"
-#include "Plugin/VThumpProcessor.h"
-#include "Plugin/VPercProcessor.h"
-#include "Plugin/VModularProcessor.h"
-#include "Plugin/Bc5Processor.h"
+#include "Plugin/VolcaSampleProcessor.h"
+#include "Plugin/VolcaBeatsProcessor.h"
+#include "Plugin/VolcaBassProcessor.h"
+#include "Plugin/VolcaNubassProcessor.h"
+#include "Plugin/VolcaKeysProcessor.h"
+#include "Plugin/VolcaFmProcessor.h"
+#include "Plugin/VolcaKickProcessor.h"
+#include "Plugin/VolcaDrumProcessor.h"
+#include "Plugin/VolcaModularProcessor.h"
+#include "Plugin/BoomChickProcessor.h"
 #include "Plugin/DfamProcessor.h"
 #include "Plugin/LabyrinthProcessor.h"
 #include "Plugin/LmDrumProcessor.h"
@@ -266,18 +266,18 @@ int main()
         { [] { return std::make_unique<omega::td3::Td3Processor>(); }, omega::products::td3.name, "td3", "", false, false },
         { [] { return std::make_unique<omega::td3mo::Td3MoProcessor>(); }, omega::products::td3mo.name, "td3mo", "cvIn", false, false },
         { [] { return std::make_unique<omega::grind::GrindProcessor>(); }, omega::products::grind.name, "grind", "vOct", false, false },
-        { [] { return std::make_unique<omega::vsample::VSampleProcessor>(); }, omega::products::vsample.name, "vsample", "sync" },
-        { [] { return std::make_unique<omega::vbeats::VBeatsProcessor>(); }, omega::products::vbeats.name, "vbeats", "sync" },
-        { [] { return std::make_unique<omega::vtrio::VTrioProcessor>(); }, omega::products::vtrio.name, "vtrio", "sync" },
-        { [] { return std::make_unique<omega::vtube::VTubeProcessor>(); }, omega::products::vtube.name, "vtube", "sync" },
-        { [] { return std::make_unique<omega::vkeys::VKeysProcessor>(); }, omega::products::vkeys.name, "vkeys", "sync" },
-        { [] { return std::make_unique<omega::vfm::VFmProcessor>(); }, omega::products::vfm.name, "vfm", "sync" },
-        { [] { return std::make_unique<omega::vthump::VThumpProcessor>(); }, omega::products::vthump.name, "vthump", "sync" },
-        { [] { return std::make_unique<omega::vperc::VPercProcessor>(); }, omega::products::vperc.name, "vperc", "sync" },
-        { [] { return std::make_unique<omega::vmodular::VModularProcessor>(); }, omega::products::vmodular.name, "vmodular", "sync" },
-        { [] { return std::make_unique<omega::bc5::Bc5Processor>(); }, omega::products::bc5.name, "bc5", "clock" },
-        { [] { return std::make_unique<omega::ab16::Ab16Processor>(); }, omega::products::ab16.name, "ab16", "", false, true },
-        { [] { return std::make_unique<omega::qg8::Qg8Processor>(); }, omega::products::qg8.name, "qg8", "", false, true },
+        { [] { return std::make_unique<omega::volcasample::VolcaSampleProcessor>(); }, omega::products::volcasample.name, "volcasample", "sync" },
+        { [] { return std::make_unique<omega::volcabeats::VolcaBeatsProcessor>(); }, omega::products::volcabeats.name, "volcabeats", "sync" },
+        { [] { return std::make_unique<omega::volcabass::VolcaBassProcessor>(); }, omega::products::volcabass.name, "volcabass", "sync" },
+        { [] { return std::make_unique<omega::volcanubass::VolcaNubassProcessor>(); }, omega::products::volcanubass.name, "volcanubass", "sync" },
+        { [] { return std::make_unique<omega::volcakeys::VolcaKeysProcessor>(); }, omega::products::volcakeys.name, "volcakeys", "sync" },
+        { [] { return std::make_unique<omega::volcafm::VolcaFmProcessor>(); }, omega::products::volcafm.name, "volcafm", "sync" },
+        { [] { return std::make_unique<omega::volcakick::VolcaKickProcessor>(); }, omega::products::volcakick.name, "volcakick", "sync" },
+        { [] { return std::make_unique<omega::volcadrum::VolcaDrumProcessor>(); }, omega::products::volcadrum.name, "volcadrum", "sync" },
+        { [] { return std::make_unique<omega::volcamodular::VolcaModularProcessor>(); }, omega::products::volcamodular.name, "volcamodular", "sync" },
+        { [] { return std::make_unique<omega::boomchick::BoomChickProcessor>(); }, omega::products::boomchick.name, "boomchick", "clock" },
+        { [] { return std::make_unique<omega::sq1::Sq1Processor>(); }, omega::products::sq1.name, "sq1", "", false, true },
+        { [] { return std::make_unique<omega::oxione::OxiOneProcessor>(); }, omega::products::oxione.name, "oxione", "", false, true },
     };
 
     // A saved rack names its instruments by type id, so no two may share one.

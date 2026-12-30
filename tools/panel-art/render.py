@@ -754,16 +754,23 @@ def move(before, x, y):  # everything made since `before`, to a place on the pan
         if o not in before and o.type == 'MESH':
             o.location.x += x; o.location.y += y
 
-def midi_socket():  # radius 27: a polished shell round a black face with five pins' holes and a key
-    lathe('shell', [(28.0, 0.0), (28.0, 1.6), (27.4, 2.6), (26.4, 2.8), (25.4, 2.4), (25.0, 1.4), (25.0, -6.0)], nickel(0.2), 256, None, 50)
-    lathe('face', [(25.0, -4.0), (24.0, -4.0), (0.01, -4.0)], black_plastic(0.45), 128)
+def midi_socket():  # radius 28: a moulded black surround, a deep round well lined with a metal screen, and at its bottom five holes like
+    # keyholes, on a half circle, with the ends of the contacts showing in them. The key lets the plug in one way round only.
+    lathe('surround', [(28.0, 0.0), (28.0, 1.8), (27.3, 2.9), (26.0, 3.2), (23.4, 3.2), (22.5, 2.7), (22.1, 1.8), (22.0, -2.0)], black_plastic(0.36), 256, None, 50)
+    lathe('screen', [(22.1, 0.2), (21.5, 0.5), (20.7, 0.3), (20.4, -0.4), (20.4, -9.0)], nickel(0.24), 256, None, 50)
+    lathe('floor', [(20.5, -8.0), (19.7, -8.0), (19.2, -7.6), (0.01, -7.6)], black_plastic(0.5), 192, None, 50)
+    contact = nickel(0.3)
     for i in range(5):
         a = PI + PI * i / 4
-        before = set(bpy.data.objects)
-        lathe('pin', [(4.6, -3.95), (4.3, -2.9), (3.6, -2.6), (3.1, -3.2)], black_plastic(0.3), 48)
-        lathe('hole', [(3.2, -3.4), (0.01, -3.4)], dark_hole(), 48)
-        move(before, 14.5 * math.cos(a), 14.5 * math.sin(a))
-    prism('key', capsule(0, 21.5, 7.0, 5.0), -4.0, -3.6, dark_hole())
+        turned = lambda pts, a=a: [(14.0 * math.cos(a) + x * math.cos(a) - y * math.sin(a), 14.0 * math.sin(a) + x * math.sin(a) + y * math.cos(a)) for x, y in pts]
+        rim = black_plastic(0.22)
+        for q, z, mat in ((0.45, -7.5, rim), (0.0, -7.4, dark_hole())):
+            prism('slot', turned(capsule(0, 0, 10.4 + 2 * q, 2.4 + 2 * q)), -8.0, z, mat)
+            prism('hole', turned(capsule(0, 0, 6.6 + 2 * q, 6.6 + 2 * q)), -8.0, z + 0.02, mat)
+        prism('contact', turned([(-2.3, -0.9), (-0.2, -2.0), (1.1, -1.9), (1.1, 1.9), (-0.2, 2.0), (-2.3, 0.9)]), -8.0, -7.33, contact)
+        prism('bore', turned(capsule(0.6, 0, 3.2, 3.0)), -8.0, -7.3, dark_hole())
+    prism('key', [(-3.4, 14.6), (3.4, 14.6), (3.4, 22.3), (-3.4, 22.3)], -8.0, -1.3, black_plastic(0.3))
+    prism('notch', [(-2.3, 15.6), (2.3, 15.6), (2.3, 23.2), (-2.3, 23.2)], -8.0, -1.2, dark_hole())
 
 def recess(outline, depth, edge, floor):  # a hole in the panel: its edge turned in and catching the light, its walls, and what lies at the bottom
     # outline (inset): the hole's edge that much further in.
@@ -991,7 +998,7 @@ def grind_face():
                                                     (1003, 535, 1463), (1466, 535, 1925), (76, 725, 1925))], (1.0, 0.27, 0.075))
     front(ink, screws=(), rough=0.42)
 
-# The V-Sample's front (VSampleEditor.cpp): white plates in a grey moulded frame, grey fields under the knobs and the buttons.
+# The Volca Sample's front (VolcaSampleEditor.cpp): white plates in a grey moulded frame, grey fields under the knobs and the buttons.
 VS_X, VS_Y = (lambda x: 22 + x * 1456 / 1600), (lambda y: (y - 122) * 640 / 955)
 def scaled(model, k):
     def build():
@@ -1016,7 +1023,7 @@ def bright_screw():
     screw(0.5)
     for o in set(bpy.data.objects) - before:
         if o.name.startswith('head'): o.data.materials[0] = chrome(0.22)
-def vsample_face():
+def volcasample_face():
     ink = Ink((0.520, 0.500, 0.470))
     def box(l, t, r, b, corner=4): return ink.box(VS_X(l), VS_Y(t), VS_X(r), VS_Y(b), corner)
     white, grey, shade = (0.800, 0.800, 0.800), (0.560, 0.563, 0.560), (0.690, 0.693, 0.693)
@@ -1033,9 +1040,9 @@ def vsample_face():
     for o in bpy.data.objects:  # a pale panel, as the RD-9's
         if o.type == 'LIGHT': o.data.energy *= 1.3
 
-# The V-Beats' front (VBeatsEditor.cpp): a satin black plate in a dark case, gold keys in a sunken field with a sloping surround.
+# The Volca Beats' front (VolcaBeatsEditor.cpp): a satin black plate in a dark case, gold keys in a sunken field with a sloping surround.
 VB_Y = lambda y: y * 640 / 956
-def vbeats_face():
+def volcabeats_face():
     ink = Ink((0.012, 0.012, 0.013))
     def box(l, t, r, b, corner=4): return ink.box(VS_X(l), VB_Y(t), VS_X(r), VB_Y(b), corner)
     def disc(x, y, radius): return ink.box(VS_X(x) - radius, VB_Y(y) - radius, VS_X(x) + radius, VB_Y(y) + radius, radius)
@@ -1051,9 +1058,9 @@ def vbeats_face():
     screws = [(bright_screw, VS_X(x), VB_Y(y)) for x, y in ((51, 59), (1547, 59), (51, 604), (1547, 604))]
     front(ink, screws=(), rough=0.40, sockets=[(scaled(midi_socket, 1.6), VS_X(1088), VB_Y(143), 40.0)],
           fixtures=screws + [(power_socket, VS_X(247), VB_Y(108)), (dark_power_button, VS_X(126), VB_Y(105))])
-# The V-Trio's front (VTrioEditor.cpp): brushed silver in a black case, black and gold keys in a sunken field with a sloping surround.
+# The Volca Bass's front (VolcaBassEditor.cpp): brushed silver in a black case, black and gold keys in a sunken field with a sloping surround.
 VT_Y = lambda y: y * 640 / 952
-def vtrio_face():
+def volcabass_face():
     ink = Ink((0.018, 0.018, 0.018))
     def box(l, t, r, b, corner=4): return ink.box(VS_X(l), VT_Y(t), VS_X(r), VT_Y(b), corner)
     ink.print([box(20, 22, 1580, 626, 4)], (0.640, 0.645, 0.655))
@@ -1069,9 +1076,9 @@ def vtrio_face():
           fixtures=screws + [(power_socket, VS_X(248), VT_Y(110)), (dark_power_button, VS_X(127), VT_Y(107))])
     for o in bpy.data.objects:  # a pale panel, as the RD-9's
         if o.type == 'LIGHT': o.data.energy *= 1.3
-# The V-Tube's front (VTubeEditor.cpp): blue running out into black through a grid of dots, grey and white keys in a glossy tray.
+# The Volca Nubass's front (VolcaNubassEditor.cpp): blue running out into black through a grid of dots, grey and white keys in a glossy tray.
 VU_Y = lambda y: y * 640 / 957
-def vtube_face():
+def volcanubass_face():
     ink = Ink((0.012, 0.012, 0.013))
     np = ink.np
     def box(l, t, r, b, corner=4): return ink.box(VS_X(l), VU_Y(t), VS_X(r), VU_Y(b), corner)
@@ -1096,9 +1103,9 @@ def vtube_face():
     front(ink, screws=[(VS_X(x), VU_Y(y)) for x, y in ((53, 59), (1550, 60), (52, 604), (1550, 604))], rough=0.36,
           sockets=[(scaled(midi_socket, 1.6), VS_X(1076), VU_Y(143), 40.0)],
           fixtures=[(power_socket, VS_X(248), VU_Y(110)), (dark_power_button, VS_X(127), VU_Y(106))])
-# The V-Keys' front (VKeysEditor.cpp): brushed champagne, and a keyboard of two octaves in gold on black glass.
+# The Volca Keys' front (VolcaKeysEditor.cpp): brushed champagne, and a keyboard of two octaves in gold on black glass.
 VK_Y = lambda y: y * 640 / 953
-def vkeys_face():
+def volcakeys_face():
     ink = Ink((0.014, 0.013, 0.013))
     def box(l, t, r, b, corner=4): return ink.box(VS_X(l), VK_Y(t), VS_X(r), VK_Y(b), corner)
     ink.print([box(20, 20, 1580, 524, 4)], (0.690, 0.585, 0.495))
@@ -1116,8 +1123,8 @@ def vkeys_face():
           fixtures=screws + [(power_socket, VS_X(247), VK_Y(106)), (dark_power_button, VS_X(127), VK_Y(102))])
     for o in bpy.data.objects:  # a pale panel, as the RD-9's
         if o.type == 'LIGHT': o.data.energy *= 1.3
-# The V-FM's front (VFmPrint.cpp): a satin dark brown plate, two sliders in a black pit, champagne keys on black.
-def vfm_face():
+# The Volca FM's front (VolcaFmPrint.cpp): a satin dark brown plate, two sliders in a black pit, champagne keys on black.
+def volcafm_face():
     ink = Ink((0.012, 0.011, 0.012))
     def box(l, t, r, b, corner=4): return ink.box(VS_X(l), VK_Y(t), VS_X(r), VK_Y(b), corner)
     ink.print([box(20, 20, 1580, 526, 4)], (0.130, 0.066, 0.054))
@@ -1133,8 +1140,8 @@ def vfm_face():
     screws = [(socket_screw, VS_X(x), VK_Y(y)) for x, y in ((52, 57), (1548, 57), (52, 497), (1548, 497))]
     front(ink, screws=(), rough=0.44, metallic=0.05, fixtures=screws + [(round_jack, VS_X(1036), VK_Y(105)), (round_jack, VS_X(1137), VK_Y(105)),
           (power_socket, VS_X(247), VK_Y(109)), (dark_power_button, VS_X(126), VK_Y(104))])
-# The V-Thump's front (VThumpEditor.cpp): black gloss, white and black keys under dark glass, and a grey slope below them.
-def vthump_face():
+# The Volca Kick's front (VolcaKickEditor.cpp): black gloss, white and black keys under dark glass, and a grey slope below them.
+def volcakick_face():
     ink = Ink((0.012, 0.012, 0.013))
     def box(l, t, r, b, corner=4): return ink.box(VS_X(l), VU_Y(t), VS_X(r), VU_Y(b), corner)
     ink.print([box(20, 20, 1580, 628, 4)], (0.0125, 0.0125, 0.0135))
@@ -1150,10 +1157,10 @@ def vthump_face():
     front(ink, screws=[(VS_X(x), VU_Y(y)) for x, y in ((55, 59), (1546, 61), (55, 605), (1546, 604))], rough=0.34,
           sockets=[(scaled(midi_socket, 1.6), VS_X(1090), VU_Y(143), 40.0)],
           fixtures=[(power_socket, VS_X(248), VU_Y(110)), (dark_power_button, VS_X(127), VU_Y(106))])
-# The V-Perc's front (VPercPrint.cpp): satin black on the left and brushed gold on the right, meeting in a bent line, a moulded
+# The Volca Drum's front (VolcaDrumPrint.cpp): satin black on the left and brushed gold on the right, meeting in a bent line, a moulded
 # grey frame round the display, fine rings about the wave guide's knobs, and grey and black keys on cream.
 VR_Y = lambda y: y * 640 / 953
-def vperc_face():
+def volcadrum_face():
     ink = Ink((0.012, 0.012, 0.012))
     np = ink.np
     def box(l, t, r, b, corner=4): return ink.box(VS_X(l), VR_Y(t), VS_X(r), VR_Y(b), corner)
@@ -1188,7 +1195,7 @@ def vperc_face():
           fixtures=[(power_socket, VS_X(249), VR_Y(107)), (dark_power_button, VS_X(128), VR_Y(102))])
     for o in bpy.data.objects:
         if o.type == 'LIGHT': o.data.energy *= 1.3
-# The V-Modular's front (VModularPrint.cpp): brushed steel, blocks of square pin sockets, and dark red and white keys in blue glass.
+# The Volca Modular's front (VolcaModularPrint.cpp): brushed steel, blocks of square pin sockets, and dark red and white keys in blue glass.
 VD_Y = lambda y: y * 640 / 952
 def pin_block(across, down):  # a black strip of square holes, each with a sloping mouth; a cell is 23
     cell, W, H, top = 23.0, across * 11.5 + 1.0, down * 11.5 + 1.0, 4.2
@@ -1204,7 +1211,7 @@ def pin_block(across, down):  # a black strip of square holes, each with a slopi
             mesh('hole', ring(3.9, top + 0.05), [(0, 1, 2, 3)], dark_hole(), False)
 VD_PINS = ((248, 203, 6, 1), (533, 104, 6, 1), (542, 203, 3, 1), (707, 203, 3, 1), (542, 514, 3, 1), (707, 514, 3, 1), (697, 104, 2, 2), (911, 104, 3, 2),
            (1038, 104, 1, 2), (882, 203, 3, 1), (1047, 203, 3, 1), (864, 434, 1, 3), (1063, 420, 1, 2), (1340, 203, 3, 1))
-def vmodular_face():
+def volcamodular_face():
     ink = Ink((0.012, 0.012, 0.014))
     np = ink.np
     def box(l, t, r, b, corner=4): return ink.box(VS_X(l), VD_Y(t), VS_X(r), VD_Y(b), corner)
@@ -1235,16 +1242,16 @@ def dark_power_button():  # radius 23: a flat black cap in a narrow gap
     lathe('gap', [(24.6, 0.35), (22.0, 0.35)], dark_hole(), 128)
     lathe('cap', [(22.4, -2.0), (22.4, 4.0), (21.6, 5.6), (19.6, 6.4), (0.01, 6.6)], black_plastic(0.30), 192, None, 50)
 
-# The BC-5's front (Bc5Editor.cpp): a satin black plate in a black case, four black screws.
+# The Boom Chick's front (BoomChickEditor.cpp): a satin black plate in a black case, four black screws.
 BC_X, BC_Y = (lambda x: 22 + (x - 40) * 1456 / 1695), (lambda y: (y - 45) * 640 / 1085)
-def bc5_face():
+def boomchick_face():
     ink = Ink((0.012, 0.012, 0.013))
     def box(l, t, r, b, corner=4): return ink.box(BC_X(l), BC_Y(t), BC_X(r), BC_Y(b), corner)
     ink.print([box(58, 66, 1715, 1112, 6)], (0.022, 0.022, 0.023))
     ink.print([box(61, 70, 1712, 1108, 5)], (0.0145, 0.0145, 0.0155))
     front(ink, screws=[(BC_X(x), BC_Y(y)) for x, y in ((100, 96), (1676, 96), (100, 1084), (1676, 1084))], rough=0.46)
 
-# The AB-16's front (Ab16Editor.cpp): a satin black plate, four bright screws with a hexagon in each, and a thick black collar
+# The SQ-1's front (Sq1Editor.cpp): a satin black plate, four bright screws with a hexagon in each, and a thick black collar
 # round every socket.
 AB_X, AB_Y = (lambda x: 22 + (x - 6) * 1456 / 1489), (lambda y: (y - 133) * 640 / 639)
 def socket_screw():  # radius 15
@@ -1253,12 +1260,12 @@ def socket_screw():  # radius 15
 def jack_collar():  # radius 33, and in the middle of it a wide socket
     lathe('collar', [(33.0, 0.0), (33.0, 2.6), (32.2, 4.2), (30.4, 5.2), (27.4, 5.6), (22.0, 5.0), (18.6, 3.6), (17.6, 0.8), (17.0, 1.8), (16.0, 2.2), (15.2, 1.6), (14.7, 0.2)], black_plastic(0.30), 256, None, 60)
     lathe('hole', [(14.8, 0.6), (0.01, 0.6)], emission('unlit', (0, 0, 0), 1.0), 96)  # so deep that no light comes back
-def ab16_face():
+def sq1_face():
     ink = Ink((0.0045, 0.0060, 0.0072))
     jacks = [(jack_collar, AB_X(x), AB_Y(226)) for x in (570, 690, 797, 884, 976, 1062, 1153, 1239)]
     front(ink, screws=(), rough=0.48, shine=0.15, fixtures=jacks + [(socket_screw, AB_X(x), AB_Y(y)) for x, y in ((59, 180), (1443, 179), (59, 727), (1443, 726))])
 
-# The QG-8's front (Qg8Print.h): a satin blue-black plate with a bright edge, its rubber pads and keys, four turned knobs, a
+# The OXI ONE MKII's front (OxiOnePrint.h): a satin blue-black plate with a bright edge, its rubber pads and keys, four turned knobs, a
 # dark window; and above it the case's back edge, where the sockets are. The plugin draws only the light in the keys.
 QG_X, QG_Y = (lambda x: 22 + (x - 237) * 0.8166), (lambda y: (y - 328.6) * 0.8166)
 def rubber(w, h):  # a flat key with round edges
@@ -1272,7 +1279,7 @@ def turned_knob():  # radius 29: anodised black, finely toothed round its side, 
     m = material('anodised', (0.020, 0.020, 0.022), 0.85, 0.34)
     lathe('side', [(28.6, 0.6), (28.6, 20.0), (27.8, 21.6)], m, 720, lambda a, r, z: r - 0.9 * (0.5 - 0.5 * math.cos(72 * a)) if 1.0 < z < 21.0 else r, 30)
     lathe('top', [(27.9, 21.5), (26.8, 22.4), (0.01, 22.4)], material('turned', (0.050, 0.050, 0.054), 1.0, 0.30, aniso=0.85, bump=('rings', 1.6, 0.16, 0.10)), 256, None, 50)
-def qg8_face():
+def oxione_face():
     ink = Ink((0.0150, 0.0165, 0.0190))
     ink.print([ink.box(0, 131, 1500, 139, 0)], (0.0015, 0.0015, 0.0018))
     ink.print([ink.box(23, 139, 1477, 638, 14)], (0.330, 0.345, 0.360))
@@ -1407,8 +1414,8 @@ parts += [('plug-collar', plug_collar, 11, 11),
           ('face-rs9', rs9_face, FACE_W / 2, FACE_H / 2), ('face-monopoly', monopoly_face, FACE_W / 2, FACE_H / 2),
           ('face-td3', td3_face, FACE_W / 2, FACE_H / 2), ('face-td3mo', td3mo_face, FACE_W / 2, FACE_H / 2),
           ('face-grind', grind_face, FACE_W / 2, FACE_H / 2),
-          ('face-vsample', vsample_face, FACE_W / 2, FACE_H / 2), ('face-vbeats', vbeats_face, FACE_W / 2, FACE_H / 2), ('face-vtrio', vtrio_face, FACE_W / 2, FACE_H / 2), ('face-vtube', vtube_face, FACE_W / 2, FACE_H / 2), ('face-vkeys', vkeys_face, FACE_W / 2, FACE_H / 2), ('face-vfm', vfm_face, FACE_W / 2, FACE_H / 2), ('face-vthump', vthump_face, FACE_W / 2, FACE_H / 2), ('face-vperc', vperc_face, FACE_W / 2, FACE_H / 2), ('face-vmodular', vmodular_face, FACE_W / 2, FACE_H / 2), ('face-bc5', bc5_face, FACE_W / 2, FACE_H / 2),
-          ('face-ab16', ab16_face, FACE_W / 2, FACE_H / 2), ('face-qg8', qg8_face, FACE_W / 2, FACE_H / 2)]
+          ('face-volcasample', volcasample_face, FACE_W / 2, FACE_H / 2), ('face-volcabeats', volcabeats_face, FACE_W / 2, FACE_H / 2), ('face-volcabass', volcabass_face, FACE_W / 2, FACE_H / 2), ('face-volcanubass', volcanubass_face, FACE_W / 2, FACE_H / 2), ('face-volcakeys', volcakeys_face, FACE_W / 2, FACE_H / 2), ('face-volcafm', volcafm_face, FACE_W / 2, FACE_H / 2), ('face-volcakick', volcakick_face, FACE_W / 2, FACE_H / 2), ('face-volcadrum', volcadrum_face, FACE_W / 2, FACE_H / 2), ('face-volcamodular', volcamodular_face, FACE_W / 2, FACE_H / 2), ('face-boomchick', boomchick_face, FACE_W / 2, FACE_H / 2),
+          ('face-sq1', sq1_face, FACE_W / 2, FACE_H / 2), ('face-oxione', oxione_face, FACE_W / 2, FACE_H / 2)]
 shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small', small_knob, 40, 40),
            ('shadow-knob-skirted', skirted_knob, 58, 58),
            ('shadow-toggle-up', lambda: toggle(1), 36, 40), ('shadow-toggle-middle', lambda: toggle(0), 36, 40),

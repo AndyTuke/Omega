@@ -546,86 +546,86 @@ First version.
 
 - **New:** a synth voice with 28 ways of making its sound, from classic waves to speech, strings and drums, through a ladder filter, with a sequencer and an arpeggiator. (72)
 
-## Omega V-Sample
+## Omega Volca Sample
 
 ### Next release · In testing
 
 - **New:** a ten-part sample player with the grainy sound of its old converter, a hundred sounds of its own, room for yours, and knob movements recorded into the pattern. (73)
 - **New:** sequences of up to 64 steps, with knob movements recorded over all of them. LENGTH, DOUBLE and the page keys are under the sixteen keys. (77)
 
-## Omega V-Beats
+## Omega Volca Beats
 
 ### Next release · In testing
 
 - **New:** a ten-part drum machine with a stutter for every part, from a drum roll to an echo, and sequences of up to 64 steps that remember how you turn it. (76)
 
-## Omega V-Trio
+## Omega Volca Bass
 
 ### Next release · In testing
 
 - **New:** a bass machine with three oscillators: one fat line together or three of their own, a rubbery diode filter, and sequences of up to 64 steps that remember eleven of the knobs. (76)
 
-## Omega V-Tube
+## Omega Volca Nubass
 
 ### Next release · In testing
 
 - **New:** a bass machine with a glowing valve: an oscillator and a sub through a vacuum tube, a squelchy filter, an overdrive, and sequences of up to 64 steps that remember eleven of the knobs. (76)
 
-## Omega V-Keys
+## Omega Volca Keys
 
 ### Next release · In testing
 
 - **New:** a synth of three oscillators for chords or one fat line, a ring modulator, an echo that can follow the tempo, and sequences of up to 64 steps that remember thirteen of the knobs. Right-click keys to hold a chord down. (76)
 
-## Omega V-FM
+## Omega Volca FM
 
 ### Next release · In testing
 
-- **New:** the Omega V-FM, a digital FM synth of six voices. It comes with 32 sounds of its own, loads and saves DX7 sound files, and has an arpeggiator, a chorus, a reverb and sequences of up to 64 steps that remember every turn of the knobs. (76)
+- **New:** the Omega Volca FM, a digital FM synth of six voices. It comes with 32 sounds of its own, loads and saves DX7 sound files, and has an arpeggiator, a chorus, a reverb and sequences of up to 64 steps that remember every turn of the knobs. (76)
 
-## Omega V-Thump
-
-### Next release · In testing
-
-- **New:** the Omega V-Thump, a kick drum and bass machine. A filter that sings by itself falls onto each note, with a click, a drive, rolls, and TOUCH FX: hold a key for a roll, a loop, an octave or silence. Its sequences have up to 64 steps that remember every turn of the knobs. (76)
-
-## Omega V-Perc
+## Omega Volca Kick
 
 ### Next release · In testing
 
-- **New:** the Omega V-Perc, six digital drums built from tones and noise. Each has two layers, a bit crusher, a wave folder and an overdrive, and they ring together through a tube or a string. Steps can be left to chance, cut in slices or stressed, and each drum can go round by itself. Its sequences have up to 64 steps that remember every turn of the clear knobs. (76)
+- **New:** the Omega Volca Kick, a kick drum and bass machine. A filter that sings by itself falls onto each note, with a click, a drive, rolls, and TOUCH FX: hold a key for a roll, a loop, an octave or silence. Its sequences have up to 64 steps that remember every turn of the knobs. (76)
 
-## Omega V-Modular
+## Omega Volca Drum
 
 ### Next release · In testing
 
-- **New:** the Omega V-Modular, a small modular synth. One oscillator bends the other's pitch and a wave folder makes it brighter; two envelopes open two low-pass gates; and there is a sample and hold, a mixer and a small room. It plays with no cables in, and its fifty pins let you join anything to anything. The keys can hold a scale, every note can be tuned, and its sequences of up to 64 steps can go back and forth or wander. (76)
+- **New:** the Omega Volca Drum, six digital drums built from tones and noise. Each has two layers, a bit crusher, a wave folder and an overdrive, and they ring together through a tube or a string. Steps can be left to chance, cut in slices or stressed, and each drum can go round by itself. Its sequences have up to 64 steps that remember every turn of the clear knobs. (76)
 
-## Omega BC-5
+## Omega Volca Modular
+
+### Next release · In testing
+
+- **New:** the Omega Volca Modular, a small modular synth. One oscillator bends the other's pitch and a wave folder makes it brighter; two envelopes open two low-pass gates; and there is a sample and hold, a mixer and a small room. It plays with no cables in, and its fifty pins let you join anything to anything. The keys can hold a scale, every note can be tuned, and its sequences of up to 64 steps can go back and forth or wander. (76)
+
+## Omega Boom Chick
 
 ### Next release · In testing
 
 - **New:** an analogue-style drum machine with six drums, a 64-step sequencer with chance and repeats, and beats it makes up for you. (74)
 
-## Omega AB-16
+## Omega SQ-1
 
 ### Next release · In testing
 
 - **New:** a small two-row, eight-step sequencer with eight ways through its steps, slides and scales of your own. It makes no sound itself: it plays your other instruments. (75)
 
-## Omega QG-8
+## Omega OXI ONE MKII
 
 ### Next release · In testing
 
-- **New:** the Omega QG-8, eight sequencers on a grid of 128 pads, after the OXI ONE MKII. Each plays single notes, several at once, chords by name, eight lines of drums, tunes it makes up itself, or four tracks whose notes, lengths and chances all go round separately. Patterns are up to 128 steps long and run forwards, backwards or wandering. Every step has its own velocity, length, repeats, chance and conditions, and can climb a little each time it plays. Sixteen patterns for each sequencer, recording from the pads or your keyboard, undo and redo, and eight voltage and eight gate sockets on its back edge. It makes no sound: it plays your other instruments over MIDI, or through cables in the rack. Arpeggiators, rolls, pattern generators and made-up drums are there, and one sequencer can take its notes from another's chords. More kinds of sequencer, modulation and song mode are coming. (78)
+- **New:** the Omega OXI ONE MKII, eight sequencers on a grid of 128 pads, after the OXI ONE MKII. Each plays single notes, several at once, chords by name, eight lines of drums, tunes it makes up itself, or four tracks whose notes, lengths and chances all go round separately. Patterns are up to 128 steps long and run forwards, backwards or wandering. Every step has its own velocity, length, repeats, chance and conditions, and can climb a little each time it plays. Sixteen patterns for each sequencer, recording from the pads or your keyboard, undo and redo, and eight voltage and eight gate sockets on its back edge. It makes no sound: it plays your other instruments over MIDI, or through cables in the rack. Arpeggiators, rolls, pattern generators and made-up drums are there, and one sequencer can take its notes from another's chords. More kinds of sequencer, modulation and song mode are coming. (78)
 
 ## Omega Rack
 
 ### Next release · In testing
 
 - **New:** eight sounds, each with its own mixer channel, and up to eight sequencers beside them that take none. Racks you saved before open as they were, with their sequencers in the new places. (70)
-- **New:** the Omega Grind, Omega V-Sample, Omega V-Beats, Omega V-Trio, Omega V-Tube, Omega V-Keys, Omega V-FM, Omega V-Thump, Omega V-Perc, Omega V-Modular, Omega BC-5, Omega AB-16 and Omega QG-8 can go in a slot. (72, 73, 74, 75, 76, 78)
-- **New:** sounds sent over MIDI, such as a DX7 file for the V-FM or samples for the V-Sample, reach the instruments in the rack. (76)
+- **New:** the Omega Grind, Omega Volca Sample, Omega Volca Beats, Omega Volca Bass, Omega Volca Nubass, Omega Volca Keys, Omega Volca FM, Omega Volca Kick, Omega Volca Drum, Omega Volca Modular, Omega Boom Chick, Omega SQ-1 and Omega OXI ONE MKII can go in a slot. (72, 73, 74, 75, 76, 78)
+- **New:** sounds sent over MIDI, such as a DX7 file for the Volca FM or samples for the Volca Sample, reach the instruments in the rack. (76)
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
 - **Improved:** an instrument that tells MIDI channels apart, such as the SY-1, now plays the same in every slot: the slot's channel counts as channel 1. Set the slot to All to send it several channels. (75)
 

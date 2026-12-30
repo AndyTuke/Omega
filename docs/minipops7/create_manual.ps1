@@ -297,7 +297,7 @@ P "It is in the Drum machines group of the rack's list. In a slot the panel work
 Bullet "With SYNC on MIDI or USB it follows the rack's tempo, in the Standalone too. With INT it keeps its own TEMPO, but still starts and stops with the rack."
 Bullet "It answers to the MIDI channel set on its slot."
 Bullet "You can patch cables between its sockets and those of the other instruments."
-P "For example, patch GUIRO to an instrument with an audio input, to put the scrape through its filter. Or patch SYNC OUT on the AB-16 to SYNC IN, and the pattern takes a step each time the AB-16 does."
+P "For example, patch GUIRO to an instrument with an audio input, to put the scrape through its filter. Or patch SYNC OUT on the SQ-1 to SYNC IN, and the pattern takes a step each time the SQ-1 does."
 P "See the Omega Rack manual for everything else."
 
 # -- 12. Automation Reference ----------------------------------------------------------

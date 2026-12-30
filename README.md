@@ -11,8 +11,8 @@ Twenty-four Windows plugins modelled on hardware instruments, and **Omega Rack**
 | **Omega Pro-1** | Behringer Pro-1, after the Sequential Circuits Pro-One | One-voice synth: two oscillators with sync, deep modulation, an arpeggiator and a two-bank note sequencer |
 | **Omega 1601** | Behringer 1601, after the ARP 1601 | Sixteen-step voltage sequencer with gate busses and quantizers; plays other instruments, makes no sound itself |
 | **Omega BQ-10** | Behringer BQ-10, after the Korg SQ-10 | Three-row, eight-step voltage sequencer with maths and trigger circuits; plays other instruments, makes no sound itself |
-| **Omega AB-16** | Korg SQ-1 mk2 | Small two-row, eight-step sequencer with eight ways through its steps, slides, scales of your own and MIDI to CV; plays other instruments, makes no sound itself |
-| **Omega QG-8** | OXI Instruments OXI ONE MKII | Eight sequencers on a grid of 128 pads: notes, chords, eight lines of drums, tunes made up by chance or four tracks of ten lanes, up to 128 steps, with chances, repeats and accumulators on every step, and eight voltage and eight gate sockets; plays other instruments, makes no sound itself |
+| **Omega SQ-1** | Korg SQ-1 mk2 | Small two-row, eight-step sequencer with eight ways through its steps, slides, scales of your own and MIDI to CV; plays other instruments, makes no sound itself |
+| **Omega OXI ONE MKII** | OXI Instruments OXI ONE MKII | Eight sequencers on a grid of 128 pads: notes, chords, eight lines of drums, tunes made up by chance or four tracks of ten lanes, up to 128 steps, with chances, repeats and accumulators on every step, and eight voltage and eight gate sockets; plays other instruments, makes no sound itself |
 | **Omega SY-1** | Behringer Syncussion SY-1, after the Pearl Syncussion | Two channels of analogue percussion: zaps, falling toms, bells, noise and random notes |
 | **Omega RS-9** | Behringer RS-9, the RD-9's sequencer on its own | Ten tracks of triggers, accents and notes, up to 64 steps, with probability, flams, repeats and a recorded control voltage; plays other instruments, makes no sound itself |
 | **Omega MonoPoly** | Behringer MonoPoly, after the Korg Mono/Poly | Four oscillators shared among the keys in four ways, with sync and cross-modulation between them, one filter, an arpeggiator that takes the oscillators in turn, and chord memory |
@@ -27,16 +27,16 @@ Twenty-four Windows plugins modelled on hardware instruments, and **Omega Rack**
 | **Omega RD-9** | Behringer RD-9, after the Roland TR-909 | Analogue drums with sampled cymbals, 32 patterns, swing, flams and accents for each drum |
 | **Omega BMX** | Behringer BMX, after the Oberheim DMX | Sampled drum machine with the DMX's stepped 8-bit sound; the recordings are our own |
 | **Omega LmDrum** | Behringer LM DRUM, after the Linn LM-2 LinnDrum | Sampled drum machine with the LinnDrum's bright 8-bit sound; the recordings are our own |
-| **Omega V-Sample** | Korg volca sample | Lo-fi sample drum machine: ten parts, a hundred sounds of our own and room for yours, and sequences that remember every knob on every step |
-| **Omega V-Beats** | Korg volca beats | Ten-part drum machine: six analogue-style drums and four rough little recordings of our own, a stutter that turns any hit into a roll or an echo, and sequences of up to 64 steps |
-| **Omega V-Trio** | Korg volca bass | Bass machine with three oscillators that play one line together, or two, or three of their own, through the diode filter of a 1974 synthesizer, with sequences of up to 64 steps |
-| **Omega V-Tube** | Korg volca nubass | Bass machine whose oscillator and sub-oscillator run through a vacuum tube, with accents, octave jumps and slides in two strengths, and sequences of up to 64 steps |
-| **Omega V-Keys** | Korg volca keys | Synth with three oscillators for a chord, one fat line, octaves, fifths or a ring modulator, with an echo that follows the tempo and sequences of chords of up to 64 steps |
-| **Omega V-FM** | Korg volca fm (second version) | Six-voice digital FM synth with 32 sounds of its own and room for 32 of yours (it loads and saves DX7 files), an arpeggiator, chorus and reverb, and sequences of up to 64 steps |
-| **Omega V-Thump** | Korg volca kick | Kick drum and bass machine: a filter that sings by itself, a click, a drive, rolls and effects you hold down with a key, and sequences of up to 64 steps |
-| **Omega V-Perc** | Korg volca drum | Six digital drums of two layers each, a tube or string they ring through, chance, slices and accents, and sequences of up to 64 steps |
-| **Omega V-Modular** | Korg volca modular | A small modular synth: two oscillators and a wave folder, two envelopes, two low-pass gates, a sample and hold and a room, joined by fifty pins, with scales and sequences of up to 64 steps |
-| **Omega BC-5** | Cre8audio Boom Chick | Drum machine with five analogue-style voices and a patch bay; six tracks that each go round at their own length and speed, with rolls, chance and shifted steps |
+| **Omega Volca Sample** | Korg volca sample | Lo-fi sample drum machine: ten parts, a hundred sounds of our own and room for yours, and sequences that remember every knob on every step |
+| **Omega Volca Beats** | Korg volca beats | Ten-part drum machine: six analogue-style drums and four rough little recordings of our own, a stutter that turns any hit into a roll or an echo, and sequences of up to 64 steps |
+| **Omega Volca Bass** | Korg volca bass | Bass machine with three oscillators that play one line together, or two, or three of their own, through the diode filter of a 1974 synthesizer, with sequences of up to 64 steps |
+| **Omega Volca Nubass** | Korg volca nubass | Bass machine whose oscillator and sub-oscillator run through a vacuum tube, with accents, octave jumps and slides in two strengths, and sequences of up to 64 steps |
+| **Omega Volca Keys** | Korg volca keys | Synth with three oscillators for a chord, one fat line, octaves, fifths or a ring modulator, with an echo that follows the tempo and sequences of chords of up to 64 steps |
+| **Omega Volca FM** | Korg volca fm (second version) | Six-voice digital FM synth with 32 sounds of its own and room for 32 of yours (it loads and saves DX7 files), an arpeggiator, chorus and reverb, and sequences of up to 64 steps |
+| **Omega Volca Kick** | Korg volca kick | Kick drum and bass machine: a filter that sings by itself, a click, a drive, rolls and effects you hold down with a key, and sequences of up to 64 steps |
+| **Omega Volca Drum** | Korg volca drum | Six digital drums of two layers each, a tube or string they ring through, chance, slices and accents, and sequences of up to 64 steps |
+| **Omega Volca Modular** | Korg volca modular | A small modular synth: two oscillators and a wave folder, two envelopes, two low-pass gates, a sample and hold and a room, joined by fifty pins, with scales and sequences of up to 64 steps |
+| **Omega Boom Chick** | Cre8audio Boom Chick | Drum machine with five analogue-style voices and a patch bay; six tracks that each go round at their own length and speed, with rolls, chance and shifted steps |
 | **Omega Rack** | (all of them) | Up to eight of the synths and drum machines above in one window, with sequencers beside them to play them, patched together with cables, with a mixer; in a DAW each channel can go to its own output |
 
 Each one comes as a **VST3**, a **CLAP** and a **Standalone** app (no DAW needed).
@@ -90,11 +90,11 @@ Click one to see it larger.
 </tr>
 <tr>
 <td align="center" width="50%"><a href="docs/images/rs9.jpg"><img src="docs/images/rs9.jpg" alt="Omega RS-9"></a><br><b>Omega RS-9</b></td>
-<td align="center" width="50%"><a href="docs/images/vsample.jpg"><img src="docs/images/vsample.jpg" alt="Omega V-Sample"></a><br><b>Omega V-Sample</b></td>
+<td align="center" width="50%"><a href="docs/images/volcasample.jpg"><img src="docs/images/volcasample.jpg" alt="Omega Volca Sample"></a><br><b>Omega Volca Sample</b></td>
 </tr>
 <tr>
-<td align="center" width="50%"><a href="docs/images/bc5.jpg"><img src="docs/images/bc5.jpg" alt="Omega BC-5"></a><br><b>Omega BC-5</b></td>
-<td align="center" width="50%"><a href="docs/images/ab16.jpg"><img src="docs/images/ab16.jpg" alt="Omega AB-16"></a><br><b>Omega AB-16</b></td>
+<td align="center" width="50%"><a href="docs/images/boomchick.jpg"><img src="docs/images/boomchick.jpg" alt="Omega Boom Chick"></a><br><b>Omega Boom Chick</b></td>
+<td align="center" width="50%"><a href="docs/images/sq1.jpg"><img src="docs/images/sq1.jpg" alt="Omega SQ-1"></a><br><b>Omega SQ-1</b></td>
 </tr>
 </table>
 
@@ -134,9 +134,9 @@ These have a user manual of their own, in their zip:
 - [Omega LmDrum](docs/lmdrum/Omega%20LmDrum%20User%20Manual.docx)
 - [Omega Mini Pops 7](docs/minipops7/Omega%20Mini%20Pops%207%20User%20Manual.docx)
 - [Omega Grind](docs/grind/Omega%20Grind%20User%20Manual.docx)
-- [Omega V-Sample](docs/vsample/Omega%20V-Sample%20User%20Manual.docx)
-- [Omega BC-5](docs/bc5/Omega%20BC-5%20User%20Manual.docx)
-- [Omega AB-16](docs/ab16/Omega%20AB-16%20User%20Manual.docx)
+- [Omega Volca Sample](docs/volcasample/Omega%20V-Sample%20User%20Manual.docx)
+- [Omega Boom Chick](docs/boomchick/Omega%20BC-5%20User%20Manual.docx)
+- [Omega SQ-1](docs/sq1/Omega%20AB-16%20User%20Manual.docx)
 - [Omega Rack](docs/rack/Omega%20Rack%20User%20Manual.docx)
 
 What's new in each release: [docs/release-notes.md](docs/release-notes.md).

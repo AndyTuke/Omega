@@ -15,10 +15,10 @@ class DiodeLadder
 public:
     static constexpr double feedbackCorner = 60.0; // hertz
 
-    void prepare (double newSampleRate) noexcept
+    void prepare (double newSampleRate, double corner = feedbackCorner) noexcept
     {
         sampleRate = newSampleRate;
-        slowShare = 1.0 - std::exp (-6.283185307179586 * feedbackCorner / sampleRate);
+        slowShare = 1.0 - std::exp (-6.283185307179586 * corner / sampleRate);
         reset();
     }
     void reset() noexcept { state.fill (0.0); driven = slow = 0.0; }

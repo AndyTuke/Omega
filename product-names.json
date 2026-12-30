@@ -146,86 +146,86 @@
     "panelLine2": "",
     "formerName": ""
   },
-  "vsample": {
-    "name": "Omega V-Sample",
-    "panelTitle": "V-SAMPLE",
+  "volcasample": {
+    "name": "Omega Volca Sample",
+    "panelTitle": "volca sample",
     "panelLine1": "",
     "panelLine2": "",
     "formerName": ""
   },
-  "vbeats": {
-    "name": "Omega V-Beats",
-    "panelTitle": "V-BEATS",
+  "volcabeats": {
+    "name": "Omega Volca Beats",
+    "panelTitle": "volca beats",
     "panelLine1": "",
     "panelLine2": "",
     "formerName": ""
   },
-  "vtrio": {
-    "name": "Omega V-Trio",
-    "panelTitle": "V-TRIO",
+  "volcabass": {
+    "name": "Omega Volca Bass",
+    "panelTitle": "volca bass",
     "panelLine1": "",
     "panelLine2": "",
     "formerName": ""
   },
-  "vtube": {
-    "name": "Omega V-Tube",
-    "panelTitle": "V-TUBE",
+  "volcanubass": {
+    "name": "Omega Volca Nubass",
+    "panelTitle": "volca nubass",
     "panelLine1": "",
     "panelLine2": "",
     "formerName": ""
   },
-  "vkeys": {
-    "name": "Omega V-Keys",
-    "panelTitle": "V-KEYS",
+  "volcakeys": {
+    "name": "Omega Volca Keys",
+    "panelTitle": "volca keys",
     "panelLine1": "",
     "panelLine2": "",
     "formerName": ""
   },
-  "vfm": {
-    "name": "Omega V-FM",
-    "panelTitle": "V-FM",
+  "volcafm": {
+    "name": "Omega Volca FM",
+    "panelTitle": "volca fm",
     "panelLine1": "",
     "panelLine2": "",
     "formerName": ""
   },
-  "vthump": {
-    "name": "Omega V-Thump",
-    "panelTitle": "V-Thump",
+  "volcakick": {
+    "name": "Omega Volca Kick",
+    "panelTitle": "volca kick",
     "panelLine1": "",
     "panelLine2": "",
     "formerName": ""
   },
-  "vperc": {
-    "name": "Omega V-Perc",
-    "panelTitle": "V-Perc",
+  "volcadrum": {
+    "name": "Omega Volca Drum",
+    "panelTitle": "volca drum",
     "panelLine1": "",
     "panelLine2": "",
     "formerName": ""
   },
-  "vmodular": {
-    "name": "Omega V-Modular",
-    "panelTitle": "V-Modular",
+  "volcamodular": {
+    "name": "Omega Volca Modular",
+    "panelTitle": "volca modular",
     "panelLine1": "",
     "panelLine2": "",
     "formerName": ""
   },
-  "bc5": {
-    "name": "Omega BC-5",
-    "panelTitle": "BC-5",
+  "boomchick": {
+    "name": "Omega Boom Chick",
+    "panelTitle": "BOOM CHICK",
     "panelLine1": "",
     "panelLine2": "",
     "formerName": ""
   },
-  "ab16": {
-    "name": "Omega AB-16",
-    "panelTitle": "AB-16",
+  "sq1": {
+    "name": "Omega SQ-1",
+    "panelTitle": "SQ-1",
     "panelLine1": "STEP SEQUENCER",
     "panelLine2": "",
     "formerName": ""
   },
-  "qg8": {
-    "name": "Omega QG-8",
-    "panelTitle": "QG-8",
+  "oxione": {
+    "name": "Omega OXI ONE MKII",
+    "panelTitle": "OXI ONE",
     "panelLine1": "",
     "panelLine2": "",
     "formerName": ""

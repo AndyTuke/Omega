@@ -64,23 +64,23 @@
 #include "Plugin/BassLineProcessor.h"
 #include "Plugin/DfamProcessor.h"
 #include "Plugin/GrindProcessor.h"
-#include "Plugin/VSampleProcessor.h"
-#include "Plugin/VBeatsProcessor.h"
-#include "Plugin/VTrioProcessor.h"
-#include "Plugin/VTubeProcessor.h"
-#include "Plugin/VKeysProcessor.h"
-#include "Plugin/VFmProcessor.h"
-#include "Plugin/VThumpProcessor.h"
-#include "Plugin/VPercProcessor.h"
-#include "Plugin/VModularProcessor.h"
-#include "Plugin/Bc5Processor.h"
+#include "Plugin/VolcaSampleProcessor.h"
+#include "Plugin/VolcaBeatsProcessor.h"
+#include "Plugin/VolcaBassProcessor.h"
+#include "Plugin/VolcaNubassProcessor.h"
+#include "Plugin/VolcaKeysProcessor.h"
+#include "Plugin/VolcaFmProcessor.h"
+#include "Plugin/VolcaKickProcessor.h"
+#include "Plugin/VolcaDrumProcessor.h"
+#include "Plugin/VolcaModularProcessor.h"
+#include "Plugin/BoomChickProcessor.h"
 #include "Plugin/Mother32Processor.h"
 #include "Plugin/LabyrinthProcessor.h"
 #include "Plugin/LmDrumProcessor.h"
 #include "Plugin/BmxProcessor.h"
 #include "Plugin/Bq10Processor.h"
-#include "Plugin/Ab16Processor.h"
-#include "Plugin/Qg8Processor.h"
+#include "Plugin/Sq1Processor.h"
+#include "Plugin/OxiOneProcessor.h"
 #include "Plugin/Seq1601Processor.h"
 #include "Plugin/Rd78Processor.h"
 #include "Plugin/MiniPopsProcessor.h"
@@ -1192,7 +1192,7 @@ void checkSequencersPlaySynthsByCable()
         const int wanted = cycleOf (played[mainLeft], 9600);
         CHECK (wanted > 0);
 
-        for (const auto& from : { Sequencer { "seq1601", "seqA", "clockedGate" }, { "bq10", "chA", "multipleTrig" }, { "ab16", "cvA", "gateA" } })
+        for (const auto& from : { Sequencer { "seq1601", "seqA", "clockedGate" }, { "bq10", "chA", "multipleTrig" }, { "sq1", "cvA", "gateA" } })
         {
             const auto patched = [&]
             {
@@ -1241,12 +1241,12 @@ void checkSequencersPlaySynthsByCable()
 }
 
 // A slot set to one channel hears it as channel 1, whichever slot it is: a key pressed on slot A's channel goes through the
-// AB-16 to a synth. A slot that listens to all of them can tell them apart.
+// SQ-1 to a synth. A slot that listens to all of them can tell them apart.
 void checkASlotsChannelIsItsInstrumentsFirst()
 {
     auto rack = makeRack ({ "monopoly" });
-    rack->transport().setSwitchedOn (false); // only while it stands still does the AB-16 take keys
-    rack->setInstrument (numChannels, "ab16");
+    rack->transport().setSwitchedOn (false); // only while it stands still does the SQ-1 take keys
+    rack->setInstrument (numChannels, "sq1");
     CHECK (rack->addCable ({ numChannels, "cvA", 0, "cvIn", {} }));
     CHECK (rack->addCable ({ numChannels, "gateA", 0, "trigIn", {} }));
     const auto& bay = rack->instrument (numChannels)->patchBay();
@@ -1273,7 +1273,7 @@ void checkSequencersPlayWhatHasNone()
 {
     struct Sequencer { const char *type, *gate; };
     struct Player { const char *type, *gate; };
-    for (const auto& from : { Sequencer { "seq1601", "clockedGate" }, { "bq10", "multipleTrig" }, { "rs9", "trig1" }, { "ab16", "gateA" }, { "qg8", "gate1" } })
+    for (const auto& from : { Sequencer { "seq1601", "clockedGate" }, { "bq10", "multipleTrig" }, { "rs9", "trig1" }, { "sq1", "gateA" }, { "oxione", "gate1" } })
         for (const auto& to : { Player { "monopoly", "trigIn" }, { "sy1", "trig1" }, { "sds3", "mic1" } })
         {
             auto rack = makeRack ({ to.type });
@@ -1305,7 +1305,7 @@ void checkSequencersTakeNoChannel()
         for (auto* r : { rack.get(), plain.get() })
             putPlaying (*r, n, n % 2 == 0 ? "dfam" : "mother32");
     CHECK (rack->freeSlotFor (false) == -1 && rack->freeSlotFor (true) == numChannels);
-    for (const auto* type : { "seq1601", "bq10", "rs9", "ab16", "qg8" })
+    for (const auto* type : { "seq1601", "bq10", "rs9", "sq1", "oxione" })
         putPlaying (*rack, rack->freeSlotFor (true), type);
     CHECK (rack->freeSlotFor (true) == numChannels + 5);
     for (auto* r : { rack.get(), plain.get() })
@@ -1560,19 +1560,19 @@ std::vector<std::uint32_t> placeOf (omega::SynthProcessor& p)
     if (auto* d = dynamic_cast<omega::bassline::BassLineProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
     if (auto* d = dynamic_cast<omega::seq1601::Seq1601Processor*> (&p)) return { (std::uint32_t) d->position (0), (std::uint32_t) d->position (1) };
     if (auto* d = dynamic_cast<omega::bq10::Bq10Processor*> (&p)) return { (std::uint32_t) d->column() };
-    if (auto* d = dynamic_cast<omega::ab16::Ab16Processor*> (&p)) return { (std::uint32_t) d->litSteps() };
-    if (auto* d = dynamic_cast<omega::qg8::Qg8Processor*> (&p)) return { d->stepsInAll() };
+    if (auto* d = dynamic_cast<omega::sq1::Sq1Processor*> (&p)) return { (std::uint32_t) d->litSteps() };
+    if (auto* d = dynamic_cast<omega::oxione::OxiOneProcessor*> (&p)) return { d->stepsInAll() };
     if (auto* d = dynamic_cast<omega::grind::GrindProcessor*> (&p)) return { (std::uint32_t) d->view().playStep };
-    if (auto* d = dynamic_cast<omega::bc5::Bc5Processor*> (&p)) return { (std::uint32_t) d->playingStep (omega::bc5::kickTrack), (std::uint32_t) d->playingStep (omega::bc5::closedTrack) };
-    if (auto* d = dynamic_cast<omega::vsample::VSampleProcessor*> (&p)) return { (std::uint32_t) d->playingStep(), (std::uint32_t) d->shownSequence() };
-    if (auto* d = dynamic_cast<omega::vbeats::VBeatsProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
-    if (auto* d = dynamic_cast<omega::vtrio::VTrioProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
-    if (auto* d = dynamic_cast<omega::vtube::VTubeProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
-    if (auto* d = dynamic_cast<omega::vkeys::VKeysProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
-    if (auto* d = dynamic_cast<omega::vfm::VFmProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
-    if (auto* d = dynamic_cast<omega::vthump::VThumpProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
-    if (auto* d = dynamic_cast<omega::vperc::VPercProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
-    if (auto* d = dynamic_cast<omega::vmodular::VModularProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
+    if (auto* d = dynamic_cast<omega::boomchick::BoomChickProcessor*> (&p)) return { (std::uint32_t) d->playingStep (omega::boomchick::kickTrack), (std::uint32_t) d->playingStep (omega::boomchick::closedTrack) };
+    if (auto* d = dynamic_cast<omega::volcasample::VolcaSampleProcessor*> (&p)) return { (std::uint32_t) d->playingStep(), (std::uint32_t) d->shownSequence() };
+    if (auto* d = dynamic_cast<omega::volcabeats::VolcaBeatsProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
+    if (auto* d = dynamic_cast<omega::volcabass::VolcaBassProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
+    if (auto* d = dynamic_cast<omega::volcanubass::VolcaNubassProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
+    if (auto* d = dynamic_cast<omega::volcakeys::VolcaKeysProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
+    if (auto* d = dynamic_cast<omega::volcafm::VolcaFmProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
+    if (auto* d = dynamic_cast<omega::volcakick::VolcaKickProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
+    if (auto* d = dynamic_cast<omega::volcadrum::VolcaDrumProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
+    if (auto* d = dynamic_cast<omega::volcamodular::VolcaModularProcessor*> (&p)) return { (std::uint32_t) d->playingStep() };
     CHECK (false); // a new sequenced instrument belongs in this list
     return {};
 }
@@ -1627,7 +1627,7 @@ void checkPlayStateIsTheDaws()
         const auto plays = [&] (std::initializer_list<omega::SynthProcessor*> all, int blocks = 94)
         {
             omega::SynthProcessor& p = **all.begin();
-            if (! p.getProductInfo().producesMidi || dynamic_cast<omega::bc5::Bc5Processor*> (&p) != nullptr)
+            if (! p.getProductInfo().producesMidi || dynamic_cast<omega::boomchick::BoomChickProcessor*> (&p) != nullptr)
                 return listen (all, blocks) > silenceThreshold;
             int steps = 0;
             for (int b = 0; b < blocks; ++b)
@@ -3626,7 +3626,7 @@ void checkThreeThreadsAtOnce()
     {
         juce::Random random (37);
         const char* const types[] = { "dfam", "mother32", "subharmonicon", "labyrinth", "" };
-        const char* const sequencers[] = { "seq1601", "bq10", "rs9", "ab16", "qg8", "" };
+        const char* const sequencers[] = { "seq1601", "bq10", "rs9", "sq1", "oxione", "" };
         const char* const outputs[] = { "vcaEg", "vca", "vco1", "vco2", "vcoSaw", "lfoTri", "pitch", "vcfEg" };
         const char* const inputs[] = { "vco1VOct", "vcfCutoff", "vcfRes", "extAudio", "vcaCv", "vco1Cv", "mixCv", "out1", "out5" };
         const auto until = std::chrono::steady_clock::now() + std::chrono::seconds (3);

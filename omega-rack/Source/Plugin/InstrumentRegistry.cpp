@@ -13,24 +13,24 @@
 #include "Plugin/Rd9Processor.h"
 #include "Plugin/Seq1601Processor.h"
 #include "Plugin/Bq10Processor.h"
-#include "Plugin/Ab16Processor.h"
-#include "Plugin/Qg8Processor.h"
+#include "Plugin/Sq1Processor.h"
+#include "Plugin/OxiOneProcessor.h"
 #include "Plugin/Sy1Processor.h"
 #include "Plugin/Rs9Processor.h"
 #include "Plugin/MonoPolyProcessor.h"
 #include "Plugin/Td3Processor.h"
 #include "Plugin/Td3MoProcessor.h"
 #include "Plugin/GrindProcessor.h"
-#include "Plugin/VSampleProcessor.h"
-#include "Plugin/VBeatsProcessor.h"
-#include "Plugin/VTrioProcessor.h"
-#include "Plugin/VTubeProcessor.h"
-#include "Plugin/VKeysProcessor.h"
-#include "Plugin/VFmProcessor.h"
-#include "Plugin/VThumpProcessor.h"
-#include "Plugin/VPercProcessor.h"
-#include "Plugin/VModularProcessor.h"
-#include "Plugin/Bc5Processor.h"
+#include "Plugin/VolcaSampleProcessor.h"
+#include "Plugin/VolcaBeatsProcessor.h"
+#include "Plugin/VolcaBassProcessor.h"
+#include "Plugin/VolcaNubassProcessor.h"
+#include "Plugin/VolcaKeysProcessor.h"
+#include "Plugin/VolcaFmProcessor.h"
+#include "Plugin/VolcaKickProcessor.h"
+#include "Plugin/VolcaDrumProcessor.h"
+#include "Plugin/VolcaModularProcessor.h"
+#include "Plugin/BoomChickProcessor.h"
 #include "Plugin/Sds3Processor.h"
 #include "Plugin/SubharmoniconProcessor.h"
 
@@ -60,18 +60,18 @@ const std::vector<InstrumentType>& instrumentTypes()
         { InstrumentType::synths, &td3::Td3Processor::product,                     [] { return std::make_unique<td3::Td3Processor>(); } },
         { InstrumentType::synths, &td3mo::Td3MoProcessor::product,                 [] { return std::make_unique<td3mo::Td3MoProcessor>(); } },
         { InstrumentType::synths, &grind::GrindProcessor::product,                 [] { return std::make_unique<grind::GrindProcessor>(); } },
-        { InstrumentType::drums, &vsample::VSampleProcessor::product,             [] { return std::make_unique<vsample::VSampleProcessor>(); } },
-        { InstrumentType::drums, &vbeats::VBeatsProcessor::product,               [] { return std::make_unique<vbeats::VBeatsProcessor>(); } },
-        { InstrumentType::synths, &vtrio::VTrioProcessor::product,                [] { return std::make_unique<vtrio::VTrioProcessor>(); } },
-        { InstrumentType::synths, &vtube::VTubeProcessor::product,                [] { return std::make_unique<vtube::VTubeProcessor>(); } },
-        { InstrumentType::synths, &vkeys::VKeysProcessor::product,                [] { return std::make_unique<vkeys::VKeysProcessor>(); } },
-        { InstrumentType::synths, &vfm::VFmProcessor::product,                    [] { return std::make_unique<vfm::VFmProcessor>(); } },
-        { InstrumentType::drums, &vthump::VThumpProcessor::product,               [] { return std::make_unique<vthump::VThumpProcessor>(); } },
-        { InstrumentType::drums, &vperc::VPercProcessor::product,                 [] { return std::make_unique<vperc::VPercProcessor>(); } },
-        { InstrumentType::synths, &vmodular::VModularProcessor::product,          [] { return std::make_unique<vmodular::VModularProcessor>(); } },
-        { InstrumentType::drums, &bc5::Bc5Processor::product,                     [] { return std::make_unique<bc5::Bc5Processor>(); } },
-        { InstrumentType::sequencers, &ab16::Ab16Processor::product,                   [] { return std::make_unique<ab16::Ab16Processor>(); } },
-        { InstrumentType::sequencers, &qg8::Qg8Processor::product,                    [] { return std::make_unique<qg8::Qg8Processor>(); } },
+        { InstrumentType::drums, &volcasample::VolcaSampleProcessor::product,             [] { return std::make_unique<volcasample::VolcaSampleProcessor>(); } },
+        { InstrumentType::drums, &volcabeats::VolcaBeatsProcessor::product,               [] { return std::make_unique<volcabeats::VolcaBeatsProcessor>(); } },
+        { InstrumentType::synths, &volcabass::VolcaBassProcessor::product,                [] { return std::make_unique<volcabass::VolcaBassProcessor>(); } },
+        { InstrumentType::synths, &volcanubass::VolcaNubassProcessor::product,                [] { return std::make_unique<volcanubass::VolcaNubassProcessor>(); } },
+        { InstrumentType::synths, &volcakeys::VolcaKeysProcessor::product,                [] { return std::make_unique<volcakeys::VolcaKeysProcessor>(); } },
+        { InstrumentType::synths, &volcafm::VolcaFmProcessor::product,                    [] { return std::make_unique<volcafm::VolcaFmProcessor>(); } },
+        { InstrumentType::drums, &volcakick::VolcaKickProcessor::product,               [] { return std::make_unique<volcakick::VolcaKickProcessor>(); } },
+        { InstrumentType::drums, &volcadrum::VolcaDrumProcessor::product,                 [] { return std::make_unique<volcadrum::VolcaDrumProcessor>(); } },
+        { InstrumentType::synths, &volcamodular::VolcaModularProcessor::product,          [] { return std::make_unique<volcamodular::VolcaModularProcessor>(); } },
+        { InstrumentType::drums, &boomchick::BoomChickProcessor::product,                     [] { return std::make_unique<boomchick::BoomChickProcessor>(); } },
+        { InstrumentType::sequencers, &sq1::Sq1Processor::product,                   [] { return std::make_unique<sq1::Sq1Processor>(); } },
+        { InstrumentType::sequencers, &oxione::OxiOneProcessor::product,                    [] { return std::make_unique<oxione::OxiOneProcessor>(); } },
     };
     return types;
 }
