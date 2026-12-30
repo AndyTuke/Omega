@@ -89,6 +89,7 @@ void Sq64Engine::prepare (double engineSampleRate)
     lanes = {};
     handKeys.fill ({});
     sounding.reset();
+    controlNote = -1;
     beat = 0.0;
     projectAt = -1.0;
     controlIn = 0;
@@ -113,6 +114,7 @@ void Sq64Engine::beginBlock (const Settings& s)
             case Action::noteOn:  keyDown (line, a.first & 127, std::max<int> (1, a.second & 127)); break;
             case Action::noteOff: keyUp (line, a.first & 127); break;
             case Action::allOff:  allNotesOff(); endAll (true); break;
+            case Action::controlNote: playControl (a.line & 15, a.first & 127, a.second & 127); break;
             case Action::control: listener.controllerChanged ((a.line & 15) + 1, a.first & 127, a.second & 127); break;
             case Action::playPattern:
                 lines[(size_t) line].wanted = a.first & (numPatterns - 1);
@@ -652,7 +654,10 @@ void Sq64Engine::endAll (bool handsToo)
             l.keysHeld = 0;
     }
     if (handsToo)
+    {
         handKeys.fill ({});
+        playControl (0, 0, 0);
+    }
 }
 
 void Sq64Engine::allNotesOff()
@@ -855,6 +860,17 @@ void Sq64Engine::tick()
         }
     }
     driveSockets();
+}
+
+// A pad of CONTROL mode that sends a note: one of its own, beside whatever the tracks play.
+void Sq64Engine::playControl (int channel, int note, int velocity)
+{
+    if (controlNote >= 0)
+        sounding.end (controlOn, controlNote, [&] (bool on) { listener.noteChanged (controlOn + 1, controlNote, on, 0); });
+    controlOn = channel;
+    controlNote = velocity > 0 ? note : -1;
+    if (velocity > 0)
+        sounding.start (channel, note, [&] (bool on) { listener.noteChanged (channel + 1, note, on, on ? velocity : 0); });
 }
 
 void Sq64Engine::sendControllers()

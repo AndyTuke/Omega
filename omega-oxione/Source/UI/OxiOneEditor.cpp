@@ -1,4 +1,5 @@
 #include "UI/OxiOneEditor.h"
+#include "Persistence/OxiOneMidiFile.h"
 #include "Plugin/OxiOneProcessor.h"
 #include "UI/OxiOnePrint.h"
 
@@ -231,5 +232,28 @@ void OxiOneEditor::pressPlay() { toDo.push_back ([this] { sequencer.toggleRun();
 void OxiOneEditor::stop() { toDo.push_back ([this] { sequencer.stopSequencer(); }); }
 bool OxiOneEditor::isRunning() const { return sequencer.isRunning(); }
 int OxiOneEditor::playingStep (int s, int row) const { return sequencer.playingStep (s, row); }
+void OxiOneEditor::chooseMidiFile (int s)
+{
+    toDo.push_back ([this, s]
+    {
+        chooser = std::make_unique<juce::FileChooser> ("Load a MIDI file into sequencer " + juce::String (s + 1), juce::File(), "*.mid;*.midi");
+        chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [safe = juce::Component::SafePointer<OxiOneEditor> (this), s] (const juce::FileChooser& c)
+        {
+            if (safe != nullptr && c.getResult() != juce::File())
+                safe->loadFile (s, c.getResult());
+        });
+    });
+}
+void OxiOneEditor::loadFile (int s, const juce::File& file)
+{
+    surface.takeClip (s, readMidiFile (file));
+    refresh();
+}
+bool OxiOneEditor::isInterestedInFileDrag (const juce::StringArray& files) { return files.size() == 1 && juce::File (files[0]).hasFileExtension ("mid;midi"); }
+void OxiOneEditor::filesDropped (const juce::StringArray& files, int, int)
+{
+    if (isInterestedInFileDrag (files))
+        loadFile (surface.selected(), juce::File (files[0]));
+}
 void OxiOneEditor::changed() { toDo.push_back ([this] { sequencer.projectEdited(); }); }
 } // namespace omega::oxione

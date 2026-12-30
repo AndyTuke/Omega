@@ -4,16 +4,16 @@ Eight sequencers on a grid of 128 pads, after the OXI Instruments OXI ONE MKII (
 
 ## Status
 
-Built in four stages. The first two are done, 2026-12-30.
+Built in four stages, all done 2026-12-30.
 
 | Stage | What | State |
 |---|---|---|
 | 1 | Mono, poly and multitrack sequencers; the step's settings, accumulator, conditions; patterns; recording; sockets | done |
 | 2 | Chord, stochastic and matriceal sequencers; harmoniser, arpeggiators, roller, generators, RANDOM | done |
-| 3 | Modulation lanes, LFOs, the voltage inputs (done); Domino, Saga and the MIDI file player (to do) | under way |
-| 4 | Arranger, FLOW's loops, groove, snapshots, PERFORM | to do |
+| 3 | Domino, Saga and the MIDI file player; modulation lanes, LFOs, the voltage inputs | done |
+| 4 | Arranger, loops, groove, snapshots, PERFORM | done |
 
-Keys whose stage has not come say NOT YET on the screen.
+Not made: incoming program changes that choose a song's column, templates, capturing what was just played, stored chords in PERFORM, a groove for each arpeggiator, and what is under "left out" below.
 
 ## Decisions
 
@@ -38,6 +38,20 @@ Keys whose stage has not come say NOT YET on the screen.
 | 2026-12-30 | The LFOs' rates and waves | Our own set. Worked out from the place in the song, so the same place gives the same value |
 | 2026-12-30 | What the two voltage inputs do | SHIFT and MOD opens their page: each is sent to a destination with an amount |
 | 2026-12-30 | The modulation matrix, and MIDI controllers taking over a lane | Left out: a lane, an LFO or an input already reaches every destination |
+| 2026-12-30 | What a domino's note layer has | Its sound, chance, range and accumulator, which counts its own times round. Repeats belong to the triggers alone, since each of them moves the notes on |
+| 2026-12-30 | A domino started in the middle of a song | Every trigger and repeat since the beginning is counted, chance included, so the same place has the same note |
+| 2026-12-30 | A saga in random or drunken order | Its luck repeats after eight rounds, or two, so that any place in the song can be worked out |
+| 2026-12-30 | Changing a tune to DOMI or SAGA and back | It sounds the same: the notes become the domino's note layer, the rests the length of a saga's stages |
+| 2026-12-30 | Choosing a MIDI file | SHIFT and PERFORM, then the first knob, as on the original, which reads a memory card; here a file window opens. A file can also be dropped on the panel |
+| 2026-12-30 | A MIDI file of several tracks | All are played together; the original takes files of one track |
+| 2026-12-30 | A song in a DAW | Where every sequencer is in the song is worked out from the DAW's position, random slots included, so it can be started anywhere, looped and bounced |
+| 2026-12-30 | A song that is on | Stays on after STOP and is saved with the project; the original turns it off. Otherwise a DAW project would come back without its song |
+| 2026-12-30 | A sequencer with no slots in the song | Goes on with its own pattern |
+| 2026-12-30 | Changing a pattern while the song plays it | It is heard at once, on the song's own copy; SAVE keeps it, and a change to the song forgets it. Its mode cannot be changed meanwhile |
+| 2026-12-30 | Two keys at once with one mouse | INIT and then END is the loop page; LOAD with the right button and then SAVE is a snapshot |
+| 2026-12-30 | The end of a loop | At once, and the line is where it would have been without it. Its length in steps is measured on the song, too |
+| 2026-12-30 | A drum fill | The drums made up by luck (GEN), denser to the right; on a matrix, more of its steps fire |
+| 2026-12-30 | The fourteen grooves | Our own: how late and how loud each of sixteen steps is |
 | 2026-12-30 | Bluetooth, USB, power, the maker's app | Left out |
 
 ## Behaviour
@@ -49,6 +63,12 @@ Keys whose stage has not come say NOT YET on the screen.
 **STOCHASTIC** makes up a tune: how likely each of the twelve notes is, which octaves, how many steps play, and how many are made anew each time round, for pitch and for rhythm. At none it stays as it is.
 
 **MATRICEAL** is four tracks side by side, each of ten lanes of sixteen steps: triggers, note, interval (which adds up as it goes), pulses (how long a step lasts), velocity, octave, gate, chance, retrigger and glide. Every lane has its own length, direction and division, and every step its own chance; RLen sends them all back to their beginning.
+
+**DOMINO** has a rhythm of up to 64 triggers and a line of up to 32 notes or chords of four. Each trigger, and each of its repeats, moves the notes on by one, so rhythm and tune go round against each other. The triggers are the four rows at the top, the notes the two under them, and the last two rows a keyboard that gives a note held (right-click) its pitch.
+
+**SAGA** is a line of up to 64 stages, each with its own length of 1 to 15 steps. The four rows at the top are its stages, the last two the keyboard.
+
+**PLYR** plays a MIDI file: its notes, up to eight bars of them and seven at once, a row of pads for each bar. Nothing in it can be changed but its key, and what the lanes move.
 
 **The harmoniser:** a sequencer can take its notes from the chords of another that is in CHORD or POLY.
 
@@ -66,6 +86,16 @@ Keys whose stage has not come say NOT YET on the screen.
 
 **Modulation:** every sequencer has eight lanes of a value to each step, each going round with the notes or with its own length and division, stepped or sliding from one to the next, with some luck if wanted, and two LFOs of 23 waves, in time with the song or at a speed of their own. A lane or an LFO goes out as a MIDI controller, as pitch bend or pressure, to a CV socket, or moves something of the sequencer itself. Lanes are drawn on the pads and recorded from the knobs or from MIDI controllers. The two voltage inputs can move the same things.
 
+**Songs:** four of them, each a row of 64 slots for every sequencer. A slot plays a saved pattern, or a bar of silence, up to 19 times or for ever, and then goes to the next, the one before, the first or a random one; it can send a program change and a bank a little ahead of it. Each row goes its own way, unless one is made the master that leads the rest. While a song plays, a click on a slot plays it next.
+
+**Loops:** a few steps of a line, or of one drum track, round and round at their own rate if wanted.
+
+**PERFORM:** a row for each sequencer to mute it, transpose it by up to seven notes within its scale, and turn its steps; for drums and matrices to mute their tracks and add fills, and for drums to repeat the last one to four steps.
+
+**Groove:** one feel for all eight sequencers, its timing and its accents each as strong as wanted.
+
+**A snapshot** remembers all eight sequencers; whatever is changed after it, LOAD brings them back.
+
 **Out of the sockets:** each CV carries a sequencer's pitch or velocity, a lane or an LFO, each GATE its notes, an accent, a clock or a lane that rises over half; a gate can be turned upside down. CLOCK OUT at 24, 4, 2 or 1 pulses to a beat; CLOCK IN the same.
 
 **Tempo:** the song's, its own, MIDI clock or CLOCK IN (CONFIG).
@@ -76,4 +106,4 @@ Keys whose stage has not come say NOT YET on the screen.
 
 ## Tests
 
-`EngineTests.cpp` (timing, every direction, conditions, repeats, the accumulator, launching, recording, the sockets, chords, arpeggios, tunes by luck, matrices, following, modulation, and 1,500 random changes while it plays), `SurfaceTests.cpp` (what the pads, keys and knobs do, and 40,000 presses at random) and `ProcessorTests.cpp` (notes to the host, tempo and MIDI clock, saving, damaged projects, presets, the window).
+`EngineTests.cpp` (timing, every direction, conditions, repeats, the accumulator, launching, recording, the sockets, chords, arpeggios, tunes by luck, matrices, following, modulation, dominoes, sagas and MIDI files, songs, loops, grooves, and 1,500 random changes while it plays), `SurfaceTests.cpp` (what the pads, keys and knobs do, and 40,000 presses at random) and `ProcessorTests.cpp` (notes to the host, tempo and MIDI clock, saving, damaged projects, whole and damaged MIDI files, presets, the window).

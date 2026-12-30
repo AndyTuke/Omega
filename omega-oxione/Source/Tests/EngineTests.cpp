@@ -1,6 +1,7 @@
 // Unit tests for the OXI ONE MKII's engine and patterns: JUCE-free, so a plain executable run by CTest.
 
 #include "Audio/OxiOneEngine.h"
+#include "Sequencer/OxiOneConvert.h"
 #include "Sequencer/OxiOneArps.h"
 #include "Sequencer/OxiOneChords.h"
 #include "Sequencer/OxiOneDrums.h"
@@ -15,6 +16,8 @@
 namespace
 {
 using namespace omega::oxione;
+using omega::ScaleOnRoot;
+namespace when = omega::when;
 constexpr double rate = 48000.0;
 int failures = 0;
 
@@ -52,6 +55,8 @@ struct Rig : OxiOneEngine::Listener
         everDoubled = everDoubled || (on ? h != 0 : h != 1);
         h += on ? 1 : -1;
     }
+    std::vector<std::array<int, 3>> programs;
+    void programChanged (int channel, int bank, int program) override { programs.push_back ({ channel, bank, program }); }
     struct Sent { double beat; int channel, what, value; };
     std::vector<Sent> sent;
     void controllerChanged (int channel, int what, int value) override { sent.push_back ({ engine.beatNow(), channel, what, value }); }
@@ -106,7 +111,7 @@ void checkWords()
 
 void checkScales()
 {
-    const ScaleOnRoot minor (2, 57); // A minor
+    const ScaleOnRoot minor (scales[2].noteMask, 57); // A minor
     check (minor.has (57) && minor.has (60) && ! minor.has (61), "A minor has C, not C sharp");
     check (minor.moved (57, 2) == 60 && minor.moved (57, 7) == 69 && minor.moved (57, -1) == 55, "notes move along the scale");
     check (minor.note (minor.degree (45)) == 45 && minor.snapped (61) == 60, "and snap to it");
@@ -436,7 +441,7 @@ void checkChords()
         Chord c;
         c.type = type; c.voicing = voicing; c.spread = spread;
         std::vector<int> all;
-        const auto notes = notesOf (c, root, ScaleOnRoot (1, 0), bass); // C major
+        const auto notes = notesOf (c, root, ScaleOnRoot (scales[1].noteMask, 0), bass); // C major
         for (int i = 0; i < Notes::count (notes); ++i)
             all.push_back (Notes::at (notes, i));
         return all;
@@ -859,6 +864,304 @@ void checkMods()
     }
 }
 
+void checkStages()
+{
+    const std::vector<double> none;
+    const auto beats = [] (const Rig& r) { std::vector<double> b; for (const auto& e : r.ons()) b.push_back (e.beat); return b; };
+    const auto are = [] (const std::vector<double>& a, const std::vector<double>& b) { return a.size() >= b.size() && std::equal (b.begin(), b.end(), a.begin(), [] (double x, double y) { return near (x, y); }); };
+    const auto play = [] (Rig& r, double howLong) { r.engine.setRunning (false, true); r.run (0.02); r.engine.setRunning (true, true); r.events.clear(); r.run (howLong); };
+    {
+        // Three triggers over four notes: the tune goes round against the rhythm. One trigger strikes twice.
+        Rig r;
+        auto& p = r.pattern();
+        p.mode = (std::uint8_t) Mode::domino;
+        p.tracks[0].end = 7;
+        p.tracks[1].end = 3;
+        for (int at : { 0, 3, 6 }) r.put (at, 60);
+        for (int i = 0; i < 4; ++i) r.put (i, 70 + i, 1);
+        r.step (2, 1).changeSound ([] (Sound& s) { s.velocity = 33; });
+        play (r, 3.9);
+        check (r.notes() == std::vector<int> { 70, 71, 72, 73, 70, 71 } && are (beats (r), { 0.0, 0.75, 1.5, 2.0, 2.75, 3.5 }) && r.ons()[2].velocity == 33, "a domino's triggers move its notes on by one");
+        r.step (3).changeSound ([] (Sound& s) { s.repeats = 2; });
+        play (r, 1.9);
+        check (r.notes() == std::vector<int> { 70, 71, 72, 73 } && are (beats (r), { 0.0, 0.75, 0.875, 1.5 }), "and so does each repeat");
+        r.put (0, 77, 1); r.put (0, 79, 1); r.put (0, 81, 1);
+        play (r, 0.2);
+        check (r.ons().size() == 4, "a chord of up to four notes");
+        r.step (1, 1) = Step();
+        play (r, 0.8);
+        check (r.ons().size() == 4, "a note that is not there is a rest");
+        check (r.engine.playingStep (0, 0) == 3 && r.engine.playingStep (0, 1) == 1, "the panel sees both");
+    }
+    for (const bool lucky : { false, true })
+    {
+        // From the middle of the song it has the same notes as when it is played all the way.
+        const auto tune = [lucky] (Rig& r)
+        {
+            auto& p = r.pattern();
+            p.mode = (std::uint8_t) Mode::domino;
+            p.tracks[0].end = 10;
+            p.tracks[1].end = 6;
+            for (int at : { 0, 2, 3, 7, 9 }) r.put (at, 60);
+            for (int i = 0; i < 7; ++i) r.put (i, 50 + i, 1);
+            r.step (3).changeSound ([] (Sound& s) { s.repeats = 3; s.duration = 5; }); // the step at 7 cuts them short
+            if (lucky)
+            {
+                r.step (2).changeSound ([] (Sound& s) { s.trig = 50; });
+                r.step (3).changeSound ([] (Sound& s) { s.repeatChance = 60; });
+                r.step (9).changeSound ([] (Sound& s) { s.trig = when::before; });
+                p.wander.trig = 20;
+            }
+        };
+        Rig all, late;
+        tune (all); tune (late);
+        all.followSong (0.0); late.followSong (17.0);
+        all.run (32.0); late.run (15.0);
+        std::vector<int> a, b;
+        for (const auto& e : all.ons()) if (e.beat > 19.0 && e.beat < 31.9) a.push_back (e.note);
+        for (const auto& e : late.ons()) if (e.beat > 19.0 && e.beat < 31.9) b.push_back (e.note);
+        check (a.size() > 10 && a == b, lucky ? "with luck as well" : "a domino started in the middle of the song falls to the same place");
+    }
+    {
+        // Stages of 3, 1 and 2 steps, the second a rest.
+        Rig r;
+        auto& p = r.pattern();
+        p.mode = (std::uint8_t) Mode::saga;
+        p.tracks[0].end = 2;
+        r.put (0, 60); r.put (0, 64); r.put (2, 62);
+        const int lengths[] = { 3, 1, 2 };
+        for (int i = 0; i < 3; ++i) r.step (i).changeSound ([&] (Sound& s) { s.duration = lengths[i]; });
+        play (r, 2.9);
+        check (r.notes() == std::vector<int> { 60, 64, 62, 60, 64, 62 } && are (beats (r), { 0.0, 0.0, 1.0, 1.5, 1.5, 2.5 }), "a saga's stages last as long as they say");
+        check (near (r.endOf (60), 0.375) && near (r.endOf (62), 1.25), "and their gates are of their whole length");
+        // One made longer while it plays moves all that come after it.
+        r.step (1).changeSound ([] (Sound& s) { s.duration = 3; });
+        r.events.clear();
+        r.run (4.0);
+        bool inPlace = ! r.ons().empty();
+        for (const auto& e : r.ons())
+        {
+            const double within = std::fmod (e.beat + 1.0e-3, 2.0);
+            inPlace = inPlace && within < 0.004 == (e.note != 62) && (within > 1.499 && within < 1.504) == (e.note == 62);
+        }
+        check (inPlace, "a stage made longer while it plays moves the rest, and nothing is out of place");
+        for (int d = 0; d < (int) Direction::count; ++d)
+        {
+            p.tracks[0].direction = (std::uint8_t) d;
+            Rig late;
+            late.pattern().mode = (std::uint8_t) Mode::saga;
+            for (int i = 0; i < 3; ++i) late.pattern().steps[0][(size_t) i] = p.steps[0][(size_t) i];
+            late.pattern().tracks[0].end = 2;
+            late.pattern().tracks[0].direction = (std::uint8_t) d;
+            Rig first;
+            first.pattern().tracks[0].end = 2;
+            first.pattern().steps[0] = p.steps[0];
+            first.pattern().mode = (std::uint8_t) Mode::saga;
+            first.pattern().tracks[0].direction = (std::uint8_t) d;
+            first.followSong (0.0); late.followSong (31.3);
+            first.run (48.0); late.run (16.0);
+            const auto from = [] (const Rig& rig) { std::vector<std::pair<int, int>> v; for (const auto& e : rig.ons()) if (e.beat > 36.0 && e.beat < 47.0) v.push_back ({ (int) std::lround (e.beat * 100.0), e.note }); return v; };
+            check (from (first) == from (late) && ! from (first).empty(), directionNames[d]);
+        }
+    }
+    {
+        // A tune turned into stages or dominoes, and back, sounds the same.
+        const auto tune = [] (Pattern& p)
+        {
+            for (const auto& [at, note] : { std::pair { 0, 60 }, { 3, 62 }, { 4, 64 }, { 10, 65 }, { 14, 67 } })
+                p.steps[0][(size_t) at].notes = Notes::only (note);
+            p.steps[0][4].changeSound ([] (Sound& s) { s.gate = gate::tie; s.velocity = 111; });
+        };
+        const auto heard = [&] (void (*to) (Pattern&), Mode mode, void (*back) (Pattern&))
+        {
+            Rig r;
+            tune (r.pattern());
+            if (to != nullptr) { to (r.pattern()); r.pattern().mode = (std::uint8_t) mode; }
+            if (back != nullptr) { back (r.pattern()); r.pattern().mode = (std::uint8_t) Mode::mono; }
+            play (r, 7.9);
+            std::vector<std::array<int, 3>> v;
+            for (const auto& e : r.ons()) v.push_back ({ (int) std::lround (e.beat * 100.0), e.note, e.velocity });
+            return v;
+        };
+        const auto as = heard (nullptr, Mode::mono, nullptr);
+        check (as.size() == 10 && heard (convert::toDomino, Mode::domino, nullptr) == as && heard (convert::toSaga, Mode::saga, nullptr) == as, "a tune made into a domino or a saga is the same tune");
+        check (heard (convert::toDomino, Mode::domino, convert::fromDomino) == as && heard (convert::toSaga, Mode::saga, convert::fromSaga) == as, "and so it is when it is made back");
+    }
+    {
+        // A MIDI file of one bar.
+        Rig r;
+        auto clip = std::make_shared<Clip>();
+        clip->notes = { { 0, 24, 60, 90 }, { 0, 48, 64, 80 }, { 36, 6, 67, 70 }, { 95, 10, 72, 60 } };
+        auto fresh = std::make_unique<Pattern>();
+        fresh->mode = (std::uint8_t) Mode::player;
+        fresh->clip = clip;
+        r.project.playing.put (0, std::move (fresh));
+        play (r, 7.98);
+        check (r.notes() == std::vector<int> { 60, 64, 67, 72, 60, 64, 67, 72 } && are (beats (r), { 0.0, 0.0, 1.5, 95.0 / 24.0, 4.0, 4.0, 5.5, 4.0 + 95.0 / 24.0 }) && r.ons()[1].velocity == 80, "a MIDI file goes round, bar for bar");
+        check (near (r.endOf (60), 1.0) && near (r.endOf (64), 2.0), "with its own lengths");
+        Rig late;
+        late.project.playing.put (0, std::make_unique<Pattern> (r.pattern()));
+        late.s.transpose[0] = 12;
+        late.followSong (13.0);
+        late.run (1.0);
+        check (late.notes() == std::vector<int> { 79 } && near (late.ons()[0].beat, 13.5), "from the middle of the song, and transposed");
+        Rig empty;
+        empty.pattern().mode = (std::uint8_t) Mode::player;
+        empty.run (2.0);
+        check (empty.events.empty(), "with no file it is silent");
+    }
+}
+
+// Songs, loops, grooves and what PERFORM does.
+void checkSongs()
+{
+    const auto at = [] (const Rig& r) { std::vector<std::pair<int, int>> v; for (const auto& e : r.ons()) v.push_back ({ (int) std::lround (e.beat * 4.0), e.note }); return v; };
+    using Heard = std::vector<std::pair<int, int>>;
+    const auto keep = [] (Rig& r, int s, int slot, int note, int steps)
+    {
+        auto p = std::make_unique<Pattern>();
+        p->tracks[0].end = (std::uint8_t) (steps - 1);
+        p->tracks[0].channel = (std::uint8_t) s;
+        p->steps[0][0].notes = Notes::only (note);
+        r.project.saved[(size_t) s][(size_t) slot] = std::move (p);
+    };
+    const auto make = [&] (Rig& r)
+    {
+        keep (r, 0, 0, 60, 16); keep (r, 0, 1, 62, 8); keep (r, 1, 0, 40, 16);
+        auto& lane = r.project.song().lanes[0];
+        lane[0] = { 1, 1 }; lane[1] = { 2, 2 }; lane[3] = { SongSlot::blank, 1 }; // the third is empty, and passed over
+        r.project.songIsArmed = true;
+        r.project.refreshSong();
+    };
+    const Heard once { { 0, 60 }, { 16, 62 }, { 24, 62 }, { 48, 60 }, { 64, 62 }, { 72, 62 } };
+    {
+        Rig r (false);
+        make (r);
+        r.put (0, 50, 0, 1); // the second sequencer has nothing in the song and goes on with its own
+        r.engine.beginBlock (r.s);
+        r.engine.setRunning (true, true);
+        r.run (23.9);
+        std::vector<std::pair<int, int>> own, song;
+        for (const auto& e : at (r)) (e.second == 50 ? own : song).push_back (e);
+        check (song == once && own.size() == 6, "a song goes from slot to slot, over an empty one, and round again");
+        check (r.project.columnOn[0] == 3 && r.project.columnOn[1] == -1, "the panel knows the slot");
+        r.engine.setRunning (false, true);
+        r.run (0.05);
+        check (r.project.columnOn[0] == -1 && ! r.project.inSong (0), "stopped, each sequencer shows its own pattern");
+        r.events.clear();
+        r.engine.setRunning (true, true);
+        r.run (3.0);
+        check (r.notes (1) == std::vector<int> { 60 }, "and it begins at the beginning");
+    }
+    for (const double from : { 5.1, 30.0, 47.3 })
+    {
+        Rig r;
+        make (r);
+        for (auto& slot : r.project.song().lanes[0])
+            slot.then = SongSlot::random;
+        r.project.refreshSong();
+        Rig late;
+        make (late);
+        late.project.song() = r.project.song();
+        late.project.refreshSong();
+        r.followSong (0.0); late.followSong (from);
+        r.run (64.0); late.run (64.0 - from);
+        Heard a, b;
+        for (const auto& e : at (r)) if (e.first > 200) a.push_back (e);
+        for (const auto& e : at (late)) if (e.first > 200) b.push_back (e);
+        check (! a.empty() && a == b, "from any place in the song it is where it would have been");
+    }
+    {
+        Rig r;
+        make (r);
+        auto& song = r.project.song();
+        song.lanes[1][1] = { 1, 7 };
+        song.master = 1;
+        song.lanes[0][1].program = 12; song.lanes[0][1].bank = 3;
+        r.project.refreshSong();
+        r.followSong (0.0);
+        r.run (3.9);
+        check (r.programs.empty(), "no program before its time");
+        r.run (0.08);
+        check (r.programs.size() == 1 && r.programs[0] == std::array { 1, 2, 11 }, "a slot's program goes out a little ahead of it");
+        r.run (12.0);
+        std::vector<std::pair<int, int>> second;
+        for (const auto& e : r.ons (2)) second.push_back ({ (int) std::lround (e.beat * 4.0), e.note });
+        check (second == Heard { { 16, 40 } }, "a master lane leads the others");
+    }
+    {
+        Rig r;
+        make (r);
+        auto& lane = r.project.song().lanes[0];
+        lane[0].repeats = 0; // for ever
+        r.project.refreshSong();
+        r.followSong (0.0);
+        r.run (17.0);
+        check (r.project.columnOn[0] == 0 && r.ons().size() == 5, "a slot without end goes on");
+        r.project.actions.push ({ Action::playSlot, 0, 0, 1, 0 });
+        r.run (0.5);
+        check (r.project.columnNext[0] == 1 && r.project.columnOn[0] == 0, "one chosen by hand waits for the end of the pattern");
+        r.events.clear();
+        r.run (6.6);
+        check (at (r) == Heard { { 80, 62 }, { 88, 62 } } && r.project.columnOn[0] == 3, "and then plays, and the song goes on from there");
+        // Changed while it plays, it keeps its place.
+        r.project.saved[0][1]->steps[0][4].notes = Notes::only (99);
+        r.project.refreshSong();
+        r.run (0.2);
+        check (r.project.columnOn[0] == 3, "a change to the song keeps the place");
+        r.project.songIsArmed = false;
+        r.project.refreshSong();
+        r.run (0.1);
+        check (r.project.columnOn[0] == -1, "and without a song each has its own again");
+    }
+    {
+        Rig r;
+        for (int i = 0; i < 16; ++i) r.put (i, 40 + i);
+        r.followSong (0.0);
+        r.run (1.1);
+        auto& loop = r.project.loops[0][0];
+        loop.first = 4; loop.length = 3; loop.isOn = 1;
+        r.events.clear();
+        r.run (1.5);
+        check (r.notes() == std::vector<int> { 46, 44, 45, 46, 44, 45 }, "a loop goes round in time with the song");
+        loop.isOn = 0;
+        r.events.clear();
+        r.run (0.5);
+        check (r.notes() == std::vector<int> { 51, 52 }, "and after it the line is where it would have been");
+        loop.isOn = 1; loop.rate = 8; // 1/32
+        r.events.clear();
+        r.run (1.0);
+        check (r.ons().size() >= 7 && r.ons().size() <= 9, "at a rate of its own");
+        loop.isOn = 0;
+        r.project.turned[0] = 2;
+        r.run (0.3);
+        r.events.clear();
+        r.run (4.0);
+        bool turned = r.ons().size() == 16;
+        for (const auto& e : r.ons()) turned = turned && e.note == 40 + ((int) std::lround (e.beat * 4.0) + 14) % 16;
+        check (turned, "a sequence turned by two steps");
+    }
+    {
+        Rig r;
+        for (int i = 0; i < 16; ++i) r.put (i, 60);
+        r.project.groove = 2;
+        r.followSong (0.0);
+        r.run (3.9);
+        const auto& g = grooves[1];
+        bool right = r.ons().size() == 16;
+        for (size_t i = 0; right && i < 16; ++i)
+            right = near (r.ons()[i].beat, (double) i * 0.25 + g.late[i] * 0.0025, 0.003) && std::abs (r.ons()[i].velocity - 75.0 * (1.0 + g.accent[i] * 0.01)) < 1.01;
+        check (right, "a groove moves the steps and shapes their loudness");
+        r.project.grooveTime = 0; r.project.grooveAccent = 0;
+        r.run (0.3);
+        r.events.clear();
+        r.run (3.9);
+        bool plain = true;
+        for (const auto& e : r.ons()) plain = plain && e.velocity == 75 && near (std::fmod (e.beat + 0.001, 0.25), 0.001);
+        check (plain, "and none of it does nothing");
+    }
+}
+
 void checkRandomUse()
 {
     Rig r;
@@ -869,14 +1172,38 @@ void checkRandomUse()
     {
         const int q = upTo (8), row = upTo (8), at = upTo (maxSteps);
         auto& p = r.pattern (q);
+        if (upTo (9) == 0)
+        {
+            auto& l = r.project.loops[(size_t) q][(size_t) row];
+            l.first = (std::uint8_t) upTo (maxSteps); l.length = (std::uint8_t) upTo (20); l.rate = (std::uint8_t) upTo (12); l.isOn = (std::uint8_t) upTo (2);
+            r.project.turned[(size_t) q] = (std::int8_t) (upTo (15) - 7); r.project.fill[(size_t) q] = (std::uint8_t) (upTo (2) * upTo (13));
+            r.project.groove = (std::uint8_t) upTo (16); r.project.grooveLength = (std::uint8_t) upTo (20);
+        }
+        if (upTo (20) == 0)
+        {
+            auto& slot = r.project.song().lanes[(size_t) q][(size_t) upTo (6)];
+            slot = { upTo (numSlots + 2), upTo (3), upTo (SongSlot::numNexts), upTo (3), upTo (3) };
+            r.project.saved[(size_t) q][(size_t) upTo (numSlots)] = std::make_unique<Pattern> (p);
+            r.project.song().master = upTo (4) == 0 ? upTo (9) : 0;
+            r.project.songIsArmed = upTo (4) != 0;
+            r.project.refreshSong();
+        }
+        if (upTo (20) == 0)
+            r.project.actions.push ({ Action::playSlot, (std::uint8_t) q, 0, (std::uint8_t) upTo (8), 0 });
         switch (upTo (17))
         {
-            case 0: p.mode = (std::uint8_t) (upTo (4) == 0 ? Mode::matriceal : upTo (4) == 0 ? Mode::stochastic : upTo (3) == 0 ? Mode::multitrack : upTo (3) == 0 ? Mode::chord : upTo (2) ? Mode::poly : Mode::mono); p.bass = (std::uint8_t) upTo (2); p.leader = (std::uint8_t) (upTo (2) * upTo (9)); break;
+            case 0: p.mode = (std::uint8_t) (upTo (3) == 0 ? (Mode) ((int) Mode::domino + upTo (3)) : upTo (4) == 0 ? Mode::matriceal : upTo (4) == 0 ? Mode::stochastic : upTo (3) == 0 ? Mode::multitrack : upTo (3) == 0 ? Mode::chord : upTo (2) ? Mode::poly : Mode::mono); p.bass = (std::uint8_t) upTo (2); p.leader = (std::uint8_t) (upTo (2) * upTo (9)); break;
             case 1: p.tracks[(size_t) row].division = (std::uint8_t) upTo (numDivisions); break;
             case 2: p.tracks[(size_t) row].init = (std::uint8_t) upTo (maxSteps); p.tracks[(size_t) row].end = (std::uint8_t) upTo (maxSteps); break;
             case 3: p.tracks[(size_t) row].direction = (std::uint8_t) upTo ((int) Direction::count); break;
             case 4: r.songBeat = upTo (64) + 0.13 * upTo (9); break;
-            case 5: { auto f = std::make_unique<Pattern> (p); upTo (2) ? r.project.playing.put ((size_t) q, std::move (f)) : r.project.playing.launch ((size_t) q, std::move (f)); break; }
+            case 5: { auto f = std::make_unique<Pattern> (p);
+                auto clip = std::make_shared<Clip>();
+                clip->bars = 1 + upTo (2);
+                for (int n = 0, tick = 0; n < 30; ++n)
+                    clip->notes.push_back ({ (std::uint16_t) (tick = std::min (tick + upTo (8), clip->ticks() - 1)), (std::uint16_t) (1 + upTo (60)), (std::uint8_t) upTo (128), 90 });
+                f->clip = clip;
+                upTo (2) ? r.project.playing.put ((size_t) q, std::move (f)) : r.project.playing.launch ((size_t) q, std::move (f)); break; }
             case 9: *p.wander.all()[(size_t) upTo (7)] = (std::int8_t) (upTo (201) - 100); break;
             case 10:
                 (upTo (2) ? p.gridArp : p.keyArp).type = (std::uint8_t) upTo (Arpeggio::numTypes);
@@ -968,6 +1295,8 @@ int main()
     checkMatrix();
     checkFollowing();
     checkMods();
+    checkStages();
+    checkSongs();
     checkRandomUse();
     std::printf ("%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;

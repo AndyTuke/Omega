@@ -142,6 +142,7 @@ private:
     void write (int line, int note, int velocity, HandKey&);
     void writeEnd (const HandKey&);
     int channelOf (int line) const noexcept { return (line < numMelody ? project.globals.melody[(size_t) line].sends : project.globals.drums[(size_t) (line - numMelody)].sends) & 15; }
+    void playControl (int channel, int note, int velocity);
     void sendControllers();
     void driveSockets();
 
@@ -157,6 +158,6 @@ private:
     std::array<Lane, numTracks> lanes;
     std::array<HandKey, 16> handKeys {};
     HeldNotes sounding;
-    int controlIn = 0;
+    int controlIn = 0, controlNote = -1, controlOn = 0;
 };
 } // namespace omega::sq64

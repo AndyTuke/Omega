@@ -78,6 +78,17 @@ void OxiOneProcessor::controllerChanged (int channel, int what, int value)
                                        : juce::MidiMessage::controllerEvent (channel, what - send::firstController, value));
 }
 
+void OxiOneProcessor::programChanged (int channel, int bank, int program)
+{
+    if (bank >= 0)
+    {
+        sendControl (juce::MidiMessage::controllerEvent (channel, 0, 0));
+        sendControl (juce::MidiMessage::controllerEvent (channel, 32, bank));
+    }
+    if (program >= 0)
+        sendControl (juce::MidiMessage::programChange (channel, program));
+}
+
 void OxiOneProcessor::endBlock()
 {
     for (int s = 0; s < numSequencers; ++s)
@@ -132,6 +143,12 @@ void OxiOneProcessor::applyPresetExtras (const omega::FactoryPreset& preset)
             for (auto& place : data.saved[s])
                 place = nullptr;
         }
+        data.songs = {};
+        data.songOn = 0;
+        data.songIsArmed = false;
+        data.groove = 0;
+        data.letGo();
+        data.refreshSong();
         ++loads;
     }
 }

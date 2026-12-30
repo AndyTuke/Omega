@@ -17,10 +17,12 @@ namespace omega::oxione
 class OxiOneProcessor;
 
 // The OXI ONE MKII's front panel. What everything on it does is in OxiOneSurface; here it is drawn, and joined to the processor.
-class OxiOneEditor : public omega::ui::PanelEditor, private OxiOneSurface::Device
+class OxiOneEditor : public omega::ui::PanelEditor, public juce::FileDragAndDropTarget, private OxiOneSurface::Device
 {
 public:
     explicit OxiOneEditor (OxiOneProcessor&);
+    bool isInterestedInFileDrag (const juce::StringArray& files) override;
+    void filesDropped (const juce::StringArray& files, int x, int y) override; // a MIDI file goes to the sequencer that is shown
 
 private:
     void addKeys();
@@ -44,7 +46,9 @@ private:
     void stop() override;
     bool isRunning() const override;
     int playingStep (int s, int row) const override;
+    void chooseMidiFile (int s) override;
     void changed() override;
+    void loadFile (int s, const juce::File&);
 
     OxiOneProcessor& sequencer;
     OxiOneSurface surface;
@@ -58,5 +62,6 @@ private:
     std::optional<double> newTempo;
     int loadsSeen = 0;
     bool hasShown = false;
+    std::unique_ptr<juce::FileChooser> chooser;
 };
 } // namespace omega::oxione

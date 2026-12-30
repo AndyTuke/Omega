@@ -1,11 +1,12 @@
 #pragma once
 
-#include "Sequencer/OxiOnePattern.h"
+#include "Sequencer/OxiOneGroove.h"
+#include "Sequencer/OxiOneSong.h"
 
+#include <Sequencer/ActionQueue.h>
 #include <Sequencer/PatternShelf.h>
 
 #include <array>
-#include <atomic>
 #include <memory>
 #include <mutex>
 
@@ -42,36 +43,16 @@ inline constexpr double beats[count] = { 0.0, 2.0, 4.0, 8.0, 16.0, 32.0, 0.0 }; 
 // Something that happens at a moment, from the window to the audio thread.
 struct Action
 {
-    enum What : std::uint8_t { nothing, noteOn, noteOff, allOff };
+    enum What : std::uint8_t { nothing, noteOn, noteOff, allOff, playSlot }; // the last: note is the song's column
     What what = nothing;
     std::uint8_t sequencer = 0, row = 0, note = 0, velocity = 0;
+    bool needsEnd() const noexcept { return what == noteOn; }
 };
-class ActionQueue // one writer, one reader
-{
-public:
-    void push (const Action& a) noexcept
-    {
-        const auto in = head.load (std::memory_order_relaxed);
-        const auto held = in - tail.load (std::memory_order_acquire);
-        if (held >= size || (a.what == Action::noteOn && held >= size * 3 / 4)) // room is kept for the notes' ends
-            return;
-        items[in % size] = a;
-        head.store (in + 1, std::memory_order_release);
-    }
-    bool pop (Action& a) noexcept
-    {
-        const auto out = tail.load (std::memory_order_relaxed);
-        if (out == head.load (std::memory_order_acquire))
-            return false;
-        a = items[out % size];
-        tail.store (out + 1, std::memory_order_release);
-        return true;
-    }
 
-private:
-    static constexpr unsigned size = 256;
-    std::array<Action, size> items {};
-    std::atomic<unsigned> head { 0 }, tail { 0 };
+// A few steps of a line round and round, while it is on; the line goes on being where it would be, and is there again after.
+struct Loop
+{
+    Cell<std::uint8_t> isOn { 0 }, first { 0 }, length { 1 }, rate { 0 }; // the last from 1, a division; 0: as the line's
 };
 
 // Everything the device holds besides its host parameters. Cells and steps may be read and written from any thread; whoever
@@ -110,7 +91,54 @@ struct Project
     Cell<int> recordStep { 0 }; // where step recording writes next
     Cell<std::uint8_t> latch { 0 }, roll { 0 };   // the keyboard's: keys stay down; from 1, one of rollRates
     std::array<std::array<std::array<Cell<std::uint8_t>, Lane::numKinds>, numMatrixTracks>, numSequencers> lanesAt {}; // for the panel, where each is
-    ActionQueue actions;
+    ActionQueue<Action> actions;
+
+    // ---- Playing with it: gone with the window's next BACK, or with the next project
+    std::array<std::array<Loop, numRows>, numSequencers> loops;
+    std::array<Cell<std::int8_t>, numSequencers> turned {}; // steps to the right
+    std::array<Cell<std::uint8_t>, numSequencers> fill {};  // of drums: 0 to 12
+    void letGo() noexcept
+    {
+        for (auto& s : loops)
+            for (auto& l : s)
+                l.isOn = 0;
+        for (auto& t : turned)
+            t = 0;
+        for (auto& f : fill)
+            f = 0;
+    }
+
+    // ---- The feel of all eight
+    Cell<std::uint8_t> groove { 0 }, grooveLength { 16 }; // the first from 1; 0: none
+    Cell<std::int8_t> grooveAccent { 100 }, grooveTime { 100 };
+
+    // ---- Songs. The writers'; the audio thread plays the plan that is made of the one chosen.
+    std::array<Song, numSongs> songs;
+    int songOn = 0;
+    bool songIsArmed = false;
+    PatternShelf<SongPlan> plan { 1 };
+    std::array<Cell<std::int8_t>, numSequencers> columnOn = noColumns(), columnNext = noColumns(); // for the panel; -1: none
+    static std::array<Cell<std::int8_t>, numSequencers> noColumns() { std::array<Cell<std::int8_t>, numSequencers> all; all.fill ((std::int8_t) -1); return all; }
+    Song& song() noexcept { return songs[(size_t) songOn]; }
+    void refreshSong() // after any change to the song, to a pattern it plays or to whether it is armed; under the lock
+    {
+        auto fresh = std::make_unique<SongPlan>();
+        fresh->isOn = songIsArmed;
+        fresh->song = song();
+        for (size_t s = 0; songIsArmed && s < numSequencers; ++s)
+            for (const auto& place : fresh->song.lanes[s])
+                if (const int n = place.pattern - 1; n >= 0 && n < numSlots && saved[s][(size_t) n] != nullptr && fresh->patterns[s][(size_t) n] == nullptr)
+                    fresh->patterns[s][(size_t) n] = std::make_unique<Pattern> (*saved[s][(size_t) n]);
+        plan.put (0, std::move (fresh));
+    }
+    bool inSong (int s) const noexcept { return songIsArmed && columnOn[(size_t) s] >= 0; }
+    // The pattern a sequencer is playing, to show and to edit: the song's, or its own.
+    Pattern& shown (int s)
+    {
+        if (inSong (s) && song().lanes[(size_t) s][(size_t) columnOn[(size_t) s]].pattern != SongSlot::blank)
+            return plan.edited (0).of (s, columnOn[(size_t) s]);
+        return playing.edited ((size_t) s);
+    }
     // Recording a lane from its knob: the value as it is turned, while a hand is on it.
     static constexpr int noHand = 1000;
     std::array<Cell<std::int16_t>, numModLanes> hands = noHands();

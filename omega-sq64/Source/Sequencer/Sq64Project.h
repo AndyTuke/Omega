@@ -98,9 +98,9 @@ struct Loop
 // Something that happens at a moment, from the window to the audio thread.
 struct Action
 {
-    enum What : std::uint8_t { nothing, noteOn, noteOff, allOff, playPattern, playSlot, resync, control };
+    enum What : std::uint8_t { nothing, noteOn, noteOff, allOff, playPattern, playSlot, resync, control, controlNote };
     What what = nothing;
-    std::uint8_t line = 0, first = 0, second = 0; // a note and its velocity; a pattern; a chain's slot; a controller's channel in line, number and value
+    std::uint8_t line = 0, first = 0, second = 0; // a note and its velocity; a pattern; a chain's slot; of the last two the MIDI channel, a number and a value
     bool needsEnd() const noexcept { return what == noteOn; }
 };
 

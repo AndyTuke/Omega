@@ -78,9 +78,9 @@ int OxiOneSurface::baseDegree() const { return scale().degree (pattern().root) +
 
 Pattern& OxiOneSurface::edit()
 {
-    if (! std::exchange (gestureSaved, true))
+    if (! project.inSong (selected()) && ! std::exchange (gestureSaved, true)) // what the song plays is its own copy, gone when the song is made anew
     {
-        past.push_back ({ selected(), copyOf (selected()) });
+        past.push_back ({ selected(), copyOf (selected()), nullptr });
         if (past.size() > 15)
             past.erase (past.begin());
         future.clear();
@@ -97,14 +97,15 @@ void OxiOneSurface::projectWasLoaded()
     menu = Menu::none;
     view = View::steps;
     wantedMode = -1;
-    page = 0;
+    page = songPage = songColumn = 0;
+    snapshot = nullptr;
 }
 
 template <typename F> void OxiOneSurface::changeSteps (F&& f)
 {
     auto& p = edit();
     auto& steps = p.steps[(size_t) line()];
-    for (int i = 0; i < maxSteps; ++i)
+    for (int i = 0; ! isPlayer() && i < maxSteps; ++i)
         if (anyHeld() ? isHeld (i) : steps[(size_t) i].isOn())
             f (steps[(size_t) i]);
 }
@@ -126,7 +127,14 @@ void OxiOneSurface::padDown (int column, int padRow, bool held)
         case View::load:
         case View::save:     pressSlot (column, padRow); return;
         case View::sockets:  pressSocket (column, padRow); return;
-        case View::steps:    isMatrix() ? pressMatrix (column, padRow, held) : pressStep (column, padRow, held); return;
+        case View::song:         pressSong (column, padRow, held); return;
+        case View::songPatterns: pressSongPattern (column, padRow); return;
+        case View::loop:         pressLoop (column, padRow); return;
+        case View::perform:      pressPerform (column, padRow); return;
+        case View::steps:
+            if (isPlayer())
+                return say (pattern().clip == nullptr ? "SHIFT+PERF: FILE" : "PLAYS A FILE");
+            isMatrix() ? pressMatrix (column, padRow, held) : hasStages() ? pressStage (column, padRow, held) : pressStep (column, padRow, held); return;
         case View::lane:     pressLane (column, padRow); return;
         case View::mods:
             if (held)
@@ -136,6 +144,26 @@ void OxiOneSurface::padDown (int column, int padRow, bool held)
             return;
         default:             pressLevel (column, padRow, true); return;
     }
+}
+
+// INIT and then its first step, or END and its last.
+void OxiOneSurface::setEnds (int at)
+{
+    edit();
+    auto& t = track();
+    if (isDown (keyInit))
+    {
+        t.init = (std::uint8_t) at;
+        t.end = (std::uint8_t) std::max<int> (at, t.end);
+    }
+    else
+    {
+        t.end = (std::uint8_t) at;
+        t.init = (std::uint8_t) std::min<int> (at, t.init);
+    }
+    say (sequencerName (selected()) + ": " + std::to_string (t.first() + 1) + " to " + std::to_string (t.first() + t.length()));
+    letGo (keyInit);
+    letGo (keyEnd);
 }
 
 void OxiOneSurface::pressStep (int column, int padRow, bool held)
@@ -150,24 +178,7 @@ void OxiOneSurface::pressStep (int column, int padRow, bool held)
             heldLow = heldHigh = 0;
     }
     if (isDown (keyInit) || isDown (keyEnd))
-    {
-        edit();
-        auto& t = track();
-        if (isDown (keyInit))
-        {
-            t.init = (std::uint8_t) at;
-            t.end = (std::uint8_t) std::max<int> (at, t.end);
-        }
-        else
-        {
-            t.end = (std::uint8_t) at;
-            t.init = (std::uint8_t) std::min<int> (at, t.init);
-        }
-        say (sequencerName (selected()) + ": " + std::to_string (t.first() + 1) + " to " + std::to_string (t.first() + t.length()));
-        letGo (keyInit);
-        letGo (keyEnd);
-        return;
-    }
+        return setEnds (at);
     if (isDown (keyMute))
     {
         edit();
@@ -268,7 +279,7 @@ void OxiOneSurface::padDrag (int column, int padRow)
         case View::lane: pressLane (column, padRow); break;
         case View::mods: if (gestureSaved && ! anyHeld()) pressMod (column, padRow, false); break;
         case View::steps:
-            if (isMatrix())
+            if (isMatrix() || hasStages() || isPlayer())
                 break;
             if (isTune())
             {
@@ -283,7 +294,7 @@ void OxiOneSurface::padDrag (int column, int padRow)
             tieTo (column);
             break;
         case View::velocity: case View::gates: case View::repeats: pressLevel (column, padRow, false); break;
-        default: break;
+        default: break; // the others have nothing to draw
     }
 }
 
@@ -299,6 +310,8 @@ void OxiOneSurface::pressLevel (int column, int padRow, bool canRemove)
 {
     const int at = stepOf (column), level = rows - padRow; // 1 to 8
     auto& p = edit();
+    if (at >= p.mostSteps (line()))
+        return;
     auto& s = p.steps[(size_t) line()][(size_t) at];
     if (! s.isOn())
     {
@@ -850,6 +863,7 @@ void OxiOneSurface::pressSlot (int column, int s)
         if (copiedPattern != nullptr)
             place = std::make_unique<Pattern> (*copiedPattern);
         letGo (keyPaste);
+        project.refreshSong();
         edited();
     }
     else if (view == View::load)
@@ -857,6 +871,7 @@ void OxiOneSurface::pressSlot (int column, int s)
     else if (shifted)
     {
         place = nullptr;
+        project.refreshSong();
         say ("CLEARED " + std::to_string (column + 1));
         edited();
     }
@@ -866,6 +881,8 @@ void OxiOneSurface::pressSlot (int column, int s)
 
 void OxiOneSurface::load (int s, int slot)
 {
+    if (! isSwappable (s))
+        return;
     const auto& from = project.saved[(size_t) s][(size_t) slot];
     auto fresh = from != nullptr ? std::make_unique<Pattern> (*from) : std::make_unique<Pattern>();
     if (from == nullptr) // an empty one keeps where the notes go
@@ -896,6 +913,7 @@ void OxiOneSurface::save (int s, int slot)
 {
     project.saved[(size_t) s][(size_t) slot] = copyOf (s);
     project.slot[(size_t) s] = (std::uint8_t) slot;
+    project.refreshSong();
     say ("SAVED " + sequencerName (s) + " IN " + std::to_string (slot + 1));
     edited();
 }
@@ -906,6 +924,550 @@ void OxiOneSurface::pressSocket (int column, int s)
     auto& from = column < numCvs ? project.cvs[(size_t) column].sequencer : project.gates[(size_t) (column - numCvs)].sequencer;
     from = (std::uint8_t) (from == s + 1 ? 0 : s + 1);
     menu = Menu::socket;
+    edited();
+}
+
+// ---- Stages
+
+// The four rows at the top are the triggers, or the stages; two are a DOMINO's notes; the last two a keyboard of the scale's
+// notes, an octave apart.
+OxiOneSurface::Place OxiOneSurface::placeOf (int column, int padRow) const
+{
+    if (padRow < 4)
+        return { 0, padRow * columns + column };
+    if (padRow < 6)
+        return isDomino() ? Place { 1, (padRow - 4) * columns + column } : Place {};
+    return { -1, 0, std::clamp (scale().note (baseDegree() + column + (rows - 1 - padRow) * scale().degrees()), 0, 127) };
+}
+
+void OxiOneSurface::pressStage (int column, int padRow, bool held)
+{
+    const auto to = placeOf (column, padRow);
+    if (to.note >= 0)
+    {
+        lastNote = to.note;
+        const bool hasNotes = isSaga() || line() == 1;
+        if (anyHeld() && hasNotes)
+        {
+            auto& p = edit();
+            const int most = std::min<int> (p.voices, p.mostNotes());
+            const bool replaces = std::exchange (firstKey, false) || most == 1;
+            for (int i = 0; i < maxSteps; ++i)
+                if (isHeld (i))
+                {
+                    auto& s = step (i);
+                    s.notes = replaces ? Notes::only (to.note) : Notes::has (s.notes, to.note) && Notes::count (s.notes) > 1 ? Notes::without (s.notes, to.note) : Notes::with (s.notes, to.note, most);
+                }
+        }
+        endKey(); // it is heard as well
+        playedNote = to.note;
+        playedRow = 0;
+        playedSequencer = selected();
+        project.actions.push ({ Action::noteOn, (std::uint8_t) playedSequencer, 0, (std::uint8_t) to.note, (std::uint8_t) keyVelocity });
+        return;
+    }
+    if (to.layer < 0)
+        return;
+    if (to.layer != line())
+        heldLow = heldHigh = 0;
+    project.selectedRow = (std::uint8_t) to.layer;
+    const int at = to.at;
+    if (isDown (keyInit) || isDown (keyEnd))
+        return setEnds (at);
+    if (isDown (keyCopy)) { copyFrom (at); letGo (keyCopy); return; }
+    if (isDown (keyPaste)) { pasteTo (at); letGo (keyPaste); return; }
+    if (held)
+    {
+        hold (at, ! isHeld (at));
+        firstKey = true;
+        if (! anyHeld())
+            menu = Menu::none;
+        else if (menu != Menu::stepHeld)
+            open (Menu::stepHeld);
+        return;
+    }
+    edit();
+    auto& s = step (at);
+    if (isDown (keyMute))
+        return s.changeSound ([] (Sound& w) { w.muted = ! w.muted; });
+    if (isSaga() && at >= track().first() + track().length()) // past its end: this many stages
+    {
+        track().end = (std::uint8_t) at;
+        return say (std::to_string (track().length()) + " STAGES");
+    }
+    if (s.isOn())
+    {
+        const int lasts = s.getSound().duration;
+        s = Step();
+        if (isSaga()) // it goes on lasting as long, as a rest
+            s.changeSound ([lasts] (Sound& w) { w.duration = lasts; });
+        hold (at, false);
+        return;
+    }
+    s.notes = Notes::only (lastNote);
+    if (isDown (keyFlow))
+        s.changeSound ([] (Sound& w) { w.trig = when::flow; });
+}
+
+// VEL and GATE are of a DOMINO's notes, REPT of its triggers.
+void OxiOneSurface::chooseLayer (int knob)
+{
+    if (isDomino() && menu == Menu::none && hasHomeKnobs() && ! anyHeld() && ! isDown (keyShift) && knob != 1)
+        project.selectedRow = knob == 3 ? 0 : 1;
+}
+
+OxiOneSurface::Colour OxiOneSurface::stageColour (int column, int padRow) const
+{
+    const auto to = placeOf (column, padRow);
+    const auto own = sequencerColour (selected());
+    if (to.note >= 0)
+    {
+        if (anyHeld() ? Notes::has (step (firstHeld()).notes, to.note) && (isSaga() || line() == 1) : to.note == playedNote)
+            return white;
+        if (Notes::has (notesNow(), to.note))
+            return shade (0x40ff70, 0.8f);
+        return (to.note - pattern().root) % 12 == 0 ? own : shade (own, 0.3f);
+    }
+    if (to.layer < 0)
+        return 0;
+    const auto& t = pattern().tracks[(size_t) to.layer];
+    const auto& s = pattern().steps[(size_t) to.layer][(size_t) to.at];
+    const auto sound = s.getSound();
+    const bool inside = to.at >= t.first() && to.at < t.first() + t.length(), playing = device.isRunning() && device.playingStep (selected(), to.layer) == to.at;
+    const bool isLayer = to.layer == line();
+    if (isLayer && (isHeld (to.at) || (isDown (keyInit) && to.at == t.first()) || (isDown (keyEnd) && to.at == t.first() + t.length() - 1)))
+        return white;
+    const Colour empty = isSaga() ? 0x5c0a18 : to.layer == 0 ? mutedPurple : shade (own, 0.16f);
+    const auto c = ! s.isOn() ? empty : sound.muted ? 0x4a4a58 : shade (isSaga() ? 0xff6fb0 : own, 0.55f + 0.45f * (float) sound.velocity / 127.0f);
+    return playing ? (s.isOn() ? shade (c, 1.6f) : shade (white, 0.45f)) : inside ? c : s.isOn() ? shade (c, 0.3f) : 0;
+}
+
+std::string OxiOneSurface::stageHint (int column, int padRow) const
+{
+    const auto to = placeOf (column, padRow);
+    if (to.note >= 0)
+        return noteName (to.note) + ": the note of the next pad pressed.  With pads held (right-click): theirs; more keys make a chord";
+    if (to.layer < 0)
+        return {};
+    const auto& s = pattern().steps[(size_t) to.layer][(size_t) to.at];
+    const auto w = s.getSound();
+    std::string text = std::string (isSaga() ? "Stage " : to.layer == 0 ? "Trigger " : "Note ") + std::to_string (to.at + 1);
+    if (isSaga())
+        text += ", " + std::to_string (w.duration) + (w.duration == 1 ? " step" : " steps");
+    if (s.isOn() && (isSaga() || to.layer == 1))
+        for (int i = 0; i < Notes::count (s.notes); ++i)
+            text += (i == 0 ? ": " : " ") + noteName (Notes::at (s.notes, i));
+    else if (s.isOn())
+        text += ": plays " + whenText (w.trig) + (w.repeats > 1 ? ", " + std::to_string (w.repeats) + " times" : "");
+    return text + (isSaga() ? ".  Click: a note or a rest; past the last: that many stages; right-click: hold it, and the keys below and the knobs set it"
+                   : to.layer == 0 ? ".  Click: on or off. Each one, and each repeat, moves the notes below on by one; right-click: hold it"
+                                   : ".  Click: on or off; right-click: hold it, and the keys below and the knobs set it");
+}
+
+std::uint64_t OxiOneSurface::notesNow() const
+{
+    const int layer = isDomino() ? 1 : line(), now = device.isRunning() && ! isPlayer() ? device.playingStep (selected(), layer) : -1;
+    return now >= 0 ? pattern().steps[(size_t) layer][(size_t) now].notes.get() : 0;
+}
+
+// ---- A MIDI file
+
+OxiOneSurface::Colour OxiOneSurface::clipColour (int column, int padRow) const
+{
+    const auto own = sequencerColour (selected());
+    const auto* clip = pattern().clip.get();
+    const int at = padRow * columns + column, from = at * 6;
+    if (clip == nullptr || padRow >= clip->bars)
+        return 0;
+    const bool playing = device.isRunning() && device.playingStep (selected(), 0) == at;
+    float level = 0.07f;
+    for (const auto& n : clip->notes)
+        if (n.at >= from && n.at < from + 6)
+        {
+            level = 1.0f;
+            break;
+        }
+        else if (n.at < from && n.at + n.length > from)
+            level = 0.3f;
+    return playing ? shade (level == 1.0f ? own : white, level == 1.0f ? 1.6f : 0.4f) : shade (own, level);
+}
+
+std::string OxiOneSurface::clipHint() const
+{
+    const auto* clip = pattern().clip.get();
+    return clip == nullptr ? "No MIDI file yet.  SHIFT and PERFORM, then push the first knob: choose one"
+                           : clip->name + ": " + std::to_string (clip->bars) + (clip->bars == 1 ? " bar, " : " bars, ") + std::to_string (clip->notes.size()) + " notes, a row for each bar.  SHIFT and PERFORM: another file";
+}
+
+void OxiOneSurface::takeClip (int s, std::shared_ptr<const Clip> clip)
+{
+    const std::lock_guard guard (project.lock);
+    if (clip == nullptr)
+        return say ("NO NOTES IN IT");
+    if (! isSwappable (s))
+        return;
+    gestureSaved = false;
+    select (s);
+    edit();
+    auto fresh = copyOf (s);
+    if (fresh->getMode() == Mode::domino)
+        convert::fromDomino (*fresh);
+    fresh->mode = (std::uint8_t) Mode::player;
+    const auto bars = clip->bars;
+    fresh->clip = std::move (clip);
+    project.playing.put ((size_t) s, std::move (fresh));
+    project.selectedRow = 0;
+    heldLow = heldHigh = 0;
+    menu = Menu::none;
+    view = View::steps;
+    say (std::to_string (bars) + (bars == 1 ? " BAR" : " BARS"));
+}
+
+// ---- The song
+
+template <typename F> void OxiOneSurface::changeSong (F&& f)
+{
+    if (! std::exchange (gestureSaved, true))
+    {
+        past.push_back ({ 0, nullptr, std::make_unique<Song> (project.song()) });
+        if (past.size() > 15)
+            past.erase (past.begin());
+        future.clear();
+    }
+    f (project.song());
+    project.refreshSong();
+    edited();
+}
+
+bool OxiOneSurface::isSwappable (int s)
+{
+    if (project.inSong (s))
+        say ("THE SONG PLAYS IT");
+    return ! project.inSong (s);
+}
+
+void OxiOneSurface::armSong()
+{
+    if (! project.songIsArmed && project.song().isEmpty())
+        return say ("THE SONG IS EMPTY");
+    project.songIsArmed = ! project.songIsArmed;
+    project.refreshSong();
+    say (project.songIsArmed ? "SONG " + std::to_string (project.songOn + 1) + " ON" : "SONG OFF");
+    edited();
+}
+
+// While the song plays, a pad starts its slot (after SHIFT, the whole column). Else it chooses the slot to set, and pressed
+// again puts there the pattern its sequencer has now, or takes it out.
+void OxiOneSurface::pressSong (int column, int s, bool held)
+{
+    const int at = songPage * columns + column;
+    const bool shifted = isDown (keyShift);
+    letGo (keyShift);
+    if (project.songIsArmed && device.isRunning() && ! held)
+    {
+        for (int i = 0; i < numSequencers; ++i)
+            if (i == s || shifted)
+                project.actions.push ({ Action::playSlot, (std::uint8_t) i, 0, (std::uint8_t) at, 0 });
+        return;
+    }
+    const bool again = s == selected() && at == songColumn;
+    select (s);
+    songColumn = at;
+    if (isDown (keyCopy))
+    {
+        copiedSlot = std::make_unique<SongSlot> (slotNow());
+        letGo (keyCopy);
+        return say ("SLOT COPIED");
+    }
+    if (isDown (keyPaste))
+    {
+        letGo (keyPaste);
+        if (copiedSlot == nullptr)
+            return say ("NOTHING COPIED");
+        return changeSong ([this] (Song&) { slotNow() = *copiedSlot; });
+    }
+    const auto put = [this] (Song& song, int lane)
+    {
+        const int n = project.slot[(size_t) lane];
+        if (project.saved[(size_t) lane][(size_t) n] != nullptr)
+            song.lanes[(size_t) lane][(size_t) songColumn].pattern = n + 1;
+        return project.saved[(size_t) lane][(size_t) n] != nullptr;
+    };
+    if (shifted)
+        return changeSong ([&] (Song& song)
+        {
+            int count = 0;
+            for (int i = 0; i < numSequencers; ++i)
+                count += put (song, i) ? 1 : 0;
+            say (count == 0 ? "SAVE PATTERNS FIRST" : "SLOT " + std::to_string (at + 1) + " OF " + std::to_string (count));
+        });
+    if (again && ! held)
+        changeSong ([&] (Song& song)
+        {
+            if (slotNow().isThere())
+                slotNow() = {};
+            else if (! put (song, s))
+                say ("SAVE A PATTERN FIRST");
+        });
+}
+
+void OxiOneSurface::pressSongPattern (int column, int s)
+{
+    select (s);
+    if (project.saved[(size_t) s][(size_t) column] == nullptr)
+        return say ("EMPTY");
+    changeSong ([&] (Song&) { slotNow().pattern = slotNow().pattern == column + 1 ? SongSlot::empty : column + 1; });
+}
+
+void OxiOneSurface::moveSlot (int by)
+{
+    if (songColumn + by < 0 || songColumn + by >= songColumns)
+        return;
+    changeSong ([&] (Song& song) { auto& lane = song.lanes[(size_t) selected()]; std::swap (lane[(size_t) songColumn], lane[(size_t) (songColumn + by)]); });
+    songColumn += by;
+    songPage = songColumn / columns;
+}
+
+std::vector<OxiOneSurface::Knob> OxiOneSurface::songKnobs() const
+{
+    auto* self = const_cast<OxiOneSurface*> (this);
+    const auto& s = slotNow();
+    const auto on = [self] (int SongSlot::* what, int low, int high) { return [self, what, low, high] (int by) { self->changeSong ([&] (Song&) { auto& v = self->slotNow().*what; v = std::clamp (v + by, low, high); }); }; };
+    const int master = project.song().master;
+    return {
+        { "Next", nextNames[s.then], on (&SongSlot::then, 0, SongSlot::numNexts - 1), {} },
+        { "PrCh", s.program == 0 ? "Off" : std::to_string (s.program), on (&SongSlot::program, 0, 128), {} },
+        { "Mastr", master == 0 ? "Off" : std::to_string (master), [self] (int by) { self->changeSong ([&] (Song& song) { song.master = std::clamp (song.master + by, 0, numSequencers); }); }, {} },
+        { "Rept", s.repeats == 0 ? "Inf" : std::to_string (s.repeats), on (&SongSlot::repeats, 0, SongSlot::mostRepeats), {} },
+        { "Song", std::to_string (project.songOn + 1), [self] (int by)
+          {
+              self->project.songOn = std::clamp (self->project.songOn + by, 0, numSongs - 1);
+              self->past.clear();
+              self->future.clear(); // they are of the other one
+              self->project.refreshSong();
+              self->edited();
+          }, {} },
+        { "Bank", s.bank == 0 ? "Off" : std::to_string (s.bank), on (&SongSlot::bank, 0, 128), {} },
+        { "Slot", std::to_string (songColumn + 1), [self] (int by) { self->songColumn = std::clamp (self->songColumn + by, 0, songColumns - 1); self->songPage = self->songColumn / columns; }, {} },
+        { "Patt", s.pattern == SongSlot::empty ? "-" : s.pattern == SongSlot::blank ? "Rest" : std::to_string (s.pattern), on (&SongSlot::pattern, 0, SongSlot::blank), {} },
+    };
+}
+
+OxiOneSurface::Colour OxiOneSurface::songColour (int column, int s) const
+{
+    const auto c = sequencerColour (s);
+    const auto& song = project.songs[(size_t) project.songOn];
+    if (view == View::songPatterns)
+    {
+        const bool has = project.saved[(size_t) s][(size_t) column] != nullptr;
+        return song.lanes[(size_t) s][(size_t) songColumn].pattern == column + 1 ? red : shade (c, has ? 0.7f : 0.06f);
+    }
+    const int at = songPage * columns + column;
+    const auto& slot = song.lanes[(size_t) s][(size_t) at];
+    if (project.columnOn[(size_t) s] == at)
+        return slot.pattern == SongSlot::blank || ! slot.isThere() ? white : shade (c, 1.5f);
+    if (project.columnNext[(size_t) s] == at)
+        return yellow;
+    const bool chosen = s == selected() && at == songColumn;
+    if (! slot.isThere())
+        return chosen ? shade (white, 0.45f) : at == songColumn ? shade (white, 0.10f) : 0;
+    return chosen ? shade (c, 1.3f) : slot.pattern == SongSlot::blank ? shade (white, 0.6f) : shade (c, 0.5f);
+}
+
+std::string OxiOneSurface::songHint (int column, int s) const
+{
+    if (view == View::songPatterns)
+        return "Slot " + std::to_string (songColumn + 1) + " of " + sequencerName (s) + ": pattern " + std::to_string (column + 1) + (project.saved[(size_t) s][(size_t) column] ? "" : " (empty)") + ".  PAGE: back to the song";
+    const int at = songPage * columns + column;
+    const auto& slot = project.songs[(size_t) project.songOn].lanes[(size_t) s][(size_t) at];
+    const std::string text = sequencerName (s) + ", slot " + std::to_string (at + 1) + ": "
+                           + (! slot.isThere() ? std::string ("empty, passed over") : slot.pattern == SongSlot::blank ? std::string ("silence") : "pattern " + std::to_string (slot.pattern))
+                           + (! slot.isThere() ? "" : slot.repeats == 0 ? ", for ever" : ", " + std::to_string (slot.repeats) + (slot.repeats == 1 ? " time" : " times"));
+    return text + (project.songIsArmed && device.isRunning() ? ".  Click: play it next; SHIFT first: the whole column; right-click: set it"
+                                                             : ".  Click: choose it; again: this sequencer's pattern, or none; SHIFT first: all eight; PAGE: another pattern");
+}
+
+// ---- Loops
+
+void OxiOneSurface::toggleLoop()
+{
+    letGo (keyInit);
+    letGo (keyEnd);
+    menu = Menu::none;
+    if (loopNow().isOn)
+    {
+        loopNow().isOn = 0;
+        view = View::steps;
+        return say ("LOOP OFF");
+    }
+    if (! pattern().canLoop())
+        return say (std::string ("NOT IN ") + modeNames[(int) pattern().getMode()]);
+    view = View::loop;
+    loopFrom = -1;
+    say ("FIRST AND LAST STEP");
+}
+
+// The first press is where it begins, the next where it ends.
+void OxiOneSurface::pressLoop (int column, int padRow)
+{
+    if (pattern().rows() > 1)
+    {
+        if (row() != rows - 1 - padRow)
+            loopFrom = -1;
+        project.selectedRow = (std::uint8_t) (rows - 1 - padRow);
+    }
+    const int at = stepOf (column);
+    auto& loop = loopNow();
+    const int from = loopFrom < 0 ? at : loopFrom;
+    loop.first = (std::uint8_t) std::min (from, at);
+    loop.length = (std::uint8_t) (std::abs (from - at) + 1);
+    loop.isOn = 1;
+    loopFrom = loopFrom < 0 ? at : -1;
+    say ("LOOP " + std::to_string (loop.first + 1) + " TO " + std::to_string (loop.first + loop.length));
+}
+
+OxiOneSurface::Colour OxiOneSurface::loopColour (int column, int padRow) const
+{
+    const auto c = isTune() ? tuneColour (column, padRow) : stepColour (column, padRow);
+    const int at = stepOf (column), on = pattern().rows() > 1 ? rows - 1 - padRow : 0;
+    const auto& loop = project.loops[(size_t) selected()][(size_t) on];
+    if (! loop.isOn)
+        return shade (c, 0.5f);
+    return at < loop.first || at >= loop.first + loop.length ? shade (c, 0.25f) : c == 0 || padRow == rows - 1 ? shade (yellow, 0.5f) : c;
+}
+
+std::vector<OxiOneSurface::Knob> OxiOneSurface::loopKnobs() const
+{
+    auto* self = const_cast<OxiOneSurface*> (this);
+    const auto& l = loopNow();
+    return {
+        { "Len", std::to_string (l.length), [self] (int by) { auto& loop = self->loopNow(); loop.length = (std::uint8_t) std::clamp (by > 0 ? loop.length * 2 : loop.length / 2, 1, maxSteps); }, {} },
+        { "Pos", std::to_string (l.first + 1), [self] (int by) { nudgeCell (self->loopNow().first, by, 0, maxSteps - 1); }, {} },
+        { "Rate", l.rate == 0 ? "Same" : divisions[std::min<size_t> (l.rate - 1u, numDivisions - 1)].name, [self] (int by) { nudgeCell (self->loopNow().rate, by, 0, numDivisions); }, {} },
+        { "Loop", l.isOn ? "On" : "Off", [self] (int by) { self->loopNow().isOn = by > 0 ? 1 : 0; }, {} },
+    };
+}
+
+// ---- Performing: a row for each sequencer
+
+void OxiOneSurface::pressPerform (int column, int s)
+{
+    const auto mode = pattern (s).getMode();
+    const bool shifted = isDown (keyShift);
+    letGo (keyShift);
+    const auto fill = [&] (int level) { auto& f = project.fill[(size_t) s]; f = (std::uint8_t) (f == level ? 0 : level); };
+    const int numTracks = mode == Mode::multitrack ? numRows : mode == Mode::matriceal ? numMatrixTracks : 0;
+    if (column < numTracks)
+    {
+        auto& muted = pattern (s).tracks[(size_t) column].muted;
+        muted = muted ? 0 : 1;
+        return edited();
+    }
+    if (mode == Mode::matriceal)
+        return fill (column - 3);
+    if (mode == Mode::multitrack && column < 12)
+        return fill ((column - 7) * 3);
+    if (mode == Mode::multitrack) // the last few steps over and over
+    {
+        const int length = 16 - column;
+        const bool wasOn = project.loops[(size_t) s][0].isOn && project.loops[(size_t) s][0].length == length;
+        for (int r = 0; r < numRows; ++r)
+        {
+            auto& loop = project.loops[(size_t) s][(size_t) r];
+            const int at = device.isRunning() ? device.playingStep (s, r) : -1, first = pattern (s).tracks[(size_t) r].first();
+            if (! loop.isOn)
+                loop.first = (std::uint8_t) std::clamp (at - length + 1, first, maxSteps - 1);
+            loop.length = (std::uint8_t) length;
+            loop.rate = 0;
+            loop.isOn = wasOn ? 0 : 1;
+        }
+        return;
+    }
+    if (column == 0)
+        return device.setMuted (s, ! device.isMuted (s));
+    if (shifted)
+        project.turned[(size_t) s] = (std::int8_t) (column - 8);
+    else
+        device.setTranspose (s, column - 8);
+}
+
+OxiOneSurface::Colour OxiOneSurface::performColour (int column, int s) const
+{
+    const auto c = sequencerColour (s);
+    const auto mode = pattern (s).getMode();
+    const int numTracks = mode == Mode::multitrack ? numRows : mode == Mode::matriceal ? numMatrixTracks : 0;
+    if (column < numTracks)
+        return pattern (s).tracks[(size_t) column].muted ? mutedPurple : shade (c, device.isMuted (s) ? 0.2f : 0.8f);
+    if (mode == Mode::matriceal || (mode == Mode::multitrack && column < 12))
+        return project.fill[(size_t) s] == (mode == Mode::matriceal ? column - 3 : (column - 7) * 3) ? 0xc060ff : 0x30124c;
+    if (mode == Mode::multitrack)
+        return project.loops[(size_t) s][0].isOn && project.loops[(size_t) s][0].length == 16 - column ? yellow : shade (yellow, 0.2f);
+    if (column == 0)
+        return device.isMuted (s) ? mutedPurple : c;
+    const int by = column - 8;
+    if (by == 0)
+        return device.transposeOf (s) == 0 ? white : shade (white, 0.4f);
+    if (by == device.transposeOf (s))
+        return shade (c, 1.3f);
+    return by == project.turned[(size_t) s] ? yellow : shade (c, 0.14f);
+}
+
+std::string OxiOneSurface::performHint (int column, int s) const
+{
+    const auto mode = pattern (s).getMode();
+    const auto name = sequencerName (s) + ": ";
+    if (column < (mode == Mode::multitrack ? numRows : mode == Mode::matriceal ? numMatrixTracks : 0))
+        return name + "mutes track " + std::to_string (column + 1);
+    if (mode == Mode::matriceal || (mode == Mode::multitrack && column < 12))
+        return name + "a fill, denser to the right.  Click again: off";
+    if (mode == Mode::multitrack)
+        return name + "the last " + std::to_string (16 - column) + (column == 15 ? " step" : " steps") + " over and over.  Click again: on where it would have been";
+    if (column == 0)
+        return name + "mutes it";
+    return name + "transposed by " + signedText (column - 8) + ", within its scale.  SHIFT first: its steps turned by " + signedText (column - 8);
+}
+
+std::vector<OxiOneSurface::Knob> OxiOneSurface::transposeKnobs() const
+{
+    auto* self = const_cast<OxiOneSurface*> (this);
+    std::vector<Knob> all;
+    for (int i = 0; i < numSequencers; ++i)
+        all.push_back ({ sequencerName (i), signedText (device.transposeOf (i)), [self, i] (int by) { self->device.setTranspose (i, std::clamp (self->device.transposeOf (i) + by, -24, 24)); }, {} });
+    return all;
+}
+
+// ---- Snapshots
+
+void OxiOneSurface::takeSnapshot()
+{
+    letGo (keyLoad);
+    down[(size_t) keyLoad] = false;
+    view = View::steps;
+    menu = Menu::none;
+    snapshot = std::make_unique<Snapshot>();
+    for (size_t s = 0; s < numSequencers; ++s)
+    {
+        snapshot->patterns[s] = std::make_unique<Pattern> (project.playing.edited (s));
+        snapshot->slots[s] = project.slot[s];
+    }
+    say ("SNAPSHOT TAKEN");
+}
+
+void OxiOneSurface::endSnapshot (bool goesBack)
+{
+    const auto was = std::move (snapshot);
+    if (! goesBack)
+        return say ("CHANGES KEPT");
+    for (size_t s = 0; s < numSequencers; ++s)
+    {
+        project.playing.put (s, std::move (was->patterns[s]));
+        project.slot[s] = was->slots[s];
+    }
+    past.clear();
+    future.clear();
+    heldLow = heldHigh = 0;
+    settle();
+    say ("AS IT WAS");
     edited();
 }
 
@@ -920,6 +1482,14 @@ void OxiOneSurface::keyDown (Key k, bool held, double seconds)
     down[(size_t) k] = true;
     if (shifted)
         letGo (keyShift);
+
+    // Two keys together: INIT and END a loop, LOAD (held with the right button) and SAVE a snapshot.
+    if (! shifted && ((k == keyInit && isDown (keyEnd)) || (k == keyEnd && isDown (keyInit))))
+        return toggleLoop();
+    if (! shifted && k == keySave && isDown (keyLoad))
+        return takeSnapshot();
+    if (snapshot != nullptr && (k == keyLoad || k == keyUndo))
+        return endSnapshot (! shifted);
 
     if (k >= keySeq1)
         return pressSequencer (k - keySeq1, shifted);
@@ -947,8 +1517,8 @@ void OxiOneSurface::keyDown (Key k, bool held, double seconds)
                 open (Menu::config);
                 break;
             }
-            if (menu == Menu::none)
-                view = View::steps;
+            if (menu == Menu::none && std::exchange (view, View::steps) == View::steps) // out of everything already: what was played with, too
+                project.letGo();
             menu = Menu::none;
             heldLow = heldHigh = 0;
             wantedMode = -1;
@@ -980,13 +1550,15 @@ void OxiOneSurface::keyDown (Key k, bool held, double seconds)
         case keyInit:
         case keyEnd:
             edit();
-            track().division = (std::uint8_t) divisionTimes (track().division, k == keyInit);
-            say (std::string ("DIVISION ") + divisions[track().division].name);
+            lead().division = (std::uint8_t) divisionTimes (lead().division, k == keyInit);
+            say (std::string ("DIVISION ") + divisions[lead().division].name);
             break;
         case keyUndo:  undo (shifted); break;
         case keyPage:
             if (shifted)
                 stretch (true);
+            else if (view == View::song || view == View::songPatterns) // which pattern the slot plays, and back
+                view = view == View::song ? View::songPatterns : View::song;
             else if (view == View::mods && menu == Menu::none) // the lane's settings, two pages of them, and back
                 open (Menu::modLane);
             else if (menu == Menu::modLane && menuPage == 1)
@@ -1010,7 +1582,9 @@ void OxiOneSurface::keyDown (Key k, bool held, double seconds)
                 open (Menu::track);
             break;
         case keyStep:
-            if (! shifted)
+            if (isPlayer())
+                say ("NOTHING TO SET");
+            else if (! shifted)
                 open (Menu::stepsAll);
             else if (! isChords())
                 say ("FOR CHORD MODE");
@@ -1032,6 +1606,8 @@ void OxiOneSurface::keyDown (Key k, bool held, double seconds)
             else if (held)
             {
                 letGo (keyRec);
+                if (! pattern().isRecordable())
+                    return say (std::string ("NOT IN ") + modeNames[(int) pattern().getMode()]);
                 project.stepRecording = project.stepRecording ? 0 : 1;
                 project.recording = 0;
                 project.recordStep = track().first();
@@ -1050,6 +1626,8 @@ void OxiOneSurface::keyDown (Key k, bool held, double seconds)
         case keyGen:
             if (shifted)
                 turnTo (View::sockets);
+            else if (hasStages() || isPlayer())
+                say (std::string ("NOT IN ") + modeNames[(int) pattern().getMode()]);
             else
             {
                 view = View::steps;
@@ -1057,8 +1635,8 @@ void OxiOneSurface::keyDown (Key k, bool held, double seconds)
                 open (Menu::euclid);
             }
             break;
-        case keyPerf:     open (Menu::transposing); break;
-        case keyArranger: say ("ARRANGER: NOT YET"); break;
+        case keyPerf:     shifted ? open (Menu::file) : turnTo (View::perform); break;
+        case keyArranger: shifted ? armSong() : turnTo (View::song); break;
         case keyArp:
             if (shifted)
             {
@@ -1083,11 +1661,16 @@ void OxiOneSurface::keyDown (Key k, bool held, double seconds)
                 randomMod();
                 break;
             }
+            if (shifted && (hasStages() || isPlayer()))
+            {
+                say (std::string ("NOT IN ") + modeNames[(int) pattern().getMode()]);
+                break;
+            }
             view = View::steps;
             generateFor = -1;
             open (shifted ? Menu::randomise : Menu::wander);
             break;
-        case keyFlow:     say ("GROOVE: NOT YET"); break;
+        case keyFlow:     open (Menu::groove); break; // SHIFT
         default: break;
     }
 }
@@ -1129,6 +1712,8 @@ void OxiOneSurface::pressSequencer (int s, bool shifted)
         select (s);
         if (copiedPattern == nullptr)
             return say ("NOTHING COPIED");
+        if (! isSwappable (s))
+            return;
         const std::uint8_t channel = pattern().tracks[0].channel;
         edit();
         auto fresh = std::make_unique<Pattern> (*copiedPattern);
@@ -1149,13 +1734,22 @@ void OxiOneSurface::pressSequencer (int s, bool shifted)
 
 void OxiOneSurface::pressPage (int which, bool shifted)
 {
+    if (view == View::song || view == View::songPatterns)
+    {
+        if (! shifted)
+            songPage = which;
+        else if (which == 0 || which == 3)
+            moveSlot (which == 0 ? -1 : 1);
+        return;
+    }
     if (shifted) // the arrows printed on them
     {
         constexpr int across[] = { -1, 0, 0, 1 }, up[] = { 0, 1, -1, 0 };
         return shift (across[which], up[which]);
     }
-    if (isMatrix())
-        return say ("ONE PAGE ONLY");
+    const bool showsAll = view == View::steps && (hasStages() || isPlayer());
+    if (isMatrix() || isPlayer() || ((showsAll || which * pageSteps >= pattern().mostSteps (line())) && ! isDown (keyCopy) && ! isDown (keyPaste)))
+        return say (showsAll ? "ALL ON THE PADS" : "ONE PAGE ONLY");
     const int first = which * pageSteps;
     if (isDown (keyCopy))
     {
@@ -1168,7 +1762,7 @@ void OxiOneSurface::pressPage (int which, bool shifted)
         letGo (keyPaste);
         return pasteTo (first);
     }
-    page = page == which ? which + 4 : which; // pressed twice, the page four further on
+    page = page == which && (which + 4) * pageSteps < pattern().mostSteps (line()) ? which + 4 : which; // pressed twice, the page four further on
     follows = false;
 }
 
@@ -1191,6 +1785,14 @@ void OxiOneSurface::shift (int across, int up)
         return;
     }
     auto& steps = p.steps[(size_t) line()];
+    if (isPlayer())
+        return;
+    if (isDomino() && up != 0)
+    {
+        for (auto& s : p.steps[1])
+            s.notes = Notes::each (s.notes, [&] (int n) { return std::clamp (scale().moved (n, up), 0, 127); });
+        return;
+    }
     if (up != 0 && p.rows() > 1)
         track().note = (std::uint8_t) std::clamp (track().note + up, 0, 127);
     if (up != 0)
@@ -1205,6 +1807,11 @@ void OxiOneSurface::shift (int across, int up)
 
 void OxiOneSurface::clearLine()
 {
+    if (view == View::song || view == View::songPatterns)
+    {
+        changeSong ([] (Song& song) { song = Song(); });
+        return say ("SONG CLEARED");
+    }
     auto& p = edit();
     if (view == View::mods)
     {
@@ -1214,22 +1821,31 @@ void OxiOneSurface::clearLine()
         heldLow = heldHigh = 0;
         return say ("MOD " + std::to_string (modLane + 1) + " CLEARED");
     }
+    if (isPlayer())
+    {
+        if (! isSwappable (selected()))
+            return;
+        auto fresh = copyOf (selected());
+        fresh->clip = nullptr;
+        project.playing.put ((size_t) selected(), std::move (fresh));
+        return say ("FILE CLEARED");
+    }
     p.steps[(size_t) line()].fill (Step());
     if (isMatrix())
         p.matrix[(size_t) line()] = Matrix();
     heldLow = heldHigh = 0;
     if (menu == Menu::stepHeld)
         menu = Menu::none;
-    say (p.rows() > 1 ? "TRACK CLEARED" : "SEQUENCE CLEARED");
+    say (p.rows() > 1 ? "TRACK CLEARED" : isDomino() ? (line() == 0 ? "TRIGGERS CLEARED" : "NOTES CLEARED") : "SEQUENCE CLEARED");
 }
 
 void OxiOneSurface::duplicate()
 {
-    if (isMatrix())
-        return say ("NOT IN MATR");
+    if (isMatrix() || isPlayer())
+        return say (std::string ("NOT IN ") + modeNames[(int) pattern().getMode()]);
     auto& p = edit();
     auto& steps = p.steps[(size_t) line()];
-    const int first = track().first(), length = std::min (track().length(), maxSteps - first - track().length());
+    const int first = track().first(), length = std::min (track().length(), p.mostSteps (line()) - first - track().length());
     if (length <= 0)
         return say ("NO ROOM");
     std::copy_n (steps.begin() + first, length, steps.begin() + first + track().length());
@@ -1240,8 +1856,8 @@ void OxiOneSurface::duplicate()
 // The same music on twice as many steps, each half as long; or on half as many, where what falls between is lost.
 void OxiOneSurface::stretch (bool longer)
 {
-    if (isMatrix())
-        return say ("NOT IN MATR");
+    if (isMatrix() || hasStages() || isPlayer())
+        return say (std::string ("NOT IN ") + modeNames[(int) pattern().getMode()]);
     const int first = track().first(), length = track().length(), division = divisionTimes (track().division, longer);
     if (division == track().division || (longer && length * 2 + first > maxSteps) || (! longer && length < 2))
         return say (longer ? "CANNOT EXPAND" : "CANNOT CONDENSE");
@@ -1264,6 +1880,11 @@ void OxiOneSurface::stretch (bool longer)
 void OxiOneSurface::copyFrom (int at)
 {
     copiedSteps.clear();
+    if (hasStages())
+    {
+        copiedSteps.push_back (step (at));
+        return say ("COPIED");
+    }
     const auto& steps = pattern().steps[(size_t) line()];
     do
         copiedSteps.push_back (steps[(size_t) at]);
@@ -1276,7 +1897,7 @@ void OxiOneSurface::pasteTo (int at)
     if (copiedSteps.empty())
         return say ("NOTHING COPIED");
     auto& steps = edit().steps[(size_t) line()];
-    for (size_t i = 0; i < copiedSteps.size() && at + (int) i < maxSteps; ++i)
+    for (size_t i = 0; i < copiedSteps.size() && at + (int) i < pattern().mostSteps (line()); ++i)
         steps[(size_t) at + i] = copiedSteps[i];
     say ("PASTED");
 }
@@ -1288,7 +1909,15 @@ void OxiOneSurface::undo (bool again)
         return say (again ? "NOTHING TO REDO" : "NOTHING TO UNDO");
     auto entry = std::move (from.back());
     from.pop_back();
-    (again ? past : future).push_back ({ entry.sequencer, copyOf (entry.sequencer) });
+    if (entry.song != nullptr)
+    {
+        (again ? past : future).push_back ({ 0, nullptr, std::make_unique<Song> (project.song()) });
+        project.song() = *entry.song;
+        project.refreshSong();
+        say (again ? "SONG: REDO" : "SONG: UNDO");
+        return edited();
+    }
+    (again ? past : future).push_back ({ entry.sequencer, std::make_unique<Pattern> (project.playing.edited ((size_t) entry.sequencer)), nullptr });
     project.playing.put ((size_t) entry.sequencer, std::move (entry.was));
     select (entry.sequencer);
     say (again ? "REDO" : "UNDO");
@@ -1297,12 +1926,28 @@ void OxiOneSurface::undo (bool again)
 
 void OxiOneSurface::setMode (Mode m)
 {
-    if (! modeIsMade (m))
-        return say (std::string (modeNames[(int) m]) + ": NOT YET");
+    if (! isSwappable (selected()))
+        return;
     edit();
     auto fresh = copyOf (selected());
     const auto was = fresh->getMode();
+    if (was == m)
+        return;
+    if (was == Mode::domino)
+        convert::fromDomino (*fresh);
+    else if (was == Mode::saga)
+        convert::fromSaga (*fresh);
     fresh->mode = (std::uint8_t) m;
+    if (m == Mode::domino || m == Mode::saga) // of a drum line or a tune by luck, too, what there is
+    {
+        if (was == Mode::multitrack || was == Mode::matriceal)
+            for (size_t r = 1; r < numRows; ++r)
+                fresh->steps[r].fill (Step());
+        for (auto& s : fresh->steps[0])
+            if (was == Mode::stochastic && s.getSound().muted)
+                s = Step();
+        m == Mode::domino ? convert::toDomino (*fresh) : convert::toSaga (*fresh);
+    }
     if (fresh->rows() > 1 && (was < Mode::multitrack || was == Mode::stochastic))
         for (size_t r = 1; r < numRows; ++r)
             fresh->tracks[r].channel = fresh->tracks[0].channel.get();
@@ -1319,14 +1964,20 @@ void OxiOneSurface::setMode (Mode m)
     if (view != View::keys)
         view = View::steps;
     page = 0;
-    if (fresh->mostNotes() == 1)
-        for (auto& s : fresh->steps[0])
-            if (s.isOn())
-                s.notes = Notes::only (Notes::at (s.notes, 0));
+    for (auto& row : fresh->steps)
+        for (auto& s : row)
+            if (const auto notes = s.notes.get(); Notes::count (notes) > fresh->mostNotes())
+            {
+                std::uint64_t kept = 0;
+                for (int i = 0; i < fresh->mostNotes(); ++i)
+                    kept = Notes::with (kept, Notes::at (notes, i), 8);
+                s.notes = kept;
+            }
+    const bool needsFile = m == Mode::player && fresh->clip == nullptr;
     project.playing.put ((size_t) selected(), std::move (fresh));
     project.selectedRow = 0;
     heldLow = heldHigh = 0;
-    say (std::string ("MODE ") + modeNames[(int) m]);
+    say (needsFile ? "SHIFT+PERF: FILE" : std::string ("MODE ") + modeNames[(int) m]);
 }
 
 void OxiOneSurface::tapTempo (double seconds)
@@ -1352,10 +2003,10 @@ std::vector<OxiOneSurface::Knob> OxiOneSurface::knobs() const
     const auto onClimb = [self] (auto change) { return [self, change] (int by) { self->changeSteps ([&] (Step& x) { x.changeClimb ([&] (Climb& w) { change (w, by); }); }); }; };
     const auto limited = [] (int v, int by, int low, int high) { return std::clamp (v + by, low, high); };
     const auto direction = [self, limited] { return [self, limited] (int by) { self->edit(); auto& t = self->track(); t.direction = (std::uint8_t) limited (t.direction, by, 0, (int) Direction::count - 1); }; };
-    const auto division = [self, limited] { return [self, limited] (int by) { self->edit(); auto& t = self->track(); t.division = (std::uint8_t) limited (t.division, by, 0, numDivisions - 1); }; };
-    const auto channel = [self, limited] { return [self, limited] (int by) { self->edit(); auto& t = self->track(); t.channel = (std::uint8_t) limited (t.channel, by, 0, 15); }; };
-    const auto channelText = std::to_string (track().channel + 1);
-    const std::string directionText = directionNames[std::min<int> (track().direction, (int) Direction::count - 1)], divisionText = divisions[std::min<int> (track().division, numDivisions - 1)].name;
+    const auto division = [self, limited] { return [self, limited] (int by) { self->edit(); auto& t = self->lead(); t.division = (std::uint8_t) limited (t.division, by, 0, numDivisions - 1); }; };
+    const auto channel = [self, limited] { return [self, limited] (int by) { self->edit(); auto& t = self->lead(); t.channel = (std::uint8_t) limited (t.channel, by, 0, 15); }; };
+    const auto channelText = std::to_string (lead().channel + 1);
+    const std::string directionText = directionNames[std::min<int> (track().direction, (int) Direction::count - 1)], divisionText = divisions[std::min<int> (lead().division, numDivisions - 1)].name;
 
     switch (menu)
     {
@@ -1364,7 +2015,7 @@ std::vector<OxiOneSurface::Knob> OxiOneSurface::knobs() const
             const int mode = wantedMode >= 0 ? wantedMode : (int) pattern().getMode();
             std::vector<Knob> all {
                 { "Ch", channelText, channel(), {} },
-                { "Voice", std::to_string (pattern().voices), [self, limited] (int by) { auto& p = self->edit(); p.voices = (std::uint8_t) limited (p.voices, by, 1, 7); }, {} },
+                { "Voice", std::to_string (std::min<int> (pattern().voices, hasStages() ? 4 : 7)), [self, limited] (int by) { auto& p = self->edit(); const int most = self->hasStages() ? 4 : 7; p.voices = (std::uint8_t) limited (std::min<int> (p.voices, most), by, 1, most); }, {} },
                 { "In", launchAt::names[std::min<int> (project.launch, launchAt::count - 1)], [self] (int by) { nudgeCell (self->project.launch, by, 0, launchAt::count - 1); self->edited(); }, {} },
                 { wantedMode >= 0 ? "*Mode" : "Mode", modeNames[mode],
                   [self, mode] (int by) { self->wantedMode = std::clamp (mode + by, 0, (int) Mode::count - 1); },
@@ -1417,7 +2068,9 @@ std::vector<OxiOneSurface::Knob> OxiOneSurface::knobs() const
         {
             if (isMatrix())
                 return matrixKnobs();
-            const int which = menuPage % pagesOf (menu);
+            const int which = menuPage % pagesOf (menu) + (isDomino() && menuPage % pagesOf (menu) == 1 ? 1 : 0); // a DOMINO's notes have no page of repeats
+            if (hasStages() && which < 2)
+                return stageKnobs();
             if (which == 0)
                 return {
                     { "Vel", std::to_string (sound.velocity), onSound ([limited] (Sound& w, int by) { w.velocity = limited (w.velocity, by, 1, 127); }), {} },
@@ -1463,16 +2116,24 @@ std::vector<OxiOneSurface::Knob> OxiOneSurface::knobs() const
                 { "%Mde", climb.skips ? "Skip" : "Ignor", onClimb ([] (Climb& w, int by) { w.skips = by > 0; }), {} },
             };
         }
+        case Menu::file:
+            return { { "MIDI", pattern().clip == nullptr ? "Load" : "Other", {}, [self] { self->menu = Menu::none; self->device.chooseMidiFile (self->selected()); } } };
+        case Menu::groove:
+        {
+            const auto cell = [self] (auto& c, int low, int high) { return [self, &c, low, high] (int by) { nudgeCell (c, by, low, high); self->edited(); }; };
+            const int g = std::min<int> (project.groove, (int) grooves.size());
+            return {
+                { "Accnt", signedText (project.grooveAccent), cell (self->project.grooveAccent, -100, 100), {} },
+                { "Time", signedText (project.grooveTime), cell (self->project.grooveTime, -100, 100), {} },
+                { "Grov", g == 0 ? "Off" : grooves[(size_t) (g - 1)].name, cell (self->project.groove, 0, (int) grooves.size()), {} },
+                { "Len", std::to_string (project.grooveLength), cell (self->project.grooveLength, 1, 16), {} },
+            };
+        }
         case Menu::nudge:
-        case Menu::transposing:
         {
             std::vector<Knob> all;
             for (int i = 0; i < numSequencers; ++i)
-                if (menu == Menu::nudge)
-                    all.push_back ({ sequencerName (i), signedText (project.nudge[(size_t) i]), [self, i] (int by) { nudgeCell (self->project.nudge[(size_t) i], by, -100, 100); self->edited(); },
-                                     {} });
-                else
-                    all.push_back ({ sequencerName (i), signedText (device.transposeOf (i)), [self, i, limited] (int by) { self->device.setTranspose (i, limited (self->device.transposeOf (i), by, -24, 24)); }, {} });
+                all.push_back ({ sequencerName (i), signedText (project.nudge[(size_t) i]), [self, i] (int by) { nudgeCell (self->project.nudge[(size_t) i], by, -100, 100); self->edited(); }, {} });
             return all;
         }
         case Menu::config:
@@ -1609,6 +2270,12 @@ std::vector<OxiOneSurface::Knob> OxiOneSurface::knobs() const
     // No page open: the four of the home page.
     if (view == View::mods)
         return modKnobs();
+    if (view == View::song || view == View::songPatterns)
+        return songKnobs();
+    if (view == View::loop)
+        return loopKnobs();
+    if (view == View::perform)
+        return transposeKnobs();
     if (view == View::keys)
         return { { "VEL", std::to_string (keyVelocity), [self, limited] (int by) { self->keyVelocity = limited (self->keyVelocity, by, 1, 127); }, {} },
                  { "BASE", noteName (keyOctave * 12), [self, limited] (int by) { self->keyOctave = limited (self->keyOctave, by, 0, 3); }, {} } };
@@ -1645,6 +2312,31 @@ std::vector<OxiOneSurface::Knob> OxiOneSurface::knobs() const
              { "OCT",  {}, [self, limited] (int by) { if (self->pattern().rows() > 1) self->shift (0, by * 12); else if (self->isTune()) { auto& root = self->edit().root; root = (std::uint8_t) (std::clamp (root / 12 + by, 0, 8) * 12 + root % 12); } else self->octave = limited (self->octave, by, -4, 6); }, [self] { self->octave = 0; } },
              { "GATE", {}, onSound ([limited] (Sound& w, int by) { w.gate = limited (w.gate, by, gate::shortest, gate::legato); }), [self] { self->turnTo (View::gates); } },
              { "REPT", {}, onSound ([limited] (Sound& w, int by) { w.repeats = limited (w.repeats, by, 1, 15); }), [self] { self->turnTo (View::repeats); } } };
+}
+
+// What a stage held has, or all of them: a trigger's rhythm, a note's sound, or both.
+std::vector<OxiOneSurface::Knob> OxiOneSurface::stageKnobs() const
+{
+    auto* self = const_cast<OxiOneSurface*> (this);
+    const auto& s = step (firstHeld());
+    const auto w = s.getSound();
+    const auto on = [self] (int Sound::* what, int low, int high)
+    {
+        return [self, what, low, high] (int by) { self->changeSteps ([&] (Step& x) { x.changeSound ([&] (Sound& sound) { sound.*what = std::clamp (sound.*what + by, low, high); }); }); };
+    };
+    const Knob velocity { "Vel", std::to_string (w.velocity), on (&Sound::velocity, 1, 127), {} }, gate { "Gate", gateText (w.gate), on (&Sound::gate, gate::shortest, gate::legato), {} };
+    const Knob note { "Note", Notes::count (s.notes) > 1 ? std::to_string (Notes::count (s.notes)) + " nts" : s.isOn() ? noteName (Notes::at (s.notes, 0)) : "-",
+                      [self] (int by) { self->changeSteps ([&] (Step& x) { x.notes = Notes::each (x.notes, [&] (int n) { return std::clamp (self->scale().moved (n, by), 0, 127); }); }); }, {} };
+    const Knob chance { "Trig", whenText (w.trig), on (&Sound::trig, 0, when::numConditions - 1), {} }, range { "Rng", std::to_string (w.range), on (&Sound::range, 0, 24), {} };
+    const Knob glide { "CVGld", percent (w.glide), on (&Sound::glide, 0, 100), {} }, offset { "Offst", signedText (w.offset) + "%", on (&Sound::offset, -45, 45), {} };
+    const Knob lasts { isSaga() ? "Dur" : "Durat", isSaga() ? std::to_string (w.duration) : "x" + std::to_string (w.duration), on (&Sound::duration, 1, 15), {} };
+    const Knob repeats { "Rept", std::to_string (w.repeats), on (&Sound::repeats, 1, 15), {} }, again { "Rpt%", whenText (w.repeatChance), on (&Sound::repeatChance, 0, when::numConditions - 1), {} };
+    const Knob ramp { "Ramp", signedText (s.getClimb().ramp) + "%", [self] (int by) { self->changeSteps ([&] (Step& x) { x.changeClimb ([&] (Climb& c) { c.ramp = std::clamp (c.ramp + by, -70, 70); }); }); }, {} };
+    if (isDomino())
+        return line() == 0 ? std::vector<Knob> { repeats, again, lasts, chance, ramp, offset } : std::vector<Knob> { velocity, note, gate, chance, range, glide };
+    if (menuPage % pagesOf (menu) == 1)
+        return { repeats, again, ramp };
+    return { velocity, note, gate, lasts, offset, glide, range, chance };
 }
 
 std::vector<OxiOneSurface::Knob> OxiOneSurface::generatorKnobs() const
@@ -1720,6 +2412,7 @@ void OxiOneSurface::turn (int knob, int by)
     if (lastKnob != knob)
         gestureSaved = false; // turned on and on, a knob is one change
     lastKnob = knob;
+    chooseLayer (knob);
     const auto all = knobs();
     const size_t which = (size_t) (knob + (lowerRow[(size_t) knob] && (size_t) knob + 4 < all.size() ? 4 : 0));
     if (which < all.size() && all[which].turn && by != 0)
@@ -1754,6 +2447,7 @@ void OxiOneSurface::tap (int knob)
     const std::lock_guard guard (project.lock);
     gestureSaved = false;
     lastKnob = -1;
+    chooseLayer (knob);
     const auto all = knobs();
     if (all.size() > 4)
     {
@@ -1769,22 +2463,24 @@ void OxiOneSurface::tap (int knob)
     }
     else if ((size_t) knob < all.size() && all[(size_t) knob].tap)
         all[(size_t) knob].tap();
+    settle();
 }
 
 // ---- What is to be seen
 
 std::string OxiOneSurface::titleOf (Menu m) const
 {
-    const auto of = [this] (const char* what) { return sequencerName (selected()) + (pattern().rows() > 1 ? " T" + std::to_string (row() + 1) : "") + " " + what; };
+    const auto of = [this] (const char* what) { return sequencerName (selected()) + (pattern().rows() > 1 ? " T" + std::to_string (row() + 1) : isDomino() && menu == Menu::track ? (line() == 0 ? " Trg" : " Nts") : "") + " " + what; };
     const auto paged = [this, m] (const std::string& what) { return what + " " + std::to_string (menuPage % pagesOf (m) + 1) + "/" + std::to_string (pagesOf (m)); };
     switch (m)
     {
         case Menu::setup:       return of ("Setup");
         case Menu::track:       return of ("Track");
-        case Menu::stepsAll:    return paged ("All Steps");
-        case Menu::stepHeld:    return paged ("Step " + std::to_string (firstHeld() + 1));
+        case Menu::file:        return of ("File");
+        case Menu::stepsAll:    return paged (isDomino() ? (line() == 0 ? "All Triggers" : "All Notes") : "All Steps");
+        case Menu::stepHeld:    return paged ((isSaga() ? "Stage " : ! isDomino() ? "Step " : line() == 0 ? "Trigger " : "Note ") + std::to_string (firstHeld() + 1));
         case Menu::nudge:       return "Nudge";
-        case Menu::transposing: return "Transpose";
+        case Menu::groove:      return "Groove";
         case Menu::config:      return "Config";
         case Menu::recording:   return "Recording";
         case Menu::socket:      return socket < numCvs ? "CV " + std::to_string (socket + 1) : "Gate " + std::to_string (socket - numCvs + 1);
@@ -1797,6 +2493,10 @@ std::string OxiOneSurface::titleOf (Menu m) const
         case Menu::inputs:      return "CV Inputs";
         case Menu::none:        break;
     }
+    if (view == View::song || view == View::songPatterns)
+        return "Song " + std::to_string (project.songOn + 1) + " " + sequencerName (selected()) + " Slot " + std::to_string (songColumn + 1);
+    if (view == View::loop || view == View::perform)
+        return view == View::loop ? of ("Loop") : "Perform";
     return view == View::keys ? "Keyboard" : view == View::mods ? sequencerName (selected()) + " Mod " + std::to_string (modLane + 1) + (anyHeld() ? " St " + std::to_string (firstHeld() + 1) : "") : "";
 }
 
@@ -1823,7 +2523,9 @@ OxiOneSurface::Screen OxiOneSurface::screen() const
     s.source = device.syncSource() == 1 && ! device.followsSong() ? "INT" : sources[std::clamp (device.syncSource(), 0, 3)];
     s.tempo = text;
     s.pattern = view == View::load ? "LOAD" : view == View::save ? "SAVE" : view == View::sockets ? "CV GATE" : "Pattern " + std::to_string (project.slot[(size_t) selected()] + 1);
-    s.division = divisions[std::min<int> (track().division, numDivisions - 1)].name;
+    s.division = isPlayer() ? "FILE" : divisions[std::min<int> (lead().division, numDivisions - 1)].name;
+    if (isPlayer() && p.clip != nullptr && device.isRunning())
+        s.division = percent (std::max (0, device.playingStep (selected(), 0)) * 100 / (p.clip->bars * pageSteps)); // how far it has got
     s.scale = p.leader != 0 ? "HARMON-" + sequencerName (p.leader - 1) : std::string (scales[std::min<int> (p.scale, numScales - 1)].name) + "-" + noteName (p.root);
     for (size_t i = 0; i < 4; ++i)
         s.bar[i] = all[i].name;
@@ -1885,12 +2587,12 @@ OxiOneSurface::Colour OxiOneSurface::padColour (int column, int padRow) const
 {
     const std::lock_guard guard (project.lock);
     const auto own = sequencerColour (selected());
-    if (follows && device.isRunning() && view != View::mods && view != View::load && view != View::save && view != View::sockets)
+    if (follows && device.isRunning() && view != View::mods && view != View::load && view != View::save && view < View::sockets)
         if (const int now = device.playingStep (selected(), line()); now >= 0)
             const_cast<OxiOneSurface*> (this)->page = now / pageSteps;
     switch (view)
     {
-        case View::steps: return isMatrix() ? matrixColour (column, padRow) : isTune() ? tuneColour (column, padRow) : stepColour (column, padRow);
+        case View::steps: return isMatrix() ? matrixColour (column, padRow) : isTune() ? tuneColour (column, padRow) : hasStages() ? stageColour (column, padRow) : isPlayer() ? clipColour (column, padRow) : stepColour (column, padRow);
         case View::lane:
         {
             const int kind = laneOn(), v = laneValue (laneNow(), kind, column), level = rows - 1 - padRow;
@@ -1904,6 +2606,10 @@ OxiOneSurface::Colour OxiOneSurface::padColour (int column, int padRow) const
             return playing && lit ? shade (c, 1.5f) : inside ? c : shade (c, 0.3f);
         }
         case View::mods: return modColour (column, padRow);
+        case View::song:
+        case View::songPatterns: return songColour (column, padRow);
+        case View::loop:         return loopColour (column, padRow);
+        case View::perform:      return performColour (column, padRow);
         case View::keys:
         {
             if (isChords() && (column >= 12 || padRow == 0))
@@ -1917,9 +2623,8 @@ OxiOneSurface::Colour OxiOneSurface::padColour (int column, int padRow) const
                 return 0;
             if (note == playedNote)
                 return white;
-            if (device.isRunning())
-                if (const int now = device.playingStep (selected(), line()); now >= 0 && Notes::has (step (now).notes, note))
-                    return shade (0x40ff70, 0.8f);
+            if (Notes::has (notesNow(), note))
+                return shade (0x40ff70, 0.8f);
             return (note - pattern().root) % 12 == 0 ? own : scale().has (note) ? shade (own, 0.35f) : shade (red, 0.18f);
         }
         case View::load:
@@ -1962,7 +2667,13 @@ OxiOneSurface::Light OxiOneSurface::keyLight (Key k) const
     switch (k)
     {
         case keyKeyboard: return when (view == View::keys);
-        case keyLoad:     return when (view == View::load);
+        case keyArranger: return project.songIsArmed ? Light::shifted : when (view == View::song || view == View::songPatterns);
+        case keyPerf:     return when (view == View::perform);
+        case keyInit:
+        case keyEnd:      return when (isDown (k) || project.loops[(size_t) selected()][(size_t) line()].isOn);
+        case keyUndo:     return when (snapshot != nullptr);
+        case keyFlow:     return when (isDown (k) || menu == Menu::groove);
+        case keyLoad:     return when (view == View::load || snapshot != nullptr);
         case keySave:     return when (view == View::save);
         case keyTrack:    return when (menu == Menu::track);
         case keyMod:      return when (view == View::mods || menu == Menu::inputs);
@@ -1990,19 +2701,19 @@ std::string OxiOneSurface::keyHint (Key k) const
     }
     switch (k)
     {
-        case keyBack:     return "BACK: out of a page, back to the steps, everything let go.  SHIFT: CONFIG, sync and clock";
-        case keyArranger: return "ARRANGER: songs. Not made yet";
+        case keyBack:     return "BACK: out of a page, back to the steps, everything let go; again: loops, fills and turned steps off.  SHIFT: CONFIG, sync and clock";
+        case keyArranger: return "ARRANGER: the song, a row of slots for each sequencer.  SHIFT: the song on or off; it plays from the next PLAY, or at once";
         case keyKeyboard: return "KEYBOARD: the pads are keys, a semitone a column, an octave a row.  SHIFT: PREVIEW, hear a note as it is placed";
         case keyArp:      return "ARPEGGIATOR: plays the keys held one by one while the sequencer runs; from the steps of POLY and CHRD, their chords.  SHIFT: LATCH, keys stay down";
         case keyShift:    return "SHIFT: the next key does what is printed in blue; the knobs are tempo, swing, scale and root. The keyboard's Shift key works too";
-        case keyLoad:     return "LOAD: the pads are the patterns, a row for each sequencer; one that is chosen while it plays waits for its moment.  SHIFT: the saved one again";
+        case keyLoad:     return "LOAD: the pads are the patterns, a row for each sequencer; one that is chosen while it plays waits for its moment.  Right-click, then SAVE: a snapshot, and LOAD brings it back.  SHIFT: the saved one again";
         case keyCopy:     return "COPY, then a step, a page or a sequencer.  SHIFT: DUPLICATE, the sequence twice over";
         case keyUndo:     return "UNDO, up to fifteen times.  SHIFT: REDO";
         case keySave:     return "SAVE: choose the place for a pattern (SHIFT and a place: clear it).  SHIFT: all eight into their own";
         case keyPaste:    return "PASTE, then a step, a page or a sequencer.  SHIFT: CLEAR the sequence, or the track";
         case keyRandom:   return "RANDOM: the pattern is played a little differently each time, and stays as it is.  SHIFT: write a new one; push the last knob for another";
-        case keyInit:     return "INIT, then the first step.  SHIFT: twice as fast";
-        case keyEnd:      return "END, then the last step.  SHIFT: half as fast";
+        case keyInit:     return "INIT, then the first step.  INIT and END: a loop, then its first and last step.  SHIFT: twice as fast";
+        case keyEnd:      return "END, then the last step.  With INIT: a loop.  SHIFT: half as fast";
         case keyPage:     return "PAGE: on to the next page of a step's settings.  SHIFT: EXPAND, twice the steps for the same music";
         case keyLfo:      return "LFO: two waves that move something of this sequencer or a controller; PAGE for the second.  SHIFT: CONDENSE, half the steps for the same music";
         case keyTrack:    return "TRACK: direction, division, octave.  SHIFT: FOLLOW, the page goes with the play head";
@@ -2014,10 +2725,10 @@ std::string OxiOneSurface::keyHint (Key k) const
         case keyStop:     return "STOP, and end every note";
         case keyRec:      return "RECORD what is played on the pads or over MIDI.  Right-click: step by step.  SHIFT: its settings";
         case keyPlay:     return "PLAY. In a song it plays while the song does.  SHIFT: TAP the tempo";
-        case keyPerf:     return "PERFORM: transpose each sequencer";
+        case keyPerf:     return "PERFORM: a row for each sequencer: mute, transpose, fills and loops.  SHIFT: load a MIDI file into this one";
         case keyMod:      return "MODULATION: eight lanes of values, drawn on the pads (SHIFT: below nought). A knob pushed chooses its lane; PAGE says what the lane moves.  SHIFT: what CV IN 1 and 2 move";
         case keyGen:      return "GENERATOR: pulses spread evenly over a length, written into the pattern as the knobs turn; PAGE for more.  SHIFT: CV GATE, which sequencer each socket plays";
-        case keyFlow:     return "FLOW: while it is on, steps set to FLOW play. A pad pressed with it on makes one";
+        case keyFlow:     return "FLOW: while it is on, steps set to FLOW play. A pad pressed with it on makes one.  SHIFT: GROOVE, a feel for all eight";
         case keyMute:     return "MUTE, then sequencers, steps or a track's first pad.  SHIFT: NUDGE, each sequencer early or late";
         default:          return {};
     }
@@ -2039,6 +2750,12 @@ std::string OxiOneSurface::padHint (int column, int padRow) const
         case View::sockets: return (column < numCvs ? "CV " + std::to_string (column + 1) : "GATE " + std::to_string (column - numCvs + 1)) + " from " + sequencerName (padRow);
         default: break;
     }
+    if (view == View::song || view == View::songPatterns)
+        return songHint (column, padRow);
+    if (view == View::perform)
+        return performHint (column, padRow);
+    if (view == View::loop)
+        return "Step " + std::to_string (stepOf (column) + 1) + ".  Click the first step of the loop and then the last; BACK leaves it going; INIT and END again: off";
     if (view == View::mods)
         return "Step " + std::to_string (stepOf (column) + 1) + ", Mod " + std::to_string (modLane + 1) + " " + signedText (modNow().steps[(size_t) stepOf (column)]) + ".  Click or drag to draw; SHIFT first: downwards; right-click: hold it, and the knobs set it";
     if (view == View::lane)
@@ -2047,6 +2764,10 @@ std::string OxiOneSurface::padHint (int column, int padRow) const
         return matrixHint (column, padRow);
     if (view == View::steps && isTune())
         return tuneHint (column, padRow);
+    if (isPlayer())
+        return clipHint();
+    if (view == View::steps && hasStages())
+        return stageHint (column, padRow);
     const bool many = pattern().rows() > 1;
     const int on = many ? rows - 1 - padRow : 0, at = stepOf (column);
     const auto& s = pattern().steps[(size_t) on][(size_t) at];

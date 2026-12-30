@@ -5,7 +5,9 @@
 #include "Sequencer/OxiOneProject.h"
 
 #include <Modulation/PatchBay.h>
-#include <Sequencer/StepClock.h>
+#include <Sequencer/BeatClock.h>
+#include <Sequencer/HeldNotes.h>
+#include <Sequencer/StrikeGate.h>
 
 #include <array>
 #include <cstdint>
@@ -34,6 +36,7 @@ public:
         virtual ~Listener() = default;
         virtual void noteChanged (int channel, int note, bool on, int velocity) = 0; // channel 1 to 16
         virtual void controllerChanged (int channel, int what, int value) = 0;           // what: of send::
+        virtual void programChanged (int channel, int bank, int program) = 0;            // from 0; no bank: -1
     };
 
     OxiOneEngine (Project&, Listener&);
@@ -44,18 +47,18 @@ public:
     void beginBlock (const Settings&);
     void tick();
 
-    void setHostTransport (double ppq, double bpm, bool playing) noexcept { clock.setHostTransport (ppq, bpm, playing); }
-    void midiClockPulse() noexcept { clock.midi().midiClockPulse(); }
-    void midiStart() { clock.midi().midiStart(); toStart(); }
-    void midiContinue() noexcept { clock.midi().midiContinue(); continuing = true; }
-    void midiStop() noexcept { clock.midi().midiStop(); }
-    void rejoinHost() noexcept { clock.rejoin(); }
+    void setHostTransport (double ppq, double bpm, bool playing) noexcept { clock.source().setHostTransport (ppq, bpm, playing); }
+    void midiClockPulse() noexcept { clock.source().midi().midiClockPulse(); }
+    void midiStart() { clock.source().midi().midiStart(); toStart(); }
+    void midiContinue() noexcept { clock.source().midi().midiContinue(); clock.setContinuing(); }
+    void midiStop() noexcept { clock.source().midi().midiStop(); }
+    void rejoinHost() noexcept { clock.source().rejoin(); }
 
     void setRunning (bool on, bool transport);
-    void pressStart() { setRunning (! clock.isSwitchedOn(), clock.mayPlay()); }
-    bool isSwitchedOn() const noexcept { return clock.isSwitchedOn(); }
-    bool isRunning() const noexcept { return clock.isRunning(); }
-    bool isMidiClockActive() const noexcept { return clock.midi().isMidiClockActive(); }
+    void pressStart() { setRunning (! clock.source().isSwitchedOn(), clock.source().mayPlay()); }
+    bool isSwitchedOn() const noexcept { return clock.source().isSwitchedOn(); }
+    bool isRunning() const noexcept { return clock.source().isRunning(); }
+    bool isMidiClockActive() const noexcept { return clock.source().midi().isMidiClockActive(); }
 
     // Keys played by hand, on the pads or over MIDI: heard at once, and written into the pattern while recording.
     void keyDown (int sequencer, int row, int note, int velocity);
@@ -97,6 +100,8 @@ private:
         std::int64_t climbed = 0;
         MatrixWalk walk;
         bool fired = false; // the matrix step it is in sounds
+        std::int64_t fallen = 0; // how often a DOMINO has moved its notes on
+        int round = 0;           // of a SAGA's stages, in steps, as it was when the line was put in its place
         // The rest of a chord that is strummed, one note after another.
         struct { std::uint64_t notes = 0; int index = 0; double at = forever, every = 0.0, until = 0.0, glide = 0.0; int velocity = 0; bool ties = false; } strum;
     };
@@ -120,18 +125,51 @@ private:
         double origin = 0.0, next = forever, launchTime = -1.0;
         std::uint32_t strikes = 0;
     };
-    struct Socket { float volts = 0.0f, target = 0.0f, rate = 0.0f; std::uint32_t strike = 0; int lowFor = 0; bool high = false; };
+    struct Socket { float volts = 0.0f, target = 0.0f, rate = 0.0f; };
+    struct GateOut { StrikeGate strike; };
     struct HandKey { int note = -1; std::int64_t count = 0; double from = 0.0; int row = 0; };
+
+    // Where a sequencer is in the song that is armed; no pattern: it plays its own.
+    struct SongLane
+    {
+        Pattern* pattern = nullptr;
+        int column = -1, coming = -1;
+        double from = 0.0, until = forever;
+        std::int64_t count = 0;  // of the slots before this one
+        int asked = -1;          // a slot chosen by hand, and when it is to come
+        double askedFor = 0.0;
+        int startColumn = -1;    // the last that was, and when it came: from there the rest is worked out
+        double startFrom = 0.0;
+        std::int64_t startCount = 0;
+        int told = -1;           // the slot whose program change has gone out
+    };
+    Pattern& now (int sequencer) const noexcept { auto* p = songLanes[(size_t) sequencer].pattern; return p != nullptr ? *p : project.playing.playing ((size_t) sequencer); }
+    void placeSong (int sequencer) noexcept;
+    void runSong();
+    void askSlot (int sequencer, int column);
+    void sendProgram (int sequencer, int column);
+    int stepIn (const Pattern&, int sequencer, int row, std::int64_t count) const noexcept;
+    double beatsOf (const Pattern&, int sequencer, int row) const noexcept;
+    float accentAt (int sequencer, std::int64_t count) const noexcept;
 
     void toStart();
     void place (int sequencer) noexcept;
-    void placeAll() noexcept { for (int s = 0; s < numSequencers; ++s) place (s); }
+    void placeAll() noexcept { for (int s = 0; s < numSequencers; ++s) { placeSong (s); place (s); } }
     void takePatterns (bool onlyUrgent);
     double launchMoment (int sequencer) const noexcept;
     double timeOf (const Pattern&, int row, std::int64_t count, double origin, int sequencer) const noexcept;
     void play (int sequencer);
     void beginStep (int sequencer, int row);
     static bool wanders (const Pattern&, const Moved&, int row, std::int64_t count, int voiceLuck, Sound&) noexcept;
+    static bool rests (const Pattern&, const Moved&, int row, std::int64_t count, int voiceLuck) noexcept;
+    static void colour (const Pattern&, const Moved&, int row, std::int64_t count, int voiceLuck, Sound&) noexcept;
+    bool triggers (const Pattern&, const Moved&, int row, std::int64_t count, int voiceLuck, Sound&, bool& lastPassed) const noexcept;
+    void setClimb (Line&, const Climb&, std::int64_t round, int step, int voiceLuck, int repeats) const noexcept;
+    std::int64_t fallenBefore (int sequencer, std::int64_t count) const noexcept;
+    bool fall (int sequencer);
+    void playClip (int sequencer, std::int64_t count, double at);
+    int voiceOf (Player&, const Pattern&, int row, int note) const noexcept;
+    double roundBeats (const Pattern&, int sequencer) const noexcept;
     void strike (int sequencer, int row, double at, double stepBeats);
     void findNext (int sequencer) noexcept;
     void start (int sequencer, int voice, int note, int channel, int velocity, double until, bool ties, double glide);
@@ -155,7 +193,7 @@ private:
     void driveSockets();
     // ---- What moves the steps, the sockets and other people's controllers
     ModTime modTime (int sequencer) const noexcept { return { beat - players[(size_t) sequencer].origin, beat - players[(size_t) sequencer].lines[0].lastAt, tempoNow() }; }
-    double tempoNow() const noexcept { return beatsPerSample > 0.0 ? beatsPerSample * sampleRate * 60.0 : settings.tempo; }
+    double tempoNow() const noexcept { return clock.tempo (settings.tempo); }
     int sequencerOf (const CvInput& i) const noexcept { return i.sequencer == 0 ? project.selected & 7 : (i.sequencer - 1) & 7; }
     float inputNow (int i) const noexcept;
     Moved movedNow (int sequencer) const noexcept;
@@ -168,17 +206,15 @@ private:
     Project& project;
     Listener& listener;
     PatchBay bay;
-    StepClock clock;
+    BeatClock clock;
     Settings settings;
-    double sampleRate = 96000.0, beat = 0.0, beatsPerSample = 0.0, oldBeat = 0.0;
-    int stepsPerBeat = 24;
-    std::int64_t steps = -1;
-    bool wasRunning = false, continuing = false;
+    double sampleRate = 96000.0, beat = 0.0;
     std::array<Player, numSequencers> players;
+    std::array<SongLane, numSequencers> songLanes;
     std::array<HandKey, 16> handKeys {};
-    std::array<std::array<std::uint8_t, 128>, 16> holders {}; // how many hold each note of each channel
+    HeldNotes sounding;
     std::array<Socket, numCvs> cvSockets;
-    std::array<Socket, numGates> gateSockets;
+    std::array<GateOut, numGates> gateSockets;
     int stepKeysDown = 0;
     static constexpr int numSent = 2 * numModLanes + numLfos + 2;
     struct Sent { int what = 0, value = -1; };

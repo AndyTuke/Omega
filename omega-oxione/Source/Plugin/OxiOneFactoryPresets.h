@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Sequencer/OxiOneConvert.h"
 #include "Sequencer/OxiOneProject.h"
 
 #include <Plugin/FactoryPreset.h>
@@ -210,6 +211,23 @@ inline const std::vector<GridPreset>& gridPresets()
               q[4].drums.density[2] = 60;
               q[4].drums.x = 40;
               q[4].drums.chaos = 15;
+          } },
+        { "Seven Over Five", 112.0f, [=] (P& q)
+          {
+              // A domino of seven notes over a rhythm of five in a bar, over a saga whose steps are never the same length.
+              auto& p = q[0];
+              tune (p, 2, 69, "A3' . . C4 . . E4, . . G4 . . D4 . . .");
+              convert::toDomino (p);
+              p.mode = (std::uint8_t) Mode::domino;
+              write::line (p, 1, "A3 C4, E4 G4, D4' B3 E3,", 60);
+              p.steps[0][12].changeSound ([] (Sound& s) { s.repeats = 2; });
+              auto& s = q[1];
+              tune (s, 2, 33, "A0' . . . . . A0 . G0 . . . . F0 . . . . . . E0 . . E1 . . G0 . D0 . . .", 80);
+              convert::toSaga (s);
+              s.mode = (std::uint8_t) Mode::saga;
+              chords (q[2], 2, 57, "A2/C3/E3_ A2/C3/E3_ A2/C3/E3 . F2/A2/C3_ F2/A2/C3 G2/B2/D3 .");
+              q[2].tracks[0].division = 2;
+              drums (q[3], { { 36, "x' . . . . . x . x . . . . . . ." }, { 37, ". . . x, . . . . . . x . . . x, ." }, { 42, "x x, . x, x . x, . x x, . x, x . x, x,*2" } });
           } },
         { "Empty", 120.0f, [] (P&) {} },
     };

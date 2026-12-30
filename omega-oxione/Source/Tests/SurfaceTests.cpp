@@ -43,7 +43,9 @@ struct Rig : OxiOneSurface::Device
     void stop() override { ++stops; running = false; }
     bool isRunning() const override { return running; }
     int playingStep (int, int) const override { return running ? 5 : -1; }
+    void chooseMidiFile (int s) override { choosesFor = s; }
     void changed() override { ++changes; }
+    int choosesFor = -1;
 
     void press (Key k, bool held = false, double at = 0.0) { surface.keyDown (k, held, at); surface.keyUp (k); }
     void withShift (Key k) { press (keyShift); press (k); }
@@ -97,8 +99,6 @@ void chordsAndDrums()
     r.pad (2, 7);
     r.pad (4, 5); // the third line
     check (r.step (2, 0, 1).isOn() && r.step (4, 2, 1).isOn() && Notes::at (r.step (4, 2, 1).notes, 0) == 38, "eight lines, each its own note");
-    r.mode (2, Mode::player);
-    check (r.pattern (2).getMode() == Mode::mono, "a mode that is not made yet changes nothing");
 
     r.mode (3, Mode::chord);
     r.press (keyKeyboard);
@@ -427,6 +427,167 @@ void lanesAreDrawn()
     check (r.project.inputs[0].to == (int) ModTo::octave, "SHIFT and MOD: what an input moves");
 }
 
+void stagesAndFiles()
+{
+    Rig r;
+    r.pad (0, 7); r.pad (4, 6); r.pad (8, 5);
+    const auto third = r.step (8).notes.get();
+    r.mode (0, Mode::domino);
+    check (r.step (0).isOn() && r.step (4).isOn() && r.step (8).isOn() && r.step (2, 1).notes.get() == third && r.pattern().tracks[1].length() == 3, "a tune made a domino: its rhythm above, its notes below");
+    r.pad (2, 0);
+    check (r.step (2).isOn(), "a pad of the top rows is a trigger");
+    r.pad (2, 0);
+    check (! r.step (2).isOn(), "and pressed again, none");
+    r.pad (1, 1, true);
+    check (! r.step (17).isOn() && r.surface.screen().title == "Trigger 18 1/1" && r.surface.screen().fields.size() == 6, "held, its rhythm is on the screen");
+    r.press (keyBack);
+    r.pad (5, 4, true);
+    r.pad (0, 7);
+    r.pad (2, 7);
+    r.pad (4, 7);
+    check (Notes::count (r.step (5, 1).notes) == 3 && r.surface.screen().title == "Note 6 1/2" && r.surface.screen().fields[1].value == "3 nts", "a note held takes a chord from the keyboard under it");
+    r.press (keyBack);
+    r.press (keyEnd);
+    r.pad (5, 4);
+    check (r.pattern().tracks[1].length() == 6 && r.pattern().tracks[0].length() == 16, "END, of the notes alone");
+    const int was = r.step (0, 1).getSound().velocity;
+    r.surface.turn (0, 5);
+    check (r.step (0, 1).getSound().velocity == was + 5, "VEL is of the notes");
+    r.surface.turn (3, 1);
+    check (r.step (0).getSound().repeats == 2 && r.step (0, 1).getSound().repeats == 1, "REPT of the triggers");
+    r.press (key32);
+    check (r.surface.screen().message == "ALL ON THE PADS", "there is only one page");
+    r.mode (0, Mode::mono);
+    check (r.step (8).notes.get() == third && ! r.step (0, 1).isOn(), "and back to a plain tune");
+
+    r.mode (0, Mode::saga);
+    check (r.pattern().tracks[0].length() == 3 && r.step (0).getSound().duration == 4 && r.step (2).getSound().duration == 8, "a tune made a saga: a stage for each note");
+    r.pad (6, 0);
+    check (r.pattern().tracks[0].length() == 7 && ! r.step (6).isOn(), "a pad past its end makes it longer");
+    r.pad (6, 0);
+    check (r.step (6).isOn(), "and then puts a note there");
+    r.pad (6, 0, true);
+    r.pad (3, 6);
+    r.surface.turn (3, 5);
+    check (Notes::count (r.step (6).notes) == 1 && r.step (6).getSound().duration == 6, "held, it takes a note and a length");
+    r.press (keyBack);
+    r.pad (6, 0);
+    check (! r.step (6).isOn() && r.step (6).getSound().duration == 6, "taken away, it is a rest as long as it was");
+    check (r.surface.padColour (0, 5) == 0 && r.surface.padColour (0, 7) != 0, "a keyboard under them");
+
+    r.mode (1, Mode::player);
+    check (r.surface.screen().message == "SHIFT+PERF: FILE", "a player asks for its file");
+    r.withShift (keyPerf);
+    r.surface.tap (0);
+    check (r.choosesFor == 1, "SHIFT and PERFORM choose one");
+    r.surface.takeClip (1, nullptr);
+    check (r.pattern (1).clip == nullptr && r.surface.screen().message == "NO NOTES IN IT", "one that cannot be read changes nothing");
+    auto clip = std::make_shared<Clip>();
+    clip->bars = 2;
+    clip->notes = { { 0, 12, 60, 100 }, { 96, 6, 62, 100 } };
+    r.surface.takeClip (1, clip);
+    check (r.surface.padColour (0, 0) == r.surface.padColour (0, 1) && r.surface.padColour (1, 0) != r.surface.padColour (5, 0) && r.surface.padColour (0, 2) == 0, "a row of pads for each bar");
+    r.pad (3, 3);
+    r.surface.turn (0, 9);
+    check (r.pattern (1).clip == clip, "nothing on the panel changes it");
+    r.withShift (keyPaste);
+    check (r.pattern (1).clip == nullptr, "CLEAR takes it out");
+    r.press (keyUndo);
+    check (r.pattern (1).clip == clip, "and UNDO puts it back");
+}
+
+void songsLoopsAndPerforming()
+{
+    Rig r;
+    r.pad (0, 4);
+    r.press (keySave); r.pad (0, 0); r.press (keyBack);
+    r.pad (4, 2);
+    r.press (keySave); r.pad (1, 0); r.press (keyBack);
+    r.withShift (keyArranger);
+    check (r.surface.screen().message == "THE SONG IS EMPTY" && ! r.project.songIsArmed, "a song with nothing in it does not start");
+    r.press (keyArranger);
+    auto& lane = r.project.song().lanes[0];
+    r.pad (0, 0);
+    check (lane[0].pattern == 2, "a pad pressed twice puts the sequencer's pattern there"); // the first is chosen when the page opens
+    r.press (keyPage);
+    r.pad (0, 0);
+    check (lane[0].pattern == 1, "or one from the page of patterns");
+    r.press (keyPage);
+    r.pad (1, 0); r.pad (1, 0);
+    r.surface.turn (3, 4);
+    r.surface.turn (0, 2);
+    check (lane[1].pattern == 2 && lane[1].repeats == 5 && lane[1].then == SongSlot::first, "how often, and where to next");
+    check (r.surface.screen().title == "Song 1 SEQ1 Slot 2", "the screen says which");
+    r.withShift (key64);
+    check (! lane[1].isThere() && lane[2].repeats == 5, "a slot moved");
+    r.press (keyCopy); r.pad (2, 0); r.press (keyPaste); r.pad (5, 0);
+    check (lane[5].repeats == 5, "and copied");
+    r.press (keyUndo);
+    check (! lane[5].isThere(), "and taken back");
+    r.withShift (keyArranger);
+    check (r.project.songIsArmed && r.surface.keyLight (keyArranger) == OxiOneSurface::Light::shifted, "SHIFT arms it");
+    r.running = true;
+    Action a;
+    while (r.project.actions.pop (a)) {}
+    r.pad (2, 0);
+    check (r.project.actions.pop (a) && a.what == Action::playSlot && a.sequencer == 0 && a.note == 2, "while it plays, a pad starts its slot");
+    r.project.columnOn[0] = 0;
+    check (Notes::has (r.project.shown (0).steps[0][0].notes, Notes::at (r.project.saved[0][0]->steps[0][0].notes, 0)), "the panel shows what the song plays");
+    r.press (keyBack); r.press (keyBack);
+    r.mode (0, Mode::poly);
+    check (r.pattern().getMode() == Mode::mono, "which cannot be changed for another kind");
+    r.project.columnOn[0] = -1;
+    r.running = false;
+    r.press (keyArranger);
+    r.withShift (keyPaste);
+    check (r.project.song().isEmpty(), "CLEAR clears the song");
+    r.press (keyBack);
+
+    r.press (keyInit);
+    r.press (keyEnd);
+    r.pad (3, 2);
+    r.pad (6, 5);
+    const auto& loop = r.project.loops[0][0];
+    check (loop.isOn && loop.first == 3 && loop.length == 4 && r.pattern().tracks[0].length() == 16, "INIT and END, then the first and the last step: a loop");
+    r.surface.turn (0, 1);
+    check (loop.length == 8, "twice as long");
+    r.press (keyBack);
+    check (loop.isOn && r.surface.keyLight (keyInit) == OxiOneSurface::Light::on, "it goes on when its page is left");
+    r.press (keyInit); r.press (keyEnd);
+    check (! loop.isOn, "and ends with the same two keys");
+
+    r.press (keyPerf);
+    r.pad (0, 3);
+    r.pad (11, 0);
+    r.press (keyShift);
+    r.pad (6, 0);
+    check (r.muted[3] && r.transpose[0] == 3 && r.project.turned[0] == -2, "PERFORM mutes, transposes and turns");
+    r.press (keyBack);
+    check (r.project.turned[0] == -2, "BACK once leaves the page");
+    r.press (keyBack);
+    check (r.project.turned[0] == 0 && r.transpose[0] == 3, "twice undoes what was only played with");
+    r.mode (1, Mode::multitrack);
+    r.press (keyPerf);
+    r.pad (7, 1); r.pad (9, 1); r.pad (14, 1);
+    check (r.pattern (1).tracks[7].muted && r.project.fill[1] == 6 && r.project.loops[1][3].isOn && r.project.loops[1][3].length == 2, "drums: a track, a fill and a loop");
+    r.pad (14, 1); r.pad (9, 1);
+    check (r.project.fill[1] == 0 && ! r.project.loops[1][3].isOn, "and off again");
+    r.press (keyBack);
+
+    r.press (keySeq1);
+    const auto before = r.step (0).notes.get();
+    r.press (keyLoad, true);
+    r.press (keySave);
+    check (r.surface.screen().message == "SNAPSHOT TAKEN", "LOAD held and SAVE");
+    r.step (0) = Step();
+    r.mode (0, Mode::saga);
+    r.press (keyLoad);
+    check (r.step (0).notes.get() == before && r.pattern().getMode() == Mode::mono, "LOAD brings everything back");
+    r.withShift (keyFlow);
+    r.surface.turn (2, 3);
+    check (r.project.groove == 3 && r.surface.screen().fields[2].value == "Lazy", "SHIFT and FLOW, a groove");
+}
+
 // Thousands of presses and turns, whatever they are: nothing out of range, nothing that does not fit the screen.
 void anythingAtAll()
 {
@@ -463,8 +624,8 @@ void anythingAtAll()
             (void) r.surface.padColour (c, i & 7);
         (void) r.surface.padHint (i & 15, i & 7);
         const auto& p = r.pattern (r.surface.selected());
-        for (int row = 0; row < p.rows(); ++row)
-            inRange = inRange && p.tracks[(size_t) row].first() + p.tracks[(size_t) row].length() <= maxSteps && p.tracks[(size_t) row].init <= p.tracks[(size_t) row].end;
+        for (int row = 0; row < p.layers(); ++row)
+            inRange = inRange && (p.getMode() < Mode::domino || p.tracks[(size_t) row].end < p.mostSteps (row)) && p.tracks[(size_t) row].first() + p.tracks[(size_t) row].length() <= maxSteps && p.tracks[(size_t) row].init <= p.tracks[(size_t) row].end;
         Action a;
         while (r.project.actions.pop (a))
             inRange = inRange && a.note < 128;
@@ -486,6 +647,8 @@ int main()
     generators();
     luckArpsAndMatrix();
     lanesAreDrawn();
+    stagesAndFiles();
+    songsLoopsAndPerforming();
     anythingAtAll();
     std::printf ("%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;

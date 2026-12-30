@@ -1,5 +1,6 @@
 // Unit tests for the OXI ONE MKII driven as a host drives it: the notes it sends, above all. Run by CTest.
 
+#include "Persistence/OxiOneMidiFile.h"
 #include "Plugin/OxiOneFactoryPresets.h"
 #include "Plugin/OxiOneProcessor.h"
 #include "UI/OxiOneSurface.h"
@@ -21,6 +22,7 @@ namespace
 int failures = 0;
 
 using namespace omega::oxione;
+namespace when = omega::when;
 constexpr double rate = 48000.0;
 constexpr int block = 480; // a hundredth of a second
 
@@ -226,7 +228,66 @@ void isSavedAndLoaded()
         tune->keyArp.turned = -7;
         project.saved[1][1] = std::move (tune);
         project.latch = 1;
+        auto domino = std::make_unique<Pattern>();
+        domino->mode = (std::uint8_t) Mode::domino;
+        domino->steps[1][31].notes = Notes::only (99);
+        domino->tracks[1].end = 31;
+        project.saved[2][0] = std::move (domino);
+        auto saga = std::make_unique<Pattern>();
+        saga->mode = (std::uint8_t) Mode::saga;
+        saga->steps[0][63].changeSound ([] (Sound& s) { s.duration = 11; }); // a rest
+        saga->tracks[0].end = 63;
+        project.saved[2][1] = std::move (saga);
+
+        // A MIDI file of two tracks, longer than is kept, with something in it that is no note.
+        juce::MidiFile file;
+        file.setTicksPerQuarterNote (480);
+        juce::MidiMessageSequence one, two;
+        one.addEvent (juce::MidiMessage::tempoMetaEvent (400000), 0.0);
+        one.addEvent (juce::MidiMessage::controllerEvent (1, 7, 100), 0.0);
+        one.addEvent (juce::MidiMessage::noteOn (1, 60, (juce::uint8) 90), 480.0);
+        one.addEvent (juce::MidiMessage::noteOff (1, 60), 960.0);
+        two.addEvent (juce::MidiMessage::noteOn (2, 72, (juce::uint8) 50), 6 * 480.0 + 9.0);
+        two.addEvent (juce::MidiMessage::noteOff (2, 72), 6 * 480.0 + 250.0);
+        two.addEvent (juce::MidiMessage::noteOn (2, 73, (juce::uint8) 50), 40 * 480.0);
+        two.addEvent (juce::MidiMessage::noteOff (2, 73), 41 * 480.0);
+        file.addTrack (one);
+        file.addTrack (two);
+        const juce::TemporaryFile place (".mid");
+        {
+            juce::FileOutputStream out (place.getFile());
+            CHECK (file.writeTo (out));
+        }
+        const auto clip = readMidiFile (place.getFile());
+        CHECK (clip != nullptr && clip->notes.size() == 2 && clip->bars == 2);
+        if (clip != nullptr && clip->notes.size() == 2)
+            CHECK (clip->notes[0].at == 24 && clip->notes[0].length == 24 && clip->notes[0].velocity == 90 && clip->notes[1].at == 144 && clip->notes[1].length == 12);
+        auto player = std::make_unique<Pattern>();
+        player->mode = (std::uint8_t) Mode::player;
+        player->clip = clip;
+        project.saved[2][2] = std::move (player);
+
+        // What is no MIDI file, or is a broken one, gives nothing and does no harm.
+        CHECK (readMidiFile (juce::File::getCurrentWorkingDirectory().getChildFile ("there is none.mid")) == nullptr);
+        juce::MemoryBlock bytes;
+        CHECK (place.getFile().loadFileAsData (bytes));
+        juce::Random luck (9);
+        for (int i = 0; i < 200; ++i)
+        {
+            auto broken = bytes;
+            for (int n = 0; n < 4; ++n)
+                broken[(size_t) luck.nextInt ((int) broken.getSize())] = (char) luck.nextInt (256);
+            CHECK (place.getFile().replaceWithData (broken.getData(), (size_t) (1 + luck.nextInt ((int) broken.getSize()))));
+            if (const auto read = readMidiFile (place.getFile()))
+                CHECK (! read->notes.empty() && read->bars >= 1 && read->bars <= 8 && read->notes.back().at < 768);
+        }
     }
+    project.songs[2].lanes[6][63] = { 16, 0, SongSlot::other, 77, 3 };
+    project.songs[2].master = 7;
+    project.songOn = 2;
+    project.songIsArmed = true;
+    project.groove = 9;
+    project.grooveTime = -55;
     juce::MemoryBlock saved;
     r.p.getStateInformation (saved);
 
@@ -244,6 +305,16 @@ void isSavedAndLoaded()
         const auto& last = q.saved[1][0]->matrix[3].lanes[Lane::interval].steps[15];
         CHECK (last.value == -5 && last.chance == 33 && q.saved[1][0]->matrix[1].restart == 12 && q.saved[1][0]->matrix[0].lanes[Lane::velocity].steps[7].value == 75);
         CHECK (q.saved[1][1]->tune.notes[11] == 8 && q.saved[1][1]->tune.notes[10] == 4 && q.saved[1][1]->tune.octaves == 3 && q.saved[1][1]->keyArp.turned == -7);
+    }
+    CHECK (q.songs[2].lanes[6][63] == project.songs[2].lanes[6][63] && q.songs[2].master == 7 && q.songs[0].isEmpty() && q.songOn == 2 && q.songIsArmed);
+    CHECK (q.groove == 9 && q.grooveTime == -55 && q.grooveLength == 16);
+    CHECK (q.saved[2][0] != nullptr && q.saved[2][1] != nullptr && q.saved[2][2] != nullptr);
+    if (q.saved[2][0] != nullptr && q.saved[2][1] != nullptr && q.saved[2][2] != nullptr)
+    {
+        CHECK (Notes::at (q.saved[2][0]->steps[1][31].notes, 0) == 99 && q.saved[2][0]->tracks[1].end == 31);
+        CHECK (q.saved[2][1]->steps[0][63].getSound().duration == 11 && q.saved[2][1]->tracks[0].end == 63);
+        const auto& clip = q.saved[2][2]->clip;
+        CHECK (clip != nullptr && clip->notes.size() == 2 && clip->bars == 2 && clip->notes[1].at == 144 && clip->notes[1].note == 72 && ! clip->name.empty());
     }
     CHECK (q.saved[6][15] != nullptr && q.saved[6][14] == nullptr);
     if (q.saved[6][15] != nullptr)

@@ -1,12 +1,17 @@
 #pragma once
 
-#include "Sequencer/OxiOneConditions.h"
+#include "Sequencer/OxiOneClip.h"
 #include "Sequencer/OxiOneScales.h"
+
+#include <Sequencer/Cell.h>
+#include <Sequencer/NoteSet.h>
+#include <Sequencer/StepConditions.h>
+#include <Sequencer/StepDirection.h>
 
 #include <algorithm>
 #include <array>
-#include <atomic>
 #include <cstdint>
+#include <memory>
 
 namespace omega::oxione
 {
@@ -14,9 +19,9 @@ inline constexpr int numSequencers = 8, numRows = 8, maxSteps = 128, pageSteps =
 
 enum class Mode { mono, poly, chord, multitrack, stochastic, matriceal, domino, saga, player, count };
 inline constexpr const char* modeNames[(int) Mode::count] = { "MONO", "POLY", "CHRD", "MULT", "STCH", "MATR", "DOMI", "SAGA", "PLYR" };
-inline constexpr bool modeIsMade (Mode m) { return m <= Mode::matriceal; }
+inline constexpr bool modeIsMade (Mode m) { return m < Mode::count; }
 
-enum class Direction { forwards, reverse, pendulum, random, drunk, pong, count };
+using Direction = StepDirection;
 inline constexpr const char* directionNames[(int) Direction::count] = { "FWD", "REV", "PEND", "RAND", "DRNK", "PONG" };
 
 struct Division { const char* name; double beats; };
@@ -35,29 +40,6 @@ constexpr int divisionTimes (int division, bool faster)
             return i;
     return division;
 }
-
-// One value that any thread may read or write while the pattern plays.
-template <typename T>
-class Cell
-{
-public:
-    Cell (T initially = {}) noexcept : value (initially) {}
-    Cell (const Cell& other) noexcept : value (other.get()) {}
-    Cell& operator= (const Cell& other) noexcept { set (other.get()); return *this; }
-    Cell& operator= (T v) noexcept { set (v); return *this; }
-    operator T() const noexcept { return get(); }
-    T get() const noexcept { return value.load (std::memory_order_relaxed); }
-    void set (T v) noexcept { value.store (v, std::memory_order_relaxed); }
-    template <typename F>
-    void change (F&& f) noexcept // f: T to T; another thread's change in between is not lost
-    {
-        T was = get();
-        while (! value.compare_exchange_weak (was, f (was), std::memory_order_relaxed)) {}
-    }
-
-private:
-    std::atomic<T> value;
-};
 
 // How long a step sounds: 2 to 99 percent of it, or on into the next one. A tie lets the same note ring on and starts another
 // afresh; legato lets the two overlap.
@@ -163,38 +145,7 @@ struct Chord
     }
 };
 
-// Up to eight notes (none is 0, note n is n + 1), kept close together at the low end.
-struct Notes
-{
-    static int at (std::uint64_t w, int i) noexcept { return (int) ((w >> (8 * i)) & 0xff) - 1; }
-    static int count (std::uint64_t w) noexcept { int n = 0; while (n < 8 && at (w, n) >= 0) ++n; return n; }
-    static bool has (std::uint64_t w, int note) noexcept { for (int i = 0; i < 8; ++i) if (at (w, i) == note) return true; return false; }
-    static std::uint64_t only (int note) noexcept { return (std::uint64_t) (std::clamp (note, 0, 127) + 1); }
-    static std::uint64_t without (std::uint64_t w, int note) noexcept
-    {
-        std::uint64_t out = 0;
-        for (int i = 0, n = 0; i < 8; ++i)
-            if (const int v = at (w, i); v >= 0 && v != note)
-                out |= only (v) << (8 * n++);
-        return out;
-    }
-    static std::uint64_t with (std::uint64_t w, int note, int most) noexcept // past the most, the first one goes
-    {
-        w = without (w, note);
-        while (count (w) >= most)
-            w = without (w, at (w, 0));
-        return w | only (note) << (8 * count (w));
-    }
-    template <typename F>
-    static std::uint64_t each (std::uint64_t w, F&& moved) noexcept
-    {
-        std::uint64_t out = 0;
-        for (int i = 0; i < 8 && at (w, i) >= 0; ++i)
-            out = with (out, moved (at (w, i)), 8);
-        return out;
-    }
-    static std::uint64_t checked (std::uint64_t w) noexcept { return each (w, [] (int n) { return std::min (n, 127); }); }
-};
+using Notes = NoteSet;
 
 struct Step
 {
@@ -321,33 +272,24 @@ struct Pattern
     std::array<Matrix, numMatrixTracks> matrix;
     std::array<Track, numRows> tracks;
     std::array<std::array<Step, maxSteps>, numRows> steps;
+    std::shared_ptr<const Clip> clip; // the MIDI file of a PLYR; only ever put into a pattern that is not playing yet
 
     Mode getMode() const noexcept { return (Mode) std::min<int> (mode, (int) Mode::count - 1); }
     int rows() const noexcept { return getMode() == Mode::multitrack ? numRows : getMode() == Mode::matriceal ? numMatrixTracks : 1; }
-    int mostNotes() const noexcept { return getMode() == Mode::poly ? 7 : 1; }
-    ScaleOnRoot scaleOnRoot() const noexcept { return { scale, root }; }
-};
-
-// The step, from 0 to length - 1, that a line is on after count steps.
-inline int stepAt (Direction d, std::int64_t count, int length, int luckOf) noexcept
-{
-    const auto within = [count] (std::int64_t of) { return (int) (((count % of) + of) % of); };
-    switch (d)
+    // The rows of steps there are: a DOMINO's one line falls from its triggers, the first, to its notes, the second.
+    int layers() const noexcept { return getMode() == Mode::domino ? 2 : rows(); }
+    int mostSteps (int row) const noexcept { return getMode() == Mode::domino ? (row == 0 ? 64 : 32) : getMode() == Mode::saga ? 64 : maxSteps; }
+    int mostNotes() const noexcept
     {
-        case Direction::reverse:  return length - 1 - within (length);
-        case Direction::pendulum: { const int at = within (2 * length); return at < length ? at : 2 * length - 1 - at; }
-        case Direction::pong:     { if (length < 2) return 0; const int at = within (2 * length - 2); return at < length ? at : 2 * length - 2 - at; }
-        case Direction::random:   return std::min (length - 1, (int) (luck (count, luckOf, 1) * (float) length));
-        case Direction::drunk:
+        switch (getMode())
         {
-            // Each step depends on the one before it, so it sets out from the first again each time round.
-            int at = 0;
-            for (auto n = count - within (length) + 1; n <= count; ++n)
-                if (const float l = luck (n, luckOf, 2); l >= 0.25f)
-                    at = (at + (l < 0.5f ? length - 1 : 1)) % length;
-            return at;
+            case Mode::poly: case Mode::player: return 7;
+            case Mode::domino: case Mode::saga: return 4;
+            default: return 1;
         }
-        default: return within (length);
     }
-}
+    bool canLoop() const noexcept { return getMode() <= Mode::stochastic; }
+    bool isRecordable() const noexcept { return getMode() <= Mode::multitrack; }
+    ScaleOnRoot scaleOnRoot() const noexcept { return { scales[std::min<size_t> (scale, numScales - 1)].noteMask, root }; }
+};
 } // namespace omega::oxione

@@ -1,11 +1,10 @@
 #pragma once
 
-#include <Sequencer/Random.h>
-
 #include <array>
+#include <cstddef>
 #include <cstdint>
 
-namespace omega::oxione
+namespace omega
 {
 // When a step plays: a chance from 0 to 100 percent, or one of the rules that follow, all as one number.
 namespace when
@@ -28,11 +27,11 @@ enum : int
     never = 0, always = 100,
     firstRatio = 101, firstNotRatio = firstRatio + numRatios, // A:B, the A-th of every B times round; and all but that
     before = firstNotRatio + numRatios, notBefore,            // as the last step before it with a rule did, or not
-    first, notFirst, flow, notFlow,                           // the first time round; while FLOW is held
+    first, notFirst, flow, notFlow,                           // the first time round; while a key of the panel is held
     numConditions
 };
 
-struct Now { std::int64_t round; float luck; bool lastPassed, flowHeld; };
+struct Now { std::int64_t round; float luck; bool lastPassed, keyHeld; };
 
 inline bool passes (int condition, const Now& now) noexcept
 {
@@ -50,10 +49,10 @@ inline bool passes (int condition, const Now& now) noexcept
         case notBefore: return ! now.lastPassed;
         case first:     return now.round == 0;
         case notFirst:  return now.round != 0;
-        case flow:      return now.flowHeld;
-        case notFlow:   return ! now.flowHeld;
+        case flow:      return now.keyHeld;
+        case notFlow:   return ! now.keyHeld;
         default:        return true;
     }
 }
 } // namespace when
-} // namespace omega::oxione
+} // namespace omega
