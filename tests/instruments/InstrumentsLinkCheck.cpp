@@ -23,6 +23,7 @@
 #include "Plugin/Seq1601Processor.h"
 #include "Plugin/Sq1Processor.h"
 #include "Plugin/OxiOneProcessor.h"
+#include "Plugin/Sq64Processor.h"
 #include "Plugin/Bq10Processor.h"
 #include "Plugin/Sy1Processor.h"
 #include "Plugin/Rs9Processor.h"
@@ -280,6 +281,7 @@ int main()
         { [] { return std::make_unique<omega::boomchick::BoomChickProcessor>(); }, omega::products::boomchick.name, "boomchick", "clock" },
         { [] { return std::make_unique<omega::sq1::Sq1Processor>(); }, omega::products::sq1.name, "sq1", "", false, true },
         { [] { return std::make_unique<omega::oxione::OxiOneProcessor>(); }, omega::products::oxione.name, "oxione", "", false, true },
+        { [] { return std::make_unique<omega::sq64::Sq64Processor>(); }, omega::products::sq64.name, "sq64", "", false, true },
     };
 
     // A saved rack names its instruments by type id, so no two may share one.

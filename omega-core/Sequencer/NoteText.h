@@ -1,5 +1,6 @@
 #pragma once
 
+#include <Sequencer/NoteName.h>
 #include <Sequencer/StepNotes.h>
 
 #include <string_view>
@@ -51,17 +52,12 @@ inline void writeNotes (DrumSequencer& steps, StepNotes& notes, int pattern, int
             }
             for (std::size_t i = 0; i < word.size(); ++i)
             {
-                if (word[i] < 'A' || word[i] > 'G')
+                const int note = noteIn (word, i);
+                if (note < 0)
                     continue;
-                static constexpr int ofLetter[7] = { 9, 11, 0, 2, 4, 5, 7 };
-                int semitone = ofLetter[word[i] - 'A'];
-                std::size_t digit = i + 1;
-                if (digit < word.size() && (word[digit] == '#' || word[digit] == 'b'))
-                    semitone += word[digit++] == '#' ? 1 : -1;
-                if (digit >= word.size() || word[digit] < '0' || word[digit] > '9')
-                    continue;
+                --i;
                 StepNote n;
-                n.note = 12 * (word[digit] - '0' + 1) + semitone;
+                n.note = note;
                 n.velocity = 100;
                 n.length = isShort ? StepNote::partsOfStep / 4 : StepNote::partsOfStep * 3 / 4;
                 n.slide = slide;

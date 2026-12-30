@@ -1,6 +1,6 @@
 # Omega
 
-Thirty-four Windows plugins modelled on hardware instruments, and **Omega Rack** to play them together: Moog's four semi-modulars, more synths, three bass line machines, two drum synths, drum machines from 1966 to now, the whole Korg volca range and five sequencers. Most have a sequencer that follows your DAW's transport (play the others from MIDI, or from another instrument's triggers in the rack). The semi-modulars have a full patch bay you can drag cables around.
+Thirty-five Windows plugins modelled on hardware instruments, and **Omega Rack** to play them together: Moog's four semi-modulars, more synths, three bass line machines, two drum synths, drum machines from 1966 to now, the whole Korg volca range and six sequencers. Most have a sequencer that follows your DAW's transport (play the others from MIDI, or from another instrument's triggers in the rack). The semi-modulars have a full patch bay you can drag cables around.
 
 | Plugin | Modelled on | What it is |
 |---|---|---|
@@ -13,6 +13,7 @@ Thirty-four Windows plugins modelled on hardware instruments, and **Omega Rack**
 | **Omega BQ-10** | Behringer BQ-10, after the Korg SQ-10 | Three-row, eight-step voltage sequencer with maths and trigger circuits; plays other instruments, makes no sound itself |
 | **Omega SQ-1** | Korg SQ-1 mk2 | Small two-row, eight-step sequencer with eight ways through its steps, slides, scales of your own and MIDI to CV; plays other instruments, makes no sound itself |
 | **Omega OXI ONE MKII** | OXI Instruments OXI ONE MKII | Eight sequencers on a grid of 128 pads: notes, chords, eight lines of drums, tunes made up by chance or four tracks of ten lanes, up to 128 steps, with chances, repeats and accumulators on every step, and eight voltage and eight gate sockets; plays other instruments, makes no sound itself |
+| **Omega SQ-64** | Korg SQ-64 | Three melody tracks of up to eight notes a step and sixteen drum tracks on 64 pads, 64 steps each, with loops, slices, chains and 64 projects; plays other instruments, makes no sound itself |
 | **Omega SY-1** | Behringer Syncussion SY-1, after the Pearl Syncussion | Two channels of analogue percussion: zaps, falling toms, bells, noise and random notes |
 | **Omega RS-9** | Behringer RS-9, the RD-9's sequencer on its own | Ten tracks of triggers, accents and notes, up to 64 steps, with probability, flams, repeats and a recorded control voltage; plays other instruments, makes no sound itself |
 | **Omega MonoPoly** | Behringer MonoPoly, after the Korg Mono/Poly | Four oscillators shared among the keys in four ways, with sync and cross-modulation between them, one filter, an arpeggiator that takes the oscillators in turn, and chord memory |

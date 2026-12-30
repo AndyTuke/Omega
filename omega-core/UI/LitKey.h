@@ -15,6 +15,7 @@ public:
 
     std::function<void (bool secondary)> onDown;
     std::function<void()> onUp;
+    std::function<void (juce::Point<int>)> onDrag; // the left button still down; where, from this key's top left corner
     std::function<juce::String()> hint;
     std::function<void (juce::Graphics&, juce::Rectangle<float> face, juce::Colour sign, juce::Colour second)> drawSigns;
 
@@ -22,6 +23,7 @@ public:
 
     void paint (juce::Graphics&) override;
     void mouseDown (const juce::MouseEvent&) override;
+    void mouseDrag (const juce::MouseEvent&) override;
     void mouseUp (const juce::MouseEvent&) override;
     void mouseEnter (const juce::MouseEvent&) override { announce(); }
     void mouseExit (const juce::MouseEvent&) override { status.show ({}); }

@@ -48,8 +48,8 @@ void drawKey (juce::Graphics& g, juce::Rectangle<float> face, Key k, juce::Colou
 {
     const auto c = face.getCentre();
     const float strength = light.getBrightness();
-    if (strength > 0.6f)
-        art::glow (g, c, face.getHeight() * 0.75f, light.withAlpha (0.35f));
+    if (strength > 0.8f)
+        art::glow (g, c, face.getHeight() * 0.5f, light.withAlpha (0.16f));
     g.setColour (light);
     switch (k)
     {
@@ -66,7 +66,11 @@ void drawKey (juce::Graphics& g, juce::Rectangle<float> face, Key k, juce::Colou
     }
     static constexpr const char* names[numKeys] = { "TAP", "", "", "", "CONTROL", "GATE", "PITCH", "MOD", "LOOP", "1", "2", "3", "4", "GLOBAL", "PROJECTS", "PATTERNS", "SHIFT", "A", "B", "C", "D" };
     const PanelPrinter p (g, { (float) size::cheek, 0.0f, 1.0f, 1.0f }, light);
-    p.say (names[k], c.x, c.y, k >= keyA ? 13.0f : 9.2f, Face::narrowBold, light);
+    const float capitals = k >= keyA ? 12.5f : 7.8f;
+    auto word = p.lineOf (names[k], capitals, Face::narrowBold); // a little heavier than the typeface goes
+    word.moveRangeOfGlyphs (0, -1, c.x - word.getBoundingBox (0, -1, true).getWidth() * 0.5f, c.y + capitals * 0.5f);
+    word.draw (g);
+    PanelPrinter::thicken (g, word, 5.0f);
 }
 
 void drawPad (juce::Graphics& g, juce::Rectangle<float> face, juce::Colour light)
@@ -173,7 +177,7 @@ void printPanel (juce::Graphics& g, const juce::String& title, const juce::Strin
         legend (legends[i], column (i + 4));
         if (i == 3 || i == 8 || i >= 10)
             continue;
-        p.line ({ { column (i + 4) + widthOf (legends[i]) * 0.5f + 7, legendRow }, { column (i + 5) - widthOf (legends[i + 1]) * 0.5f - 7, legendRow } }, ink, 1.0f);
+        p.line ({ { column (i + 4) + widthOf (legends[i]) * 0.5f + 5, legendRow }, { column (i + 5) - widthOf (legends[i + 1]) * 0.5f - 5, legendRow } }, ink, 1.0f);
     }
     p.line ({ { 1137, keyRow }, { 1144, keyRow }, { 1144, legendRow }, { 1137, legendRow } }, ink, 1.0f); // SHIFT, and what it reaches
 }

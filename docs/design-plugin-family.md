@@ -25,7 +25,7 @@ A family of Windows VST3 + CLAP synth and sequencer plugins, each modelled on a 
 | The Volca range | Korg volca beats, bass, keys, fm, kick, nubass, drum, modular | Eight small instruments with sequences of up to 64 steps that remember every knob. Names: [design-naming.md](design-naming.md). |
 | Grid sequencer (OXI ONE MKII) | OXI Instruments OXI ONE MKII | Eight sequencers on a 16 by 8 pad grid, each in one of nine modes, with eight voltage and eight gate sockets. No sound of its own. |
 | Bass line synth (to be written) | Roland TB-303 | One oscillator, a diode filter and a pattern sequencer with accent and slide, worked out from the original's circuit. |
-| Poly sequencer (to be written) | Korg SQ-64 | Three melody tracks of up to eight notes a step and sixteen drum tracks, 64 steps each, with voltage, gate and trigger sockets. No sound of its own. |
+| Poly sequencer | Korg SQ-64 | Three melody tracks of up to eight notes a step and sixteen drum tracks, 64 steps each, with voltage, gate and trigger sockets. No sound of its own. |
 | Omega Rack (owner name, 2026-12-23) | none (an Omega container) | Eight slots, each holding any Omega instrument or nothing, patched together with cables, with a basic mixer. Plugin and Standalone. See "Hosting instruments: Omega Rack" below and [rack/design.md](rack/design.md). |
 
 Product names, plugin codes and folder names are set by the owner and recorded in [design-naming.md](design-naming.md) before a product folder is created.
@@ -210,7 +210,7 @@ The patchable synths (DFAM, Subharmonicon, Mother-32) share `Plugin/SynthProcess
 - **In the rack** it is one device in one sequencer slot, never eight. Sequencer n sends on MIDI channel n at first, which is the channel sound slot n listens to.
 - **Notes inside the rack** (new, for every sequencer; a stage of its own in omega-rack). Today a slot's notes go nowhere there: only cables do. Chords need notes, so a sequencer's slot gets a switch, NOTES TO SLOTS, saved with the rack and off unless turned on, so that old racks do not change. On, its notes go to the sound slots by their MIDI channel setting, one engine sample later like a cable, and never to another sequencer. `sendNote` then hands the note to whoever drives the engine instead of the host's buffer; omega-core does not say who that is.
 
-**The 64-pad sequencer** (ruling 2026-12-30, for the Omega SQ-64; to be written with it). Three melody tracks and a drum track of sixteen, on four rows of sixteen keys; no sound of its own. `Sq64Processor` derives from `SequencerProcessor` and is one device in one sequencer slot of the rack. What the grid sequencer's ruling says about parameters, edits, saving, place, notes and the rack holds for it too.
+**The 64-pad sequencer** (ruling 2026-12-30, for the Omega SQ-64). Three melody tracks and a drum track of sixteen, on four rows of sixteen keys; no sound of its own. `Sq64Processor` derives from `SequencerProcessor` and is one device in one sequencer slot of the rack. What the grid sequencer's ruling says about parameters, edits, saving, place, notes and the rack holds for it too.
 
 - **Out of the OXI ONE and into `omega-core/Sequencer/` first**, as both need them; the OXI ONE moves onto them, with its sound and its saved numbers unchanged:
   - `Cell.h`: one atomic value any thread may read or write.

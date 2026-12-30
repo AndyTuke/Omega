@@ -42,6 +42,12 @@ void LitKey::mouseDown (const juce::MouseEvent& e)
     repaint();
 }
 
+void LitKey::mouseDrag (const juce::MouseEvent& e)
+{
+    if (isDown && onDrag && ! e.mods.isRightButtonDown())
+        onDrag (e.getPosition());
+}
+
 void LitKey::mouseUp (const juce::MouseEvent&)
 {
     if (std::exchange (isDown, false) && onUp)

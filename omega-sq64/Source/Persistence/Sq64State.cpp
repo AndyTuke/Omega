@@ -15,14 +15,16 @@ std::uint64_t fromHex (const juce::String& s) { return (std::uint64_t) s.getHexV
 std::uint64_t checkedName (std::uint64_t name)
 {
     std::uint64_t checked = 0;
-    for (int i = 0; name != 0 && i < Name::size; ++i)
-        checked = Name::with (checked, i, Name::letter (name, i));
+    for (int i = 0; i < Name::size; ++i)
+        if ((name >> (8 * i) & 0xff) != 0)
+            checked = Name::with (checked, i, Name::letter (name, i));
     return checked;
 }
+} // namespace
+
 struct Chains { Content& c; };
 struct Places { Content& c; };
 struct Panel { Project& p; };
-} // namespace
 
 // Groups of small numbers, each saved as one line of text in this order.
 template <typename F> void eachOf (Pattern& p, F&& f)

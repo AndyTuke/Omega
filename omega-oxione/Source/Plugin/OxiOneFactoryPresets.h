@@ -4,6 +4,7 @@
 #include "Sequencer/OxiOneProject.h"
 
 #include <Plugin/FactoryPreset.h>
+#include <Sequencer/NoteName.h>
 
 #include <functional>
 #include <string>
@@ -15,16 +16,6 @@ namespace omega::oxione
 // by / for a chord, then any of: _ tied on, ' louder, , softer, *3 three times, ? every other time.
 namespace write
 {
-inline int noteIn (const std::string& w, size_t& i)
-{
-    constexpr int ofLetter[] = { 9, 11, 0, 2, 4, 5, 7 }; // A to G
-    int note = ofLetter[w[i++] - 'A'];
-    if (i < w.size() && w[i] == '#') { ++note; ++i; }
-    const bool below = i < w.size() && w[i] == '-';
-    if (below) ++i;
-    const int octave = w[i++] - '0';
-    return note + (2 + (below ? -octave : octave)) * 12;
-}
 inline void line (Pattern& p, int row, const std::string& text, int gatePercent = 50)
 {
     int at = 0;
@@ -47,7 +38,7 @@ inline void line (Pattern& p, int row, const std::string& text, int gatePercent 
         }
         else
             do
-                notes = Notes::with (notes, noteIn (w, c), 7);
+                notes = Notes::with (notes, noteIn (w, c, 3), 7);
             while (c < w.size() && w[c] == '/' && ++c);
         step.notes = notes;
         step.changeSound ([&] (Sound& s)

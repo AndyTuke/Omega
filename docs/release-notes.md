@@ -644,12 +644,18 @@ First version.
 
 - **New:** the Omega OXI ONE MKII, eight sequencers on a grid of 128 pads, after the OXI ONE MKII. Each plays single notes, several at once, chords by name, eight lines of drums, tunes it makes up itself, four tracks whose notes, lengths and chances all go round separately, a rhythm that moves a tune on one note at a time, notes that each last as long as you say, or a MIDI file. Patterns are up to 128 steps long and run forwards, backwards or wandering. Every step has its own velocity, length, repeats, chance and conditions, and can climb a little each time it plays. Sixteen patterns for each sequencer, recording from the pads or your keyboard, undo and redo, and eight voltage and eight gate sockets on its back edge. It makes no sound: it plays your other instruments over MIDI, or through cables in the rack. Arpeggiators, rolls, pattern generators and made-up drums are there, and one sequencer can take its notes from another's chords. Each sequencer has eight lanes of modulation and two LFOs, which move the sequencer itself or your other instruments. Four songs, loops, grooves, a page for performing and snapshots to come back to. (78)
 
+## Omega SQ-64
+
+### Next release · In testing
+
+- **New:** the Omega SQ-64, a sequencer of three melody tracks and sixteen drum tracks on 64 pads, after the Korg SQ-64. A melody step holds up to eight notes, played together, one by one or as an arpeggio; each track has sixteen patterns of up to 64 steps, forwards, backwards, there and back or by luck, at its own speed and length. Steps can be tied, slid, cut into slices, moved early or late, and played only now and then. Loop any few steps while it plays, chain patterns, and keep 64 projects. It makes no sound: it plays other instruments by notes or, in the Rack, by cable. (83)
+
 ## Omega Rack
 
 ### Next release · In testing
 
 - **New:** eight sounds, each with its own mixer channel, and up to eight sequencers beside them that take none. Racks you saved before open as they were, with their sequencers in the new places. (70)
-- **New:** the Omega Grind, Omega Volca Sample, Omega Volca Beats, Omega Volca Bass, Omega Volca Nubass, Omega Volca Keys, Omega Volca FM, Omega Volca Kick, Omega Volca Drum, Omega Volca Modular, Omega Boom Chick, Omega SQ-1 and Omega OXI ONE MKII can go in a slot. (72, 73, 74, 75, 76, 78)
+- **New:** the Omega Grind, Omega Volca Sample, Omega Volca Beats, Omega Volca Bass, Omega Volca Nubass, Omega Volca Keys, Omega Volca FM, Omega Volca Kick, Omega Volca Drum, Omega Volca Modular, Omega Boom Chick, Omega SQ-1, Omega OXI ONE MKII and Omega SQ-64 can go in a slot. (72, 73, 74, 75, 76, 78, 83)
 - **New:** sounds sent over MIDI, such as a DX7 file for the Volca FM or samples for the Volca Sample, reach the instruments in the rack. (76)
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
 - **Improved:** an instrument that tells MIDI channels apart, such as the SY-1, now plays the same in every slot: the slot's channel counts as channel 1. Set the slot to All to send it several channels. (75)

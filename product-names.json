@@ -237,6 +237,13 @@
     "panelLine2": "",
     "formerName": ""
   },
+  "sq64": {
+    "name": "Omega SQ-64",
+    "panelTitle": "SQ-64",
+    "panelLine1": "POLY SEQUENCER",
+    "panelLine2": "",
+    "formerName": ""
+  },
   "rack": {
     "name": "Omega Rack",
     "panelTitle": "OMEGA RACK",

@@ -99,6 +99,7 @@ add_subdirectory(omega-volcamodular)
 add_subdirectory(omega-boomchick)
 add_subdirectory(omega-sq1)
 add_subdirectory(omega-oxione)
+add_subdirectory(omega-sq64)
 
 # Omega Rack holds the instruments above, so it comes after them.
 add_subdirectory(omega-rack)

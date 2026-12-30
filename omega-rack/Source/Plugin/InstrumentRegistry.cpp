@@ -15,6 +15,7 @@
 #include "Plugin/Bq10Processor.h"
 #include "Plugin/Sq1Processor.h"
 #include "Plugin/OxiOneProcessor.h"
+#include "Plugin/Sq64Processor.h"
 #include "Plugin/Sy1Processor.h"
 #include "Plugin/Rs9Processor.h"
 #include "Plugin/MonoPolyProcessor.h"
@@ -74,6 +75,7 @@ const std::vector<InstrumentType>& instrumentTypes()
         { InstrumentType::drums, &boomchick::BoomChickProcessor::product,                     [] { return std::make_unique<boomchick::BoomChickProcessor>(); } },
         { InstrumentType::sequencers, &sq1::Sq1Processor::product,                   [] { return std::make_unique<sq1::Sq1Processor>(); } },
         { InstrumentType::sequencers, &oxione::OxiOneProcessor::product,                    [] { return std::make_unique<oxione::OxiOneProcessor>(); } },
+        { InstrumentType::sequencers, &sq64::Sq64Processor::product,                 [] { return std::make_unique<sq64::Sq64Processor>(); } },
     };
     return types;
 }

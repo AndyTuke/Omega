@@ -64,6 +64,9 @@ void Sq64Processor::readPanel()
 
 omega::StereoSample Sq64Processor::tickEngine() noexcept
 {
+    if (programToSend.load (std::memory_order_relaxed) >= 0)
+        if (const int program = programToSend.exchange (-1, std::memory_order_relaxed), channel = data.globals.sendsProgram; program >= 0 && channel > 0)
+            sendControl (juce::MidiMessage::programChange (channel, program));
     engine.tick();
     for (int i = 0; i < numLights; ++i) // a trigger is shorter than a block
         brightest[(size_t) i] = std::max (brightest[(size_t) i], std::fabs (engine.patchBay().readOutput (i)));
@@ -92,9 +95,6 @@ void Sq64Processor::endBlock()
             lights[i].store (now, std::memory_order_relaxed);
     }
     runs.store (engine.isRunning(), std::memory_order_relaxed);
-    if (const int program = programToSend.exchange (-1, std::memory_order_relaxed); program >= 0)
-        if (const int channel = data.globals.sendsProgram; channel > 0)
-            sendControl (juce::MidiMessage::programChange (channel, program));
 }
 
 // One number that is the same in two devices only while every line of both is on the same step.

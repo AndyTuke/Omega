@@ -111,6 +111,7 @@ struct Project
     mutable std::recursive_mutex lock;
     PatternShelf<Content> shelf { 1 };
     Content& content() { return shelf.edited (0); }
+    const Content& content() const { return shelf.edited (0); }
     Globals globals;
     std::array<Loop, numLines> loops;
     ActionQueue<Action> actions;

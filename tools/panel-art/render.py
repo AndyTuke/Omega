@@ -1368,6 +1368,43 @@ def oxione_face():
     keys += [at(lambda: rubber(65, 43), x, 1050) for x in (411, 507, 604)]
     front(ink, screws=(), rough=0.44, shine=0.22, fixtures=pads + keys + [at(turned_knob, x, 685) for x in (297, 432, 570, 707)])
 
+# The SQ-64's front (Sq64Print.h): a dark grey powder-coated plate, its flat grey rubber keys and pads, a band of black glass with
+# six tall grey knobs, clear bars let into its top edge; and above it the case's back edge, where the sockets are. The plugin
+# draws only the light.
+SQ_X, SQ_Y = (lambda x: 22 + (x - 34) * 1.2873), (lambda y: (y - 101.5) * 1.2873)
+def grey_key(w, h):
+    q = 3.4
+    corners = [(-w / 2 + q, -h / 2 + q), (w / 2 - q, -h / 2 + q), (w / 2 - q, h / 2 - q), (-w / 2 + q, h / 2 - q)]
+    moulded(corners, q, [(-2.4, 0.05), (-2.4, 0.1)], dark_hole())
+    m = material('grey-rubber', (0.066, 0.070, 0.077), 0.0, 0.58, 0.28, bump=('noise', 1.6, 0.14, 0.08))
+    moulded(corners, q, [(0.0, 0.0), (0.0, 4.6), (0.35, 5.6), (1.0, 6.2), (1.8, 6.4), (2.8, 6.45), (3.2, 6.5)], m, 60)
+def grey_knob():  # radius 30 at its foot, 28 at its top: soft-touch plastic, quite plain
+    lathe('gap', [(32.0, 0.1), (28.0, 0.1)], dark_hole(), 128)
+    m = material('soft-grey', (0.062, 0.066, 0.073), 0.0, 0.50, 0.32, bump=('noise', 2.2, 0.08, 0.05))
+    lathe('knob', [(30.4, 0.6), (29.4, 23.0), (28.8, 25.0), (27.4, 26.0), (25.0, 26.3), (0.01, 26.3)], m, 256, None, 40)
+def black_glass(w, h):
+    corners = [(-w / 2 + 1, -h / 2 + 1), (w / 2 - 1, -h / 2 + 1), (w / 2 - 1, h / 2 - 1), (-w / 2 + 1, h / 2 - 1)]
+    moulded(corners, 1.0, [(0.0, 0.0), (0.0, 0.25), (0.3, 0.45)], material('glass', (0.0016, 0.0016, 0.0019), 0.0, 0.14, 0.07))
+def sq64_face():
+    ink = Ink((0.0180, 0.0185, 0.0195))
+    np = ink.np
+    box = lambda l, t, r, b, corner=2: ink.box(SQ_X(l), SQ_Y(t), SQ_X(r), SQ_Y(b), corner)
+    ink.print([ink.box(0, 137.5, 1500, 141.5, 0)], (0.0015, 0.0015, 0.0018))
+    ink.print([ink.box(23, 141, 1477, 638, 3)], (0.0640, 0.0660, 0.0690))
+    speck = np.random.default_rng(64).normal(0.0, 1.0, (ink.X.shape[0] // 2 + 1, ink.X.shape[1] // 2 + 1)).astype(np.float32)
+    ink.colour *= np.clip(1.0 + 0.24 * speck.repeat(2, 0).repeat(2, 1)[:ink.X.shape[0], :ink.X.shape[1]], 0.4, 1.9)[..., None]
+    ink.print([box(38.6, 258.6, 1161, 340, 1)], (0.0900, 0.0920, 0.0960))
+    bars = [489 + 36.55 * i for i in range(9)] + [818.3 + 36.7 * i for i in range(8)]
+    ink.print([box(x - 3.5, 211.3, x + 3.5, 237.2, 1) for x in bars], (0.27, 0.28, 0.30))
+    ink.print([box(91.4 - 3.5, 211.3, 91.4 + 3.5, 237.2, 1)], (0.80, 0.80, 0.86))
+    at = lambda model, x, y: (model, SQ_X(x), SQ_Y(y))
+    column, row = (lambda c: 161 + 63.1 * c), (lambda r: 412 + 46.6 * r)
+    keys = [at(lambda: grey_key(65, 42.5), x, row(r)) for r in range(4) for x in [91.5] + [column(c) for c in range(16)]]
+    keys += [at(lambda: grey_key(65, 23), x, 364) for x in [91.5] + [column(c) for c in (0, 1, 2, 3, 6, 7, 8, 9, 11, 12, 13, 15)]]
+    keys += [at(lambda w=w: grey_key(w, 43.5), x, 300) for x, w in ((91, 65), (343.4, 48.5), (393.5, 48.5), (451, 64.5))]
+    knobs = [at(grey_knob, x, 300) for x in (159, 254, 791, 917.5, 1013, 1109)]
+    front(ink, screws=[(58, 71.5), (1442, 71.5)], rough=0.50, shine=0.24, fixtures=[at(lambda: black_glass(1120.8 * 1.2873, 79.6 * 1.2873), 599.8, 299.4)] + keys + knobs)
+
 # The walnut ends: a real board, 22 wide, with its outer edge rounded over, lit like everything else.
 def wood(left):
     m = material('walnut', (0.2, 0.1, 0.05), 0.0, 0.36, 0.45)
@@ -1489,7 +1526,7 @@ parts += [('plug-collar', plug_collar, 11, 11),
           ('face-td3', td3_face, FACE_W / 2, FACE_H / 2), ('face-td3mo', td3mo_face, FACE_W / 2, FACE_H / 2),
           ('face-grind', grind_face, FACE_W / 2, FACE_H / 2),
           ('face-volcasample', volcasample_face, FACE_W / 2, FACE_H / 2), ('face-volcabeats', volcabeats_face, FACE_W / 2, FACE_H / 2), ('face-volcabass', volcabass_face, FACE_W / 2, FACE_H / 2), ('face-volcanubass', volcanubass_face, FACE_W / 2, FACE_H / 2), ('face-volcakeys', volcakeys_face, FACE_W / 2, FACE_H / 2), ('face-volcafm', volcafm_face, FACE_W / 2, FACE_H / 2), ('face-volcakick', volcakick_face, FACE_W / 2, FACE_H / 2), ('face-volcadrum', volcadrum_face, FACE_W / 2, FACE_H / 2), ('face-volcamodular', volcamodular_face, FACE_W / 2, FACE_H / 2), ('face-boomchick', boomchick_face, FACE_W / 2, FACE_H / 2),
-          ('face-sq1', sq1_face, FACE_W / 2, FACE_H / 2), ('face-oxione', oxione_face, FACE_W / 2, FACE_H / 2), ('face-tb303', tb303_face, FACE_W / 2, FACE_H / 2)]
+          ('face-sq1', sq1_face, FACE_W / 2, FACE_H / 2), ('face-oxione', oxione_face, FACE_W / 2, FACE_H / 2), ('face-sq64', sq64_face, FACE_W / 2, FACE_H / 2), ('face-tb303', tb303_face, FACE_W / 2, FACE_H / 2)]
 shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small', small_knob, 40, 40),
            ('shadow-knob-skirted', skirted_knob, 58, 58),
            ('shadow-toggle-up', lambda: toggle(1), 36, 40), ('shadow-toggle-middle', lambda: toggle(0), 36, 40),
