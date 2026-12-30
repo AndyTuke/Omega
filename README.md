@@ -1,6 +1,6 @@
 # Omega
 
-Twenty-four Windows plugins modelled on hardware instruments, and **Omega Rack** to play them together: Moog's four semi-modulars, five more synths, two drum synths, eight drum machines, a sample player and four sequencers. Most have a sequencer that follows your DAW's transport (play the others from MIDI, or from another instrument's triggers in the rack). The semi-modulars have a full patch bay you can drag cables around.
+Thirty-four Windows plugins modelled on hardware instruments, and **Omega Rack** to play them together: Moog's four semi-modulars, more synths, three bass line machines, two drum synths, drum machines from 1966 to now, the whole Korg volca range and five sequencers. Most have a sequencer that follows your DAW's transport (play the others from MIDI, or from another instrument's triggers in the rack). The semi-modulars have a full patch bay you can drag cables around.
 
 | Plugin | Modelled on | What it is |
 |---|---|---|
@@ -62,40 +62,60 @@ Click one to see it larger.
 <td align="center" width="50%"><a href="docs/images/monopoly.jpg"><img src="docs/images/monopoly.jpg" alt="Omega MonoPoly"></a><br><b>Omega MonoPoly</b></td>
 </tr>
 <tr>
+<td align="center" width="50%"><a href="docs/images/tb303.jpg"><img src="docs/images/tb303.jpg" alt="Omega TB-303"></a><br><b>Omega TB-303</b></td>
 <td align="center" width="50%"><a href="docs/images/td3.jpg"><img src="docs/images/td3.jpg" alt="Omega TD-3"></a><br><b>Omega TD-3</b></td>
+</tr>
+<tr>
 <td align="center" width="50%"><a href="docs/images/td3mo.jpg"><img src="docs/images/td3mo.jpg" alt="Omega TD-3-MO"></a><br><b>Omega TD-3-MO</b></td>
-</tr>
-<tr>
 <td align="center" width="50%"><a href="docs/images/grind.jpg"><img src="docs/images/grind.jpg" alt="Omega Grind"></a><br><b>Omega Grind</b></td>
+</tr>
+<tr>
 <td align="center" width="50%"><a href="docs/images/sy1.jpg"><img src="docs/images/sy1.jpg" alt="Omega SY-1"></a><br><b>Omega SY-1</b></td>
-</tr>
-<tr>
 <td align="center" width="50%"><a href="docs/images/sds3.jpg"><img src="docs/images/sds3.jpg" alt="Omega SDS-3"></a><br><b>Omega SDS-3</b></td>
+</tr>
+<tr>
 <td align="center" width="50%"><a href="docs/images/minipops7.jpg"><img src="docs/images/minipops7.jpg" alt="Omega Mini Pops 7"></a><br><b>Omega Mini Pops 7</b></td>
-</tr>
-<tr>
 <td align="center" width="50%"><a href="docs/images/rd78.jpg"><img src="docs/images/rd78.jpg" alt="Omega RD-78"></a><br><b>Omega RD-78</b></td>
+</tr>
+<tr>
 <td align="center" width="50%"><a href="docs/images/rd6.jpg"><img src="docs/images/rd6.jpg" alt="Omega RD-6"></a><br><b>Omega RD-6</b></td>
-</tr>
-<tr>
 <td align="center" width="50%"><a href="docs/images/rd8.jpg"><img src="docs/images/rd8.jpg" alt="Omega RD-8"></a><br><b>Omega RD-8</b></td>
+</tr>
+<tr>
 <td align="center" width="50%"><a href="docs/images/rd9.jpg"><img src="docs/images/rd9.jpg" alt="Omega RD-9"></a><br><b>Omega RD-9</b></td>
-</tr>
-<tr>
 <td align="center" width="50%"><a href="docs/images/bmx.jpg"><img src="docs/images/bmx.jpg" alt="Omega BMX"></a><br><b>Omega BMX</b></td>
-<td align="center" width="50%"><a href="docs/images/lmdrum.jpg"><img src="docs/images/lmdrum.jpg" alt="Omega LmDrum"></a><br><b>Omega LmDrum</b></td>
 </tr>
 <tr>
+<td align="center" width="50%"><a href="docs/images/lmdrum.jpg"><img src="docs/images/lmdrum.jpg" alt="Omega LmDrum"></a><br><b>Omega LmDrum</b></td>
+<td align="center" width="50%"><a href="docs/images/boomchick.jpg"><img src="docs/images/boomchick.jpg" alt="Omega Boom Chick"></a><br><b>Omega Boom Chick</b></td>
+</tr>
+<tr>
+<td align="center" width="50%"><a href="docs/images/volcasample.jpg"><img src="docs/images/volcasample.jpg" alt="Omega Volca Sample"></a><br><b>Omega Volca Sample</b></td>
+<td align="center" width="50%"><a href="docs/images/volcabeats.jpg"><img src="docs/images/volcabeats.jpg" alt="Omega Volca Beats"></a><br><b>Omega Volca Beats</b></td>
+</tr>
+<tr>
+<td align="center" width="50%"><a href="docs/images/volcabass.jpg"><img src="docs/images/volcabass.jpg" alt="Omega Volca Bass"></a><br><b>Omega Volca Bass</b></td>
+<td align="center" width="50%"><a href="docs/images/volcanubass.jpg"><img src="docs/images/volcanubass.jpg" alt="Omega Volca Nubass"></a><br><b>Omega Volca Nubass</b></td>
+</tr>
+<tr>
+<td align="center" width="50%"><a href="docs/images/volcakeys.jpg"><img src="docs/images/volcakeys.jpg" alt="Omega Volca Keys"></a><br><b>Omega Volca Keys</b></td>
+<td align="center" width="50%"><a href="docs/images/volcafm.jpg"><img src="docs/images/volcafm.jpg" alt="Omega Volca FM"></a><br><b>Omega Volca FM</b></td>
+</tr>
+<tr>
+<td align="center" width="50%"><a href="docs/images/volcakick.jpg"><img src="docs/images/volcakick.jpg" alt="Omega Volca Kick"></a><br><b>Omega Volca Kick</b></td>
+<td align="center" width="50%"><a href="docs/images/volcadrum.jpg"><img src="docs/images/volcadrum.jpg" alt="Omega Volca Drum"></a><br><b>Omega Volca Drum</b></td>
+</tr>
+<tr>
+<td align="center" width="50%"><a href="docs/images/volcamodular.jpg"><img src="docs/images/volcamodular.jpg" alt="Omega Volca Modular"></a><br><b>Omega Volca Modular</b></td>
 <td align="center" width="50%"><a href="docs/images/seq1601.jpg"><img src="docs/images/seq1601.jpg" alt="Omega 1601"></a><br><b>Omega 1601</b></td>
+</tr>
+<tr>
 <td align="center" width="50%"><a href="docs/images/bq10.jpg"><img src="docs/images/bq10.jpg" alt="Omega BQ-10"></a><br><b>Omega BQ-10</b></td>
+<td align="center" width="50%"><a href="docs/images/sq1.jpg"><img src="docs/images/sq1.jpg" alt="Omega SQ-1"></a><br><b>Omega SQ-1</b></td>
 </tr>
 <tr>
 <td align="center" width="50%"><a href="docs/images/rs9.jpg"><img src="docs/images/rs9.jpg" alt="Omega RS-9"></a><br><b>Omega RS-9</b></td>
-<td align="center" width="50%"><a href="docs/images/volcasample.jpg"><img src="docs/images/volcasample.jpg" alt="Omega Volca Sample"></a><br><b>Omega Volca Sample</b></td>
-</tr>
-<tr>
-<td align="center" width="50%"><a href="docs/images/boomchick.jpg"><img src="docs/images/boomchick.jpg" alt="Omega Boom Chick"></a><br><b>Omega Boom Chick</b></td>
-<td align="center" width="50%"><a href="docs/images/sq1.jpg"><img src="docs/images/sq1.jpg" alt="Omega SQ-1"></a><br><b>Omega SQ-1</b></td>
+<td align="center" width="50%"><a href="docs/images/oxione.jpg"><img src="docs/images/oxione.jpg" alt="Omega OXI ONE MKII"></a><br><b>Omega OXI ONE MKII</b></td>
 </tr>
 </table>
 
@@ -131,13 +151,22 @@ Omega follows the hardware closely, so the original owner's manuals are the best
 
 These have a user manual of their own, in their zip:
 
+- [Omega TB-303](docs/tb303/Omega%20TB-303%20User%20Manual.docx)
+- [Omega Grind](docs/grind/Omega%20Grind%20User%20Manual.docx)
+- [Omega Mini Pops 7](docs/minipops7/Omega%20Mini%20Pops%207%20User%20Manual.docx)
 - [Omega BMX](docs/bmx/Omega%20BMX%20User%20Manual.docx)
 - [Omega LmDrum](docs/lmdrum/Omega%20LmDrum%20User%20Manual.docx)
-- [Omega Mini Pops 7](docs/minipops7/Omega%20Mini%20Pops%207%20User%20Manual.docx)
-- [Omega Grind](docs/grind/Omega%20Grind%20User%20Manual.docx)
-- [Omega Volca Sample](docs/volcasample/Omega%20V-Sample%20User%20Manual.docx)
-- [Omega Boom Chick](docs/boomchick/Omega%20BC-5%20User%20Manual.docx)
-- [Omega SQ-1](docs/sq1/Omega%20AB-16%20User%20Manual.docx)
+- [Omega Boom Chick](docs/boomchick/Omega%20Boom%20Chick%20User%20Manual.docx)
+- [Omega Volca Sample](docs/volcasample/Omega%20Volca%20Sample%20User%20Manual.docx)
+- [Omega Volca Beats](docs/volcabeats/Omega%20Volca%20Beats%20User%20Manual.docx)
+- [Omega Volca Bass](docs/volcabass/Omega%20Volca%20Bass%20User%20Manual.docx)
+- [Omega Volca Nubass](docs/volcanubass/Omega%20Volca%20Nubass%20User%20Manual.docx)
+- [Omega Volca Keys](docs/volcakeys/Omega%20Volca%20Keys%20User%20Manual.docx)
+- [Omega Volca FM](docs/volcafm/Omega%20Volca%20FM%20User%20Manual.docx)
+- [Omega Volca Kick](docs/volcakick/Omega%20Volca%20Kick%20User%20Manual.docx)
+- [Omega Volca Drum](docs/volcadrum/Omega%20Volca%20Drum%20User%20Manual.docx)
+- [Omega Volca Modular](docs/volcamodular/Omega%20Volca%20Modular%20User%20Manual.docx)
+- [Omega SQ-1](docs/sq1/Omega%20SQ-1%20User%20Manual.docx)
 - [Omega Rack](docs/rack/Omega%20Rack%20User%20Manual.docx)
 
 What's new in each release: [docs/release-notes.md](docs/release-notes.md).
