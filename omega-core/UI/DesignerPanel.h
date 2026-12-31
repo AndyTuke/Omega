@@ -69,7 +69,7 @@ protected:
     juce::String fillHint() const override;
 
 private:
-    enum KeyMode { choosePattern, writeSteps }; // the "mode" parameter
+    enum KeyMode { choosePattern, writeSteps, chooseSongs }; // the "mode" parameter
     enum Data { tempoData, swingData, chanceData, flamData, numData };
     enum Function { midi, usb, clock, map, prefs, filter, poly, random, chance, flam, repeats, firstScale }; // of the step keys after SETTINGS
     static constexpr int keysPerPage = 16, firstFill = 12; // of each sixteen patterns the last four are the fills
@@ -80,7 +80,12 @@ private:
     void addRepeats();
     void addStepKeys();
 
-    bool isChoosingPatterns() const { return armed == Armed::copy || (choiceOf ("mode") == choosePattern && ! isMarking() && armed != Armed::length && armed != Armed::settings); }
+    bool isChoosingPatterns() const { return (armed == Armed::copy && ! keysAreForSongs()) || (choiceOf ("mode") == choosePattern && ! isMarking() && armed != Armed::length && armed != Armed::settings); }
+    bool isChoosingSongs() const { return choiceOf ("mode") == chooseSongs && ! isMarking() && armed != Armed::length && armed != Armed::settings; }
+    // In PATTERN with AUTO SCROLL and RECORD on, a step key puts its pattern in the song.
+    bool isWritingSong() const { return isChoosingPatterns() && armed != Armed::copy && isPlayingSongs() && isRecording(); }
+    bool keysAreForSongs() const override { return choiceOf ("mode") == chooseSongs; }
+    bool keysAreForParts() const override { return isWritingSong() && partNow().times > 0; }
     bool isMarking() const { return armed >= Armed::poly; } // SETTINGS has given the step keys a job that lasts
     int lengthOfVoice() const; // its own, or the pattern's
     bool canAccentSteps() const { return layout.stepAccents && voice() >= processor.machine().firstVoice; }
@@ -94,6 +99,8 @@ private:
     int countShown() const; // 0 to 3, or -1
     void changeData (int steps);
     juce::String dataText() const;
+    static juce::String digitsFor (int pattern);
+    bool scrollsSong() const { return (isChoosingPatterns() || isChoosingSongs()) && armed != Armed::copy && isPlayingSongs() && partNow().times > 0; } // << and >>
     bool hasJob() const { return armed == Armed::own; }
 
     const Layout layout;
@@ -102,6 +109,7 @@ private:
     std::array<LedButton*, 4> countKeys {};
     DigitDisplay* digits = nullptr;
     int page = 0;                // which sixteen steps the keys show
+    bool dataIsTimes = false;    // while writing a song the wheel sets the part's repeats
     bool following = true;       // ... goes along with the playing step
     int data = tempoData;        // what the display shows and the wheel turns
     bool accentNew = false;      // ACCENT is on

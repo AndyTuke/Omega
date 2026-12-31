@@ -102,7 +102,12 @@ void DrumPanelBase::addTransport (Place record, Place stopAt, Place playAt, Look
 
     auto& stop = key (stopAt, look, {}, fixed ("STOP: in a DAW the pattern rests though the DAW goes on"));
     stop.drawSign = [] (juce::Graphics& g, juce::Point<float> c) { g.fillRect (juce::Rectangle<float> (14.0f, 14.0f).withCentre (c)); };
-    stop.onDown = [this] (bool) { processor.stopSequencer(); setChoice ("record", 0); };
+    stop.onDown = [this] (bool)
+    {
+        processor.stopSequencer();
+        setChoice ("record", 0);
+        processor.setFirstBar (songPart = 0);
+    };
     auto& play = key (playAt, look, {}, fixed ("PAUSE / PLAY: in a DAW the pattern plays while the DAW does, and this stops it or brings it back in time. Without one, it starts and stops it"));
     play.drawSign = [] (juce::Graphics& g, juce::Point<float> c)
     {
@@ -125,6 +130,11 @@ void DrumPanelBase::addCopyAndErase (Place copy, Place erase, std::function<juce
     {
         const bool was = armed == Armed::copy;
         arm (Armed::nothing);
+        if (keysAreForSongs())
+        {
+            copiedSong = song();
+            return arm (was ? Armed::nothing : Armed::copy);
+        }
         const int now = processor.selectedPattern();
         if (pasteHere)
             pasteInto (now);
@@ -138,9 +148,18 @@ void DrumPanelBase::addCopyAndErase (Place copy, Place erase, std::function<juce
     eraseKey = &smallKey (erase, "ERASE", std::move (eraseHint));
     eraseKey->onDown = [this] (bool)
     {
+        if (keysAreForParts())
+            return removePart();
         if (armed != Armed::erase)
             return arm (Armed::erase);
-        eraseAll();
+        if (keysAreForSongs())
+        {
+            processor.songs().setLength (song(), 0);
+            processor.patternChanged();
+            goToPart (0);
+        }
+        else
+            eraseAll();
         arm (Armed::nothing);
     };
 }
@@ -304,6 +323,59 @@ void DrumPanelBase::choosePatternNumber (int which)
 {
     setChoice ("pattern", (which + DrumSequencer::numPatterns) % DrumSequencer::numPatterns);
     refresh();
+}
+
+// ---- Songs
+
+juce::String DrumPanelBase::describeSong() const
+{
+    const int parts = processor.songs().numParts (song());
+    const auto p = partNow();
+    return "Song " + juce::String (song() + 1)
+           + (p.times == 0 ? juce::String (" is empty") : ", part " + juce::String (songPart + 1) + " of " + juce::String (parts) + ": " + processor.patternName (p.pattern) + ", " + juce::String (p.times) + (p.times == 1 ? " time" : " times"));
+}
+
+void DrumPanelBase::chooseSong (int which)
+{
+    setChoice ("song", juce::negativeAwareModulo (which, DrumSongs::maxSongs));
+    goToPart (0);
+}
+
+void DrumPanelBase::goToPart (int which)
+{
+    songPart = juce::jlimit (0, juce::jmax (0, processor.songs().numParts (song()) - 1), which);
+    const auto p = partNow();
+    if (processor.playingBar() < 0 && ! isRecording())
+        processor.setFirstBar (p.first);
+    p.times > 0 ? choosePatternNumber (p.pattern) : refresh();
+}
+
+void DrumPanelBase::addPart (int pattern)
+{
+    songPart = processor.songs().addPart (song(), songPart, pattern);
+    processor.patternChanged();
+    choosePatternNumber (pattern);
+}
+
+void DrumPanelBase::setPartTimes (int times)
+{
+    processor.songs().setTimes (song(), songPart, times);
+    processor.patternChanged();
+    refresh();
+}
+
+void DrumPanelBase::removePart()
+{
+    processor.songs().removePart (song(), songPart);
+    processor.patternChanged();
+    arm (Armed::nothing);
+    goToPart (songPart);
+}
+
+void DrumPanelBase::followSong()
+{
+    if (const int bar = processor.playingBar(); isPlayingSongs() && bar >= 0)
+        songPart = processor.songs().partOfBar (song(), bar);
 }
 
 void DrumPanelBase::setLength (int steps)

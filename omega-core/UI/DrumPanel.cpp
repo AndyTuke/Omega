@@ -56,12 +56,15 @@ void DrumPanel::addFunctions()
                                     : juce::String ("COPY: remember this pattern, then press a pad to put it there. Right-click: put the last one copied here");
     }, [this]
     {
+        if (shownPage == Page::song)
+            return "ERASE: take this part out of the song. " + describeSong();
         return "ERASE: press twice to empty this pattern. Or press it and then one of the "
              + (padsNameDrums() ? juce::String ("pads to erase its drum") : juce::String (layout.channelKeysName) + " to erase that drum");
     });
     smallKey (editRow[3], "DUMP", fixed ("DUMP: for sending samples and patterns out of the original by MIDI. It does nothing here"));
 
-    smallKey (editRow[4], "SONG", fixed ("SONG: patterns in a row. Not here yet"));
+    songKey = &smallKey (editRow[4], "SONG", [this] { return "SONG: patterns in a row. The screen shows its parts, and a pad puts its pattern in after this one. " + describeSong(); });
+    songKey->onDown = [this] (bool) { armed = Armed::nothing; openPage (shownPage == Page::song ? Page::steps : Page::song); };
     static constexpr struct { const char *name, *hint; } modes[] = {
         { "PATT", "PATT: a pad chooses a pattern, from the next time round" },
         { "STEP", "STEP: a pad puts the chosen drum on a step. Click for a loud hit, right-click for a soft one" },
@@ -69,7 +72,12 @@ void DrumPanel::addFunctions()
     for (int m = 0; m < 3; ++m)
     {
         auto& k = smallKey (editRow[(size_t) (5 + m)], modes[m].name, fixed (modes[m].hint));
-        k.onDown = [this, m] (bool) { arm (Armed::nothing); setChoice ("mode", m); refresh(); };
+        k.onDown = [this, m] (bool)
+        {
+            armed = Armed::nothing;
+            setChoice ("mode", m);
+            shownPage == Page::song ? openPage (Page::steps) : refresh();
+        };
         watch ("mode", [&k, m] (float v) { k.setLit (juce::roundToInt (v) == m); });
     }
 
@@ -250,7 +258,7 @@ void DrumPanel::padPressed (int pad, bool secondary)
 {
     const int now = processor.selectedPattern(), step = page * padsPerPage + pad, pattern = now / patternsPerBank * patternsPerBank + pad;
     auto& patterns = processor.sequencer();
-    if ((armed == Armed::copy || (armed == Armed::nothing && choiceOf ("mode") == choosePattern)) && pad >= patternsPerBank)
+    if (isChoosingPatterns() && pad >= patternsPerBank)
         return; // more pads than a bank has patterns
     if (armed == Armed::length)
         setLength (juce::jmin (step + 1, DrumSequencer::maxSteps)); // the last page may have more pads than steps
@@ -266,6 +274,8 @@ void DrumPanel::padPressed (int pad, bool secondary)
         else if (s)
             eraseVoices (1u << s->voice);
     }
+    else if (shownPage == Page::song)
+        addPart (pattern);
     else if (choiceOf ("mode") == playPads)
     {
         if (const auto s = padSound (pad))
@@ -295,9 +305,10 @@ juce::String DrumPanel::padHint (int pad) const
     const auto pattern = pad < patternsPerBank ? processor.patternTitle (processor.selectedPattern() / patternsPerBank * patternsPerBank + pad) : juce::String();
     const auto sound = padSound (pad);
     if (armed == Armed::length) return "LENGTH: end the pattern on step " + juce::String (juce::jmin (page * padsPerPage + pad + 1, DrumSequencer::maxSteps));
-    if (armed == Armed::copy || (armed == Armed::nothing && choiceOf ("mode") == choosePattern))
+    if (isChoosingPatterns())
         return pattern.isEmpty() ? juce::String ("A bank has 16 patterns; BANK goes to the other one")
-             : armed == Armed::copy ? "COPY: put it in " + pattern : "PATTERN " + pattern + ": click to play it";
+             : armed == Armed::copy ? "COPY: put it in " + pattern
+             : shownPage == Page::song ? "PATTERN " + pattern + ": click to put it in the song, after this part. " + describeSong() : "PATTERN " + pattern + ": click to play it";
     if (armed == Armed::erase && padsNameDrums() && sound)
         return "ERASE: take " + processor.voiceName (sound->voice).toUpperCase() + " out of this pattern";
     if (armed == Armed::sound && sound)
@@ -320,7 +331,7 @@ void DrumPanel::showPad (int pad)
         return light (step == processor.sequencer().lengthOf (now) - 1);
     if (armed == Armed::sound)
         return light (padSound (pad) && padSound (pad)->voice == voice());
-    if (armed == Armed::copy || choiceOf ("mode") == choosePattern)
+    if (isChoosingPatterns())
     {
         const bool chosen = now % patternsPerBank == pad;
         const bool isPlaying = pad < patternsPerBank && playing >= 0 && processor.playingPattern() == now / patternsPerBank * patternsPerBank + pad;
@@ -363,6 +374,8 @@ std::vector<DrumPanel::Setting> DrumPanel::settingsNow()
 {
     if (shownPage == Page::sound)
         return soundSettings();
+    if (shownPage == Page::song)
+        return songSettings();
     std::vector<Setting> all { dial ("TEMPO", "tempo"), dial ("SWING", "swing", "holds back every second step; 50 % is straight"),
         { "STEP", [this] { return juce::String (scales[scaleIndex()].name); }, {},
           [this] (int by) { changeScale (by); }, "how long this pattern's steps are; T is triplets" },
@@ -371,6 +384,31 @@ std::vector<DrumPanel::Setting> DrumPanel::settingsNow()
           "the pads and the screen turn their page with the playing step" } };
     addMenuSettings (all);
     return all;
+}
+
+// A song, one part at a time.
+std::vector<DrumPanel::Setting> DrumPanel::songSettings()
+{
+    return {
+        { "SONG", [this] { return juce::String (song() + 1); }, {}, [this] (int by) { chooseSong (song() + by); }, "one of 16" },
+        onOff ("PLAY", "playSong", "on, the song plays; off, the chosen pattern goes round"),
+        { "PART", [this]
+          {
+              const int parts = processor.songs().numParts (song());
+              return parts == 0 ? juce::String ("NONE") : juce::String (songPart + 1) + "/" + juce::String (parts);
+          }, {}, [this] (int by) { goToPart (songPart + by); }, "press a pad to put a pattern in after it, ERASE to take it out" },
+        { "PATT", [this] { const auto p = partNow(); return p.times == 0 ? juce::String ("NONE") : processor.patternName (p.pattern); }, {}, [this] (int by)
+          {
+              const auto p = partNow();
+              if (p.times == 0)
+                  return;
+              const int pattern = juce::negativeAwareModulo (p.pattern + by, DrumSequencer::numPatterns);
+              processor.songs().setPartPattern (song(), songPart, pattern);
+              songPart = processor.songs().partOfBar (song(), p.first); // it may have joined the part before
+              processor.patternChanged();
+              choosePatternNumber (pattern);
+          }, "the pattern of this part" },
+        { "TIMES", [this] { return juce::String (partNow().times); }, {}, [this] (int by) { setPartTimes (juce::jmax (1, partNow().times + by)); }, "how often it plays before the next part" } };
 }
 
 void DrumPanel::changeSetting (int by)
@@ -402,7 +440,7 @@ void DrumPanel::refreshScreen()
         for (const auto& one : all)
             s.settings.push_back ({ one.name, one.value(), one.turned ? one.turned() : -1.0f });
         s.chosen = chosenSetting = juce::jlimit (0, (int) all.size() - 1, chosenSetting);
-        s.left = (shownPage == Page::menu ? juce::String ("MENU") : processor.voiceName (voice()).toUpperCase());
+        s.left = (shownPage == Page::menu ? juce::String ("MENU") : shownPage == Page::song ? "SONG " + juce::String (song() + 1) : processor.voiceName (voice()).toUpperCase());
         s.right = all[(size_t) chosenSetting].value();
     }
     else
@@ -434,6 +472,9 @@ void DrumPanel::refresh()
     lengthKey->setLit (armed == Armed::length);
     menuKey->setLit (shownPage == Page::menu);
     soundKey->setLit (shownPage == Page::sound);
+    songKey->setLit (shownPage == Page::song);
+    if (shownPage != Page::song)
+        followSong();
     for (int i = 0; i < padsPerPage; ++i)
         showPad (i);
     refreshScreen();

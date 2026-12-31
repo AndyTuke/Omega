@@ -72,7 +72,7 @@ The family's shared `DrumSequencer` played by the shared `DrumPlayer` (both also
 - **AUTOFILL** plays a run from the snare down the toms, over the pattern's own bass drum, from the next step to the end of the bar, then a crash on the next one. Every fill is different. It changes nothing in the pattern.
 - **RANDOM** writes new steps for the chosen drum (right-click: every drum), on the places that drum is likely to play.
 
-The maker's guide names these functions but does not say what most of them do in detail; what is here is ours. Songs wait, as on the Mini Pops 7: patterns follow the DAW first.
+The maker's guide names these functions but does not say what most of them do in detail; what is here is ours.
 
 ## Wave designer and filter
 
@@ -93,7 +93,8 @@ Laid out from the owner's picture of Behringer's machine (docs/reference/queue/l
 - **COPY**, then a pad, puts this pattern there (BANK first for the other sixteen); a right-click puts the last one copied here, from another open LmDrum too.
 - **USB** lit follows the DAW. MIDI clock is followed whenever it comes, so MIDI has nothing to switch.
 - **Pan sliders** have left at the top. The click has a pan of its own.
-- **On the panel but doing nothing yet**, each saying so in the status bar: SYNC and DUMP (no sockets), SONG, and INPUT with its REC light (sampling).
+- **SONG** (2026-12-31): 16 songs of parts, each a pattern and how often it plays, up to 250 bars. The screen shows SONG, PLAY, PART, PATT and TIMES; a pad puts its pattern in after the part shown; ERASE takes the part out. The maker's songs have slots with repeats in the same way; its three ways to end a song (stop, loop, hold) and its set list are not here: ours goes round.
+- **On the panel but doing nothing yet**, each saying so in the status bar: SYNC and DUMP (no sockets), and INPUT with its REC light (sampling).
 
 ## Decisions
 

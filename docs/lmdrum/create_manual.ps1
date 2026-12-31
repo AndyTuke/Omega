@@ -138,7 +138,6 @@ H2 "Controls That Do Nothing Here"
 P "These are on the panel because the hardware has them. The status bar says so when you point at them."
 Bullet "MIDI: there is nothing to switch. MIDI clock is followed whenever it arrives."
 Bullet "SYNC and DUMP: they belong to sockets that are not here."
-Bullet "SONG: patterns cannot be chained into songs yet. In a DAW, automate Pattern instead."
 Bullet "INPUT and its REC light: you cannot record sounds of your own yet."
 
 # -- 5. The Drums ----------------------------------------------------------------------
@@ -235,6 +234,14 @@ Bullet "ERASE, then a VOICE SELECT key: takes that drum out of the pattern. The 
 Bullet "ERASE twice: empties the pattern."
 Bullet "RAND: writes new steps for the chosen drum, on the places it is likely to play. Right-click for every drum. This replaces what was there."
 P "There is no undo. Copy a pattern first if you want to keep it."
+
+H2 "Songs"
+P "A song is a list of parts. Each part is one pattern, and how many times it plays before the next. There are 16 songs, of up to 250 patterns each counting the repeats. They are kept with your project, and loading a preset leaves them alone."
+Bullet "Click SONG. The screen shows the song's settings, and the pads become patterns to put in it. Click SONG again when you are done."
+Bullet "Click a pad to put its pattern in the song, after the part you are on. BANK gives you the other sixteen. The same pattern again makes the part play once more."
+Bullet "Click a setting on the screen and turn the wheel to change it. SONG chooses the song and PART the part you are on. PATT is that part's pattern, and TIMES how often it plays."
+Bullet "ERASE takes the part out of the song."
+Bullet "Set PLAY to ON to hear the song in place of the chosen pattern. It goes round and round. In a DAW it follows the place in your project."
 
 # -- 7. The Screen ---------------------------------------------------------------------
 H1 "7. The Screen"

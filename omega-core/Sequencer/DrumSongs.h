@@ -63,6 +63,68 @@ public:
         changed();
     }
 
+    void copy (int from, int to) noexcept
+    {
+        if (from == to)
+            return;
+        setLength (to, 0);
+        for (int i = 0; i < length (from); ++i)
+            setBar (to, i, pattern (from, i));
+        setSign (to, sign (from));
+    }
+
+    // ---- The same song as a machine that counts repeats shows it: parts, each one pattern so many bars running.
+    struct Part { int first = 0, times = 0, pattern = -1; };
+    int numParts (int song) const noexcept { return length (song) == 0 ? 0 : partOfBar (song, length (song) - 1) + 1; }
+    int partOfBar (int song, int bar) const noexcept
+    {
+        int part = 0;
+        for (int i = 1; i <= std::min (bar, length (song) - 1); ++i)
+            part += pattern (song, i) != pattern (song, i - 1) ? 1 : 0;
+        return part;
+    }
+    Part part (int song, int which) const noexcept // times 0: there is no such part
+    {
+        Part p;
+        for (int i = 0, at = 0; i < length (song); ++i)
+        {
+            at += i > 0 && pattern (song, i) != pattern (song, i - 1) ? 1 : 0;
+            if (at == which && p.times++ == 0)
+                p.first = i, p.pattern = pattern (song, i);
+        }
+        return p;
+    }
+    // After this part, or as the first. Returns which part it is now: the same pattern again only makes the part longer.
+    int addPart (int song, int after, int patternIndex) noexcept
+    {
+        const auto before = part (song, after);
+        const int bar = std::min (before.first + before.times, maxBars - 1);
+        insertBar (song, bar, patternIndex);
+        return partOfBar (song, bar);
+    }
+    void setTimes (int song, int which, int times) noexcept
+    {
+        const auto p = part (song, which);
+        if (p.times == 0)
+            return;
+        for (int i = p.times; i < times; ++i)
+            insertBar (song, p.first, p.pattern);
+        for (int i = std::max (1, times); i < p.times; ++i)
+            removeBar (song, p.first);
+    }
+    void setPartPattern (int song, int which, int patternIndex) noexcept
+    {
+        const auto p = part (song, which);
+        for (int i = 0; i < p.times; ++i)
+            setBar (song, p.first + i, patternIndex);
+    }
+    void removePart (int song, int which) noexcept
+    {
+        const auto p = part (song, which);
+        for (int i = 0; i < p.times; ++i)
+            removeBar (song, p.first);
+    }
+
     // Audio thread, once a block: this song plays, or none. Does something only when what plays has changed.
     void play (DrumSequencer& sequencer, int song, int firstBar) noexcept
     {

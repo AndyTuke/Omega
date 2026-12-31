@@ -19,7 +19,8 @@ The RD-9's sequencer without its drums, after the Behringer RS-9. Built from the
 | CV recording | Turning LEVEL with RECORD on writes it on the step playing. A step without a voltage keeps the last. Saved with the pattern |
 | SYNC IN | While a cable is in it, it sets the pace; CLOCK sets one pulse a step, or 2, 24 or 48 to the beat |
 | RESET | The next step played is the pattern's first. With the song, it falls back in at the song's next jump or start |
-| Not here | SONG mode and DUMP, as on our RD-9; USB settings, as the DAW is the USB |
+| Songs | As on our RD-9 ([its design](../rd9/design.md)) |
+| Not here | DUMP, as on our RD-9; USB settings, as the DAW is the USB |
 | Trigger level | 5 V only; the original can be opened to choose 10 V |
 
 ## Playing the SDS-3 and the SY-1

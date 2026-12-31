@@ -318,6 +318,70 @@ void keysEditThePattern()
     CHECK (read (*p, "hostSync") == 1 - synced);
     click (dataMode);
 }
+
+// A song as the original writes one: PATTERN, AUTO SCROLL, RECORD, then a step key for each pattern.
+void songsAreWrittenAndPlayed()
+{
+    struct Key { float x, y; };
+    constexpr Key copy { 216, 518 }, erase { 300, 518 }, songMode { 147, 611 }, patternMode { 258, 611 }, scroll { 850, 794 }, back { 944, 819 }, forward { 1132, 819 }, record { 145, 927 };
+    auto p = make();
+    omega::DrumPattern bar;
+    p->setPattern (17, bar);
+    Panel panel (*p);
+    const auto click = [&panel] (Key k, bool secondary = false) { panel.click (k.x, k.y, secondary); };
+    auto& songs = p->songs();
+    click (songMode);
+    panel.step (2);
+    CHECK (read (*p, "song") == 2);
+    click (patternMode);
+    set (*p, "pattern", 0.0f);
+    click (scroll);
+    click (record);
+    CHECK (read (*p, "playSong") == 1);
+    panel.step (0);
+    panel.step (0); // the same again: twice
+    panel.step (5);
+    CHECK (songs.numParts (2) == 2 && songs.length (2) == 3 && songs.part (2, 0).times == 2 && songs.pattern (2, 2) == 5);
+    click (erase);
+    CHECK (songs.length (2) == 2);
+    click (forward, true); // the other sixteen
+    panel.step (1);
+    CHECK (songs.length (2) == 3 && songs.pattern (2, 2) == 17);
+    click (back);
+    CHECK (p->selectedPattern() == 0);
+    click (forward);
+    CHECK (p->selectedPattern() == 17);
+    click (record);
+    click (songMode);
+    click (copy);
+    panel.step (4);
+    CHECK (read (*p, "song") == 4 && songs.length (4) == 3 && songs.pattern (4, 2) == 17);
+    click (erase);
+    click (erase);
+    CHECK (songs.length (4) == 0 && songs.length (2) == 3);
+    panel.step (2);
+
+    Host host;
+    p->setPlayHead (&host);
+    set (*p, "run", 1.0f);
+    juce::AudioBuffer<float> b (p->getTotalNumOutputChannels(), block);
+    juce::MidiBuffer none;
+    // Patterns of a bar each: 0 twice, then 17.
+    for (const auto& [ppq, pattern] : { std::pair { 0.0, 0 }, { 5.0, 0 }, { 9.0, 17 }, { 13.0, 0 } })
+    {
+        host.ppq = ppq;
+        p->processBlock (b, none);
+        CHECK (p->playingPattern() == pattern && p->playingBar() == (int) (ppq / 4.0) % 3);
+    }
+    p->setPlayHead (nullptr);
+    juce::MemoryBlock saved;
+    p->getStateInformation (saved);
+    auto q = make();
+    q->setStateInformation (saved.getData(), (int) saved.getSize());
+    CHECK (q->songs().length (2) == 3 && q->songs().pattern (2, 2) == 17);
+    q->getPresets().loadFactory (1);
+    CHECK (q->songs().length (2) == 3);
+}
 } // namespace
 
 int main()
@@ -327,6 +391,7 @@ int main()
     patternsAreSaved();
     panelControlsReachTheSound();
     keysEditThePattern();
+    songsAreWrittenAndPlayed();
     std::printf (failures == 0 ? "All RD-9 processor tests passed\n" : "%d check(s) failed\n", failures);
     return failures == 0 ? 0 : 1;
 }

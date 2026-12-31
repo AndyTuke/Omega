@@ -42,6 +42,8 @@ void set (LmDrumProcessor& p, const juce::String& id, float value)
         parameter->setValueNotifyingHost (parameter->convertTo0to1 (value));
 }
 
+int read (LmDrumProcessor& p, const juce::String& id) { return (int) std::lround (p.getState().getRawParameterValue (id)->load()); }
+
 std::unique_ptr<LmDrumProcessor> make (bool stereoHost = true)
 {
     auto p = std::make_unique<LmDrumProcessor>();
@@ -340,6 +342,60 @@ void keysEditThePattern()
     juce::MessageManager::getInstance()->runDispatchLoop();
     CHECK (modal.getNumModalComponents() == 0);
 }
+
+// A song, written with the screen and the pads.
+void songsAreWrittenAndPlayed()
+{
+    constexpr struct { float x, y; } erase { 316, 347 }, songKey { 516, 347 }, bank { 287, 451 }, yes { 682, 660 }, right { 960, 550 };
+    auto p = make();
+    omega::DrumPattern bar;
+    p->setPattern (0, bar);
+    p->setPattern (17, bar);
+    set (*p, "pattern", 0.0f);
+    Panel panel (*p);
+    const auto click = [&panel] (auto place) { panel.click (place.x, place.y); };
+    auto& songs = p->songs();
+    click (songKey);
+    click (yes);
+    click (yes);
+    CHECK (read (*p, "song") == 2);
+    click (right);
+    click (yes);
+    CHECK (read (*p, "playSong") == 1);
+    panel.pad (0);
+    panel.pad (5);
+    CHECK (songs.numParts (2) == 2 && songs.pattern (2, 0) == 0 && songs.pattern (2, 1) == 5);
+    click (erase);
+    CHECK (songs.length (2) == 1);
+    for (int i = 0; i < 3; ++i)
+        click (right); // TIMES
+    click (yes);
+    CHECK (songs.part (2, 0).times == 2);
+    click (bank);
+    panel.pad (1);
+    CHECK (songs.length (2) == 3 && songs.pattern (2, 2) == 17);
+
+    Host host;
+    p->setPlayHead (&host);
+    set (*p, "run", 1.0f);
+    juce::AudioBuffer<float> b (p->getTotalNumOutputChannels(), block);
+    juce::MidiBuffer none;
+    // Patterns of a bar each: 0 twice, then 17.
+    for (const auto& [ppq, pattern] : { std::pair { 0.0, 0 }, { 5.0, 0 }, { 9.0, 17 }, { 13.0, 0 } })
+    {
+        host.ppq = ppq;
+        p->processBlock (b, none);
+        CHECK (p->playingPattern() == pattern && p->playingBar() == (int) (ppq / 4.0) % 3);
+    }
+    p->setPlayHead (nullptr);
+    juce::MemoryBlock saved;
+    p->getStateInformation (saved);
+    auto q = make();
+    q->setStateInformation (saved.getData(), (int) saved.getSize());
+    CHECK (q->songs().length (2) == 3 && q->songs().pattern (2, 2) == 17);
+    q->getPresets().loadFactory (1);
+    CHECK (q->songs().length (2) == 3);
+}
 } // namespace
 
 int main()
@@ -350,6 +406,7 @@ int main()
     patternsAreSaved();
     panelControlsReachTheSound();
     keysEditThePattern();
+    songsAreWrittenAndPlayed();
     std::printf (failures == 0 ? "All LmDrum processor tests passed\n" : "%d check(s) failed\n", failures);
     return failures == 0 ? 0 : 1;
 }

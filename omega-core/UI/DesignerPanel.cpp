@@ -41,12 +41,25 @@ void DesignerPanel::addEditAndMode()
     smallKey (layout.edit[0], "SAVE", fixed ("SAVE: keep the sound and all 32 patterns as a preset. A project keeps them by itself")).onDown = [this] (bool) { savePreset(); };
     addCopyAndErase (layout.edit[1], layout.edit[2], [this]
     {
+        if (keysAreForSongs())
+            return armed == Armed::copy ? juce::String ("COPY: now press the step key of the song to put it in") : juce::String ("COPY: remember this song, then press a step key to put it there");
         return armed == Armed::copy ? juce::String ("COPY: now press the step key of the pattern to put it in; << and >> go to the other sixteen")
                                     : juce::String ("COPY: remember this pattern, then press a step key to put it there. Right-click: put the last one copied here");
-    }, fixed ("ERASE: press twice to empty this pattern. Or press it and then a drum's key to erase that drum"));
+    }, [this]
+    {
+        return keysAreForParts() ? "ERASE: take this part out. " + describeSong()
+             : keysAreForSongs() ? "ERASE: press twice to empty this song. " + describeSong()
+                                 : juce::String ("ERASE: press twice to empty this pattern. Or press it and then a drum's key to erase that drum");
+    });
     smallKey (layout.edit[3], "DUMP", fixed ("DUMP: for sending patterns out of the original by MIDI. It does nothing here"));
 
-    key (layout.modes[0], Look::framedWide, "SONG", fixed ("SONG: patterns in a row. Not here yet"));
+    auto& songKey = key (layout.modes[0], Look::framedWide, "SONG", [this]
+    {
+        return "SONG: the step keys choose one of 16 songs, and AUTO SCROLL plays it. To write one, go to PATTERN with AUTO SCROLL and RECORD lit. " + describeSong();
+    });
+    songKey.setLitColour (yellow);
+    songKey.onDown = [this] (bool) { setChoice ("mode", chooseSongs); arm (Armed::nothing); };
+    watch ("mode", [&songKey] (float v) { songKey.setLit (juce::roundToInt (v) == chooseSongs); });
     static constexpr struct { const char *name, *hint; } modes[] = {
         { "PATTERN", "PATTERN: the step keys choose a pattern, from the next time round. << and >> go to the other sixteen" },
         { "STEP", "STEP: the step keys put the chosen drum on a step, or take it off" } };
@@ -126,19 +139,35 @@ void DesignerPanel::addScrolling()
 {
     scrollKey = &key (layout.scroll, layout.namesOverKeys ? Look::framedMini : Look::framedBroad, layout.namesOverKeys ? "" : "AUTO\nSCROLL", [this]
     {
+        if (choiceOf ("mode") != writeSteps)
+            return juce::String ("AUTO SCROLL:  ") + (isPlayingSongs() ? "On" : "Off") + "  |  lit, the song plays; dark, the chosen pattern goes round. " + describeSong();
         return juce::String ("AUTO SCROLL:  ") + (following ? "On" : "Off") + "  |  the step keys turn their page with the playing step";
     });
-    scrollKey->onDown = [this] (bool) { following = ! following; refresh(); };
+    scrollKey->onDown = [this] (bool) 
+    {
+        choiceOf ("mode") != writeSteps ? setChoice ("playSong", isPlayingSongs() ? 0 : 1) : (void) (following = ! following);
+        refresh();
+    };
     const auto pageKey = [this] (Place at, int by)
     {
         auto& k = key (at, layout.namesOverKeys ? Look::framedMini : Look::framedSmall, {}, [this, by]
         {
+            if (scrollsSong())
+                return juce::String (by < 0 ? "<<: the part before" : ">>: the next part") + ". Right-click: the other sixteen patterns. " + describeSong();
             return juce::String (by < 0 ? "<<" : ">>") + (isChoosingPatterns() ? ": the other sixteen patterns" : ": the sixteen steps " + juce::String (by < 0 ? "before" : "after") + " these");
         });
         if (! layout.namesOverKeys)
             k.drawSign = twoTriangles ((float) by);
-        k.onDown = [this, by] (bool)
+        k.onDown = [this, by] (bool secondary)
         {
+            if (scrollsSong() && ! secondary)
+            {
+                const int parts = processor.songs().numParts (song());
+                goToPart ((songPart + by + parts) % parts);
+                if (processor.playingBar() >= 0 && ! isRecording())
+                    processor.sequencer().leapToSongPart (partNow().first);
+                return;
+            }
             const auto was = armed; // COPY can put a pattern in the other bank
             if (isChoosingPatterns())
             {
@@ -153,9 +182,19 @@ void DesignerPanel::addScrolling()
     pageKey (layout.forward, 1);
     lengthKey = &key (layout.length, layout.namesOverKeys ? Look::framedMini : Look::framedWide, layout.namesOverKeys ? "" : "LENGTH", [this]
     {
+        if (isWritingSong())
+            return "LENGTH: lit, DATA sets how often this part plays. " + describeSong();
         return "LENGTH:  " + juce::String (processor.sequencer().lengthOf (processor.selectedPattern())) + " steps  |  press it, then the step key to end the pattern on. << and >> reach longer ones, up to 64 steps";
     });
-    lengthKey->onDown = [this] (bool) { arm (armed == Armed::length ? Armed::nothing : Armed::length); };
+    lengthKey->onDown = [this] (bool)
+    {
+        if (isWritingSong())
+        {
+            dataIsTimes = ! dataIsTimes;
+            return refresh();
+        }
+        arm (armed == Armed::length ? Armed::nothing : Armed::length);
+    };
     for (int i = 0; i < 4; ++i)
     {
         const auto at = spot (layout.pageLamps[(size_t) i]);
@@ -255,7 +294,17 @@ void DesignerPanel::stepKeyPressed (int i, bool secondary)
         return useFunction (i, secondary);
     if (isMarking())
         return markStep (step);
-    if (armed == Armed::length)
+    if (isChoosingSongs())
+    {
+        if (armed == Armed::copy)
+        {
+            processor.songs().copy (copiedSong, i);
+            processor.patternChanged();
+        }
+        chooseSong (i);
+        say ("S-" + juce::String (i + 1).paddedLeft ('0', 2));
+    }
+    else if (armed == Armed::length)
     {
         setLength (step + 1);
         say (juce::String (step + 1));
@@ -270,7 +319,7 @@ void DesignerPanel::stepKeyPressed (int i, bool secondary)
             say ("F-" + juce::String (i - firstFill + 1));
             return refresh();
         }
-        choosePatternNumber (pattern);
+        isWritingSong() ? addPart (pattern) : choosePatternNumber (pattern);
     }
     else if (step < lengthOfVoice())
     {
@@ -361,6 +410,13 @@ juce::String DesignerPanel::stepKeyHint (int i) const
     if (armed == Armed::flam)    return "FLAM: step " + number + " of " + drum + " is a quick double hit; DATA sets how quick. SETTINGS when done";
     if (armed == Armed::repeats) return "RPT: step " + number + " of " + drum + " plays " + juce::String (1 << markTimes) + " times; the keys 1 2 4 8 set how many. SETTINGS when done";
     if (armed == Armed::length)  return "LENGTH: end the pattern on step " + number;
+    if (isChoosingSongs())
+    {
+        const int parts = processor.songs().numParts (i);
+        return (armed == Armed::copy ? "COPY: put it in song " : "SONG ") + number + (parts == 0 ? juce::String (": empty") : ": " + juce::String (parts) + (parts == 1 ? " part, " : " parts, ") + juce::String (processor.songs().length (i)) + " patterns long");
+    }
+    if (isWritingSong())
+        return "PATTERN " + processor.patternTitle (now / patternsPerBank * patternsPerBank + i) + ": click to put it in the song, after this part. " + describeSong();
     if (isChoosingPatterns())
     {
         const auto pattern = processor.patternTitle (now / patternsPerBank * patternsPerBank + i);
@@ -379,6 +435,8 @@ void DesignerPanel::showStepKey (int i)
         return light (i == firstScale + scaleIndex() || (i == filter && processor.machine().sounds && choiceOf ("filterOn") != 0));
     if (armed == Armed::length)
         return light (step == processor.sequencer().lengthOf (now) - 1);
+    if (isChoosingSongs())
+        return light (i == song() || processor.songs().length (i) > 0, i == song() ? whiteLight : dimRed);
     if (isChoosingPatterns())
     {
         const bool isPlaying = processor.playingStep() >= 0 && processor.playingPattern() == now / patternsPerBank * patternsPerBank + i;
@@ -437,6 +495,11 @@ void DesignerPanel::changeData (int steps)
         job->turn (steps);
         return refresh();
     }
+    if (isWritingSong() && dataIsTimes && partNow().times > 0)
+    {
+        messageTicks = 0;
+        return setPartTimes (juce::jmax (1, partNow().times + steps));
+    }
     static constexpr float sizes[] = { 1.0f, 0.01f, 0.01f, 1.0f }; // a beat a minute, a percent, or a place
     const auto& range = parameter (dataIds[data])->getNormalisableRange();
     messageTicks = 0;
@@ -444,10 +507,19 @@ void DesignerPanel::changeData (int steps)
     refresh();
 }
 
+// "A-01" to "b-16", as the red digits can write it.
+juce::String DesignerPanel::digitsFor (int pattern)
+{
+    return juce::String (pattern < patternsPerBank ? "A-" : "b-") + juce::String (pattern % patternsPerBank + 1).paddedLeft ('0', 2);
+}
+
 juce::String DesignerPanel::dataText() const
 {
     if (hasJob())
         return job->text();
+    if (isWritingSong())
+        if (const auto p = partNow(); p.times > 0)
+            return dataIsTimes ? juce::String (p.times) : digitsFor (p.pattern);
     const float value = parameter (dataIds[data])->convertFrom0to1 (parameter (dataIds[data])->getValue());
     return data == tempoData ? juce::String (value, 1) : data == swingData ? juce::String (value * 100.0f, 1) : juce::String (juce::roundToInt (data == chanceData ? value * 100.0f : value));
 }
@@ -470,17 +542,19 @@ void DesignerPanel::refresh()
     if (now != shownPattern)
     {
         if (shownPattern >= 0)
-            say (juce::String (now < patternsPerBank ? "A-" : "b-") + juce::String (now % patternsPerBank + 1).paddedLeft ('0', 2));
+            say (digitsFor (now));
         shownPattern = now;
     }
+    if (! isRecording())
+        followSong();
     messageTicks = juce::jmax (0, messageTicks - 1);
     digits->show (messageTicks > 0 ? message : dataText());
 
     showSharedKeys();
     showChannelKeys();
-    lengthKey->setLit (armed == Armed::length);
+    lengthKey->setLit (isWritingSong() ? dataIsTimes || juce::Time::getMillisecondCounter() / 250 % 2 == 0 : armed == Armed::length);
     settingsKey->setLit (armed == Armed::settings || isMarking());
-    scrollKey->setLit (following);
+    scrollKey->setLit (choiceOf ("mode") != writeSteps ? isPlayingSongs() : following);
     if (accentKey != nullptr)
         accentKey->setLit (accentNew);
     stepRepeatKey->setLit (! countsAreNotes && armed != Armed::repeats);

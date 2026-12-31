@@ -22,7 +22,7 @@ void DrumMachineProcessor::addDrumParameters (juce::AudioProcessorValueTreeState
     if (info.playsPads)
         addToggle (layout, "click", "Click", false);
     addChoice (layout, "voice", "Voice", juce::StringArray (info.voiceNames, info.numVoices), info.firstVoice);
-    addChoice (layout, "mode", info.playsPads ? "Pads Do" : "Keys Do", info.playsPads ? juce::StringArray { "Pattern", "Step", "Pads" } : juce::StringArray { "Pattern", "Step" }, 1);
+    addChoice (layout, "mode", info.playsPads ? "Pads Do" : "Keys Do", info.playsPads ? juce::StringArray { "Pattern", "Step", "Pads" } : juce::StringArray { "Pattern", "Step", "Song" }, 1);
     addChoice (layout, "stepRepeat", "Step Repeat", { "Off", "1", "2", "4", "8" }, 0);
     addChoice (layout, "noteRepeat", "Note Repeat", { "Off", "1", "2", "4", "8" }, 0);
     addToggle (layout, "trigger", "Trigger (hold)", false);
@@ -35,6 +35,11 @@ void DrumMachineProcessor::addDrumParameters (juce::AudioProcessorValueTreeState
     for (const char* what : { "Mute", "Solo", "Send" })
         for (int c = 0; c < info.numChannels && (info.sounds || what[1] != 'e'); ++c) // no Send
             addToggle (layout, switchId (info.channels[c], what).toRawUTF8(), (juce::String (info.channels[c].name) + " " + what).toRawUTF8(), false);
+    juce::StringArray songNames;
+    for (int i = 0; i < DrumSongs::maxSongs; ++i)
+        songNames.add (juce::String (i + 1));
+    addChoice (layout, "song", "Song", songNames, 0);
+    addToggle (layout, "playSong", "Play Song", false);
 }
 
 DrumMachineProcessor::DrumMachineProcessor (const ProductInfo& product, const juce::Identifier& stateType, const DrumMachineInfo& machineInfo,
@@ -53,6 +58,8 @@ DrumMachineProcessor::DrumMachineProcessor (const ProductInfo& product, const ju
     stepRepeat = parameterPointer ("stepRepeat");
     noteRepeat = parameterPointer ("noteRepeat");
     trigger = parameterPointer ("trigger");
+    song = parameterPointer ("song");
+    playSong = parameterPointer ("playSong");
     if (info.sounds)
     {
         filterOn = parameterPointer ("filterOn");
@@ -90,6 +97,15 @@ juce::String DrumMachineProcessor::patternTitle (int index) const
     return beat.isEmpty() ? patternName (index) : patternName (index) + "  " + beat.toUpperCase();
 }
 
-void DrumMachineProcessor::writeExtraState (juce::ValueTree& state) const { writeDrumPatterns (state, sequencer(), info.numVoices); }
-void DrumMachineProcessor::readExtraState (const juce::ValueTree& state) { readDrumPatterns (state, sequencer(), info.numVoices); }
+void DrumMachineProcessor::writeExtraState (juce::ValueTree& state) const
+{
+    writeDrumPatterns (state, sequencer(), info.numVoices);
+    writeDrumSongs (state, allSongs);
+}
+
+void DrumMachineProcessor::readExtraState (const juce::ValueTree& state) 
+{
+    readDrumPatterns (state, sequencer(), info.numVoices);
+    readDrumSongs (state, allSongs);
+}
 } // namespace omega

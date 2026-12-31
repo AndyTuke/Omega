@@ -2,6 +2,7 @@
 
 #include <Plugin/DrumMachineInfo.h>
 #include <Plugin/SynthProcessor.h>
+#include <Sequencer/DrumSongs.h>
 #include <Sequencer/DrumSteps.h>
 
 namespace omega
@@ -15,7 +16,7 @@ public:
     bool isStereo() const noexcept override { return true; }
     void writeExtraState (juce::ValueTree&) const override;
     void readExtraState (const juce::ValueTree&) override;
-    juce::StringArray playersOwn() const override { return { "patterns" }; }
+    juce::StringArray playersOwn() const override { return { "patterns", "songs" }; }
 
     const DrumMachineInfo& machine() const noexcept { return info; }
     juce::String voiceName (int voice) const { return info.voiceNames[voice]; }
@@ -38,6 +39,12 @@ public:
     static juce::String patternName (int index);
     juce::String patternTitle (int index) const;
 
+    // ---- Songs. They play in place of the chosen pattern while "playSong" is on; an empty one leaves it playing.
+    DrumSongs& songs() noexcept { return allSongs; }
+    const DrumSongs& songs() const noexcept { return allSongs; }
+    int playingBar() const noexcept { return barView.load (std::memory_order_relaxed); } // -1: no song plays
+    void setFirstBar (int bar) noexcept { firstBar.store (std::max (0, bar), std::memory_order_relaxed); } // where PLAY begins, but not a DAW
+
     // What the panel shows, published by the audio thread each block.
     int playingStep() const noexcept { return stepView.load (std::memory_order_relaxed); } // -1: not playing
     int playingPattern() const noexcept { return patternView.load (std::memory_order_relaxed); }
@@ -59,6 +66,7 @@ protected:
     {
         readSettings (s, engine.transport().isMidiClockActive());
         engine.sequencer().selectPattern (selectedPattern());
+        allSongs.play (engine.sequencer(), isOn (playSong) ? choiceIn (song, DrumSongs::maxSongs) : -1, firstBar.load (std::memory_order_relaxed));
         engine.setSettings (s);
         pollPresses ([&engine] (int) { engine.fill(); });
         for (int hard = 0; hard < numStrengths; ++hard)
@@ -81,6 +89,7 @@ protected:
     {
         stepView.store (engine.playingStep(), std::memory_order_relaxed);
         patternView.store (engine.sequencer().playingPattern(), std::memory_order_relaxed);
+        barView.store (engine.playingStep() < 0 ? -1 : engine.sequencer().playingSongPart(), std::memory_order_relaxed);
         sendView.store (engine.sentLevel() > 0.01f, std::memory_order_relaxed);
         fillView.store (engine.isFilling(), std::memory_order_relaxed);
         midiClockView.store (engine.transport().isMidiClockActive(), std::memory_order_relaxed);
@@ -119,9 +128,10 @@ private:
     struct ChannelSwitches { std::atomic<float>*mute, *solo, *send; };
     std::vector<ChannelSwitches> channelSwitches;
     std::atomic<float>*patternChoice = nullptr, *run = nullptr, *hostSync = nullptr, *record = nullptr, *click = nullptr, *chosenVoice = nullptr,
-        *filterOn = nullptr, *highPass = nullptr, *trigger = nullptr, *stepRepeat = nullptr, *noteRepeat = nullptr;
+        *filterOn = nullptr, *highPass = nullptr, *trigger = nullptr, *stepRepeat = nullptr, *noteRepeat = nullptr, *song = nullptr, *playSong = nullptr;
     std::array<std::atomic<std::uint32_t>, numStrengths> pads {}; // clicked since the last block, a bit for each voice
-    std::atomic<int> stepView { -1 }, patternView { 0 };
+    DrumSongs allSongs;
+    std::atomic<int> stepView { -1 }, patternView { 0 }, barView { -1 }, firstBar { 0 };
     std::atomic<bool> sendView { false }, fillView { false }, midiClockView { false };
 };
 } // namespace omega

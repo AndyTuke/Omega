@@ -39,7 +39,8 @@ Half circuits, half recordings, as the original. The drums are their circuits' a
 - The step keys are white with a lamp in each: dark red for a plain hit, bright red for an accented one.
 - ACCENT has no key on the original, where TAP/HOLD is held while a step is pressed. A mouse cannot hold one key and press another, so here a click on the ACCENT heading puts its row on the step keys.
 - P. DEPTH, PITCH and the hats' TUNE always work; the original has to be put in its enhanced mode first.
-- Printed but not here: songs (SONG), the settings about cables (MIDI, USB, CLOCK, MAP, PREFS) and DUMP. Their hints say so.
+- **Songs** (2026-12-31), as Behringer's RD-8 manual has them: SONG lets the step keys choose one of 16; in PATTERN, AUTO SCROLL plays the song in place of the pattern. With RECORD lit too, a step key puts its pattern in after the part shown, LENGTH lets DATA set how often that part plays, `<<` and `>>` go from part to part (with the right button: the other sixteen patterns) and ERASE takes the part out. Ours go round and round, take patterns from both banks, and hold 250 bars where the original has 16 parts. Songs that lead on to other songs are not here.
+- Printed but not here: the settings about cables (MIDI, USB, CLOCK, MAP, PREFS) and DUMP. Their hints say so.
 - 32 patterns of up to 64 steps. Twelve beats and four fills of our own are in the first bank.
 
 ## Stages

@@ -58,7 +58,8 @@ After the owner's picture of Behringer's machine (docs/reference/queue/bmx.png, 
 - **A page is 24 steps,** one to a pad; `<<` and `>>` turn it. A bank still has 16 patterns, so in PATT the third row of pads does nothing.
 - **Choosing a drum:** SAMP and then its pad, the up and down arrows, the screen, or a pad in PADS. ERASE and then a pad takes that drum out of the pattern; ERASE and a small key, the whole card.
 - **The screen** shows all 24 drums, three thin rows to a card, or the settings of one drum, or the menu.
-- **INPUT, PHONES, SYNC, DUMP, MIDI and SONG** are there as on the original and say, under the mouse, that they do nothing here (or not yet).
+- **SONG** works as on the LmDrum ([its design](../lmdrum/design.md)).
+- **INPUT, PHONES, SYNC, DUMP and MIDI** are there as on the original and say, under the mouse, that they do nothing here (or not yet).
 
 ## In the code
 

@@ -67,6 +67,23 @@ protected:
     juce::String repeatHint (const char* id, const char* name, const char* what) const;
     void addToDial (const juce::String& id, float normalised);
 
+    // ---- Songs: a list of parts, each a pattern and how often it plays. songPart is the part being worked on.
+    int song() const { return choiceOf ("song"); }
+    bool isPlayingSongs() const { return choiceOf ("playSong") != 0; }
+    bool isRecording() const { return choiceOf ("record") != 0; }
+    DrumSongs::Part partNow() const { return processor.songs().part (song(), songPart); }
+    juce::String describeSong() const;
+    void chooseSong (int);
+    void goToPart (int which); // and its pattern; stopped, PLAY begins there
+    void addPart (int pattern);
+    void setPartTimes (int times);
+    void removePart();
+    void followSong(); // to the part now playing
+    // While a panel's keys are for songs, COPY and ERASE are too.
+    virtual bool keysAreForSongs() const { return false; }
+    virtual bool keysAreForParts() const { return false; } // ERASE takes out the part
+    int songPart = 0, copiedSong = -1;
+
     struct Scale { int stepsPerQuarter; const char* name; };
     static constexpr Scale scales[] = { { 2, "1/8" }, { 3, "1/8 T" }, { 4, "1/16" }, { 6, "1/16 T" }, { 8, "1/32" } };
     int scaleIndex() const; // of the pattern chosen

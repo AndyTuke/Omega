@@ -281,7 +281,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **New:** songs: click SONG, then a pad for each pattern. The screen sets how often each plays, and plays the song. There are 16, kept with your project. (40)
 
 ### v1.0.0.135 · released 31 December 2026
 
@@ -313,7 +313,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **New:** songs: click SONG, then a pad for each pattern. The screen sets how often each plays, and plays the song. There are 16, kept with your project. (40)
 
 ### v1.0.0.135 · released 31 December 2026
 
@@ -399,7 +399,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **New:** songs: SONG chooses one of 16 and AUTO SCROLL plays it. To write one, light PATTERN, AUTO SCROLL and RECORD, then press a step key for each pattern; LENGTH and DATA set how often it plays. (40)
 
 ### v1.0.0.9 · released 31 December 2026
 
@@ -429,7 +429,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **New:** songs: SONG chooses one of 16 and AUTO SCROLL plays it. To write one, light PATTERN, AUTO SCROLL and RECORD, then press a step key for each pattern; LENGTH and DATA set how often it plays. (40)
 
 ### v1.0.0.13 · released 31 December 2026
 
@@ -553,7 +553,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **New:** songs: SONG chooses one of 16 and AUTO SCROLL plays it. To write one, light PATTERN, AUTO SCROLL and RECORD, then press a step key for each pattern; LENGTH and DATA set how often it plays. (40)
 
 ### v1.0.0.6 · released 31 December 2026
 

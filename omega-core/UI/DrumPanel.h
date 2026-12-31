@@ -25,7 +25,7 @@ protected:
         std::vector<Place> pads, channelKeys;
     };
     enum PadMode { choosePattern, writeSteps, playPads }; // the "mode" parameter
-    enum class Page { steps, menu, sound };               // what the screen shows
+    enum class Page { steps, menu, sound, song };               // what the screen shows
 
     // One thing the screen can show and change.
     struct Setting
@@ -73,6 +73,10 @@ private:
 
     void openPage (Page);
     std::vector<Setting> settingsNow();
+    std::vector<Setting> songSettings();
+    bool keysAreForParts() const override { return shownPage == Page::song; }
+    // While the screen shows a song the pads are patterns to put in it.
+    bool isChoosingPatterns() const { return armed == Armed::copy || (armed == Armed::nothing && (shownPage == Page::song || choiceOf ("mode") == choosePattern)); }
     void changeSetting (int by);
     void showSettingInStatus();
     void refreshScreen();
@@ -80,7 +84,7 @@ private:
     const Layout layout;
     const int padsPerPage; // so many steps to a page, too
     std::vector<LedButton*> pads;
-    LedButton *lengthKey = nullptr, *menuKey = nullptr, *soundKey = nullptr;
+    LedButton *lengthKey = nullptr, *menuKey = nullptr, *soundKey = nullptr, *songKey = nullptr;
     DrumScreen* screen = nullptr;
     Page shownPage = Page::steps;
     int chosenSetting = 0;
