@@ -32,7 +32,7 @@ No recordings: every voice is its circuit's arithmetic, in volts, up to the outp
 
 - Sockets: SYNC IN, SYNC OUT, LT and HT TRIGGER OUT, PHONES.
 - SELECT chooses whether place 6 of the INSTRUMENT knob is the cymbal or the clap. Both play, whatever it is at.
-- Mode: PATTERN PLAY, PATTERN WRITE. TRACK (songs) is printed but not here yet, as on the Mini Pops 7.
+- Mode: PATTERN PLAY, PATTERN WRITE; TRACK WRITE and TRACK PLAY: songs, exactly as on the Mini Pops 7 ([its design](../minipops7/design.md)), one for each place of the INSTRUMENT knob (8).
 - TAP records a hit when writing, and is STEP RESET when playing.
 - 32 patterns, I-1 to II-16. The original comes empty; the first eight of ours are beats to start from.
 

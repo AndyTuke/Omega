@@ -159,7 +159,7 @@ From its quick start guide.
 ### What the panel does (as built)
 
 - **It is programmable.** 32 patterns, in groups I and II of sixteen. I-1 starts as a plain beat, I-2 to I-12 empty, and I-13 to II-16 hold the original's 20 rhythms, which can be edited like any other. Those in plain eighths are written out in sixteenths, as SCALE has no eighths.
-- **MODE:** PATTERN PLAY (the keys choose a pattern) and PATTERN WRITE (the keys put steps in for the instrument chosen). The two TRACK places are printed but the knob does not reach them until there are songs.
+- **MODE:** PATTERN PLAY (the keys choose a pattern) and PATTERN WRITE (the keys put steps in for the instrument chosen). TRACK PLAY and TRACK WRITE are for songs, below.
 - **Two keys at once** on the original are one after the other here, or a click on the word printed between them: RAND (CLEAR, then START / STOP) makes a random pattern; SYNC lights the step keys with the sync settings; LAST STEP (FUNCTION, then a key) sets the length. CLEAR twice empties the pattern.
 - **SYNC:** INT is the TEMPO knob, MIDI and USB both follow the DAW or a MIDI clock, TRIG waits for SYNC IN. SYNC IN takes a pulse a step, or 2, 24 or 48 a quarter note (`omega-core/Sequencer/PulseSteps.h`). A cable in SYNC IN is always listened to.
 - **SCALE:** the four places of the original's switch: sixteenths, thirty-seconds, eighth triplets, sixteenth triplets; kept per pattern.
@@ -167,7 +167,12 @@ From its quick start guide.
 - **TAP** plays the chosen instrument and, in PATTERN WRITE, records it on the nearest step.
 - **DRUM VARIANT** swaps the two snares, so a rhythm that uses both still does.
 - **MIDI:** the usual General MIDI drum notes.
-- **Printed only, until there are songs:** TRACK, D.C., BAR RESET, D.S., the segno, WRITE / NEXT, STEP RESET, 5 to 200 and INS.
+- **Tracks (songs, 2026-12-31):** 13, one for each place of the INSTRUMENT knob, of up to 250 bars; a bar is one pattern, played to its end. Kept in the project; a preset leaves them alone (`omega-core/Sequencer/DrumSongs.h`).
+  - TRACK WRITE: the step keys choose the bar's pattern, WRITE / NEXT (TAP) puts it in and goes on. After a bar put on the end comes a new one; after the last of those there were comes the first. D.C. / BAR RESET (CLEAR) goes to bar 1; pressed while it plays, the next bar written is the last. The BAR row's CPY, PST, DEL and INS work on bars. FUNCTION then PATTERN GROUP puts the sign on the bar.
+  - TRACK PLAY: goes round and round. D.S. (TAP) goes back to the sign when the bar ends. FUNCTION and a number, when stopped, chooses the bar START begins from; in a DAW the place in the song decides.
+  - FUNCTION shows the bar's number on the lamps, and numbers typed on the keys go to a bar.
+  - Patterns of different SCALE may follow each other: each bar is placed by its own length in beats.
+- **Printed only:** STEP RESET.
 
 ### Judged by measurement, not against a recording
 
@@ -185,7 +190,7 @@ Decay times, the levels between instruments and the distortion's drive. The owne
 ## Owner decisions (2026-12-26)
 
 1. Patterns follow the DAW's play button, as the other Omegas do.
-2. Patterns first; Behringer's 250-bar song mode comes later.
+2. Patterns first; Behringer's 250-bar song mode comes later (added 2026-12-31).
 3. The panel follows Behringer's, not Korg's. Korg's rhythms are included for interest, but the unit is programmable.
 4. The plugin gets a name of its own, not the original's; to be chosen.
 

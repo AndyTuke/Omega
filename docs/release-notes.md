@@ -254,7 +254,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **New:** tracks: turn MODE to TRACK WRITE and put patterns in a row to make a song of up to 250 bars, then play it with TRACK PLAY. There are 13, kept with your project. (40)
 
 ### v1.0.0.133 · released 31 December 2026
 
@@ -348,7 +348,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **New:** tracks: turn MODE to TRACK WRITE and put patterns in a row to make a song of up to 250 bars, then play it with TRACK PLAY. There are 12, kept with your project. (40)
 
 ### v1.0.0.132 · released 31 December 2026
 
@@ -375,7 +375,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **New:** tracks: turn MODE to TRACK WRITE and put patterns in a row to make a song of up to 250 bars, then play it with TRACK PLAY. There are 8, kept with your project. (40)
 
 ### v1.0.0.131 · released 31 December 2026
 

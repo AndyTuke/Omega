@@ -130,14 +130,10 @@ Bullet "Lower middle: SCALE with FUNCTION below it, and the sixteen step keys wi
 H2 "Using the Controls"
 Bullet "Knobs: drag up or down, or use the mouse wheel. Double-click to go back to the default."
 Bullet "INSTRUMENT and MODE: you can also click the names round them."
-Bullet "Some of the printed words are buttons too: RAND, SYNC, LAST STEP, and 1 to 4, CPY, PST and DEL in the BAR row at the foot."
+Bullet "Some of the printed words are buttons too: RAND, SYNC, LAST STEP, and the BAR row at the foot. Its 5 to 9, 0, 100, 200 and INS are for tracks."
 
 H2 "Lettering That Does Nothing Here"
-P "The hardware can chain patterns into songs, which it calls tracks. This plugin cannot do that yet, so these are only for show:"
-Bullet "TRACK, beside INSTRUMENT, and the two TRACK places of MODE, which the knob does not reach."
-Bullet "D.C., BAR RESET, D.S., the sign above PATTERN GROUP, WRITE / NEXT and STEP RESET."
-Bullet "In the BAR row, 5 to 9, 0, 100, 200 and INS."
-P "In a DAW, you can automate Pattern instead."
+P "STEP RESET is only for show."
 
 # -- 5. The Sounds ---------------------------------------------------------------------
 H1 "5. The Sounds"
@@ -221,6 +217,18 @@ $rhythms = @(
 )
 Table @("Pattern", "Rhythm", "Pattern", "Rhythm") $rhythms @(62, 154, 62, 154)
 P "A rhythm loses its name as soon as you change it. Loading Init brings them all back, but it replaces everything else too."
+
+H2 "Tracks: Patterns in a Row"
+P "A track is a whole song: a list of up to 250 bars, each playing one pattern. There are 13, and the INSTRUMENT knob chooses between them. They are kept with your project, and loading a preset leaves them alone."
+P "To write one:"
+Bullet "Turn MODE to TRACK WRITE, and INSTRUMENT to the track you want."
+Bullet "Choose the first pattern with PATTERN GROUP and a step key, then click TAP, which is WRITE / NEXT here. The pattern goes into bar 1 and you move on to bar 2. Carry on to the end of the song."
+Bullet "To check it, click CLEAR, which is D.C. / BAR RESET here, to go back to bar 1. Then keep clicking WRITE / NEXT to step through. Nothing changes unless you choose another pattern."
+Bullet "To go to a bar, click FUNCTION and type its number on the keys, such as 1, 2 for bar 12 or 100, 3 for bar 103. The lights show the number."
+Bullet "In the BAR row, CPY remembers this bar's pattern and PST puts it in another bar. DEL takes the bar out, and INS puts one in before it."
+P "To play it, turn MODE to TRACK PLAY. The track goes round and round. In a DAW it follows the place in your project. In the Standalone it starts from bar 1, or from the bar you typed after FUNCTION while it was stopped."
+P "To repeat a part as you play, mark where it begins: in TRACK WRITE, go to that bar, click FUNCTION and then the key under PATTERN GROUP. In TRACK PLAY, D.S. (the TAP key) then goes back to that bar as soon as the bar playing ends."
+P "The status bar always says which bar you are on and how long the track is."
 
 # -- 7. Tempo and Sync -----------------------------------------------------------------
 H1 "7. Tempo and Sync"

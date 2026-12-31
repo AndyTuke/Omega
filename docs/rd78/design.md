@@ -44,7 +44,7 @@ Fills have steps of their own size (triplets over sixteenths). They are timed fr
 
 1500 x 640 like every instrument. Three sockets only: SYNC IN, SYNC OUT, PHONES. The "omega" mark is where the maker's logo is. The lower half (step keys, SCALE, note bars, BAR row, CLEAR, START / STOP, PATTERN, TAP) works as the Mini Pops 7's: one shared part, `omega-core/UI/StepKeyPanel.h`, on the shared `Plugin/RhythmBoxProcessor.h`.
 
-- Mode: RHYTHM, PATTERN PLAY, PATTERN WRITE. TRACK (songs) is printed but not here yet, as on the Mini Pops 7.
+- Mode: RHYTHM, PATTERN PLAY, PATTERN WRITE; TRACK WRITE and TRACK PLAY: songs, exactly as on the Mini Pops 7 ([its design](../minipops7/design.md)), one for each place of the INSTRUMENT knob (12).
 - The grey FUNCTION key is the Waltz in RHYTHM mode, so muting is a right-click on a step key, in RHYTHM and PATTERN PLAY; what is printed in red under each key is what it mutes, and its light blinks while it does.
 - The PATTERN key swaps the A and B rhythms in RHYTHM mode. The red CLEAR key is MANUAL (a variation in the next bar) unless a pattern is being written.
 - Muting silences what the rhythm or pattern plays, not notes played by hand or MIDI.
