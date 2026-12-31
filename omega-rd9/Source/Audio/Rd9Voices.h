@@ -288,13 +288,13 @@ public:
         {
             longBend.fall (0.0948f);
             shortBend.fall (0.0152f);
-            loud.fall ((float) parts.loud * 636.0e3f);
-            under.fall ((float) parts.third2 * 657.0e3f);
+            loud.fall ((float) parts.loud * 643.0e3f);
+            under.fall ((float) parts.third2 * 520.0e3f);
             hard.fall (0.00543f);
             puff.fall (0.00168f);
-            const float flow = (body.volts - after) / 31.6e3f, perFarad = dt / (float) parts.body;
+            const float flow = (body.volts - after) / 27.8e3f, perFarad = dt / (float) parts.body;
             body.volts -= perFarad * flow;
-            after = std::max (0.0f, after + perFarad * (flow - after * (1.0f / (82.8e3f + 329.0e3f * decay * decay) + 1.0f / 220.0e3f)));
+            after = std::max (0.0f, after + perFarad * (flow - after * (1.0f / (82.8e3f + 665.0e3f * decay * decay) + 1.0f / 156.0e3f)));
         }
         if (down)
             after += std::min (1.0f, dt / 0.0008f) * std::max (0.0f, body.volts - after);
@@ -303,8 +303,9 @@ public:
         const float heard = hush.next (down);
         const float main = rounded (osc[0].next (up, fall)), high = rounded (osc[1].next (up, fall)), low = rounded (osc[2].next (up, fall));
         const float hiss = thin.process (dull.low (noise)).high;
-        const float firstGate = gateOf (loud.volts, 438.0e3f) + gateOf (after, 166.0e3f), thirdGate = gateOf (under.volts, 331.0e3f);
-        return heard * (through (firstGate, main * (1.0f + 0.314f * hard.volts)) + 0.705f * through (gateOf (after, 220.0e3f), high) + through (thirdGate, low))
+        // The first oscillator's own fade shuts off at its end, as recorded; what lasts after that is DECAY's.
+        const float firstGate = gateOf (loud.volts - 0.62f, 512.0e3f) + gateOf (after, 116.0e3f), thirdGate = gateOf (under.volts, 298.0e3f);
+        return heard * (through (firstGate, main * (1.0f + 0.314f * hard.volts)) + 0.613f * through (gateOf (after, 220.0e3f), high) + through (thirdGate, low))
              + thirdGate * hiss * (0.515f + 1.17f * puff.volts);
     }
 

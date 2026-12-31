@@ -95,7 +95,7 @@ def peakpitch(x):
 
 
 def main():
-    program, folder, work = sys.argv[1:4]
+    program, folder, work = os.path.abspath(sys.argv[1]), sys.argv[2], sys.argv[3]
     words = [a for a in sys.argv[4:] if a != "-v"]
     groups = {}
     for d, _, files in os.walk(folder):

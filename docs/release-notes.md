@@ -443,6 +443,7 @@ First version.
 
 - **New:** songs: SONG chooses one of 16 and AUTO SCROLL plays it. To write one, light PATTERN, AUTO SCROLL and RECORD, then press a step key for each pattern; LENGTH and DATA set how often it plays. (40)
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
+- **Improved:** the toms end as the original's do: with DECAY down they no longer keep a faint tail. (57)
 
 ### v1.0.0.13 · released 31 December 2026
 
