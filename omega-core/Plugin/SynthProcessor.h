@@ -157,6 +157,7 @@ private:
     bool panelMayChange() noexcept;
     SwitchFade outputFade;
     bool justPrepared = true, waitingForSilence = false, leaving = false;
+    bool endOldNotes = false; // notes sent before a prepare are ended in the first block after it
     std::uint32_t loadsTaken = 0; // of loadsFinished, those the engine is playing
 
     // One piece of a host block, at most the prepared block size long, starting at `start`.

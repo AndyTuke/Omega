@@ -211,7 +211,7 @@ void SynthProcessor::prepareLockstep (double hostSampleRate, int maxBlockSize)
     prepareEngine (hostSampleRate * kEngineOversampling);
     syncButtons();
     outputFade.prepare (hostSampleRate * kEngineOversampling);
-    justPrepared = true;
+    justPrepared = endOldNotes = true;
     waitingForSilence = leaving = false;
     outgoing.ensureSize ((size_t) outgoingRoom);
 }
@@ -234,6 +234,8 @@ void SynthProcessor::beginBlock (int)
 {
     outgoing.clear();
     sampleNow = 0;
+    if (std::exchange (endOldNotes, false)) // the engine has forgotten what it was playing when it was prepared again
+        endSentNotes (outgoing);
     double ppq = 0.0, bpm = 120.0;
     bool playing = false;
     const bool hasTransport = getHostTransport (ppq, bpm, playing);

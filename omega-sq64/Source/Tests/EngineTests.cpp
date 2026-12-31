@@ -415,6 +415,10 @@ void checkKeys()
     check (m.ons().size() == 2 && m.ons()[0].channel == 2 && m.ons()[1].channel == 10, "MIDI goes to the track of its channel, and a drum by its note");
     m.engine->midiNote (2, 55, 0); m.engine->midiNote (10, 38, 0);
     check (m.nothingRings(), "and ends");
+    m.engine->keyDown (0, 61, 90);
+    m.pattern (0).scale = 1; m.pattern (0).root = 2; // the same key would now sound another note
+    m.engine->keyUp (0, 61);
+    check (m.nothingRings() && m.isBalanced, "a held key ends the note it began, whatever the scale is by then");
 }
 
 void checkSong()

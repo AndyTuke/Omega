@@ -4,6 +4,7 @@
 #include "Plugin/Sq64Processor.h"
 #include "UI/Sq64Surface.h"
 
+#include <set>
 #include <UI/LitKey.h>
 #include <UI/PanelEditor.h>
 
@@ -380,10 +381,33 @@ void theWindowWorks()
 }
 } // namespace
 
+// A host that changes its sample rate or block size prepares again: what was sounding on the synths it plays must end.
+void preparedAgainEndsItsNotes()
+{
+    Rig r;
+    r.p.getPresets().loadFactory (1);
+    r.host.playing = true;
+    const auto ringing = [&r]
+    {
+        std::set<std::pair<int, int>> on;
+        for (const auto& s : r.sent)
+            s.on ? (void) on.insert ({ s.channel, s.note }) : (void) on.erase ({ s.channel, s.note });
+        return on.size();
+    };
+    for (int i = 0; i < 400 && ringing() == 0; ++i)
+        r.run (1);
+    CHECK (ringing() > 0);
+    r.host.playing = false;
+    r.p.prepareToPlay (rate, block);
+    r.run (4);
+    CHECK (ringing() == 0);
+}
+
 int main()
 {
     const juce::ScopedJuceInitialiser_GUI juceIsUp;
     sendsItsNotesInTime();
+    preparedAgainEndsItsNotes();
     obeysItsParameters();
     playsWithoutASong();
     hearsMidi();

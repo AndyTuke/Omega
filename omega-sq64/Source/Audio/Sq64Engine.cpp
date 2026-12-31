@@ -701,7 +701,7 @@ void Sq64Engine::keyDown (int line, int note, int velocity)
     const auto key = std::find_if (handKeys.begin(), handKeys.end(), [] (const HandKey& k) { return k.line < 0; });
     if (key == handKeys.end())
         return;
-    *key = { line, note, -1, beat };
+    *key = { line, note, own, -1, beat };
     if (byStep)
     {
         // The first key of a chord takes the place of what was there.
@@ -732,9 +732,8 @@ void Sq64Engine::keyUp (int line, int note)
         if (k.line != line || k.note != note)
             continue;
         auto& l = lines[(size_t) line];
-        const int own = line >= numMelody ? project.globals.drums[(size_t) (line - numMelody)].note.get() : now (line).scaleOnRoot().snapped (note);
         for (auto& v : l.voices)
-            if (v.byHand && v.note == own)
+            if (v.byHand && v.note == k.sounds)
                 end (v);
         writeEnd (k);
         k = {};

@@ -108,7 +108,7 @@ private:
         int keysHeld = 0;
     };
     struct Lane { int slot = -1; double from = 0.0, until = forever; int startSlot = -1; double startFrom = 0.0; int asked = -1; double askedAt = 0.0; }; // a track's chain
-    struct HandKey { int line = -1, note = 0, step = -1; double from = 0.0; }; // no step: it only sounds
+    struct HandKey { int line = -1, note = 0, sounds = 0, step = -1; double from = 0.0; }; // sounds: the note it began, whatever the scale is by its end; no step: it only sounds
     struct Spot { double time; std::int64_t count; std::int64_t inCycle; }; // when a step comes, without swing; its count with whole rounds
 
     const Content& content() const noexcept { return project.shelf.playing (0); }

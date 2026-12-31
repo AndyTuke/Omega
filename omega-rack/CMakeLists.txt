@@ -97,6 +97,17 @@ foreach(type dfam mother32 subharmonicon labyrinth sds3 minipops7 bmx lmdrum rd7
     set_tests_properties(omega-levels-${type} omega-rates-${type} PROPERTIES TIMEOUT 600)
 endforeach()
 
+# Random commands thrown at each instrument, sequencers too: see the top of the file.
+juce_add_console_app(omega-random-tests PRODUCT_NAME "omega-random-tests")
+target_sources(omega-random-tests PRIVATE Source/Tests/RandomTests.cpp)
+target_include_directories(omega-random-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source" "${CMAKE_SOURCE_DIR}/omega-core")
+target_link_libraries(omega-random-tests PRIVATE omega-rack juce::juce_audio_utils juce::juce_dsp
+    juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+foreach(type dfam mother32 subharmonicon labyrinth sds3 minipops7 bmx lmdrum rd78 rd6 rd8 rd9 pro1 seq1601 bq10 sy1 rs9 monopoly td3 td3mo tb303 grind volcasample volcabeats volcabass volcanubass volcakeys volcafm volcakick volcadrum volcamodular boomchick sq1 oxione sq64)
+    add_test(NAME omega-random-${type} COMMAND omega-random-tests ${type})
+    set_tests_properties(omega-random-${type} PROPERTIES TIMEOUT 600)
+endforeach()
+
 # Renders the rack window to a PNG (slots, cables, folds, size from the command line), as the
 # instruments' preview programs do; not a test.
 juce_add_console_app(omega-rack-preview PRODUCT_NAME "omega-rack-preview")
