@@ -657,7 +657,7 @@ First version.
 ### Next release · In testing
 
 - **New:** eight sounds, each with its own mixer channel, and up to eight sequencers beside them that take none. Racks you saved before open as they were, with their sequencers in the new places. (70)
-- **New:** the Omega Grind, Omega Volca Sample, Omega Volca Beats, Omega Volca Bass, Omega Volca Nubass, Omega Volca Keys, Omega Volca FM, Omega Volca Kick, Omega Volca Drum, Omega Volca Modular, Omega Boom Chick, Omega SQ-1, Omega OXI ONE MKII and Omega SQ-64 can go in a slot. (72, 73, 74, 75, 76, 78, 83)
+- **New:** the Omega TB-303, Omega Grind, Omega Volca Sample, Omega Volca Beats, Omega Volca Bass, Omega Volca Nubass, Omega Volca Keys, Omega Volca FM, Omega Volca Kick, Omega Volca Drum, Omega Volca Modular, Omega Boom Chick, Omega SQ-1, Omega OXI ONE MKII and Omega SQ-64 can go in a slot. (72, 73, 74, 75, 76, 78, 83)
 - **New:** sounds sent over MIDI, such as a DX7 file for the Volca FM or samples for the Volca Sample, reach the instruments in the rack. (76)
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
 - **Improved:** an instrument that tells MIDI channels apart, such as the SY-1, now plays the same in every slot: the slot's channel counts as channel 1. Set the slot to All to send it several channels. (75)

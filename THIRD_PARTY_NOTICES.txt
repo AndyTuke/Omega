@@ -9,7 +9,7 @@ License, version 3 (see LICENSE). All components below are compatible with
 that licence.
 
 Omega is an unofficial fan project. It is not made by, endorsed by or
-connected with Moog Music Inc., Behringer, Simmons, Korg, Roland, Linn, Cre8audio,
+connected with Moog Music Inc., Behringer, Sequential, ARP, Pearl, Simmons, Korg, Roland, Linn, Cre8audio,
 OXI Instruments or Oberheim.
 DFAM, Mother-32, Subharmonicon, Labyrinth and Moog are trademarks of Moog Music Inc.;
 volca is a trademark of KORG Inc.; Boom Chick is a product of Cre8audio;

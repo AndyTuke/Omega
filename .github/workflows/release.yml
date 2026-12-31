@@ -153,7 +153,7 @@ jobs:
                 done
               fi
               echo
-              echo "Unofficial fan project, not made by or connected with Moog Music, Behringer, Sequential, ARP, Pearl, Simmons, Korg, Roland, Linn or Oberheim."
+              echo "Unofficial fan project, not made by or connected with Moog Music, Behringer, Sequential, ARP, Pearl, Simmons, Korg, Roland, Linn, Cre8audio, OXI Instruments or Oberheim."
             } > notes.md
             gh release create "$TAG" --target "$GITHUB_SHA" --title "Omega $TAG" --notes-file notes.md $(ls dist/*.zip carried/*.zip 2>/dev/null)
           fi
