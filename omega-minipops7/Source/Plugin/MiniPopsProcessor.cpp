@@ -20,7 +20,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout MiniPopsProcessor::createLay
     addChoice (layout, "instrument", "Instrument", names, 0);
     addChoice (layout, "variant", "Drum Variant", { "1", "2" }, 0);
     addChoice (layout, "distortionOn", "Distortion Switch", { "Off", "On" }, 0);
-    addChoice (layout, "mode", "Mode", { "Pattern Play", "Pattern Write" }, 1);
+    addChoice (layout, "mode", "Mode", { "Pattern Play", "Pattern Write", "Track Play", "Track Write" }, 1);
     addStepParameters (layout);
     addCableParameters (layout, MiniPopsEngine::makePatchBay());
     return layout;
@@ -52,11 +52,11 @@ void MiniPopsProcessor::readPanel()
     s.instrument = chosen();
     s.otherSnare = isOn (variant);
     s.distortionOn = isOn (distortionOn);
-    s.writing = isOn (mode);
+    s.writing = choiceIn (mode, 4) == 1;
     readSteps (s, engine.transport().isMidiClockActive());
     engine.setSettings (s);
     applyCables (engine.patchBay());
-    pollPresses ([this] (int) { engine.tap(); });
+    pollPresses ([this] (int) { songMode() == SongMode::none ? engine.tap() : leapToSign(); });
 }
 
 void MiniPopsProcessor::handleMidi (const juce::MidiMessage& m)

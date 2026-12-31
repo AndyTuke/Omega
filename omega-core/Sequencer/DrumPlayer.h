@@ -103,14 +103,19 @@ public:
         if (clock.takeTimelineLock (lastPulse) && ! external)
         {
             if (rateChanged && clockEdge.isHigh() && volts > EdgeDetector::highThreshold)
-                drums.place (lastPulse + 1); // the steps changed size on a step that has just played: do not play it again
+                drums.place (lastPulse + 1, stepsPerQuarter); // the steps changed size on a step that has just played: do not play it again
             else
             {
-                drums.place (lastPulse);
+                drums.place (lastPulse, stepsPerQuarter);
                 clockEdge.reset();           // a pulse already high at the new place still counts as this one
             }
             rateChanged = isAhead = false;
             forget();
+            if (const double now = stepsWanted(); drums.hasSong() && now != stepsPerQuarter) // another part of the song, with steps of another size: placed again by those
+            {
+                stepsPerQuarter = now;
+                clock.setHostSync (settings.hostSync, now);
+            }
         }
 
         sinceStep = std::min (sinceStep + 1, 1 << 28);

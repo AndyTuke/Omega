@@ -50,6 +50,21 @@ juce::String RhythmBoxProcessor::patternTitle (int index) const
     return rhythm.isEmpty() ? patternName (index) : patternName (index) + "  " + rhythm.toUpperCase();
 }
 
-void RhythmBoxProcessor::writeExtraState (juce::ValueTree& state) const { writeDrumPatterns (state, sequencer(), numVoices()); }
-void RhythmBoxProcessor::readExtraState (const juce::ValueTree& state) { readDrumPatterns (state, sequencer(), numVoices()); }
+void RhythmBoxProcessor::leapToSign() noexcept
+{
+    if (const int sign = allSongs.sign (songNow()); sign >= 0 && songMode() == SongMode::play)
+        sequencer().leapToSongPart (sign);
+}
+
+void RhythmBoxProcessor::writeExtraState (juce::ValueTree& state) const
+{
+    writeDrumPatterns (state, sequencer(), numVoices());
+    writeDrumSongs (state, allSongs);
+}
+
+void RhythmBoxProcessor::readExtraState (const juce::ValueTree& state)
+{
+    readDrumPatterns (state, sequencer(), numVoices());
+    readDrumSongs (state, allSongs);
+}
 } // namespace omega

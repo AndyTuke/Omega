@@ -60,7 +60,7 @@ protected:
     PanelKnob& addInstrumentKnob (float fromDegrees, float toDegrees);
     void addModeKnob();
     void addSockets (const PatchBay&, const char* in, std::array<const char*, 4> outs);
-    bool isWriting() const override { return choiceOf ("mode") != 0; }
+    bool isWriting() const override { return choiceOf ("mode") == 1; }
 
 private:
     static constexpr float firstKey = StepBoxPrinter::firstKey, keyPitch = StepBoxPrinter::keyPitch, lampRow = StepBoxPrinter::lampRow, keyRow = StepBoxPrinter::keyRow;

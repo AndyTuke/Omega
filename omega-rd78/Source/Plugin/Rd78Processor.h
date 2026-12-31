@@ -20,6 +20,8 @@ public:
     omega::DrumSequencer& sequencer() noexcept override { return engine.sequencer(); }
     const omega::DrumSequencer& sequencer() const noexcept override { return engine.sequencer(); }
     juce::String chosenName() const override { return voiceName (chosen()); }
+    SongMode songMode() const noexcept override { const int m = choiceIn (mode, numModes + 2); return m == numModes ? SongMode::play : m == numModes + 1 ? SongMode::write : SongMode::none; }
+    int chosenPlace() const noexcept override { return choiceIn (instrument, numPlaces); }
     std::uint64_t chosenSteps (const omega::DrumPattern& p) const noexcept override { return stepsOf (p, chosen()); }
     void setChosenStep (int index, int step, bool on) noexcept override { setStep (engine.sequencer(), index, chosen(), step, on); }
     omega::DrumPattern madeUpPattern (std::uint32_t seed, int length, int stepsPerQuarter) const override { return randomPattern (seed, length, stepsPerQuarter); }

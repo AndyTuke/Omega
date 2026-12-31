@@ -6,6 +6,7 @@
 #include <array>
 #include <atomic>
 #include <bit>
+#include <cmath>
 #include <cstdint>
 #include <span>
 
@@ -202,7 +203,7 @@ public:
 
     // A song: patterns played one after another, round and round, in place of the selected one. Empty: no song. It starts,
     // like a pattern, when the one now playing comes to its end.
-    static constexpr int maxSongParts = 16;
+    static constexpr int maxSongParts = 256;
     void setSong (std::span<const int> order) noexcept
     {
         const auto count = std::min (order.size(), (std::size_t) maxSongParts);
@@ -210,6 +211,9 @@ public:
             song[i].store (std::clamp (order[i], 0, numSlots - 1), std::memory_order_relaxed);
         songParts.store ((int) count, std::memory_order_relaxed);
     }
+    // The part a song starts from; a host's timeline goes before it. And at the end of the part now playing, on to this one.
+    void setSongStart (int which) noexcept { songStart.store (std::max (0, which), std::memory_order_relaxed); }
+    void leapToSongPart (int which) noexcept { partLeap.store (which, std::memory_order_relaxed); }
     bool hasSong() const noexcept { return songParts.load (std::memory_order_relaxed) > 0; }
 
     // The next pulse plays this step of the pattern now playing, which goes on from there.
@@ -226,8 +230,9 @@ public:
             next = leap;
         if (next < 0)
         {
+            const int to = partLeap.exchange (-1, std::memory_order_relaxed);
             if (step >= 0 && part >= 0)
-                ++part;
+                part = to >= 0 ? to : part + 1;
             takeUp();
             next = std::countr_zero (stepsOf (playing));
             ++round;
@@ -298,16 +303,19 @@ public:
     }
 
     // The host's timeline started, looped or jumped (TimelineLock): lastPulse is the last pulse already played, so the
-    // next pulse() plays the step after it.
-    void place (std::int64_t lastPulse) noexcept
+    // next pulse() plays the step after it. pulsesPerQuarter matters to a song whose patterns have steps of different sizes.
+    void place (std::int64_t lastPulse, double pulsesPerQuarter = 0.0) noexcept
     {
         jump.store (-1, std::memory_order_relaxed);
-        part = -1;
+        partLeap.store (-1, std::memory_order_relaxed);
+        part = 0;
         takeUp();
         step = -1;
         round = -1;
         if (lastPulse < 0)
             return;
+        if (pulsesPerQuarter > 0.0 && part >= 0 && songIsMixed())
+            return placeInTime ((double) (lastPulse + 1) / pulsesPerQuarter);
 
         // Once round is the pattern, or all of the song: find the part, then the step, that so many pulses reach.
         const int parts = part < 0 ? 1 : songParts.load (std::memory_order_relaxed);
@@ -330,6 +338,7 @@ public:
         step = part = -1;
         round = -1;
         jump.store (-1, std::memory_order_relaxed);
+        partLeap.store (-1, std::memory_order_relaxed);
         takeUp();
     }
 
@@ -383,12 +392,51 @@ private:
         return left == 0 ? -1 : std::countr_zero (left);
     }
 
+    int stepsPerQuarterOf (int index) const noexcept { return at (index).stepsPerQuarter.load (std::memory_order_relaxed); }
+    double quartersOf (int index) const noexcept { return (double) stepsPlayed (index) / stepsPerQuarterOf (index); }
+    bool songIsMixed() const noexcept
+    {
+        for (int i = songParts.load (std::memory_order_relaxed); --i > 0;)
+            if (stepsPerQuarterOf (inSong (i)) != stepsPerQuarterOf (inSong (0)))
+                return true;
+        return false;
+    }
+    // The next pulse comes so many quarter notes into the song: the step it plays is the first from there on.
+    void placeInTime (double quarters) noexcept
+    {
+        constexpr double nearly = 1.0e-6;
+        const int parts = songParts.load (std::memory_order_relaxed);
+        double whole = 0.0;
+        for (int i = 0; i < parts; ++i)
+            whole += quartersOf (inSong (i));
+        const double rounds = std::floor (quarters / whole + nearly);
+        double left = std::max (0.0, quarters - rounds * whole);
+        round = (std::int64_t) rounds;
+        for (part = 0; part + 1 < parts && left >= quartersOf (inSong (part)) - nearly; ++part)
+            left -= quartersOf (inSong (part));
+        int next = (int) std::ceil (left * stepsPerQuarterOf (inSong (part)) - nearly);
+        if (next >= stepsPlayed (inSong (part))) // past the part's last step: the next part's first
+        {
+            next = 0;
+            part = (part + 1) % parts;
+            round += part == 0 ? 1 : 0;
+        }
+        if (next == 0) // stand on the last step of the part before it
+        {
+            round -= part == 0 ? 1 : 0;
+            part = (part + parts - 1) % parts;
+            next = stepsPlayed (inSong (part));
+        }
+        takeUp();
+        step = stepNumber (stepsOf (playing), next - 1);
+    }
+
     int inSong (int which) const noexcept { return song[(size_t) which % maxSongParts].load (std::memory_order_relaxed); }
     // The pattern to play now: the song's at its part, or the selected one.
     void takeUp() noexcept
     {
         const int parts = songParts.load (std::memory_order_relaxed);
-        part = parts == 0 ? -1 : std::max (part, 0) % parts;
+        part = parts == 0 ? -1 : (part < 0 ? songStart.load (std::memory_order_relaxed) : part) % parts;
         playing = part < 0 ? selectedPattern() : inSong (part);
     }
 
@@ -398,7 +446,7 @@ private:
     std::array<Stored, numSlots> patterns {};
     std::atomic<int> wanted { 0 }, jump { -1 };
     std::array<std::atomic<int>, maxSongParts> song {};
-    std::atomic<int> songParts { 0 };
+    std::atomic<int> songParts { 0 }, songStart { 0 }, partLeap { -1 };
     int playing = 0, step = -1, part = -1;
     std::int64_t round = -1;
 };

@@ -17,7 +17,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout Rd6Processor::createLayout()
     juce::StringArray placeNames;
     for (int i = 0; i < numPlaces; ++i)
         placeNames.add (i == cymbalOrClap ? "Cymbal / Clap" : voiceName (places[(size_t) i]));
-    addChoice (layout, "mode", "Mode", { "Pattern Play", "Pattern Write" }, 0);
+    addChoice (layout, "mode", "Mode", { "Pattern Play", "Pattern Write", "Track Play", "Track Write" }, 0);
     addChoice (layout, "instrument", "Instrument", placeNames, 1);
     addChoice (layout, "clap", "Select", { "Cymbal", "Clap" }, 0);
     addToggle (layout, "distortionOn", "Distortion On", false);
@@ -63,14 +63,14 @@ void Rd6Processor::readPanel()
     Settings s;
     for (size_t i = 0; i < knobParameters.size(); ++i)
         s.knobs[i] = knobParameters[i]->load();
-    s.writing = isOn (mode);
+    s.writing = choiceIn (mode, 4) == 1;
     s.pattern = selectedPattern();
     s.voice = chosen();
     s.distortionOn = isOn (distortionOn);
     readSteps (s, engine.transport().isMidiClockActive());
     engine.setSettings (s);
     applyCables (engine.patchBay());
-    pollPresses ([this] (int) { engine.tap(); });
+    pollPresses ([this] (int) { songMode() == SongMode::none ? engine.tap() : leapToSign(); });
 }
 
 void Rd6Processor::handleMidi (const juce::MidiMessage& m)

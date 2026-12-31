@@ -12,7 +12,8 @@ namespace omega::ui
 // The lower half of a rhythm box by Behringer: every one has the same sixteen step keys, SCALE switch, BAR row, CLEAR,
 // START / STOP, PATTERN group, SYNC and TAP, each in its own places. This makes them and says what they do. Where the
 // original wants two keys held at once, a mouse clicks the word printed between them (RAND, SYNC) or one key after the
-// other; the bar keys' words (1 to 4, CPY, PST, DEL) are clicked too.
+// other; the bar keys' words (1 to 4, CPY, PST, DEL) are clicked too. With MODE at one of its TRACK places the same keys play and
+// write songs, as the words in frames say: WRITE / NEXT, D.S., D.C., BAR RESET and the bar numbers.
 class StepKeyPanel : public PanelEditor
 {
 protected:
@@ -56,11 +57,26 @@ protected:
     juce::Rectangle<int> onPanel (Box b) const { return layout.picture.box (b.getX(), b.getY(), b.getRight(), b.getBottom()).toNearestInt(); }
     void refresh();
     void arm (Armed);
+    static juce::String trackPlayHint();
+    static juce::String trackWriteHint();
     juce::String describePattern() const;
 
     static inline const juce::Colour redLight { 0xffff3040 }, greenLight { 0xff40e060 }, powerLight { 0xffffc21a };
 
 private:
+    using SongMode = omega::RhythmBoxProcessor::SongMode;
+    // ---- With MODE at TRACK
+    bool inSong() const { return processor.songMode() != SongMode::none; }
+    void goToBar (int);
+    void pressInSong (int key); // a number, or one of the words after them
+    void clearInSong();
+    void tapInSong();
+    void signInSong();
+    int shownBarNumber() const; // from 1
+    std::uint32_t songLights() const;
+    juce::String songKeyHint (int key, bool isBarWord = false) const;
+    juce::String describeSong() const;
+
     void addTransport();
     void addSteps();
     void stepPressed (int key, bool secondary);
@@ -79,5 +95,8 @@ private:
     int page = 0; // which sixteen of up to 64 steps the keys show
     std::pair<int, bool> shownBar { -1, false };
     Armed armed = Armed::nothing;
+    omega::DrumSongWriter writer;
+    std::pair<SongMode, int> shownSong { SongMode::none, -1 };
+    int typed = 0, copiedBar = -1;
 };
 } // namespace omega::ui

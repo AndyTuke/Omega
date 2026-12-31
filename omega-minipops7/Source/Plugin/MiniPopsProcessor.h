@@ -24,6 +24,8 @@ public:
     void setChosenStep (int index, int step, bool on) noexcept override { setStep (engine.sequencer(), index, chosen(), step, on); }
     omega::DrumPattern madeUpPattern (std::uint32_t seed, int length, int stepsPerQuarter) const override { return randomPattern (seed, length, stepsPerQuarter); }
     juce::String rhythmName (const omega::DrumPattern&) const override;
+    SongMode songMode() const noexcept override { const int m = choiceIn (mode, 4); return m == 2 ? SongMode::play : m == 3 ? SongMode::write : SongMode::none; }
+    int chosenPlace() const noexcept override { return chosen(); }
 
 protected:
     void prepareEngine (double engineSampleRate) override { engine.prepare (engineSampleRate); }

@@ -312,15 +312,17 @@ PanelKnob& StepBoxPanel::addInstrumentKnob (float fromDegrees, float toDegrees)
     return k;
 }
 
-// Songs come later, so MODE turns between its two pattern places.
+// The parameter has the two TRACK places last, but on the panel they are the first two.
 void StepBoxPanel::addModeKnob()
 {
-    word (Box::leftTopRightBottom (1230, 508, 1445, 602), [] { return juce::String ("TRACK: a song made of patterns. Not here yet"); }, {});
+    word (Box::leftTopRightBottom (1230, 508, 1340, 541), [] { return trackWriteHint(); }, [this] { setChoice ("mode", 3); });
+    word (Box::leftTopRightBottom (1262, 570, 1340, 602), [] { return trackPlayHint(); }, [this] { setChoice ("mode", 2); });
     word (Box::leftTopRightBottom (1262, 638, 1450, 668), [] { return juce::String ("PATTERN PLAY: the 16 keys choose which pattern plays"); }, [this] { setChoice ("mode", 0); });
     word (Box::leftTopRightBottom (1230, 696, 1330, 728), [] { return juce::String ("PATTERN WRITE: the 16 keys put steps in for the instrument chosen"); }, [this] { setChoice ("mode", 1); });
     auto& m = place ("mode", 1154, StepBoxPrinter::bigRow, true);
     m.setBody (OmegaLookAndFeel::Body::bar);
-    m.setTravel (464.0f * degree, 490.0f * degree);
+    m.setTravel (410.0f * degree, 490.0f * degree);
+    m.setStops ({ 0.675, 1.0, 0.325, 0.0 });
 }
 
 void StepBoxPanel::addSockets (const PatchBay& bay, const char* in, std::array<const char*, 4> outs)

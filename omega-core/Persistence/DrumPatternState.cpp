@@ -10,7 +10,7 @@ namespace
 {
 const juce::Identifier patternsType { "patterns" }, patternType { "pattern" }, numberProperty { "number" }, lengthProperty { "length" },
     scaleProperty { "stepsPerQuarter" }, hitsProperty { "hits" }, accentsProperty { "accents" }, skippedProperty { "skipped" },
-    lengthsProperty { "voiceLengths" }, levelsProperty { "levels" };
+    lengthsProperty { "voiceLengths" }, levelsProperty { "levels" }, songsType { "songs" }, songType { "song" }, barsProperty { "bars" }, signProperty { "sign" };
 // Rows only some machines have.
 const struct { juce::Identifier property; std::array<std::uint64_t, DrumPattern::maxVoices> DrumPattern::* row; } extraRows[] = {
     { "soft", &DrumPattern::soft }, { "chance", &DrumPattern::maybe }, { "flam", &DrumPattern::flam }, { "twice", &DrumPattern::twice }, { "often", &DrumPattern::often }, { "leftOut", &DrumPattern::leftOut } };
@@ -101,5 +101,43 @@ void readDrumPatterns (const juce::ValueTree& state, DrumSequencer& sequencer, i
     }
     for (int i = 0; i < DrumSequencer::numPatterns; ++i)
         sequencer.setPattern (i, loaded[(size_t) i]);
+}
+
+void writeDrumSongs (juce::ValueTree& state, const DrumSongs& songs)
+{
+    state.removeChild (state.getChildWithName (songsType), nullptr);
+    juce::ValueTree all (songsType);
+    for (int s = 0; s < DrumSongs::maxSongs; ++s)
+    {
+        if (songs.length (s) == 0)
+            continue;
+        juce::StringArray bars;
+        for (int i = 0; i < songs.length (s); ++i)
+            bars.add (juce::String (songs.pattern (s, i) + 1));
+        juce::ValueTree one (songType);
+        one.setProperty (numberProperty, s + 1, nullptr);
+        one.setProperty (barsProperty, bars.joinIntoString (" "), nullptr);
+        if (songs.sign (s) >= 0)
+            one.setProperty (signProperty, songs.sign (s) + 1, nullptr);
+        all.appendChild (one, nullptr);
+    }
+    state.appendChild (all, nullptr);
+}
+
+void readDrumSongs (const juce::ValueTree& state, DrumSongs& songs)
+{
+    const auto all = state.getChildWithName (songsType);
+    if (! all.isValid())
+        return;
+    for (int s = 0; s < DrumSongs::maxSongs; ++s)
+    {
+        const auto one = all.getChildWithProperty (numberProperty, s + 1);
+        const auto bars = juce::StringArray::fromTokens (one[barsProperty].toString(), " ", {});
+        const int count = one.isValid() ? std::min (bars.size(), DrumSongs::maxBars) : 0;
+        songs.setLength (s, count);
+        for (int i = 0; i < count; ++i)
+            songs.setBar (s, i, bars[i].getIntValue() - 1);
+        songs.setSign (s, (int) one[signProperty] - 1);
+    }
 }
 } // namespace omega

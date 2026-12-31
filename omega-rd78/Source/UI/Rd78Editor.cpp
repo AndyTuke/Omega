@@ -89,7 +89,7 @@ void Rd78Editor::addChoosers()
     };
     chooser ("variationEvery", print::measureX, 300, 420);
     chooser ("instrument", print::instrumentX, 195, 525);
-    chooser ("mode", print::modeX, 390, 510).setStops ({ 0.0, 0.75, 1.0 }); // the two TRACK places between are for songs
+    chooser ("mode", print::modeX, 390, 510).setStops ({ 0.0, 0.75, 1.0, 0.5, 0.25 }); // the parameter has the two TRACK places last
     chooser ("variation", print::variationX, 180, 510);
     for (int i = 0; i < numInstrumentSwitches; ++i)
     {
@@ -113,7 +113,8 @@ void Rd78Editor::addChoosers()
                            + ": click to put its steps on the keys"; },
               [this, i] { setChoice ("instrument", i); });
     word (Box::leftTopRightBottom (998, 390, 1080, 411), [] { return juce::String ("RHYTHM: the keys choose the machine's own 34 rhythms"); }, [this] { setChoice ("mode", playRhythm); });
-    word (Box::leftTopRightBottom (1024, 413, 1100, 481), [] { return juce::String ("TRACK: a song made of patterns. Not here yet"); }, {});
+    word (Box::leftTopRightBottom (1024, 413, 1100, 436), [] { return trackWriteHint(); }, [this] { setChoice ("mode", numModes + 1); });
+    word (Box::leftTopRightBottom (1024, 457, 1100, 481), [] { return trackPlayHint(); }, [this] { setChoice ("mode", numModes); });
     word (Box::leftTopRightBottom (1024, 500, 1080, 521), [] { return juce::String ("PATTERN PLAY: the 16 keys choose which pattern of yours plays"); }, [this] { setChoice ("mode", playPattern); });
     word (Box::leftTopRightBottom (998, 526, 1062, 549), [] { return juce::String ("PATTERN WRITE: the 16 keys put steps in for the instrument chosen"); }, [this] { setChoice ("mode", writePattern); });
 }

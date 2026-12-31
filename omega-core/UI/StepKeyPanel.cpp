@@ -61,11 +61,16 @@ void StepKeyPanel::addTransport()
     clearKey = &key (layout.clear, LedButton::Look::keyBroad, 30, layout.clearKey);
     clearKey->setHint ([this]
     {
+        if (inSong())
+            return processor.songMode() == SongMode::write ? "D.C. / BAR RESET: back to bar 1. While it plays: the next WRITE is the last bar, and the track goes round from there. " + describeSong()
+                                                           : "BAR RESET: START begins at bar 1 again. " + describeSong();
         const auto other = otherClearHint();
         return other.isNotEmpty() ? other : juce::String ("CLEAR: press twice to empty this pattern. Then START / STOP makes a random one. In PATTERN PLAY, CLEAR and then a key empties that one");
     }, &status);
     clearKey->onDown = [this] (bool)
     {
+        if (inSong())
+            return clearInSong();
         if (useClear())
             return;
         if (armed != Armed::clear)
@@ -92,14 +97,25 @@ void StepKeyPanel::addTransport()
         return step >= 0 ? step % processor.playingStepsPerQuarter() == 0 : processor.runIsOn(); // on, with no step yet: waiting for a pulse
     }, 13);
 
-    word (layout.randWord, [] { return juce::String ("RAND: make up a new rhythm in this pattern, over what is in it"); }, [this] { randomise(); });
+    word (layout.randWord, [] { return juce::String ("RAND: make up a new rhythm in this pattern, over what is in it"); }, [this] { if (! inSong()) randomise(); });
 
     auto& group = key (layout.group, LedButton::Look::keyBroad, 30, layout.groupKey);
-    group.setHint ([this] { return groupHint(); }, &status);
-    group.onDown = [this] (bool) { arm (Armed::nothing); changeGroup(); refresh(); };
+    group.setHint ([this]
+    {
+        return processor.songMode() == SongMode::write ? "PATTERN GROUP: I or II. After FUNCTION it puts the sign on this bar, or takes it off, for D.S. to go back to. " + describeSong() : groupHint();
+    }, &status);
+    group.onDown = [this] (bool)
+    {
+        if (inSong() && (armed == Armed::lastStep || processor.songMode() == SongMode::play))
+            return signInSong();
+        arm (Armed::nothing);
+        changeGroup();
+        refresh();
+    };
     const auto one = spot (layout.groupOne), two = spot (layout.groupTwo);
-    lamp (one.x, one.y, redLight, [this] { return ! isSecondGroup(); }, 13);
-    lamp (two.x, two.y, greenLight, [this] { return isSecondGroup(); }, 13);
+    const auto second = [this] { return processor.playingBar() >= 0 && processor.songMode() == SongMode::play ? processor.playingPattern() >= 16 : inSong() ? processor.selectedPattern() >= 16 : isSecondGroup(); };
+    lamp (one.x, one.y, redLight, [second] { return ! second(); }, 13);
+    lamp (two.x, two.y, greenLight, [second] { return second(); }, 13);
 
     word (layout.syncWord, []
           { return juce::String ("SYNC: click, then a step key. 1 to 4: INT is the TEMPO knob, MIDI and USB follow the DAW, TRIG waits for SYNC IN. 5 to 8: SYNC IN's pulses"); },
@@ -108,13 +124,21 @@ void StepKeyPanel::addTransport()
     const auto at = spot (layout.tap);
     auto& tap = press ("btnTap", {}, at.x, at.y, LedButton::Look::keyBlock, colour::accent, 52);
     tap.setLook (LedButton::Look::keyBlock, 52).setBare().setRestColour (layout.tapKey);
-    tap.setHint ("TAP: plays the chosen instrument, and in PATTERN WRITE puts it in the pattern as it goes round", &status);
+    tap.setHint ([this]
+    {
+        return processor.songMode() == SongMode::write  ? "WRITE / NEXT: puts " + processor.patternTitle (processor.selectedPattern()) + " in this bar and goes on. " + describeSong()
+               : processor.songMode() == SongMode::play ? "D.S.: when this bar ends, back to the bar with the sign. " + describeSong()
+                                                        : juce::String ("TAP: plays the chosen instrument, and in PATTERN WRITE puts it in the pattern as it goes round");
+    }, &status);
+    tap.onDown = [this, sound = tap.onDown] (bool secondary) { inSong() ? tapInSong() : sound (secondary); };
 }
 
 void StepKeyPanel::addSteps()
 {
     auto slide = std::make_unique<SlideSwitch> (status, 4, false, 12.0f, [this] (int place)
     {
+        if (inSong())
+            return refreshScale();
         auto p = processor.pattern (processor.selectedPattern());
         p.stepsPerQuarter = scales[place].stepsPerQuarter;
         edit (p);
@@ -132,8 +156,13 @@ void StepKeyPanel::addSteps()
         const auto c = spot ({ px, layout.keyRow });
         return led ({}, c.x, c.y, LedButton::Look::keyTall, colour::accent, 52, 30).setBare().setRestColour (own);
     };
-    const auto lastStep = [this] { if (! useFunction()) arm (armed == Armed::lastStep ? Armed::nothing : Armed::lastStep); };
-    const auto lastStepHint = [this] { const auto other = otherFunctionHint(); return other.isNotEmpty() ? other : "LAST STEP: press FUNCTION, then the key the pattern should end on. Now " + describePattern(); };
+    const auto lastStep = [this]
+    {
+        typed = 0;
+        if (inSong() || ! useFunction())
+            arm (armed == Armed::lastStep ? Armed::nothing : Armed::lastStep);
+    };
+    const auto lastStepHint = [this] { if (inSong()) return "BAR: press FUNCTION, and the lamps show the bar's number. Then type another on the keys, such as 1, 2 for bar 12. " + describeSong(); const auto other = otherFunctionHint(); return other.isNotEmpty() ? other : "LAST STEP: press FUNCTION, then the key the pattern should end on. Now " + describePattern(); };
     functionKey = &key (layout.function.x, layout.functionKey);
     functionKey->setHint (lastStepHint, &status);
     functionKey->onDown = [lastStep] (bool) { lastStep(); };
@@ -191,6 +220,15 @@ void StepKeyPanel::randomise()
 void StepKeyPanel::stepPressed (int key, bool secondary)
 {
     const int now = processor.selectedPattern(), step = page * keysPerPage + key;
+    if (inSong() && armed != Armed::sync)
+    {
+        if (armed == Armed::lastStep)
+            pressInSong (key);
+        else if (secondary && useKey (key, true)) {}
+        else if (processor.songMode() == SongMode::write)
+            setChoice ("pattern", now / 16 * 16 + key);
+        return refresh();
+    }
     auto p = processor.pattern (now);
     switch (armed)
     {
@@ -224,6 +262,16 @@ void StepKeyPanel::stepPressed (int key, bool secondary)
 void StepKeyPanel::barWordPressed (int key)
 {
     const int now = processor.selectedPattern();
+    if (inSong())
+    {
+        if (key < 12 && armed != Armed::lastStep)
+        {
+            typed = 0;
+            arm (Armed::lastStep);
+        }
+        pressInSong (key);
+        return refresh();
+    }
     if (key < maxPages)
         return showPage (key);
     if (key == 12)
@@ -247,6 +295,8 @@ juce::String StepKeyPanel::stepHint (int key) const
                                   "1PPS: SYNC IN has a pulse for every step", "2PPQ: SYNC IN has 2 pulses a quarter note", "24PPQ: SYNC IN has 24 pulses a quarter note", "48PPQ: SYNC IN has 48 pulses a quarter note" };
     if (armed == Armed::sync)
         return key < 8 ? juce::String (sync[key]) : juce::String ("SYNC: done");
+    if (inSong())
+        return songKeyHint (key);
     if (armed == Armed::lastStep)
         return "LAST STEP: end the pattern on step " + n;
     if (const auto other = otherKeyHint (key); other.isNotEmpty())
@@ -261,6 +311,8 @@ juce::String StepKeyPanel::stepHint (int key) const
 
 juce::String StepKeyPanel::barHint (int key) const
 {
+    if (inSong())
+        return songKeyHint (key, true);
     const int length = processor.pattern (processor.selectedPattern()).length;
     if (key < maxPages)
         return key * keysPerPage < length || armed == Armed::lastStep
@@ -271,7 +323,7 @@ juce::String StepKeyPanel::barHint (int key) const
         case 12: return "CPY: remember " + describePattern();
         case 13: return clipboardOf (processor) ? "PST: put the remembered pattern here, over " + describePattern() : juce::String ("PST: nothing has been copied yet");
         case 14: return "DEL: empty " + describePattern();
-        default: return "For songs, which are not here yet";
+        default: return "For tracks: turn MODE to TRACK WRITE or TRACK PLAY";
     }
 }
 
@@ -281,6 +333,8 @@ std::uint32_t StepKeyPanel::stepLights() const
 {
     if (armed == Armed::sync)
         return 1u << choiceOf ("sync") | 1u << (numSyncSources + choiceOf ("syncRate"));
+    if (inSong())
+        return songLights();
     if (const auto other = otherLights(); other && armed == Armed::nothing)
         return *other;
     const int now = processor.selectedPattern(), playing = processor.playingStep();
@@ -296,10 +350,140 @@ std::uint32_t StepKeyPanel::stepLights() const
     return bits;
 }
 
+// ---- Songs
+
+juce::String StepKeyPanel::trackWriteHint() { return "TRACK WRITE: a song made of patterns. Choose a pattern, then WRITE / NEXT puts it in the bar and goes on. The INSTRUMENT knob chooses the track"; }
+juce::String StepKeyPanel::trackPlayHint() { return "TRACK PLAY: plays the track the INSTRUMENT knob is at, round and round"; }
+
+int StepKeyPanel::shownBarNumber() const
+{
+    const int playing = processor.playingBar();
+    return 1 + (processor.songMode() == SongMode::write ? writer.bar() : playing >= 0 ? playing : processor.getFirstBar());
+}
+
+juce::String StepKeyPanel::describeSong() const
+{
+    const int song = processor.songNow(), length = processor.songs().length (song), sign = processor.songs().sign (song);
+    return "Track " + juce::String (song + 1) + (length == 0 ? juce::String (" is empty") : ", bar " + juce::String (shownBarNumber()) + " of " + juce::String (length))
+           + (sign >= 0 ? ", sign on bar " + juce::String (sign + 1) : juce::String());
+}
+
+// The pattern parameter takes the bar's pattern, so that is what plays and what the keys show.
+void StepKeyPanel::goToBar (int bar)
+{
+    const int song = processor.songNow();
+    writer.goTo (processor.songs(), song, bar);
+    if (const int there = processor.songs().pattern (song, writer.bar()); there >= 0)
+        setChoice ("pattern", there);
+}
+
+void StepKeyPanel::pressInSong (int key)
+{
+    auto& songs = processor.songs();
+    const int song = processor.songNow();
+    const bool writes = processor.songMode() == SongMode::write;
+    if (key < 12) // 1 to 9, 0, 100, 200
+    {
+        typed = key < 10 ? typed / 100 * 100 + typed % 10 * 10 + (key + 1) % 10 : typed % 100 + (key == 10 ? 100 : 200);
+        if (typed == 0)
+            return;
+        if (writes)
+            goToBar (typed - 1);
+        else if (processor.playingBar() < 0)
+            processor.setFirstBar (std::min (typed, songs.length (song)) - 1);
+        return;
+    }
+    if (! writes)
+        return;
+    const int bar = writer.bar(), chosen = processor.selectedPattern();
+    if (key == 12)
+        copiedBar = chosen;
+    else if (key == 13 && copiedBar >= 0)
+        songs.setBar (song, bar, copiedBar);
+    else if (key == 14)
+        songs.removeBar (song, bar);
+    else if (key == 15)
+        songs.insertBar (song, bar, chosen);
+    if (key != 12)
+    {
+        processor.tellHostOfEdit();
+        goToBar (bar);
+    }
+}
+
+void StepKeyPanel::clearInSong()
+{
+    arm (Armed::nothing);
+    if (processor.songMode() == SongMode::play)
+        processor.setFirstBar (0);
+    else if (processor.playingStep() >= 0 && writer.bar() > 0 && ! writer.isEnding())
+        writer.endWithNext();
+    else
+        goToBar (0);
+    refresh();
+}
+
+void StepKeyPanel::tapInSong()
+{
+    arm (Armed::nothing);
+    if (processor.songMode() == SongMode::play)
+        return processor.leapToSign();
+    if (writer.write (processor.songs(), processor.songNow(), processor.selectedPattern()))
+        processor.tellHostOfEdit();
+    goToBar (writer.bar());
+    refresh();
+}
+
+void StepKeyPanel::signInSong()
+{
+    auto& songs = processor.songs();
+    const int song = processor.songNow();
+    if (processor.songMode() != SongMode::write)
+        return;
+    songs.setSign (song, songs.sign (song) == writer.bar() ? -1 : writer.bar());
+    processor.tellHostOfEdit();
+    arm (Armed::nothing);
+}
+
+// The pattern of the bar; or after FUNCTION the bar's number, whose last figure blinks.
+std::uint32_t StepKeyPanel::songLights() const
+{
+    if (armed != Armed::lastStep)
+        return 1u << ((processor.songMode() == SongMode::play && processor.playingBar() >= 0 ? processor.playingPattern() : processor.selectedPattern()) % 16);
+    const int number = shownBarNumber();
+    const auto lampOf = [] (int figure) { return 1u << ((figure + 9) % 10); };
+    std::uint32_t bits = number >= 200 ? 1u << 11 : number >= 100 ? 1u << 10 : 0u;
+    if (const int tens = number / 10 % 10; tens > 0)
+        bits |= lampOf (tens);
+    return juce::Time::getMillisecondCounter() / 250 % 2 == 0 ? bits | lampOf (number % 10) : bits & ~lampOf (number % 10);
+}
+
+juce::String StepKeyPanel::songKeyHint (int key, bool isBarWord) const
+{
+    if (! isBarWord && armed != Armed::lastStep)
+        return processor.songMode() == SongMode::write ? "PATTERN " + processor.patternTitle (processor.selectedPattern() / 16 * 16 + key) + ", for this bar. " + describeSong()
+                                                       : trackPlayHint() + ". " + describeSong();
+    if (key < 12)
+        return "BAR: type its number, such as 1, 2 for bar 12, or 100, 3 for bar 103. " + describeSong();
+    if (processor.songMode() == SongMode::play)
+        return "For TRACK WRITE. " + describeSong();
+    static const char* words[] = { "CPY: remember this bar's pattern. ", "PST: put the remembered pattern in this bar. ", "DEL: take this bar out. ", "INS: put another bar in before this one, with the pattern chosen. " };
+    return words[key - 12] + describeSong();
+}
+
 void StepKeyPanel::refresh()
 {
-    clearKey->setLit (armed == Armed::clear);
-    functionKey->setLit (otherFunctionLight().value_or (armed == Armed::lastStep));
+    // The TRACK places, or another track, begin at bar 1.
+    if (const auto now = std::pair { processor.songMode(), inSong() ? processor.songNow() : -1 }; now != shownSong)
+    {
+        shownSong = now;
+        armed = Armed::nothing;
+        processor.setFirstBar (0);
+        if (now.first == SongMode::write)
+            goToBar (0);
+    }
+    clearKey->setLit (armed == Armed::clear || (inSong() && writer.isEnding()));
+    functionKey->setLit (inSong() ? armed == Armed::lastStep : otherFunctionLight().value_or (armed == Armed::lastStep));
     refreshScale();
     const int length = processor.pattern (processor.selectedPattern()).length;
     if (armed != Armed::lastStep)

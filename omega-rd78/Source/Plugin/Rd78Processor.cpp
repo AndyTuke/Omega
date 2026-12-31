@@ -21,7 +21,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout Rd78Processor::createLayout(
     for (const auto& r : rhythms)
         rhythmNames.add (r.name);
     addChoice (layout, "rhythm", "Rhythm", rhythmNames, 22);
-    addChoice (layout, "mode", "Mode", { "Rhythm", "Pattern Play", "Pattern Write" }, playRhythm);
+    addChoice (layout, "mode", "Mode", { "Rhythm", "Pattern Play", "Pattern Write", "Track Play", "Track Write" }, playRhythm);
     addChoice (layout, "instrument", "Instrument", juce::StringArray (placeNames, numPlaces), 0);
     for (int i = 0; i < numInstrumentSwitches; ++i)
     {
@@ -82,7 +82,7 @@ void Rd78Processor::readPanel()
     Settings s;
     for (size_t i = 0; i < knobParameters.size(); ++i)
         s.knobs[i] = knobParameters[i]->load();
-    s.mode = choiceIn (mode, numModes);
+    s.mode = songMode() == SongMode::none ? choiceIn (mode, numModes) : (int) playPattern;
     s.rhythm = choiceIn (rhythm, numRhythms);
     s.pattern = selectedPattern();
     s.voice = chosen();
@@ -96,7 +96,7 @@ void Rd78Processor::readPanel()
     readSteps (s, engine.transport().isMidiClockActive());
     engine.setSettings (s);
     applyCables (engine.patchBay());
-    pollPresses ([this] (int which) { which == 0 ? engine.tap() : engine.vary(); });
+    pollPresses ([this] (int which) { which != 0 ? engine.vary() : songMode() == SongMode::none ? engine.tap() : leapToSign(); });
 }
 
 void Rd78Processor::handleMidi (const juce::MidiMessage& m)

@@ -200,6 +200,60 @@ void keysChooseAndWritePatterns()
     CHECK (p->pattern (3).hits[clap] == 0x8000ull && p->pattern (3).hits[cymbal] == 1ull << cymbalOrClap);
     CHECK (p->pattern (0) == startingPattern (0));
 }
+// Written, checked, played and kept with the panel's own keys.
+void songsAreWrittenAndPlayed()
+{
+    auto p = make();
+    Panel panel (*p);
+    const auto at = [&] (float x, float y) { panel.click (x, y); };
+    const auto writeNext = [&] { at (2350, 1096); };
+    const auto function = [&] { at (350, 1096); };
+    at (1275, 525); // TRACK WRITE
+    CHECK (choice (*p, "mode") == 3);
+    panel.instrument (2); // track 3
+    for (const int pattern : { 1, 4, 0 })
+    {
+        panel.key (pattern);
+        writeNext();
+    }
+    auto& songs = p->songs();
+    CHECK (songs.length (2) == 3 && songs.pattern (2, 0) == 1 && songs.pattern (2, 1) == 4 && songs.pattern (2, 2) == 0 && songs.length (0) == 0);
+    function();
+    panel.key (0); // bar 1
+    CHECK (p->selectedPattern() == 1);
+    writeNext();
+    CHECK (p->selectedPattern() == 4);
+    function();
+    at (2350, 933); // the sign on bar 2
+    CHECK (songs.sign (2) == 1);
+    at (463.0f + 112.9f * 15, 1244); // INS
+    CHECK (songs.length (2) == 4 && songs.pattern (2, 1) == 4 && songs.pattern (2, 2) == 4);
+    at (463.0f + 112.9f * 14, 1244); // DEL
+    CHECK (songs.length (2) == 3 && songs.pattern (2, 2) == 0);
+
+    at (1300, 585); // TRACK PLAY, in the DAW's time: a bar every four quarters
+    CHECK (choice (*p, "mode") == 2);
+    Host host;
+    p->setPlayHead (&host);
+    set (*p, "run", 1.0f);
+    juce::AudioBuffer<float> b (p->getTotalNumOutputChannels(), block);
+    juce::MidiBuffer midi;
+    for (const auto& [ppq, pattern] : { std::pair { 0.0, 1 }, { 5.0, 4 }, { 9.0, 0 }, { 13.0, 1 }, { 6.0, 4 } })
+    {
+        host.ppq = ppq;
+        p->processBlock (b, midi);
+        CHECK (p->playingPattern() == pattern && p->playingBar() == (int) (ppq / 4.0) % 3);
+    }
+    p->setPlayHead (nullptr);
+
+    juce::MemoryBlock saved;
+    p->getStateInformation (saved);
+    auto q = make();
+    q->setStateInformation (saved.getData(), (int) saved.getSize());
+    CHECK (q->songs().length (2) == 3 && q->songs().pattern (2, 1) == 4 && q->songs().sign (2) == 1 && q->songMode() == Rd6Processor::SongMode::play);
+    q->getPresets().loadFactory (1); // a sound leaves them alone
+    CHECK (q->songs().length (2) == 3);
+}
 } // namespace
 
 int main()
@@ -211,6 +265,7 @@ int main()
     nothingOverlaps();
     presetsAreAsLoudAsTheFamily();
     keysChooseAndWritePatterns();
+    songsAreWrittenAndPlayed();
     std::printf (failures == 0 ? "All RD-6 processor tests passed\n" : "%d check(s) failed\n", failures);
     return failures == 0 ? 0 : 1;
 }

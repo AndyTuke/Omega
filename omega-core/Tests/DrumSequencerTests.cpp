@@ -3,6 +3,7 @@
 #include <Sequencer/DrumPerformance.h>
 #include <Sequencer/DrumPlayer.h>
 #include <Sequencer/DrumSequencer.h>
+#include <Sequencer/DrumSongs.h>
 
 #include "TestSupport.h"
 
@@ -18,6 +19,8 @@ int failures = 0;
 
 using omega::DrumPattern;
 using omega::DrumSequencer;
+using omega::DrumSongs;
+using omega::DrumSongWriter;
 
 DrumPattern patternOf (int length, const char* voice0, const char* voice1 = "")
 {
@@ -375,6 +378,93 @@ void aSongPlaysItsPatternsInOrder()
     CHECK (! s->hasSong() && s->pulse().step == 1 && s->playingPattern() == 2);
 }
 
+void aSongStartsAndLeapsWhereAsked()
+{
+    auto s = std::make_unique<DrumSequencer>();
+    for (int i = 0; i < 4; ++i)
+        s->setPattern (i, patternOf (2, "x"));
+    const int order[] { 0, 1, 2, 3 };
+    s->setSong (order);
+    s->setSongStart (2);
+    s->rewind();
+    const auto bar = [&] { s->pulse(); s->pulse(); return s->playingSongPart(); };
+    CHECK (bar() == 2 && bar() == 3 && bar() == 0 && bar() == 1);
+    s->pulse();
+    s->leapToSongPart (1);
+    CHECK (s->playingSongPart() == 2); // not before its end
+    s->pulse();
+    CHECK (bar() == 1 && bar() == 2);
+}
+
+// Patterns of plain sixteenths, triplets and eighths one after another: the timeline finds the step that playing would have.
+void aMixedSongIsPlacedInTime()
+{
+    auto s = std::make_unique<DrumSequencer>();
+    const std::pair<int, int> sizes[] { { 16, 4 }, { 12, 3 }, { 8, 2 }, { 24, 6 } }; // four quarters each
+    for (int i = 0; i < 4; ++i)
+    {
+        auto p = patternOf (sizes[i].first, "x");
+        p.stepsPerQuarter = sizes[i].second;
+        s->setPattern (i, p);
+    }
+    const int order[] { 0, 1, 2, 3, 1 };
+    s->setSong (order);
+    for (int round = 0; round < 2; ++round)
+        for (int part = 0; part < 5; ++part)
+        {
+            const auto [steps, rate] = sizes[order[part]];
+            for (int step = 0; step < steps; ++step)
+            {
+                s->place ((std::int64_t) (4 * (5 * round + part) * rate + step - 1), rate); // this step is the next pulse
+                CHECK (s->pulse().step == step && s->playingSongPart() == part);
+            }
+        }
+}
+
+void songsAreWrittenBarByBar()
+{
+    auto songs = std::make_unique<DrumSongs>();
+    DrumSongWriter w;
+    w.goTo (*songs, 3, 0);
+    for (const int p : { 5, 5, 7, 1 })
+        CHECK (w.write (*songs, 3, p));
+    const auto is = [&] (std::initializer_list<int> wanted)
+    {
+        int i = 0;
+        for (const int p : wanted)
+            if (songs->pattern (3, i++) != p)
+                return false;
+        return songs->length (3) == i && songs->length (2) == 0;
+    };
+    CHECK (is ({ 5, 5, 7, 1 }) && w.bar() == 4);
+    // Round it without choosing anything, as the panel does: each bar's own pattern goes back in.
+    w.goTo (*songs, 3, 0);
+    for (int i = 0; i < 9; ++i)
+        CHECK (! w.write (*songs, 3, songs->pattern (3, w.bar())));
+    CHECK (is ({ 5, 5, 7, 1 }) && w.bar() == 1);
+    CHECK (w.write (*songs, 3, 9) && is ({ 5, 9, 7, 1 }) && w.bar() == 2);
+    songs->insertBar (3, 0, 2);
+    songs->removeBar (3, 3);
+    CHECK (is ({ 2, 5, 9, 1 }));
+    songs->setSign (3, 3);
+    w.goTo (*songs, 3, 1);
+    w.endWithNext();
+    CHECK (w.write (*songs, 3, 5) && is ({ 2, 5 }) && w.bar() == 0 && songs->sign (3) == -1);
+    w.goTo (*songs, 3, 200);
+    CHECK (w.bar() == 2 && w.write (*songs, 3, 4) && is ({ 2, 5, 4 }));
+    for (int i = 0; i < 400; ++i) // as long as it can be, and no further
+        songs->insertBar (3, 0, 1);
+    w.goTo (*songs, 3, 249);
+    w.write (*songs, 3, 6);
+    CHECK (songs->length (3) == DrumSongs::maxBars && songs->pattern (3, 249) == 6 && w.bar() == 0);
+
+    auto s = std::make_unique<DrumSequencer>();
+    songs->play (*s, 3, 0);
+    CHECK (s->hasSong());
+    songs->play (*s, -1, 0);
+    CHECK (! s->hasSong());
+}
+
 void aPatternCanBeEnteredAnywhere()
 {
     auto s = std::make_unique<DrumSequencer>();
@@ -411,6 +501,9 @@ int main()
     aPatternClosesOverStepsLeftOut();
     aSongPlaysItsPatternsInOrder();
     aPatternCanBeEnteredAnywhere();
+    aSongStartsAndLeapsWhereAsked();
+    aMixedSongIsPlacedInTime();
+    songsAreWrittenBarByBar();
 
     std::printf (failures == 0 ? "All drum sequencer tests passed\n" : "%d check(s) failed\n", failures);
     return failures == 0 ? 0 : 1;
