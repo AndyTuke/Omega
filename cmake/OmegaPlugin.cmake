@@ -9,7 +9,7 @@
 #
 # The product's name comes from its entry in product-names.json (ProductNames.cmake).
 #
-# Pictures in Source/UI/Art (*.jpg, *.webp) are built in as <target>-art: header omega_foo_art.h, namespace omega_foo_art.
+# Pictures in Source/UI/Art (*.jpg, *.webp, *.png) are built in as <target>-art: header omega_foo_art.h, namespace omega_foo_art.
 #
 # Those in Source/UI/Art/Local (*.png) are git-ignored and built in only while OMEGA_LOCAL_NAMES is on: the code asks for
 # them by name with getNamedResource, which gives null when they are not there.
@@ -62,7 +62,8 @@ function(omega_add_plugin target)
 
     # The product's own pictures, a library of their own so they compile once.
     file(GLOB _pictures CONFIGURE_DEPENDS
-        "${CMAKE_CURRENT_SOURCE_DIR}/Source/UI/Art/*.jpg" "${CMAKE_CURRENT_SOURCE_DIR}/Source/UI/Art/*.webp")
+        "${CMAKE_CURRENT_SOURCE_DIR}/Source/UI/Art/*.jpg" "${CMAKE_CURRENT_SOURCE_DIR}/Source/UI/Art/*.webp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/Source/UI/Art/*.png")
     if(OMEGA_LOCAL_NAMES) # and those kept on the owner's PC, which a build to share never has
         file(GLOB _own_pictures CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Source/UI/Art/Local/*.png")
         list(APPEND _pictures ${_own_pictures})

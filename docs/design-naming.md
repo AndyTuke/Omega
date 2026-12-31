@@ -68,7 +68,7 @@ Every product's `Source/` has the same eight folders, empty ones kept with a `.g
 - The host entry point is `Source/Plugin/PluginEntry.cpp` in every product, holding only `createPluginFilter()`; it is the one file left out of an instrument's library.
 - No two products (nor a product and omega-core) have the same path under `Source/`: the rack compiles them all with every `Source/` on the include path. Product files carry the product prefix (`DfamEngine.h`, `RackProcessor.h`).
 - `Source/UI/Art/` holds the pictures only that product shows, mirroring `omega-core/UI/Art/`; it exists only when there is one. A whole face is `face-<type id>.jpg` (`face-rd9.jpg`). Pictures only, no code.
-- `Source/UI/Art/Local/` (git-ignored) holds pictures that may be on this PC only, such as `sticker-1.png`; see [design-plugin-family.md](design-plugin-family.md), "Pictures".
+- `Source/UI/Art/Local/` (git-ignored) holds pictures that may be on this PC only; see [design-plugin-family.md](design-plugin-family.md), "Pictures".
 
 ## Targets
 

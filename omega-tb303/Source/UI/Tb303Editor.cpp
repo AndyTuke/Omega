@@ -12,13 +12,7 @@ namespace
 constexpr float degree = juce::MathConstants<float>::pi / 180.0f;
 const juce::Colour red { 0xffff2a34 }, metal { 0xffb9b4a9 };
 
-// A picture that may not have been built in: it is on the owner's PC only.
-juce::Image pictureNamed (const char* name)
-{
-    int size = 0;
-    const char* data = omega_tb303_art::getNamedResource (name, size);
-    return data != nullptr ? juce::ImageCache::getFromMemory (data, size) : juce::Image();
-}
+juce::Image imageOf (const char* data, int size) { return juce::ImageCache::getFromMemory (data, size); }
 } // namespace
 
 Tb303Editor::Tb303Editor (Tb303Processor& p) : BassLinePanel (p, print::picture, red)
@@ -28,7 +22,10 @@ Tb303Editor::Tb303Editor (Tb303Processor& p) : BassLinePanel (p, print::picture,
     hideTitle();
     const auto& product = p.getProductInfo();
     paintExtras ([title = juce::String (product.panelTitle), line = juce::String (product.panelLine1), side = juce::String (product.panelLine2),
-                  round = pictureNamed ("sticker1_png"), wide = pictureNamed ("sticker2_png"), torn = pictureNamed ("sticker3_png"), black = pictureNamed ("sticker4_png")] (juce::Graphics& g)
+                  round = imageOf (omega_tb303_art::sticker1_png, omega_tb303_art::sticker1_pngSize),
+                  wide = imageOf (omega_tb303_art::sticker2_png, omega_tb303_art::sticker2_pngSize),
+                  torn = imageOf (omega_tb303_art::sticker3_png, omega_tb303_art::sticker3_pngSize),
+                  black = imageOf (omega_tb303_art::sticker4_png, omega_tb303_art::sticker4_pngSize)] (juce::Graphics& g)
                  {
                      print::paint (g, title, line, side);
                      print::stickers (g, round, wide, torn, black);

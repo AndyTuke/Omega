@@ -12,7 +12,7 @@ First version built 2026-12-30, panel and rack slot included; waiting for the ow
 |---|---|---|
 | 2026-12-29 | A third model, not a third copy | The sequencer, the engine around the voice and the key logic are the TD-3's (`omega::bassline`); the voice and the front are its own |
 | 2026-12-30 | Do the TD-3 and TD-3-MO take the circuit's voice too? | Yes, the owner said. All three play `BassLineCircuit`, the TB-303 sample for sample as before; the first voice is gone |
-| 2026-12-29 | The stickers | Other people's artwork, so on the owner's PC only; a build without them shows a plain panel |
+| 2026-12-31 | The stickers | In every build and in the README's picture: the owner's decision, which replaces the one of 2026-12-29 to keep them on their own PC |
 | 2026-12-29 | No maker's logo, nothing taken from a photograph | The front is modelled and printed by us |
 | 2026-12-29 | The sockets and the WAVEFORM switch | They are on the original's back, so they stand on a strip of its back edge above the front, where its own arrows point |
 | 2026-12-29 | SYNC IN | A cable in it is the clock, 24 pulses to a beat, as on the original. With none, a click on its name chooses between the TEMPO knob and the DAW's song, which it starts at |
