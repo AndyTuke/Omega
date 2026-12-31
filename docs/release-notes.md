@@ -6,6 +6,10 @@ User-facing changes per plugin. `/notes` adds lines to each product's **Next rel
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.131 · released 31 December 2026
+
 - **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
 
@@ -55,6 +59,10 @@ First release.
 ## Omega Mother-32
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.134 · released 31 December 2026
 
 - **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 - **Fixed:** started again after a long stop, the first notes have their right length instead of a very long one. (72)
@@ -111,6 +119,10 @@ First release.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.131 · released 31 December 2026
+
 - **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
 
@@ -161,6 +173,10 @@ First release.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.130 · released 31 December 2026
+
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
 
 ### v1.0.0.128 · released 28 December 2026
@@ -209,6 +225,10 @@ First release.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.132 · released 31 December 2026
+
 - **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 
 ### v1.0.0.129 · released 28 December 2026
@@ -234,6 +254,10 @@ Nothing yet.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.133 · released 31 December 2026
+
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
 - **Fixed:** choosing a factory sound changes the sound only: the patterns you have written stay. Init still clears everything. (79)
 
@@ -256,6 +280,10 @@ First version.
 ## Omega LmDrum
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.135 · released 31 December 2026
 
 - **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
@@ -284,6 +312,10 @@ First version.
 ## Omega BMX
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.135 · released 31 December 2026
 
 - **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
@@ -316,6 +348,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.132 · released 31 December 2026
+
 - **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
 - **Fixed:** a pattern copied on one drum machine can no longer be put into a different one, where its rows landed on the wrong drums. It still copies between two of the same machine.
@@ -339,6 +375,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.131 · released 31 December 2026
+
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
 - **Fixed:** choosing a factory sound changes the sound only: the patterns you have written stay. Init still clears everything. (79)
 
@@ -358,6 +398,10 @@ First version.
 ## Omega RD-8
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.9 · released 31 December 2026
 
 - **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
@@ -384,6 +428,10 @@ First version.
 ## Omega RD-9
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.13 · released 31 December 2026
 
 - **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
@@ -413,6 +461,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.9 · released 31 December 2026
+
 - **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
 - **Fixed:** choosing a factory sound changes the sound only: the patterns you have written stay. Init still clears everything. (79)
@@ -435,6 +487,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.8 · released 31 December 2026
+
 - **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
 
@@ -453,6 +509,10 @@ First version.
 ## Omega BQ-10
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.7 · released 31 December 2026
 
 - **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
@@ -473,6 +533,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.7 · released 31 December 2026
+
 - **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 
 ### v1.0.0.4 · released 28 December 2026
@@ -488,6 +552,10 @@ First version.
 ## Omega RS-9
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.6 · released 31 December 2026
 
 - **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
@@ -508,6 +576,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.7 · released 31 December 2026
+
 - **Improved:** the panel is tidier: no lettering touches a control, a line or other lettering. (71)
 - **Fixed:** after a MIDI stop the arpeggiator stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
 
@@ -524,6 +596,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.5 · released 31 December 2026
+
 - **New:** the bass line synthesizer of 1981, after the Roland TB-303: a voice worked out from the original's own circuit, accents that climb, slides, its sequencer, and a case with forty years of wear on it.
 - **Fixed:** choosing a factory sound changes the sound only: the patterns you have written stay. Init still clears everything. (79)
 - **Fixed:** a bar's transposing, written into a song, stays with that bar and no longer runs on into the next. (79)
@@ -531,6 +607,10 @@ First version.
 ## Omega TD-3
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.10 · released 31 December 2026
 
 - **Improved:** it now plays the voice worked out from the original TB-303's circuit: accents bite harder and climb in a row, notes start sharper, and the filter moves as the original's does. The factory sounds are levelled for it. (79)
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
@@ -551,6 +631,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.10 · released 31 December 2026
+
 - **Improved:** it now plays the voice worked out from the original TB-303's circuit: accents bite harder and climb in a row, notes start sharper, and the filter moves as the original's does. All its extra knobs and switches work on it, and the factory sounds are levelled for it. (79)
 - **Fixed:** after a MIDI stop it stays stopped, whether the sender's clock runs on or falls silent, until the next start or continue. (75)
 - **Fixed:** choosing a factory sound changes the sound only: the patterns you have written stay. Init still clears everything. (79)
@@ -569,6 +653,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.7 · released 31 December 2026
+
 - **New:** a synth voice with 28 ways of making its sound, from classic waves to speech, strings and drums, through a ladder filter, with a sequencer and an arpeggiator. (72)
 - **Fixed:** choosing a factory sound changes the sound only: the patterns you have written stay. Init still clears everything. (79)
 - **Fixed:** Init brings back the starting line; chosen before the first note it left every pattern empty. (79)
@@ -577,6 +665,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.7 · released 31 December 2026
+
 - **New:** a ten-part sample player with the grainy sound of its old converter, a hundred sounds of its own, room for yours, and knob movements recorded into the pattern. (73)
 - **New:** sequences of up to 64 steps, with knob movements recorded over all of them. LENGTH, DOUBLE and the page keys are under the sixteen keys. (77)
 
@@ -584,11 +676,19 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.5 · released 31 December 2026
+
 - **New:** a ten-part drum machine with a stutter for every part, from a drum roll to an echo, and sequences of up to 64 steps that remember how you turn it. (76)
 
 ## Omega Volca Bass
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.5 · released 31 December 2026
 
 - **New:** a bass machine with three oscillators: one fat line together or three of their own, a rubbery diode filter, and sequences of up to 64 steps that remember eleven of the knobs. (76)
 
@@ -596,11 +696,19 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.5 · released 31 December 2026
+
 - **New:** a bass machine with a glowing valve: an oscillator and a sub through a vacuum tube, a squelchy filter, an overdrive, and sequences of up to 64 steps that remember eleven of the knobs. (76)
 
 ## Omega Volca Keys
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.5 · released 31 December 2026
 
 - **New:** a synth of three oscillators for chords or one fat line, a ring modulator, an echo that can follow the tempo, and sequences of up to 64 steps that remember thirteen of the knobs. Right-click keys to hold a chord down. (76)
 
@@ -608,11 +716,19 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.5 · released 31 December 2026
+
 - **New:** the Omega Volca FM, a digital FM synth of six voices. It comes with 32 sounds of its own, loads and saves DX7 sound files, and has an arpeggiator, a chorus, a reverb and sequences of up to 64 steps that remember every turn of the knobs. (76)
 
 ## Omega Volca Kick
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.4 · released 31 December 2026
 
 - **New:** the Omega Volca Kick, a kick drum and bass machine. A filter that sings by itself falls onto each note, with a click, a drive, rolls, and TOUCH FX: hold a key for a roll, a loop, an octave or silence. Its sequences have up to 64 steps that remember every turn of the knobs. (76)
 
@@ -620,11 +736,19 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.5 · released 31 December 2026
+
 - **New:** the Omega Volca Drum, six digital drums built from tones and noise. Each has two layers, a bit crusher, a wave folder and an overdrive, and they ring together through a tube or a string. Steps can be left to chance, cut in slices or stressed, and each drum can go round by itself. Its sequences have up to 64 steps that remember every turn of the clear knobs. (76)
 
 ## Omega Volca Modular
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.6 · released 31 December 2026
 
 - **New:** the Omega Volca Modular, a small modular synth. One oscillator bends the other's pitch and a wave folder makes it brighter; two envelopes open two low-pass gates; and there is a sample and hold, a mixer and a small room. It plays with no cables in, and its fifty pins let you join anything to anything. The keys can hold a scale, every note can be tuned, and its sequences of up to 64 steps can go back and forth or wander. (76)
 
@@ -632,11 +756,19 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.6 · released 31 December 2026
+
 - **New:** an analogue-style drum machine with six drums, a 64-step sequencer with chance and repeats, and beats it makes up for you. (74)
 
 ## Omega SQ-1
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.7 · released 31 December 2026
 
 - **New:** a small two-row, eight-step sequencer with eight ways through its steps, slides and scales of your own. It makes no sound itself: it plays your other instruments. (75)
 
@@ -644,17 +776,29 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.9 · released 31 December 2026
+
 - **New:** the Omega OXI ONE MKII, eight sequencers on a grid of 128 pads, after the OXI ONE MKII. Each plays single notes, several at once, chords by name, eight lines of drums, tunes it makes up itself, four tracks whose notes, lengths and chances all go round separately, a rhythm that moves a tune on one note at a time, notes that each last as long as you say, or a MIDI file. Patterns are up to 128 steps long and run forwards, backwards or wandering. Every step has its own velocity, length, repeats, chance and conditions, and can climb a little each time it plays. Sixteen patterns for each sequencer, recording from the pads or your keyboard, undo and redo, and eight voltage and eight gate sockets on its back edge. It makes no sound: it plays your other instruments over MIDI, or through cables in the rack. Arpeggiators, rolls, pattern generators and made-up drums are there, and one sequencer can take its notes from another's chords. Each sequencer has eight lanes of modulation and two LFOs, which move the sequencer itself or your other instruments. Four songs, loops, grooves, a page for performing and snapshots to come back to. (78)
 
 ## Omega SQ-64
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.4 · released 31 December 2026
+
 - **New:** the Omega SQ-64, a sequencer of three melody tracks and sixteen drum tracks on 64 pads, after the Korg SQ-64. A melody step holds up to eight notes, played together, one by one or as an arpeggio; each track has sixteen patterns of up to 64 steps, forwards, backwards, there and back or by luck, at its own speed and length. Steps can be tied, slid, cut into slices, moved early or late, and played only now and then. Loop any few steps while it plays, chain patterns, and keep 64 projects. It makes no sound: it plays other instruments by notes or, in the Rack, by cable. (83)
 
 ## Omega Rack
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.167 · released 31 December 2026
 
 - **New:** eight sounds, each with its own mixer channel, and up to eight sequencers beside them that take none. Racks you saved before open as they were, with their sequencers in the new places. (70)
 - **New:** the Omega TB-303, Omega Grind, Omega Volca Sample, Omega Volca Beats, Omega Volca Bass, Omega Volca Nubass, Omega Volca Keys, Omega Volca FM, Omega Volca Kick, Omega Volca Drum, Omega Volca Modular, Omega Boom Chick, Omega SQ-1, Omega OXI ONE MKII and Omega SQ-64 can go in a slot. (72, 73, 74, 75, 76, 78, 83)
