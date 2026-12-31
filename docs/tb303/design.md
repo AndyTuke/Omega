@@ -37,7 +37,7 @@ Sockets: MIX IN and SYNC IN; CV, GATE, HEADPHONE and OUTPUT.
 
 ### Sequencer
 
-The TD-3's ([docs/td3/design.md](../td3/design.md)): 64 patterns in four groups, up to 16 steps, straight or in triplets, seven tracks. A pattern is two lists, the notes and then the timing. TEMPO goes from 40 to 300. The original's D.S. sign (repeat a track from a bar on) is not there yet.
+The TD-3's ([docs/td3/design.md](../td3/design.md)): 64 patterns in four groups, up to 16 steps, straight or in triplets, seven tracks. A pattern is two lists, the notes and then the timing. TEMPO goes from 40 to 300. Checked key by key against Roland's manual on 2026-12-31.
 
 ### Panel (`Source/UI`)
 

@@ -103,6 +103,20 @@ void aWrittenPatternIsSaved()
     b->getPresets().loadInit();
     run (*b, 2);
     CHECK (b->savedMemory().patterns[3][0].notes[1].key != 7);
+
+    // A project from before a track could have a sign: three empty bytes stand where the signs are now.
+    juce::ValueTree state (a->getState().state.getType());
+    a->writeExtraState (state);
+    juce::MemoryBlock now;
+    now.fromBase64Encoding (state.getProperty ("patterns").toString());
+    const std::uint32_t first = 1;
+    now.copyFrom (&first, 0, sizeof (first));
+    now.setSize (now.getSize() - 4);
+    state.setProperty ("patterns", now.toBase64Encoding(), nullptr);
+    auto old = make<Processor>();
+    old->readExtraState (state);
+    run (*old, 2);
+    CHECK (old->savedMemory().patterns[3][0].notes[1].key == 7 && old->savedMemory().signs[0] == 0 && old->savedMemory().version == 2);
 }
 
 // The lights the panel shows, and the keys that are the pattern parameter's.

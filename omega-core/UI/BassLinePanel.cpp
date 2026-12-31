@@ -38,11 +38,16 @@ void BassLinePanel::pressed (int which, bool secondary)
     if (processor.keysChoosePatterns())
     {
         if (const int number = numberOf (which); number > 0)
-            return choosePattern (number, secondary);
+        {
+            choosePattern (number, secondary);
+            if (! secondary)
+                processor.press (which); // TRACK WRITE needs to know of the same one chosen again
+            return;
+        }
         if (which == keyAccent || which == keySlide)
         {
             const int half = which == keySlide ? 8 : 0;
-            return setChoice ("pattern", choiceOf ("pattern") % 8 + half);
+            setChoice ("pattern", choiceOf ("pattern") % 8 + half);
         }
     }
     processor.press (which);

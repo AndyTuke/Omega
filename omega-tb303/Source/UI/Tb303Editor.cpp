@@ -71,8 +71,8 @@ void Tb303Editor::addSelectors()
     m.setBody (OmegaLookAndFeel::Body::silverBar);
     m.setTravel (405.0f * degree, 495.0f * degree);
     static constexpr struct { float l, r, y; const char* hint; } modes[] = {
-        { 796, 854, 246, "TRACK WRITE: choose a pattern, then WRITE / NEXT puts it in as the next bar. CLEAR while it plays makes the next one the last" },
-        { 816, 862, 280, "TRACK PLAY: plays the track the selector is at" },
+        { 796, 854, 246, "TRACK WRITE: choose a pattern, then WRITE / NEXT puts it in and goes on. With none chosen WRITE steps through the bars and changes nothing. CLEAR, then WRITE, makes this bar the last" },
+        { 816, 862, 280, "TRACK PLAY: plays the track the selector is at. While it stands still, FUNCTION and a number choose the bar to start from" },
         { 818, 860, 319, "PATTERN PLAY: the white keys choose the pattern, A and B its half of the group" },
         { 799, 850, 351, "PATTERN WRITE: PITCH MODE writes the notes, then TIME MODE their timing" } };
     for (int i = 0; i < 4; ++i)
@@ -105,7 +105,7 @@ void Tb303Editor::addKeys()
 
     key (keyPitch, 286, print::broadRow, Look::keyBroad, 29, metal, "PITCH MODE: in PATTERN WRITE, write the notes one after another. In PATTERN PLAY, press it and then a key to move the pattern to that key");
     light (lightPitch, 286, 467);
-    key (keyFunction, 252, print::whiteRow, Look::keyTall, 50, metal, "FUNCTION: back to NORMAL MODE. From there it blinks: in PATTERN WRITE, STEP or the triplet key; in TRACK WRITE, a bar's number, then DEL or INS");
+    key (keyFunction, 252, print::whiteRow, Look::keyTall, 50, metal, "FUNCTION: back to NORMAL MODE. From there it blinks: in PATTERN WRITE, STEP or the triplet key; with a track, the lamps show the bar's number and the keys choose one, then DEL or INS");
     light (lightNormal, 337, print::whiteLamp);
 
     static constexpr const char* edits[] = { "DEL: after FUNCTION, takes a bar out of a track, or empties the pattern", "INS: after FUNCTION in TRACK WRITE, puts a bar in", "",
@@ -139,7 +139,7 @@ void Tb303Editor::addKeys()
         light (lightDown + i, print::timeKeys[(size_t) i], print::whiteLamp);
     }
 
-    key (keyBack, print::tapAt, print::broadRow, Look::keyBroad, 29, metal, "BACK: one step back, in PITCH MODE or TIME MODE");
-    key (keyWrite, print::tapAt, print::whiteRow, Look::keyBroad, 48, metal, "WRITE / NEXT: the next step as it is, or in TRACK WRITE the pattern into the track. TAP: with the metronome going, plays the timing in");
+    key (keyBack, print::tapAt, print::broadRow, Look::keyBroad, 29, metal, "BACK: one step back, in PITCH MODE or TIME MODE. In TRACK WRITE puts the sign on this bar, or takes it off: D.S. goes back there");
+    key (keyWrite, print::tapAt, print::whiteRow, Look::keyBroad, 48, metal, "WRITE / NEXT: the next step as it is, or in TRACK WRITE the pattern into the track. TAP: with the metronome going, plays the timing in. D.S.: while a track plays, back to the bar with the sign");
 }
 } // namespace omega::tb303

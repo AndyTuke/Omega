@@ -63,8 +63,8 @@ void BassLineEditor::addSelectors()
     m.setBody (bar);
     m.setTravel (412.0f * degree, 487.0f * degree);
     static constexpr struct { float l, r, y; const char* hint; } modes[] = {
-        { 737, 789, 309, "TRACK WRITE: choose a pattern, then WRITE / NEXT puts it in as the next bar. CLEAR while it plays makes the next one the last" },
-        { 756, 800, 344, "TRACK PLAY: plays the track the knob is at" },
+        { 737, 789, 309, "TRACK WRITE: choose a pattern, then WRITE / NEXT puts it in and goes on. With none chosen WRITE steps through the bars and changes nothing. CLEAR, then WRITE, makes this bar the last" },
+        { 756, 800, 344, "TRACK PLAY: plays the track the knob is at. While it stands still, FUNCTION and a number choose the bar to start from" },
         { 754, 794, 384, "PATTERN PLAY: the white keys choose the pattern, A and B its half of the group" },
         { 737, 785, 418, "PATTERN WRITE: PITCH MODE writes the notes, then TIME MODE their timing" } };
     for (int i = 0; i < 4; ++i)
@@ -158,7 +158,7 @@ void BassLineEditor::addKeys()
 
     key (keyPitch, 259, 552, Look::keyBroad, 30, own, "PITCH MODE: in PATTERN WRITE, write the notes one after another. In PATTERN PLAY, press it and then a key to move the pattern to that key");
     light (lightPitch, 259, 502);
-    key (keyFunction, 212, print::whiteRow, Look::keyTall, 52, own, "FUNCTION: back to NORMAL MODE. From there it blinks, and then DEL, COPY, PASTE, STEP or the triplet key works on the pattern");
+    key (keyFunction, 212, print::whiteRow, Look::keyTall, 52, own, "FUNCTION: back to NORMAL MODE. From there it blinks: in PATTERN WRITE, DEL, COPY, PASTE, STEP or the triplet key; with a track, the lamps show the bar's number and the keys choose one, then DEL or INS");
     light (lightNormal, 306, print::whiteLamp);
 
     static constexpr const char* edits[] = { "DEL: after FUNCTION, empties the pattern, or takes a bar out of a track", "INS: after FUNCTION in TRACK WRITE, puts a bar in", "CH: the MIDI channel, which a plugin has no need of",
@@ -190,8 +190,8 @@ void BassLineEditor::addKeys()
     for (int i = 0; i < 4; ++i)
         light (lightDown + i, print::timeKeys[i], print::whiteLamp);
 
-    key (keyBack, 1406, 552, Look::keyBroad, 30, own, "BACK: one step back, in PITCH MODE or TIME MODE");
-    key (keyWrite, 1406, print::whiteRow, Look::keyBlock, 52, own, "WRITE / NEXT: the next step as it is, or in TRACK WRITE the pattern into the track. TAP: with the metronome going, plays the timing in");
+    key (keyBack, 1406, 552, Look::keyBroad, 30, own, "BACK: one step back, in PITCH MODE or TIME MODE. In TRACK WRITE puts the sign on this bar, or takes it off: D.S. goes back there");
+    key (keyWrite, 1406, print::whiteRow, Look::keyBlock, 52, own, "WRITE / NEXT: the next step as it is, or in TRACK WRITE the pattern into the track. TAP: with the metronome going, plays the timing in. D.S.: while a track plays, back to the bar with the sign");
     word (1334, 577, 1380, 598, [] { return juce::String ("SYNC: click, then a white key. 1 to 4: INT is the TEMPO knob, MIDI and USB follow the DAW, TRIG waits for SYNC IN. 5 to 8: SYNC IN's pulses"); },
           [this] { askForSync(); });
 }

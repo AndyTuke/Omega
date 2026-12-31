@@ -27,11 +27,16 @@ Both play the voice worked out from the TB-303's circuit (`Audio/BassLineCircuit
 | Tap timing | While it plays in PATTERN WRITE: CLEAR starts the metronome, WRITE taps |
 | Edit | FUNCTION, then DEL, COPY, PASTE, STEP (once a step) or the triplet key |
 | Make a track | TRACK WRITE, choose a pattern, WRITE; CLEAR while it plays, and the next is the last |
+| Check a track | TRACK WRITE: what stands in the bar plays, and WRITE goes on. Only a bar for which a pattern or a key was chosen changes |
+| Start from a bar | Stopped, in TRACK PLAY: FUNCTION and its number, which the lamps show. A DAW's place in the song goes before it |
+| Repeat from a bar | BACK in TRACK WRITE puts the sign on the bar; WRITE in TRACK PLAY (D.S.) goes back to it when the bar ends |
 
 ## Our decisions
 
 | What | Decided |
 |---|---|
+| Another group while it plays | From the pattern's end. The original waits until it is stopped, but presets and the DAW choose the group here too (2026-12-31) |
+| Another key | The panel's lasts until another pattern is chosen, as on the original; a keyboard's stays until its low C |
 | Two keys at once | A mouse has one finger: FUNCTION stays on until it is used, the words RAND and SYNC between two keys do what both together do, and in PITCH MODE the marks go on the note just written |
 | Song sync | SYNC starts at USB, which follows the DAW: playing, place and tempo. INT is the TEMPO knob |
 | Playing from a keyboard | While the pattern stands still a key plays the sound: a hard one is accented, joined ones slide. While it runs a key moves the pattern, and the C below middle C puts it back |

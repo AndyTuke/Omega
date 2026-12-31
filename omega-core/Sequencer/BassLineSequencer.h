@@ -40,19 +40,29 @@ public:
 
     Memory& memory() noexcept { return stored; }
     const Memory& memory() const noexcept { return stored; }
-    void setMemory (const Memory& m) noexcept { stored = m; ++edits; if (! moving) toFirst(); }
+    void setMemory (const Memory& m) noexcept { stored = m; ++edits; arrive (false); if (! moving) toFirst(); }
     unsigned editCounter() const noexcept { return edits; }
 
     void setPanel (const Panel& p) noexcept
     {
-        const bool modeChanged = p.mode != panel.mode, moved = p.position != panel.position || p.pattern != panel.pattern || p.last != panel.last;
+        const bool modeChanged = p.mode != panel.mode, otherTrack = p.position != panel.position, otherPattern = p.pattern != panel.pattern;
+        const bool moved = otherTrack || otherPattern || p.last != panel.last;
         panel = p;
         if (modeChanged)
         {
             screen = Screen::normal;
-            functionHeld = moves = tapping = ending = false;
-            writeAt = 0;
+            functionHeld = moves = tapping = jumps = false;
         }
+        if (modeChanged || otherTrack)
+        {
+            ending = false;
+            writeAt = firstBar = 0;
+            arrive (false);
+        }
+        else if (otherPattern)
+            choose();
+        if (otherPattern)
+            transpose = 0; // another pattern plays as it was written
         if (modeChanged || moved)
         {
             shown = -1;
@@ -69,20 +79,27 @@ public:
             toFirst();
         }
     }
-    void toFirst() noexcept { bar = step = 0; fresh = true; sliding = sounding = false; now = barAt (0); }
-    void transposeTo (int semitones) noexcept { transpose = std::clamp (semitones, -24, 24); }
+    void toFirst() noexcept { step = 0; fresh = true; jumps = sliding = sounding = false; begin (startBar()); }
+    // From a keyboard, and at once; a bar being written takes it as its own.
+    void transposeTo (int semitones) noexcept
+    {
+        if (panel.mode == 0)
+            pending.transpose = (std::uint8_t) std::clamp (semitones, 0, 12);
+        else
+            keyboard = std::clamp (semitones, -24, 24);
+    }
 
     // ---- Playing
 
     Step advance() noexcept
     {
         if (std::exchange (fresh, false))
-            now = barAt (bar = 0);
+            begin (startBar());
         else if (++step >= pattern().steps())
         {
             step = 0;
-            bar = (bar + 1) % numBars();
-            now = barAt (bar);
+            const int sign = stored.signs[(size_t) panel.position];
+            begin (std::exchange (jumps, false) && sign > 0 && sign <= numBars() ? sign - 1 : (bar + 1) % numBars());
         }
         return play();
     }
@@ -90,6 +107,7 @@ public:
     // The song has jumped: so many steps have been played since its start.
     void placeAt (std::int64_t stepsPlayed) noexcept
     {
+        begin (0);
         int whole = 0;
         for (int b = 0; b < numBars(); ++b)
             whole += patternOf (barAt (b)).steps();
@@ -121,6 +139,7 @@ public:
             functionHeld = screen == Screen::normal ? ! functionHeld : false;
             number = 0;
             counting = false;
+            showing = 0;
             tapping = moves = false;
             screen = Screen::normal;
             return;
@@ -143,7 +162,10 @@ public:
         }
         if (moves && key <= keyHighC) // PITCH MODE held: the pattern in another key, from its next start
         {
-            transpose = key;
+            if (panel.mode == 0)
+                pending.transpose = (std::uint8_t) key;
+            else
+                transpose = key;
             moves = false;
             return;
         }
@@ -151,6 +173,11 @@ public:
         {
             if (writing())
                 change() = randomPattern (dice, edited().steps(), edited().triplets != 0);
+            return;
+        }
+        if (functionHeld && ofTracks() && (key == keyClear || key == keyBack)) // which bar is the last, or has the sign
+        {
+            showing = key == keyClear ? track().size() : stored.signs[(size_t) panel.position];
             return;
         }
         if (key == keyClear)
@@ -167,7 +194,18 @@ public:
                 tap (throughStep);
             else if (panel.mode == 0)
                 writeBar();
+            else if (panel.mode == 1)
+                jumps = moving; // D.S.: back to the sign when this bar ends
         }
+        else if (panel.mode == 0 && key == keyBack) // the sign on this bar, or off it again; a track has one
+        {
+            auto& sign = stored.signs[(size_t) panel.position];
+            const auto here = (std::uint8_t) (std::min (writeAt, track().size() - 1) + 1);
+            sign = sign == here ? 0 : here;
+            ++edits;
+        }
+        else if (panel.mode == 0 && (numberOf (key) > 0 || key == keyAccent || key == keySlide))
+            choose(); // the same pattern again counts as choosing it
     }
     void release (int key) noexcept
     {
@@ -203,8 +241,10 @@ public:
         if (! functionHeld || blink)
             on |= bit (lightNormal);
         if (moves)
-            return on | bit (whiteOrBlack (transpose)) | (blink ? bit (lightPitch) : 0);
-        const int chosen = panel.mode == 1 || (moving && panel.mode != 0) ? now.pattern : panel.pattern;
+            return on | bit (whiteOrBlack (panel.mode == 0 ? pending.transpose : transpose)) | (blink ? bit (lightPitch) : 0);
+        if (functionHeld && ofTracks())
+            return on | numberLights (blink);
+        const int chosen = panel.mode == 0 ? pending.pattern : panel.mode == 1 || moving ? now.pattern : panel.pattern;
         if (panel.last > 0 && panel.mode != 1)
             for (int i = std::min (panel.pattern % 8, panel.last - 1); i <= std::max (panel.pattern % 8, panel.last - 1); ++i)
                 on |= bit (whiteKeys[(size_t) i]);
@@ -223,13 +263,49 @@ private:
     static constexpr std::uint32_t bit (int light) noexcept { return 1u << light; }
     static constexpr int whiteOrBlack (int semitones) noexcept { return semitones == 12 ? 12 : ((semitones % 12) + 12) % 12; }
     bool writing() const noexcept { return panel.mode == 3; }
+    bool ofTracks() const noexcept { return panel.mode < 2; }
     int groupNow() const noexcept { return std::clamp (panel.position / 2, 0, numGroups - 1); }
     Track& track() noexcept { return stored.tracks[(size_t) panel.position]; }
     const Track& track() const noexcept { return stored.tracks[(size_t) panel.position]; }
     const Pattern& edited() const noexcept { return stored.patterns[(size_t) groupNow()][(size_t) panel.pattern]; }
     Pattern& change() noexcept { ++edits; return stored.patterns[(size_t) groupNow()][(size_t) panel.pattern]; }
-    const Pattern& patternOf (const Bar& b) const noexcept { return stored.patterns[(size_t) groupNow()][(size_t) (b.pattern % patternsPerGroup)]; }
+    const Pattern& patternOf (const Bar& b) const noexcept { return stored.patterns[(size_t) playedGroup][(size_t) (b.pattern % patternsPerGroup)]; }
     const Pattern& pattern() const noexcept { return patternOf (now); }
+
+    int startBar() const noexcept { return panel.mode == 1 ? std::min (firstBar, track().size() - 1) : 0; }
+    // A bar starts: only now do another group and another key come in.
+    void begin (int index) noexcept
+    {
+        playedGroup = groupNow();
+        shift = transpose;
+        now = barAt (bar = index);
+    }
+    // TRACK WRITE has come to a bar: what stands in it plays, or after the last the pattern chosen. goesOn: written up to here,
+    // so the next WRITE puts another in without a pattern being chosen again.
+    void arrive (bool goesOn) noexcept
+    {
+        const auto& t = track();
+        const bool written = t.size() > 1 && writeAt < t.size();
+        pending = written ? t.bars[(size_t) writeAt] : Bar { (std::uint8_t) panel.pattern, 0 };
+        touched = ! written && (goesOn || t.size() == 1);
+    }
+    Bar barStored() const noexcept { return writeAt < track().size() ? track().bars[(size_t) writeAt] : Bar { (std::uint8_t) panel.pattern, 0 }; }
+    void choose() noexcept
+    {
+        pending = { (std::uint8_t) panel.pattern, 0 };
+        touched = true;
+    }
+    // A bar's number on the selector's lamps: hundreds and tens stay on, the last digit flashes.
+    std::uint32_t numberLights (bool blink) const noexcept
+    {
+        const int shownBar = showing > 0 ? showing : panel.mode == 0 ? writeAt + 1 : bar + 1;
+        const auto digit = [] (int d) { return bit (d == 0 ? (int) lightUp : d == 9 ? (int) lightDown : whiteKeys[(size_t) (d - 1)]); };
+        const int tens = shownBar / 10 % 10;
+        std::uint32_t on = shownBar >= 200 ? bit (lightSlide) : shownBar >= 100 ? bit (lightAccent) : 0;
+        if (tens > 0)
+            on |= digit (tens);
+        return blink ? on | digit (shownBar % 10) : on & ~digit (shownBar % 10);
+    }
 
     int numBars() const noexcept
     {
@@ -239,6 +315,8 @@ private:
     }
     Bar barAt (int index) const noexcept
     {
+        if (panel.mode == 0)
+            return pending;
         if (panel.mode == 1)
             return track().bars[(size_t) std::min (index, track().size() - 1)];
         const int first = numBars() > 1 ? std::min (panel.pattern % 8, panel.last - 1) + panel.pattern / 8 * 8 : panel.pattern;
@@ -274,7 +352,7 @@ private:
         }
         out.sounds = sounding;
         out.accented = last.accent != 0;
-        out.semitones = last.semitones() + (panel.mode == 1 ? now.transpose : 0) + transpose;
+        out.semitones = last.semitones() + now.transpose + shift + keyboard;
         out.holds = sounding && (sliding || next == Time::tie);
         return out;
     }
@@ -362,31 +440,38 @@ private:
                 change() = Pattern();
             return;
         }
-        if (panel.mode != 0)
+        if (! ofTracks() || (panel.mode == 1 && moving))
             return;
-        // TRACK WRITE: the selector's numbers find a bar; DEL takes it out, INS puts the chosen pattern in before it.
+        // The selector's numbers find a bar, to play from or to write at. In TRACK WRITE, DEL takes it out and INS puts the
+        // chosen pattern in before it. The sign stays where it is, as on the original.
+        showing = 0;
         const int digit = numberOf (key) > 0 ? numberOf (key) : key == keyDown ? 9 : key == keyUp ? 0 : -1;
+        const bool writes = panel.mode == 0;
         auto& t = track();
         if (digit >= 0)
             number = std::min (maxBars, (number % 10) * 10 + digit + number / 100 * 100);
         else if (key == keyAccent || key == keySlide)
             number = number % 100 + (key == keyAccent ? 100 : 200);
-        else if (key == 1 && t.size() > 1)
+        else if (writes && key == 1 && t.size() > 1)
         {
             std::copy (t.bars.begin() + writeAt + 1, t.bars.end(), t.bars.begin() + writeAt);
             t.length = (std::uint8_t) (t.size() - 1);
             ++edits;
         }
-        else if (key == 3 && t.size() < maxBars)
+        else if (writes && key == 3 && t.size() < maxBars)
         {
             std::copy_backward (t.bars.begin() + writeAt, t.bars.end() - 1, t.bars.end());
-            t.bars[(size_t) writeAt] = barChosen();
+            t.bars[(size_t) writeAt] = { (std::uint8_t) panel.pattern, 0 };
             t.length = (std::uint8_t) (t.size() + 1);
             ++edits;
         }
+        int& place = writes ? writeAt : firstBar;
         if (number > 0)
-            writeAt = std::min (number, t.size()) - 1;
-        writeAt = std::min (writeAt, t.size() - 1);
+            place = std::min (number, t.size()) - 1;
+        place = std::min (place, t.size() - 1);
+        arrive (false);
+        if (! moving)
+            toFirst();
     }
 
     void clear() noexcept
@@ -405,7 +490,8 @@ private:
             ending = true; // the next WRITE is the last
         else
         {
-            writeAt = 0;
+            writeAt = firstBar = 0;
+            arrive (false);
             toFirst();
         }
     }
@@ -416,17 +502,25 @@ private:
         tapHeld = true;
         hear (edited().notes[(size_t) edited().countBefore (at)]);
     }
-    Bar barChosen() const noexcept { return { (std::uint8_t) panel.pattern, (std::uint8_t) std::clamp (transpose, 0, 12) }; }
+    // WRITE / NEXT: on to the next bar. Only what was chosen or moved goes into a track, so stepping through one changes nothing.
     void writeBar() noexcept
     {
         auto& t = track();
-        t.bars[(size_t) writeAt] = barChosen();
-        transpose = 0; // it is the bar's now, not the whole machine's
+        const int before = t.size();
+        if (! touched && ! ending && pending == barStored())
+        {
+            writeAt = writeAt + 1 < before ? writeAt + 1 : 0;
+            arrive (false);
+            return;
+        }
+        t.bars[(size_t) writeAt] = pending;
+        const bool goesOn = writeAt >= before || before == 1;
         ++writeAt;
         const bool atEnd = std::exchange (ending, false);
         t.length = (std::uint8_t) (atEnd || writeAt > t.size() ? writeAt : t.size());
         if (atEnd || writeAt >= maxBars)
             writeAt = 0;
+        arrive (goesOn);
         ++edits;
     }
     void hear (const Note& n) noexcept { heard = n; hears = true; }
@@ -436,8 +530,11 @@ private:
     Panel panel;
     Screen screen = Screen::normal;
     bool moving = false, fresh = true, sliding = false, sounding = false;
-    int bar = 0, step = 0, transpose = 0;
-    Bar now;
+    int bar = 0, step = 0, playedGroup = 0;
+    int transpose = 0, shift = 0, keyboard = 0;         // chosen with PITCH MODE, the same as it plays now, and from a keyboard
+    Bar now, pending;                                   // pending: what TRACK WRITE has for the bar it is at
+    bool touched = true, jumps = false;                 // jumps: D.S. was pressed
+    int firstBar = 0, showing = 0;                      // where TRACK PLAY starts; a bar's number asked for
     Note last, heard;
     bool hears = false, functionHeld = false, moves = false, tapping = false, tapHeld = false, ending = false, counting = false;
     int cursor = 0, shown = -1, entryOctave = 1, writeAt = 0, number = 0;

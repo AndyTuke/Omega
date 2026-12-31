@@ -172,7 +172,7 @@ H2 "Several in a Row"
 P "Click a white key, then right-click another. All the patterns from the lower number to the higher play one after another, round and round. They have to be in the same half, A or B. A plain click on a white key ends it."
 
 H2 "In Another Key"
-P "Click PITCH MODE, then a key of the keyboard. The pattern moves up to that key; the low C puts it back where it was written."
+P "Click PITCH MODE, then a key of the keyboard. The pattern moves up to that key; the low C, or choosing another pattern, puts it back where it was written."
 
 # -- 7. Writing a Pattern --------------------------------------------------------------
 H1 "7. Writing a Pattern"
@@ -271,7 +271,17 @@ P "In TRACK WRITE, click FUNCTION, then the number of the bar: 1 to 8 on the whi
 Bullet "To replace it: click FUNCTION again, choose a pattern and click WRITE / NEXT."
 Bullet "C# (DEL) takes the bar out."
 Bullet "D# (INS) puts the chosen pattern in before it. Choose the pattern before you click FUNCTION."
-P "The original can also repeat a track from a bar on, with the sign D.S. That is missing here: a track always plays from the first bar to the last."
+P "While FUNCTION is on, the lamps show the number of the bar: hundreds and tens stay lit, and the last digit flashes. PATTERN CLEAR then shows the number of the last bar, and BACK the bar with the sign."
+
+H2 "Checking a Track"
+Bullet "Turn MODE to TRACK WRITE and click RUN / STOP. The first bar plays, over and over."
+Bullet "Click WRITE / NEXT to go on to the next bar. This changes nothing, and after the last bar you are at the first again."
+Bullet "To change the bar you hear, choose another pattern, or another key with PITCH MODE, and click WRITE / NEXT. To use the pattern that is already chosen, click its key again."
+
+H2 "Starting from a Bar, and the Sign"
+Bullet "To start somewhere else, stop, turn MODE to TRACK PLAY, click FUNCTION and the number of the bar. Click FUNCTION again and then RUN / STOP. PATTERN CLEAR goes back to the first bar. If the machine follows your DAW, the place in the song decides instead."
+Bullet "To repeat a part, go to its first bar in TRACK WRITE and click BACK. That puts the sign on it; a track has one, and BACK on the same bar takes it off."
+Bullet "While the track plays, click WRITE / NEXT (D.S.). When the bar ends, the track goes back to the sign and on from there."
 
 # -- 9. Playing and Tempo --------------------------------------------------------------
 H1 "9. Playing and Tempo"
@@ -336,7 +346,9 @@ P "See the Omega Rack manual for everything else."
 # -- 14. If You Know the Original ------------------------------------------------------
 H1 "14. If You Know the Original"
 Bullet "Added: COPY and PASTE (FUNCTION, then G# or A#), presets, and playing it from a MIDI keyboard."
-Bullet "Missing: the D.S. sign, which repeats a track from a bar on."
+Bullet "Each track holds 255 bars. The original's hold 64, and a longer song runs on into the next track."
+Bullet "You can turn the group selector while it plays, and the other group comes in when the pattern ends. The original takes no notice until it is stopped."
+Bullet "Stopping goes back to the start of the track. The original stays at the bar it was in."
 Bullet "Moved: the sockets and the WAVEFORM switch, from the back edge to the strip at the top."
 Bullet "Changed: you never hold two keys. FUNCTION and PITCH MODE wait for the next click, and accents and slides go on after the note."
 

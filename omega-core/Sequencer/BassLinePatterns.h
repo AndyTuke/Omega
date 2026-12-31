@@ -44,7 +44,11 @@ struct Pattern
     int countBefore (int step) const noexcept { return (int) std::count (times.begin(), times.begin() + step, Time::note); }
 };
 
-struct Bar { std::uint8_t pattern = 0, transpose = 0; };
+struct Bar
+{
+    std::uint8_t pattern = 0, transpose = 0;
+    bool operator== (const Bar&) const = default;
+};
 struct Track
 {
     std::uint8_t length = 1;
@@ -54,9 +58,10 @@ struct Track
 
 struct Memory
 {
-    std::uint32_t version = 1;
+    std::uint32_t version = 2;
     std::array<std::array<Pattern, patternsPerGroup>, numGroups> patterns;
     std::array<Track, numTracks> tracks {};
+    std::array<std::uint8_t, numTracks> signs {}; // the bar D.S. goes back to, from 1; 0 for none. Not in version 1
 };
 
 // A pattern in one line: a letter C to B or c for the high C, with # for a sharp; before it ' for an octave up or , for one

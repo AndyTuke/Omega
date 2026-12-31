@@ -8,7 +8,8 @@ namespace omega::bassline
 namespace
 {
 const juce::Identifier memoryProperty { "patterns" };
-static_assert (std::is_trivially_copyable_v<Memory> && sizeof (Memory) == 4 + 64 * sizeof (Pattern) + numTracks * sizeof (Track) + 3, "saved as it is: raise its version when it changes");
+static_assert (std::is_trivially_copyable_v<Memory> && sizeof (Memory) == 4 + 64 * sizeof (Pattern) + numTracks * sizeof (Track) + numTracks, "saved as it is: raise its version when it changes");
+constexpr size_t firstVersionSize = 4 + 64 * sizeof (Pattern) + numTracks * sizeof (Track) + 3; // with no signs, and three empty bytes
 } // namespace
 
 juce::AudioProcessorValueTreeState::ParameterLayout BassLineProcessor::createLayout (Model m)
@@ -139,13 +140,15 @@ void BassLineProcessor::readExtraState (const juce::ValueTree& state)
 {
     readRunning (state);
     juce::MemoryBlock block;
-    if (! block.fromBase64Encoding (state.getProperty (memoryProperty).toString()) || block.getSize() != sizeof (Memory))
+    if (! block.fromBase64Encoding (state.getProperty (memoryProperty).toString()) || (block.getSize() != sizeof (Memory) && block.getSize() != firstVersionSize))
         return; // a foreign state: keep the patterns we have
 
     Memory loaded;
-    std::memcpy (&loaded, block.getData(), sizeof (loaded));
-    if (loaded.version != 1)
+    std::memcpy (&loaded, block.getData(), block.getSize());
+    if (loaded.version != (block.getSize() == firstVersionSize ? 1u : 2u))
         return;
+    if (std::exchange (loaded.version, Memory {}.version) == 1)
+        loaded.signs = {};
     for (auto& g : loaded.patterns) // a file can hold anything
         for (auto& p : g)
         {

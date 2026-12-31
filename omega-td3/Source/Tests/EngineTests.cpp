@@ -332,12 +332,93 @@ void patternsAreWritten()
 
     // A key while a pattern plays moves it, once PITCH MODE is pressed.
     rig.set (mode, patternPlay);
-    press ({ keyPitch, 5 });
     rig.line ("C C");
     rig.set (pattern, 0);
+    press ({ keyPitch, 5 });
     rig.engine->pressStart();
     rig.play (0.01);
     CHECK (std::fabs (cents (rig.engine->hertzNow(), 87.31)) < 3.0);
+
+    // Another pattern plays as it was written.
+    q.memory().patterns[0][1] = readPattern ("C C");
+    rig.set (pattern, 1);
+    rig.play (0.25);
+    CHECK (std::fabs (cents (rig.engine->hertzNow(), 65.41)) < 3.0);
+}
+
+// Another group comes in when the pattern that plays has ended, never in the middle of it.
+void anotherGroupWaits()
+{
+    Rig rig;
+    auto& m = rig.engine->sequencer().memory();
+    m.patterns[0][0] = readPattern ("C C C C");
+    m.patterns[2][0] = readPattern ("G G G G");
+    rig.engine->pressStart();
+    rig.play (0.13); // in the second step of four, each 0.12 s
+    rig.set (group, 4);
+    rig.play (0.25);
+    CHECK (std::fabs (cents (rig.engine->hertzNow(), 65.41)) < 3.0);
+    rig.play (0.17);
+    CHECK (std::fabs (cents (rig.engine->hertzNow(), 98.0)) < 3.0);
+}
+
+// Stepping through a track changes only what is chosen; it plays from a bar asked for, and goes back to its sign.
+void tracksAreCheckedAndPlayedFromABar()
+{
+    Rig rig;
+    auto& q = rig.engine->sequencer();
+    auto& m = q.memory();
+    for (int i = 0; i < 6; ++i)
+        m.patterns[0][(size_t) i] = readPattern ("C C");
+    auto& t = m.tracks[0];
+    t.length = 4;
+    for (int i = 0; i < 4; ++i)
+        t.bars[(size_t) i] = { (std::uint8_t) i, (std::uint8_t) (i == 2 ? 5 : 0) };
+    const auto press = [&] (std::initializer_list<int> pressed) { for (const int k : pressed) { rig.engine->press (k); rig.engine->release (k); rig.engine->tick(); } };
+    rig.set (pattern, 5);
+    rig.set (mode, trackWrite);
+    const auto before = t.bars;
+    rig.engine->pressStart();
+    rig.play (0.01);
+    CHECK (q.playingPattern() == 0);
+    press ({ keyWrite });
+    rig.play (0.25);
+    CHECK (q.playingPattern() == 1 && q.barToWrite() == 1);
+    press ({ keyWrite, keyWrite, keyWrite, keyWrite }); // round to the first, and one on
+    CHECK (t.bars == before && t.size() == 4 && q.barToWrite() == 1);
+    press ({ 9, keyWrite }); // the chosen pattern pressed again: this bar is it now
+    CHECK (t.bars[1].pattern == 5 && t.bars[2] == before[2] && t.size() == 4);
+    press ({ keyPitch, 7, keyWrite }); // the third only in another key
+    CHECK (t.bars[2].pattern == 2 && t.bars[2].transpose == 7 && t.size() == 4);
+    press ({ keyBack, keyBack, keyFunction, 2, keyFunction, keyBack }); // the sign on, off, and on the second bar
+    CHECK (m.signs[0] == 2);
+    press ({ keyFunction, keyBack });
+    CHECK ((q.lights (true) >> whiteKeys[1] & 1u) == 1 && (q.lights (false) >> whiteKeys[1] & 1u) == 0);
+    rig.engine->pressStart();
+    rig.play (0.01);
+
+    rig.set (mode, trackPlay);
+    press ({ keyFunction, 5, keyFunction }); // from bar 4 (F is 4)
+    CHECK (q.playingBar() == 3);
+    rig.engine->pressStart();
+    rig.play (0.05);
+    CHECK (q.playingBar() == 3);
+    press ({ keyWrite }); // D.S.
+    CHECK (q.playingBar() == 3);
+    rig.play (0.24);
+    CHECK (q.playingBar() == 1);
+    rig.play (0.24);
+    CHECK (q.playingBar() == 2);
+    press ({ keyClear });
+    CHECK (q.playingBar() == 0);
+
+    // Bar 131: 100 and 3 stay on, 1 flashes.
+    rig.engine->pressStart();
+    rig.play (0.01);
+    t.length = 140;
+    press ({ keyFunction, keyAccent, whiteKeys[2], whiteKeys[0] });
+    const std::uint32_t steady = 1u << lightAccent | 1u << whiteKeys[2];
+    CHECK (q.playingBar() == 130 && (q.lights (false) & steady) == steady && ! (q.lights (false) & 1u) && (q.lights (true) & 1u));
 }
 
 void tracksAreWritten()
@@ -580,7 +661,7 @@ int main (int count, char** arguments)
     if (count > 1)
         renderSome (arguments[1]);
     for (auto* test : { ladderRingsInTune, playsInTune, accentIsLouderAndBrighterAndAddsUp, slidesTakeTheirTime, playsItsPattern, tripletsAreThreeToABeat, followsTheSong,
-                        chainsAndTracksFollowOn, patternsAreWritten, tracksAreWritten, timingIsTappedIn, socketsWork, newNotesDoNotClick, switchesDoNotClick, safeAtEverySetting, everyKnobIsHeard })
+                        chainsAndTracksFollowOn, patternsAreWritten, anotherGroupWaits, tracksAreCheckedAndPlayedFromABar, tracksAreWritten, timingIsTappedIn, socketsWork, newNotesDoNotClick, switchesDoNotClick, safeAtEverySetting, everyKnobIsHeard })
         test();
     std::printf (failures == 0 ? "All bass line engine tests passed\n" : "%d check(s) failed\n", failures);
     return failures == 0 ? 0 : 1;
