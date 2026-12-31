@@ -40,7 +40,7 @@ struct DesignerSettings
     int chosen = 1;         // the strip the panel is working on, which TRIGGER plays
     bool trigger = false;   // held: plays the repeats, or the chosen drum once when neither is set
     int stepRepeat = 0, noteRepeat = 0;
-    int fill = 0;           // which of the bank's four fills AUTO FILL plays
+    int fill = 0;           // which of the bank's four fills AUTO FILL plays; the first bank's where the bank has none written there
 };
 
 // All of Behringer's bigger analogue drum machines (the RD-8, the RD-9) but their drums: the family's shared sequencer with
@@ -215,7 +215,8 @@ private:
         const int now = player.playingStep();
         const auto hits = autofill.process (player.hits(), now, s, 0u, [&] (const auto&, int, int)
         {
-            const int from = s.playingPattern() / 16 * 16 + firstDesignerFill + settings.fill, bar = 4 * s.stepsPerQuarter();
+            const int inFirstBank = firstDesignerFill + settings.fill, own = s.playingPattern() / 16 * 16 + inFirstBank;
+            const int from = s.isEmpty (own) ? inFirstBank : own, bar = 4 * s.stepsPerQuarter();
             return s.hitsOf (from, now % bar % s.lengthOf (from), 0);
         });
         accented = false;

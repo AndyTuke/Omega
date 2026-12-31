@@ -195,6 +195,11 @@ public:
     }
     void setLength (int index, int steps) noexcept { at (index).length.store (std::clamp (steps, 1, maxSteps), std::memory_order_relaxed); }
 
+    bool isEmpty (int index) const noexcept // no voice has a hit in it
+    {
+        const auto& rows = at (index).hits;
+        return std::all_of (rows.begin(), rows.end(), [] (const auto& row) { return row.load (std::memory_order_relaxed) == 0; });
+    }
     int lengthOf (int index) const noexcept { return at (index).length.load (std::memory_order_relaxed); }
 
     // Plays from the next time the pattern now playing comes round to its first step, or at once when stopped.

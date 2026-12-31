@@ -37,7 +37,7 @@ Every voice is its circuit's arithmetic, in volts, up to the output (`omega-core
 - Step keys choose patterns, write steps, or after SETTINGS do what is printed over them: FILTER, POLY (each drum its own length), RAND, PROB, FLAM, RPT and the step length. Keys 1 to 12 are rhythms and 13 to 16 the bank's fills.
 - **Songs** (2026-12-31), as Behringer's RD-8 manual has them: SONG lets the step keys choose one of 16; in PATTERN, AUTO SCROLL plays the song in place of the pattern. With RECORD lit too, a step key puts its pattern in after the part shown, LENGTH lets DATA set how often that part plays, `<<` and `>>` go from part to part (with the right button: the other sixteen patterns) and ERASE takes the part out. Ours go round and round, take patterns from both banks, and hold 250 bars where the original has 16 parts. Songs that lead on to other songs are not here.
 - Printed but not here: the settings about cables (MIDI, USB, CLOCK, MAP, PREFS) and DUMP. Their hints say so.
-- 32 patterns of up to 64 steps. Twelve beats and four fills of our own are in the first bank.
+- 32 patterns of up to 64 steps. Twelve beats and four fills of our own are in the first bank. In the second, AUTO FILL plays the first bank's fill until one is written there (owner, 2026-12-31).
 
 ## Stages
 

@@ -535,6 +535,27 @@ void theFillComesAndGoes()
     CHECK (listen (*e, rimShot, 16 * 12000).size() == 4);
 }
 
+// In the second bank the first bank's fill plays, until one is written there.
+void theSecondBankBorrowsItsFills()
+{
+    auto s = still();
+    s.run = true;
+    s.fill = 1;
+    const auto hitsInAFill = [&] (const omega::DrumPattern& own)
+    {
+        auto e = make (s);
+        e->sequencer().setPattern (16, on (rimShot, "x...x...x...x..."));
+        e->sequencer().setPattern (omega::firstDesignerFill + 1, on (rimShot, "xxxxxxxxxxxxxxxx"));
+        e->sequencer().setPattern (16 + omega::firstDesignerFill + 1, own);
+        e->sequencer().selectPattern (16);
+        render (*e, 5 * 12000 + 6000); // half way through step 6
+        e->fill();
+        return listen (*e, rimShot, 10 * 12000).size();
+    };
+    CHECK (hitsInAFill ({}) == 10);
+    CHECK (hitsInAFill (on (rimShot, "x.x.x.x.x.x.x.x.")) == 5);
+}
+
 void playedByHandAndRecorded()
 {
     auto s = still();
@@ -585,7 +606,7 @@ int main (int argc, char** argv)
     std::vector<std::thread> tests;
     for (auto* test : { everyVoiceIsAsTheChartSays, theKnobsReachAsFar, everyVoiceSoundsAndStops, loudnessDoesNotDependOnTheRate, hitsOverASoundingDrumDoNotClick,
                         nothingClicksWhenMoved, safeAtEverySetting, everyKnobIsHeard, aClosedHatShutsTheOpenOne, playsItsOwnClock, followsTheHost,
-                        accentsAreForTheWholeStep, stepsRepeatAndFlam, theFillComesAndGoes, playedByHandAndRecorded, startingPatternsAreUsable })
+                        accentsAreForTheWholeStep, stepsRepeatAndFlam, theFillComesAndGoes, theSecondBankBorrowsItsFills, playedByHandAndRecorded, startingPatternsAreUsable })
         tests.emplace_back (test);
     for (auto& t : tests)
         t.join();

@@ -294,7 +294,7 @@ Bullet "With both off, TRIGGER plays the chosen track once."
 H2 "Fills"
 P "Click AUTOFILL while a pattern plays. From the next step to the end of the bar, a fill takes the place of the pattern. If the bar is nearly over, the fill waits for the next one."
 P "The fills are the last four patterns of each bank, 13 to 16. To choose which one plays, click PATTERN, then right-click step key 13, 14, 15 or 16. The display shows F-1 to F-4. You can write your own: they are patterns like any other."
-P "A fill comes from the same bank as the pattern that is playing. Bank B is empty to begin with, so there a fill is silence until you write or copy one into B-13 to B-16."
+P "A fill comes from the same bank as the pattern that is playing. If that fill is still empty in bank B, AUTOFILL plays the one with the same number from bank A. As soon as you put a hit into B-13 to B-16, that pattern plays instead."
 
 # -- 9. The Sockets --------------------------------------------------------------------
 H1 "9. The Sockets"

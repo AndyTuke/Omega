@@ -13,7 +13,7 @@ The RD-9's sequencer without its drums, after the Behringer RS-9. Built from the
 
 | What | Decided |
 |---|---|
-| Sequencer | The family's shared one, as the RD-9's: 32 patterns of up to 64 steps, five step lengths, probability, flams, repeats, tracks with their own length, fills, step and note repeat |
+| Sequencer | The family's shared one, as the RD-9's: 32 patterns of up to 64 steps, five step lengths, probability, flams, repeats, tracks with their own length, fills (the second bank plays the first's until it has its own; owner, 2026-12-31), step and note repeat |
 | Default notes | The original's are not in its guide. Ours: 36, 38, 45, 47, 50, 37, 39, 42, 46, 49, so that any drum machine answers |
 | Notes coming in | Play the track with that note on its sockets, and go into the pattern when recording. They are not sent out again, so nothing can go round in a circle |
 | CV recording | Turning LEVEL with RECORD on writes it on the step playing. A step without a voltage keeps the last. Saved with the pattern |

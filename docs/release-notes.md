@@ -412,6 +412,7 @@ First version.
 - **New:** songs: SONG chooses one of 16 and AUTO SCROLL plays it. To write one, light PATTERN, AUTO SCROLL and RECORD, then press a step key for each pattern; LENGTH and DATA set how often it plays. (40)
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 - **Improved:** the claves ring half as long, and the snare's rattle a quarter longer, as on two real 808s. (65)
+- **Improved:** AUTO FILL works in bank B from the start: it plays bank A's fill until you write one of your own in B-13 to B-16. (56)
 
 ### v1.0.0.9 · released 31 December 2026
 
@@ -444,6 +445,7 @@ First version.
 - **New:** songs: SONG chooses one of 16 and AUTO SCROLL plays it. To write one, light PATTERN, AUTO SCROLL and RECORD, then press a step key for each pattern; LENGTH and DATA set how often it plays. (40)
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 - **Improved:** the toms end as the original's do: with DECAY down they no longer keep a faint tail. (57)
+- **Improved:** AUTO FILL works in bank B from the start: it plays bank A's fill until you write one of your own in B-13 to B-16. (57)
 
 ### v1.0.0.13 · released 31 December 2026
 
@@ -572,6 +574,7 @@ First version.
 - **New:** songs: SONG chooses one of 16 and AUTO SCROLL plays it. To write one, light PATTERN, AUTO SCROLL and RECORD, then press a step key for each pattern; LENGTH and DATA set how often it plays. (40)
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 - **Fixed:** notes no longer hang on the synth it plays when the DAW changes its sample rate or buffer size while playing. (86)
+- **Improved:** AUTOFILL works in bank B from the start: it plays bank A's fill until you write one of your own in B-13 to B-16.
 
 ### v1.0.0.6 · released 31 December 2026
 
@@ -834,6 +837,7 @@ First version.
 ### Next release · In testing
 
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
+- **Improved:** in the RD-8, the RD-9 and the RS-9, the fill key works in bank B from the start: it plays bank A's fill until you write one of your own there.
 
 ### v1.0.0.167 · released 31 December 2026
 
