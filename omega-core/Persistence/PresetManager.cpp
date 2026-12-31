@@ -106,7 +106,11 @@ void PresetManager::loadFactory (int index)
 
 bool PresetManager::remove (const juce::File& file)
 {
-    return file.existsAsFile() && file.deleteFile();
+    if (! file.existsAsFile() || ! file.deleteFile())
+        return false;
+    if (file == fileFor (currentName()))
+        setCurrentName (initName); // the name only: the sound and the patterns in use may be kept nowhere else
+    return true;
 }
 
 void PresetManager::step (int direction)

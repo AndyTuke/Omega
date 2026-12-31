@@ -97,7 +97,7 @@ void StepKeyPanel::addTransport()
         return step >= 0 ? step % processor.playingStepsPerQuarter() == 0 : processor.runIsOn(); // on, with no step yet: waiting for a pulse
     }, 13);
 
-    word (layout.randWord, [] { return juce::String ("RAND: make up a new rhythm in this pattern, over what is in it"); }, [this] { if (! inSong()) randomise(); });
+    word (layout.randWord, [this] { return canEdit() ? juce::String ("RAND: make up a new rhythm in this pattern, over what is in it") : ownPatternsOnly ("RAND"); }, [this] { if (! inSong()) randomise(); });
 
     auto& group = key (layout.group, LedButton::Look::keyBroad, 30, layout.groupKey);
     group.setHint ([this]
@@ -146,6 +146,8 @@ void StepKeyPanel::addSteps()
     slide->setHint ([this]
     {
         const int place = scaleIndex (processor.pattern (processor.selectedPattern()).stepsPerQuarter);
+        if (! canEdit())
+            return ownPatternsOnly ("SCALE");
         return "SCALE " + juce::String (place + 1) + ": this pattern's steps are " + scales[place].name + "; the bars beside it show where the beats fall";
     });
     refreshScale = [this, shown = slide.get()] { shown->show (scaleIndex (processor.pattern (processor.selectedPattern()).stepsPerQuarter)); };
@@ -191,6 +193,8 @@ void StepKeyPanel::addSteps()
     lightRow (std::move (lights), redLight, [this] { return stepLights(); }, 12);
 }
 
+juce::String StepKeyPanel::ownPatternsOnly (const juce::String& what) { return what + ": for patterns of your own. Turn MODE to PATTERN PLAY or PATTERN WRITE first"; }
+
 void StepKeyPanel::arm (Armed next)
 {
     armed = next;
@@ -206,9 +210,11 @@ void StepKeyPanel::showPage (int wanted)
 
 void StepKeyPanel::edit (const DrumPattern& p)
 {
-    processor.setPattern (processor.selectedPattern(), p);
+    if (canEdit())
+        processor.setPattern (processor.selectedPattern(), p);
     arm (Armed::nothing);
     showPage (page);
+    refreshScale(); // a switch moved for nothing goes back
 }
 
 void StepKeyPanel::randomise()
@@ -244,7 +250,7 @@ void StepKeyPanel::stepPressed (int key, bool secondary)
                 arm (Armed::nothing);
             return;
         case Armed::clear:
-            if (! isWriting())
+            if (! isWriting() && canEdit())
                 processor.setPattern (now / 16 * 16 + key, DrumPattern());
             return arm (Armed::nothing);
         case Armed::nothing:
@@ -272,6 +278,8 @@ void StepKeyPanel::barWordPressed (int key)
         pressInSong (key);
         return refresh();
     }
+    if (! canEdit())
+        return;
     if (key < maxPages)
         return showPage (key);
     if (key == 12)
@@ -313,6 +321,8 @@ juce::String StepKeyPanel::barHint (int key) const
 {
     if (inSong())
         return songKeyHint (key, true);
+    if (! canEdit())
+        return ownPatternsOnly ("BAR, CPY, PST and DEL");
     const int length = processor.pattern (processor.selectedPattern()).length;
     if (key < maxPages)
         return key * keysPerPage < length || armed == Armed::lastStep

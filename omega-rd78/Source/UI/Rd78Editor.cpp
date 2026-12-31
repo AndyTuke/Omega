@@ -131,6 +131,7 @@ void Rd78Editor::addSockets()
 // ---- What the keys do in RHYTHM
 
 bool Rd78Editor::isWriting() const { return mode() == writePattern; }
+bool Rd78Editor::canEdit() const { return mode() != playRhythm; }
 
 void Rd78Editor::chooseRhythm (int key) { setChoice ("rhythm", 2 * key + choiceOf ("rhythm") % 2); }
 

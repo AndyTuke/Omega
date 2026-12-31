@@ -324,8 +324,8 @@ Table @("Drum", "Notes", "Drum", "Notes") $notes @(100, 100, 116, 116)
 
 # -- 12. Presets and Saving ------------------------------------------------------------
 H1 "12. Presets and Saving"
-P "Your DAW project saves everything: the sounds, the mixer and all 32 patterns. A preset holds the same things, so you can use them in another project."
-P "Loading any preset replaces all of this, your patterns too. The factory presets and Init bring back the starting patterns. Loading does not start or stop the pattern. Save your own work as a preset first if you want to keep it."
+P "Your DAW project saves everything: the sounds, the mixer and all 32 patterns and the songs. A preset holds the same things, so you can use them in another project."
+P "The factory presets set the sounds and choose a pattern. Your patterns and songs stay as they are. Loading a preset of your own, or Init, replaces everything, your patterns and songs too, so save your work as a preset first if you want to keep it. Loading does not start or stop the pattern."
 Bullet "The < and > arrows at the top step to the previous or next preset."
 Bullet "The preset's name: click it for the list. The list also has Init, which goes back to the starting sounds and patterns, Save as new, Delete, and Show preset folder."
 Bullet "SAVE, at the top or on the panel: saves the present settings as a preset, and asks for a name."

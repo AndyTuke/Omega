@@ -49,7 +49,7 @@ void DrumPanel::addFunctions()
     addFillAndTrigger (row[6], row[7], Look::framedSmall, Look::framedSmall, {}, {});
 
     // ---- EDIT and MODE
-    smallKey (editRow[0], "SAVE", fixed ("SAVE: keep the sound and all 32 patterns as a preset. A project keeps them by itself")).onDown = [this] (bool) { savePreset(); };
+    smallKey (editRow[0], "SAVE", fixed ("SAVE: keep the sound, all 32 patterns and the songs as a preset. A project keeps them by itself")).onDown = [this] (bool) { savePreset(); };
     addCopyAndErase (editRow[1], editRow[2], [this]
     {
         return armed == Armed::copy ? juce::String ("COPY: now press the pad of the pattern to put it in, or BANK first for the other sixteen")

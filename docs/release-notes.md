@@ -6,7 +6,7 @@ User-facing changes per plugin. `/notes` adds lines to each product's **Next rel
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.131 · released 31 December 2026
 
@@ -60,7 +60,7 @@ First release.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.134 · released 31 December 2026
 
@@ -119,7 +119,7 @@ First release.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.131 · released 31 December 2026
 
@@ -173,7 +173,7 @@ First release.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.130 · released 31 December 2026
 
@@ -225,7 +225,7 @@ First release.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.132 · released 31 December 2026
 
@@ -255,6 +255,7 @@ Nothing yet.
 ### Next release · In testing
 
 - **New:** tracks: turn MODE to TRACK WRITE and put patterns in a row to make a song of up to 250 bars, then play it with TRACK PLAY. There are 13, kept with your project. (40)
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.133 · released 31 December 2026
 
@@ -282,6 +283,7 @@ First version.
 ### Next release · In testing
 
 - **New:** songs: click SONG, then a pad for each pattern. The screen sets how often each plays, and plays the song. There are 16, kept with your project. (40)
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.135 · released 31 December 2026
 
@@ -314,6 +316,7 @@ First version.
 ### Next release · In testing
 
 - **New:** songs: click SONG, then a pad for each pattern. The screen sets how often each plays, and plays the song. There are 16, kept with your project. (40)
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.135 · released 31 December 2026
 
@@ -349,6 +352,8 @@ First version.
 ### Next release · In testing
 
 - **New:** tracks: turn MODE to TRACK WRITE and put patterns in a row to make a song of up to 250 bars, then play it with TRACK PLAY. There are 12, kept with your project. (40)
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
+- **Fixed:** in RHYTHM the SCALE, RAND, PST and DEL keys no longer change a pattern of your own that you cannot see. (84)
 
 ### v1.0.0.132 · released 31 December 2026
 
@@ -376,6 +381,7 @@ First version.
 ### Next release · In testing
 
 - **New:** tracks: turn MODE to TRACK WRITE and put patterns in a row to make a song of up to 250 bars, then play it with TRACK PLAY. There are 8, kept with your project. (40)
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.131 · released 31 December 2026
 
@@ -400,6 +406,7 @@ First version.
 ### Next release · In testing
 
 - **New:** songs: SONG chooses one of 16 and AUTO SCROLL plays it. To write one, light PATTERN, AUTO SCROLL and RECORD, then press a step key for each pattern; LENGTH and DATA set how often it plays. (40)
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.9 · released 31 December 2026
 
@@ -430,6 +437,7 @@ First version.
 ### Next release · In testing
 
 - **New:** songs: SONG chooses one of 16 and AUTO SCROLL plays it. To write one, light PATTERN, AUTO SCROLL and RECORD, then press a step key for each pattern; LENGTH and DATA set how often it plays. (40)
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.13 · released 31 December 2026
 
@@ -461,7 +469,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.9 · released 31 December 2026
 
@@ -487,7 +495,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.8 · released 31 December 2026
 
@@ -510,7 +518,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.7 · released 31 December 2026
 
@@ -533,7 +541,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.7 · released 31 December 2026
 
@@ -554,6 +562,7 @@ Nothing yet.
 ### Next release · In testing
 
 - **New:** songs: SONG chooses one of 16 and AUTO SCROLL plays it. To write one, light PATTERN, AUTO SCROLL and RECORD, then press a step key for each pattern; LENGTH and DATA set how often it plays. (40)
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.6 · released 31 December 2026
 
@@ -576,7 +585,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.7 · released 31 December 2026
 
@@ -601,6 +610,7 @@ Nothing yet.
 - **New:** play a track from any bar, and mark a bar with BACK to go back to it with D.S. while the track plays. (79)
 - **Fixed:** turning the group selector while a pattern plays no longer changes it in the middle; the other group comes in when the pattern ends. (79)
 - **Fixed:** a pattern moved to another key no longer takes the next pattern with it. (79)
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.5 · released 31 December 2026
 
@@ -616,6 +626,7 @@ Nothing yet.
 - **New:** play a track from any bar, and mark a bar with BACK to go back to it with D.S. while the track plays. (79)
 - **Fixed:** turning the group selector while a pattern plays no longer changes it in the middle; the other group comes in when the pattern ends. (79)
 - **Fixed:** a pattern moved to another key no longer takes the next pattern with it. (79)
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.10 · released 31 December 2026
 
@@ -642,6 +653,7 @@ Nothing yet.
 - **New:** play a track from any bar, and mark a bar with BACK to go back to it with D.S. while the track plays. (79)
 - **Fixed:** turning the group selector while a pattern plays no longer changes it in the middle; the other group comes in when the pattern ends. (79)
 - **Fixed:** a pattern moved to another key no longer takes the next pattern with it. (79)
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.10 · released 31 December 2026
 
@@ -663,7 +675,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.7 · released 31 December 2026
 
@@ -675,7 +687,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.7 · released 31 December 2026
 
@@ -686,7 +698,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.5 · released 31 December 2026
 
@@ -696,7 +708,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.5 · released 31 December 2026
 
@@ -706,7 +718,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.5 · released 31 December 2026
 
@@ -716,7 +728,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.5 · released 31 December 2026
 
@@ -727,6 +739,7 @@ Nothing yet.
 ### Next release · In testing
 
 - **Fixed:** FUNC and then SAVE opens EXPORT, as a right-click on SAVE does. (76)
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.5 · released 31 December 2026
 
@@ -736,7 +749,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.4 · released 31 December 2026
 
@@ -746,7 +759,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.5 · released 31 December 2026
 
@@ -756,7 +769,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.6 · released 31 December 2026
 
@@ -766,7 +779,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.6 · released 31 December 2026
 
@@ -776,7 +789,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.7 · released 31 December 2026
 
@@ -786,7 +799,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.9 · released 31 December 2026
 
@@ -796,7 +809,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.4 · released 31 December 2026
 
@@ -806,7 +819,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.167 · released 31 December 2026
 

@@ -38,7 +38,7 @@ void DesignerPanel::build()
 
 void DesignerPanel::addEditAndMode()
 {
-    smallKey (layout.edit[0], "SAVE", fixed ("SAVE: keep the sound and all 32 patterns as a preset. A project keeps them by itself")).onDown = [this] (bool) { savePreset(); };
+    smallKey (layout.edit[0], "SAVE", fixed ("SAVE: keep the sound, all 32 patterns and the songs as a preset. A project keeps them by itself")).onDown = [this] (bool) { savePreset(); };
     addCopyAndErase (layout.edit[1], layout.edit[2], [this]
     {
         if (keysAreForSongs())

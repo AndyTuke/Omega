@@ -196,7 +196,7 @@ void PresetBar::confirmDelete()
     juce::Component::SafePointer<PresetBar> self (this);
     juce::AlertWindow::showAsync (juce::MessageBoxOptions()
                                       .withTitle ("Delete preset?")
-                                      .withMessage ("Delete \"" + presets.currentName() + "\"? This cannot be undone.")
+                                      .withMessage ("Delete \"" + presets.currentName() + "\"? This cannot be undone. What you hear now stays as it is.")
                                       .withButton ("Delete", 1).withButton ("Cancel", 0)
                                       .withAssociatedComponent (this),
                                   [self, file] (int result)
@@ -204,7 +204,6 @@ void PresetBar::confirmDelete()
                                       if (result == 1 && self != nullptr)
                                       {
                                           self->presets.remove (file);
-                                          self->presets.loadInit();
                                           self->timerCallback();
                                       }
                                   });

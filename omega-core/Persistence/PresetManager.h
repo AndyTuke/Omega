@@ -32,7 +32,7 @@ public:
     juce::StringArray factoryNames() const;   // the product's built-in presets
     void loadFactory (int index);
     bool isFactory (const juce::String& name) const { return factoryNames().contains (name); }
-    bool remove (const juce::File&);
+    bool remove (const juce::File&);          // what plays now stays as it is
     void step (int direction);                // next or previous preset (factory, then saved), wrapping round
     juce::File fileFor (const juce::String& name) const;
 

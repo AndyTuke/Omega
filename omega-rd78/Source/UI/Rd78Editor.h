@@ -24,6 +24,7 @@ private:
     juce::String rhythmTitle() const;
 
     bool isWriting() const override;
+    bool canEdit() const override;
     bool useKey (int key, bool secondary) override;
     juce::String otherKeyHint (int key) const override;
     std::optional<std::uint32_t> otherLights() const override;

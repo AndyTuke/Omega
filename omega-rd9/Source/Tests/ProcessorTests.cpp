@@ -381,6 +381,16 @@ void songsAreWrittenAndPlayed()
     CHECK (q->songs().length (2) == 3 && q->songs().pattern (2, 2) == 17);
     q->getPresets().loadFactory (1);
     CHECK (q->songs().length (2) == 3);
+
+    // Taking a preset away leaves alone what is in use, which may be kept nowhere else.
+    const auto folder = juce::File::createTempFile ("presets");
+    q->getPresets().setFolder (folder);
+    CHECK (q->getPresets().save ("Mine") && q->getPresets().currentName() == "Mine");
+    set (*q, "tempo", 0.7f);
+    const int tempo = read (*q, "tempo");
+    CHECK (q->getPresets().remove (q->getPresets().fileFor ("Mine")) && q->getPresets().currentName() == omega::PresetManager::initName);
+    CHECK (q->songs().length (2) == 3 && read (*q, "tempo") == tempo);
+    folder.deleteRecursively();
 }
 } // namespace
 

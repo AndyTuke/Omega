@@ -37,6 +37,7 @@ protected:
 
     // ---- What a product adds. While the keys do something else than choose and write patterns:
     virtual bool isWriting() const = 0;                                   // else they choose patterns
+    virtual bool canEdit() const { return true; }                         // else no pattern of the player's own is on show, and none is changed
     virtual bool useKey (int, bool) { return false; }                     // key, right-click: true when the product has used it
     virtual juce::String otherKeyHint (int) const { return {}; }
     virtual std::optional<std::uint32_t> otherLights() const { return {}; }
@@ -60,6 +61,7 @@ protected:
     static juce::String trackPlayHint();
     static juce::String trackWriteHint();
     juce::String describePattern() const;
+    static juce::String ownPatternsOnly (const juce::String& what);
 
     static inline const juce::Colour redLight { 0xffff3040 }, greenLight { 0xff40e060 }, powerLight { 0xffffc21a };
 

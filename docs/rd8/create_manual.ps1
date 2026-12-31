@@ -342,7 +342,7 @@ P "Your DAW project saves everything: the sounds, all 32 patterns and the 16 son
 P "The factory presets are different. They set the knobs, keys and switches, and choose a pattern. Your patterns and songs stay as they are. If a song was playing, the chosen pattern plays instead, until you switch AUTO SCROLL on again in SONG. A preset takes its own beat from the first twelve patterns, so if you have changed one of those, you hear yours."
 P "Loading a preset of your own, or Init, replaces everything, your patterns and songs too. Save your work as a preset first if you want to keep it. Loading does not start or stop the pattern."
 Bullet "The < and > arrows at the top step to the previous or next preset."
-Bullet "The preset's name: click it for the list. The list also has Init, which goes back to the starting sounds and patterns, Save as new, Delete, and Show preset folder. Delete removes one of your own presets, and then loads Init, so save your work first."
+Bullet "The preset's name: click it for the list. The list also has Init, which goes back to the starting sounds and patterns, Save as new, Delete, and Show preset folder. Delete removes one of your own presets. What you hear now stays as it is."
 Bullet "SAVE, at the top or on the panel: saves the present settings as a preset, and asks for a name."
 P "Your presets are kept in Documents\Omega\Presets\$name."
 

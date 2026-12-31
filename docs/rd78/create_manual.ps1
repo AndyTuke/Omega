@@ -255,7 +255,7 @@ H2 "Copying, Clearing and Random"
 Bullet "CPY remembers this pattern. Go to another one and click PST to put it there."
 Bullet "CLEAR twice, in PATTERN WRITE, empties this pattern and keeps its length. DEL empties it and goes back to 16 steps."
 Bullet "RAND makes up a new rhythm in this pattern, at its present length. In PATTERN WRITE, CLEAR and then START / STOP does the same."
-P "Take care in RHYTHM. SCALE, RAND, PST and DEL still change the pattern of your own that you last chose, though you do not see or hear it. Use them only in PATTERN PLAY and PATTERN WRITE."
+P "SCALE, RAND, CPY, PST and DEL work only on patterns of your own, so in RHYTHM they do nothing."
 P "There is no undo. Copy a pattern to an empty place first if you want to keep it."
 
 # -- 9. Tracks: Patterns in a Row ------------------------------------------------------
@@ -330,7 +330,7 @@ P "Your DAW project saves everything: the sounds, the cables, all 32 patterns an
 P "The factory presets are different. They set the knobs and switches, and choose a rhythm or a pattern. Your patterns and tracks stay as they are. If the mode knob was on one of the TRACK places, it goes back to RHYTHM or PATTERN PLAY. The last four presets play patterns I-1 to I-4, so if you have changed one of those, you hear yours."
 P "Loading a preset of your own, or Init, replaces everything, your patterns and tracks too. Save your work as a preset first if you want to keep it. Loading does not start or stop the rhythm."
 Bullet "The < and > arrows at the top step to the previous or next preset."
-Bullet "The preset's name: click it for the list. The list also has Init, which goes back to the starting sounds and patterns, Save as new, Delete, and Show preset folder. Delete removes one of your own presets, and then loads Init, so save your work first."
+Bullet "The preset's name: click it for the list. The list also has Init, which goes back to the starting sounds and patterns, Save as new, Delete, and Show preset folder. Delete removes one of your own presets. What you hear now stays as it is."
 Bullet "SAVE: saves the present settings as a preset, and asks for a name."
 P "Your presets are kept in Documents\Omega\Presets\$name."
 
