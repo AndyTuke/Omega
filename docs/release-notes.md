@@ -502,6 +502,7 @@ First version.
 ### Next release · In testing
 
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
+- **Fixed:** notes no longer hang on the synth it plays when the DAW changes its sample rate or buffer size while playing. (86)
 
 ### v1.0.0.8 · released 31 December 2026
 
@@ -525,6 +526,7 @@ First version.
 ### Next release · In testing
 
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
+- **Fixed:** notes no longer hang on the synth it plays when the DAW changes its sample rate or buffer size while playing. (86)
 
 ### v1.0.0.7 · released 31 December 2026
 
@@ -569,6 +571,7 @@ First version.
 
 - **New:** songs: SONG chooses one of 16 and AUTO SCROLL plays it. To write one, light PATTERN, AUTO SCROLL and RECORD, then press a step key for each pattern; LENGTH and DATA set how often it plays. (40)
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
+- **Fixed:** notes no longer hang on the synth it plays when the DAW changes its sample rate or buffer size while playing. (86)
 
 ### v1.0.0.6 · released 31 December 2026
 
@@ -796,6 +799,7 @@ First version.
 ### Next release · In testing
 
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
+- **Fixed:** notes no longer hang on the synth it plays when the DAW changes its sample rate or buffer size while playing. (86)
 
 ### v1.0.0.7 · released 31 December 2026
 
@@ -806,6 +810,7 @@ First version.
 ### Next release · In testing
 
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
+- **Fixed:** notes no longer hang on the synth it plays when the DAW changes its sample rate or buffer size while playing. (86)
 
 ### v1.0.0.9 · released 31 December 2026
 
@@ -816,6 +821,8 @@ First version.
 ### Next release · In testing
 
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
+- **Fixed:** notes no longer hang on the synth it plays when the DAW changes its sample rate or buffer size while playing. (86)
+- **Fixed:** a key held while the scale or pattern changes ends its own note when you let go. (86)
 
 ### v1.0.0.4 · released 31 December 2026
 
