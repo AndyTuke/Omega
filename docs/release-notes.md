@@ -789,6 +789,7 @@ First version.
 ### Next release · In testing
 
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
+- **Fixed:** notes no longer hang on the synth it plays when the DAW changes its sample rate or buffer size while playing. (86)
 
 ### v1.0.0.6 · released 31 December 2026
 
