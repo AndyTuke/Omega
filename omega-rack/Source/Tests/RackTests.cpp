@@ -3997,6 +3997,20 @@ void checkDamagedSavesDoNoHarm()
 
 } // namespace
 
+// A host at 120 beats a minute, playing.
+struct Song : juce::AudioPlayHead
+{
+    double ppq = 0.0;
+    juce::Optional<PositionInfo> getPosition() const override
+    {
+        PositionInfo p;
+        p.setPpqPosition (ppq);
+        p.setBpm (120.0);
+        p.setIsPlaying (true);
+        return p;
+    }
+};
+
 // Not a test: how much of one processor core a full rack takes, each instrument playing in all eight slots.
 //   omega-rack-tests cpu        (a Release build; Debug is many times slower)
 void printCpuLoad()
@@ -4013,10 +4027,17 @@ void printCpuLoad()
                     midi.addEvent (juce::MidiMessage::noteOn (channel, 36 + block / 24 % 12, (juce::uint8) 100), 0);
         };
         Channels out;
+        Song song; // the instruments' own patterns play too
+        rack->setPlayHead (&song);
         const auto start = std::chrono::steady_clock::now();
-        process (*rack, 256, 938, out, notes); // five seconds
+        process (*rack, 256, 938, out, [&] (int block, juce::MidiBuffer& midi) // five seconds
+        {
+            song.ppq = block * 256 / 24000.0;
+            notes (block, midi);
+        });
         const double took = std::chrono::duration<double> (std::chrono::steady_clock::now() - start).count();
         std::printf ("8 x %-14s %5.1f %% of one core\n", type, 100.0 * took / (938 * 256 / 48000.0));
+        rack->setPlayHead (nullptr);
     }
 }
 
@@ -4026,18 +4047,6 @@ struct Loudness { double lufs; float peak, volume; double whole, high; };
 
 Loudness measure (const omega::rack::InstrumentType& type, int preset, float volume = -1.0f, double rate = 48000.0)
 {
-    struct Song : juce::AudioPlayHead
-    {
-        double ppq = 0.0;
-        juce::Optional<PositionInfo> getPosition() const override
-        {
-            PositionInfo p;
-            p.setPpqPosition (ppq);
-            p.setBpm (120.0);
-            p.setIsPlaying (true);
-            return p;
-        }
-    };
     Song song;
     auto p = type.create();
     p->getPresets().loadFactory (preset);
