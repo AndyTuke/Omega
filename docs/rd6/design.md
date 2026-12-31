@@ -8,7 +8,9 @@ Read privately, never committed (the repository is public): Roland's TR-606 serv
 
 ## Sound
 
-No recordings: every voice is its circuit's arithmetic, in volts, up to the output (`omega-core/Audio/DrumCircuit.h`, `Rd6Voices.h`).
+No recordings are played: every voice is its circuit's arithmetic, in volts, up to the output (`omega-core/Audio/DrumCircuit.h`, `Rd6Voices.h`).
+
+Checked on 2026-12-31 against the owner's recordings of two TR-606s (`tools/recordings/compare-rd6.py`; measured only). Lengths and notes sit among them: bass drum, snare, toms and closed hat close, and a plain cymbal 40 dB down in 858 ms against 782 and 897. The other cymbal recordings are treated and disagree with each other, and the open hat's length is the tempo's, so nothing was changed.
 
 | Voice | How it is made | Values |
 |---|---|---|
