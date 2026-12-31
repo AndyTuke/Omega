@@ -102,7 +102,7 @@ public:
         edge.prepare (sampleRate, 0.0068e-6 * 675.0, 1.0f);
         lowRing.prepare (sampleRate, 0.027e-6, 0.056e-6, 820.0e3, supply, supply);  // 173 Hz
         highRing.prepare (sampleRate, 0.0068e-6, 0.015e-6, 1.0e6, supply, supply);  // 336 Hz
-        wires.prepare (sampleRate, 0.47e-6, 0.16e-3);
+        wires.prepare (sampleRate, 0.6e-6, 0.16e-3); // marked .47, but two real machines rattle on for a quarter longer
         chopper.prepare (sampleRate, 0.022e-6, 2.2e6f, 100.0f);
         brush.tune (sampleRate, 2750.0, 0.73);
         thin.prepare (sampleRate, 590.0);
@@ -235,8 +235,8 @@ public:
     {
         const float pulse = trigger.volts(), up = trigger.next();
         const float low = lowRing.next (std::max (0.0f, lowEdge.next (up)), 5.6e3f);
-        // What rings on is a little less than the values say: the amplifier has not much to spare at so high a note.
-        const float high = highRing.next (std::max (0.0f, highEdge.next (up)), claves ? 997.0f : 1.0e3f, 0.0f, claves ? 2.03e-6f : 0.0f);
+        // What rings on is less than the values say, so that the claves are 20 dB down in 14 ms, as on two real machines.
+        const float high = highRing.next (std::max (0.0f, highEdge.next (up)), claves ? 997.0f : 1.0e3f, 0.0f, claves ? 1.69e-6f : 0.0f);
         if (open == 0)
             return 0.0f; // a transistor shorts the output but for a while after each hit
         --open;

@@ -7,6 +7,7 @@ User-facing changes per plugin. `/notes` adds lines to each product's **Next rel
 ### Next release · In testing
 
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
+- **Fixed:** the presets Swing Time and Sequencer As An Oscillator play as meant in a DAW: they run at their own tempo, which their cable shakes. (84)
 
 ### v1.0.0.131 · released 31 December 2026
 
@@ -61,6 +62,7 @@ First release.
 ### Next release · In testing
 
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
+- **Improved:** (SHIFT) clicks on and off, so one mouse can record, set accents and reach all eight banks of patterns. RUN / STOP blinks while recording. (84)
 
 ### v1.0.0.134 · released 31 December 2026
 
@@ -174,6 +176,8 @@ First release.
 ### Next release · In testing
 
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
+- **Fixed:** a quick click on BIT FLIP always counts, also while the sequencer is stopped. (84)
+- **New:** a right-click on BIT SHIFT moves the write head, so BIT FLIP and CORRUPT change a step some way ahead of the one you hear. (84)
 
 ### v1.0.0.130 · released 31 December 2026
 
@@ -407,6 +411,7 @@ First version.
 
 - **New:** songs: SONG chooses one of 16 and AUTO SCROLL plays it. To write one, light PATTERN, AUTO SCROLL and RECORD, then press a step key for each pattern; LENGTH and DATA set how often it plays. (40)
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
+- **Improved:** the claves ring half as long, and the snare's rattle a quarter longer, as on two real 808s. (65)
 
 ### v1.0.0.9 · released 31 December 2026
 

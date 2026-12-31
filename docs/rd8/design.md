@@ -8,7 +8,7 @@ Read privately, never committed (the repository is public): Roland's TR-808 serv
 
 ## Sound
 
-No recordings: every voice is its circuit's arithmetic, in volts, up to the output (`omega-core/Audio/DrumCircuit.h`, `Rd8Voices.h`). The engine's tests hold each one to the makers' table: volts plain and accented, note, and time to a tenth.
+Every voice is its circuit's arithmetic, in volts, up to the output (`omega-core/Audio/DrumCircuit.h`, `Rd8Voices.h`). Compared on 2026-12-31 with recordings of two TR-808s (`tools/recordings/compare-rd8.py`; the recordings are Andy's and stay on the PC): at both ends of the knobs the toms, congas, hats, cymbal and bass drum were 1 to 3 dB off per octave. Two values were changed to suit both machines: the claves ring half as long, and the snare's rattle lasts a quarter longer. A real tom starts up to a quarter high when accented and hardly at all when plain, and so does ours. The engine's tests hold each one to the makers' table: volts plain and accented, note, and time to a tenth.
 
 | Voice | How it is made | Note or time |
 |---|---|---|

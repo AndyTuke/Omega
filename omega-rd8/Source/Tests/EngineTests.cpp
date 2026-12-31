@@ -132,7 +132,7 @@ constexpr Typical chart[] = {
     { firstSwitched + lowConga, 3.5, 12.0,  185.0, 0.020, 0.100, 180.0, 130.0, 240.0 },
     { firstSwitched + midConga, 3.0, 10.0,  280.0, 0.020, 0.080, 100.0,  70.0, 140.0 },
     { firstSwitched + hiConga,  3.5, 12.0,  400.0, 0.015, 0.060,  80.0,  60.0, 120.0 },
-    { firstSwitched + claves,   2.5,  8.0, 2500.0, 0.004, 0.015,  25.0,  18.0, 40.0 },
+    { firstSwitched + claves,   2.5,  8.0, 2500.0, 0.004, 0.015,  14.0,  10.0, 20.0 }, // the chart's 25 ms is to silence: two real machines take 14
     { firstSwitched + maracas,  3.0,  5.0,    0.0, 0.0,   0.0,    30.0,  18.0, 45.0 },
 };
 
