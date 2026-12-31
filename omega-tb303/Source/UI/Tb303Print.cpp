@@ -326,7 +326,7 @@ void paint (juce::Graphics& g, const juce::String& title, const juce::String& li
     }
 }
 
-void stickers (juce::Graphics& g, const juce::Image& round, const juce::Image& wide, const juce::Image& torn, const juce::Image& black)
+void stickers (juce::Graphics& g, const juce::Image& round, const juce::Image& wide, const juce::Image& torn, const juce::Image& black, const juce::Image& tall)
 {
     const auto stick = [&g] (const juce::Image& image, juce::Point<float> centre, float width, float degrees, int seed)
     {
@@ -355,5 +355,6 @@ void stickers (juce::Graphics& g, const juce::Image& round, const juce::Image& w
     stick (wide, picture.at (1050, 228), 142.0f, 4.0f, 91);
     stick (torn, picture.at (1572, 291), 92.0f, 17.0f, 95);
     stick (black, picture.at (367, 110), 72.0f, 9.0f, 97);
+    stick (tall, picture.at (1337, 250), 55.0f, 4.0f, 99);
 }
 } // namespace omega::tb303::print

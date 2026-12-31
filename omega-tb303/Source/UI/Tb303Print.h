@@ -24,5 +24,5 @@ inline constexpr std::array<Tag, 7> groups { { { 406, 316, "1" }, { 407, 281, "2
 void paint (juce::Graphics&, const juce::String& title, const juce::String& line, const juce::String& side);
 
 // The stickers somebody put on it years ago.
-void stickers (juce::Graphics&, const juce::Image& round, const juce::Image& wide, const juce::Image& torn, const juce::Image& black);
+void stickers (juce::Graphics&, const juce::Image& round, const juce::Image& wide, const juce::Image& torn, const juce::Image& black, const juce::Image& tall);
 } // namespace omega::tb303::print

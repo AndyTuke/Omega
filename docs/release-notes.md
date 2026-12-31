@@ -617,7 +617,7 @@ First version.
 
 ### Next release · In testing
 
-- **New:** four old stickers on the front.
+- **New:** five old stickers on the front.
 - **Improved:** tracks are written and checked as on the original: WRITE / NEXT steps through the bars and changes only those you choose something for, and FUNCTION shows the bar's number on the lamps. (79)
 - **New:** play a track from any bar, and mark a bar with BACK to go back to it with D.S. while the track plays. (79)
 - **Fixed:** turning the group selector while a pattern plays no longer changes it in the middle; the other group comes in when the pattern ends. (79)

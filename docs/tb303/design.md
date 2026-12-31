@@ -1,6 +1,6 @@
 # Omega TB-303: design
 
-A bass line synthesizer with a pattern sequencer, after the Roland TB-303 (1981). The owner asked for one "as close to the OG device as possible", its panel "a bit old and battered" with two stickers on it (2026-12-29), and later a third, "a bit damaged and stuck at an angle to the right of the volume knob", and a fourth "somewhere" (2026-12-30).
+A bass line synthesizer with a pattern sequencer, after the Roland TB-303 (1981). The owner asked for one "as close to the OG device as possible", its panel "a bit old and battered" with two stickers on it (2026-12-29), and later a third, "a bit damaged and stuck at an angle to the right of the volume knob", a fourth "somewhere" (2026-12-30) and a fifth, the headphones, between the name and VOLUME (2026-12-31).
 
 ## Status
 

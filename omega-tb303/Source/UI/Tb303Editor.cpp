@@ -25,10 +25,11 @@ Tb303Editor::Tb303Editor (Tb303Processor& p) : BassLinePanel (p, print::picture,
                   round = imageOf (omega_tb303_art::sticker1_png, omega_tb303_art::sticker1_pngSize),
                   wide = imageOf (omega_tb303_art::sticker2_png, omega_tb303_art::sticker2_pngSize),
                   torn = imageOf (omega_tb303_art::sticker3_png, omega_tb303_art::sticker3_pngSize),
-                  black = imageOf (omega_tb303_art::sticker4_png, omega_tb303_art::sticker4_pngSize)] (juce::Graphics& g)
+                  black = imageOf (omega_tb303_art::sticker4_png, omega_tb303_art::sticker4_pngSize),
+                  tall = imageOf (omega_tb303_art::sticker5_png, omega_tb303_art::sticker5_pngSize)] (juce::Graphics& g)
                  {
                      print::paint (g, title, line, side);
-                     print::stickers (g, round, wide, torn, black);
+                     print::stickers (g, round, wide, torn, black, tall);
                  });
 
     static constexpr const char* small[] = { "tune", "cutoff", "resonance", "envelope", "decay", "accent" };
