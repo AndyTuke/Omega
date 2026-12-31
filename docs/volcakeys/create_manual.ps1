@@ -112,6 +112,20 @@ Bullet "Turn VOICE to hear the same notes in six ways."
 Bullet "Turn DELAY FEEDBACK up for the echo, and TIME for its speed."
 Bullet "Click REC and turn CUTOFF while the pattern plays, and the movement is recorded."
 
+H2 "One Mouse Instead of Two Hands"
+P "On the hardware you often hold one thing down while you press or turn another. With one mouse you never have to. What you would hold stays down by itself here:"
+$hands = @(
+    @("Hold FUNC and press a button", "Right-click the button. Or click FUNC, which lights, and then the button"),
+    @("Hold FUNC and press a key", "Click FUNC, then the key. FUNC goes out by itself after that one use"),
+    @("Hold several keys for a chord", "Right-click each key, and it stays down. A plain click on any key lets them all go"),
+    @("Hold a step and turn a knob", "Right-click FUNC first, which makes the keys the steps. Then right-click the step. It stays held, and the knobs set that step alone. Right-click it again to let go"),
+    @("Hold FUNC and REC to erase while it plays", "Right-click REC. It goes on erasing until you click REC again"),
+    @("Hold a chord while recording step by step", "Right-click its first notes, then click the last one"),
+    @("Hold MEMORY and press a key", "Click MEMORY, then the key of the sequence")
+)
+Table @("With two hands", "With one mouse") $hands @(162, 270)
+P "Only one step can be held at a time. It is also let go when you turn to another page or give the keys another job. Wherever this manual says right-click a button or a key, a click with your computer's Shift key held does the same."
+
 # -- 4. The Window ---------------------------------------------------------------------
 H1 "4. The Window"
 P "At the top is the preset bar, with the version and build at its right end. At the foot is the status bar. Point at any control and the status bar says what it is, its value and what a click does. Between them is the front panel."

@@ -112,6 +112,19 @@ Bullet "Click ACCENTS or SLIDES, then a few keys, and hear those steps change."
 Bullet "Click STEP MODE so that it goes dark, and play the keys at the foot, or a MIDI keyboard."
 Bullet "Click REC and turn a knob while the line plays, and the movement is recorded."
 
+H2 "One Mouse Instead of Two Hands"
+P "On the hardware you often hold one thing down while you press or turn another. With one mouse you never have to. What you would hold stays down by itself here:"
+$hands = @(
+    @("Hold FUNC and press a button", "Right-click the button. Or click FUNC, which lights, and then the button"),
+    @("Hold FUNC and press a key", "Click FUNC, then the key. FUNC goes out by itself after that one use"),
+    @("Hold FUNC and turn a knob", "Click FUNC and turn the knob: ATTACK, EG INT and TEMPO become LFO RATE, LFO INT and SWING, and PITCH rests on semitones. FUNC stays lit while you turn, so click it again when you have finished"),
+    @("Hold a step and turn a knob", "With STEP MODE lit, right-click the step. It stays held, and the knobs set that step alone. Right-click it again to let go"),
+    @("Hold MEMORY and press a key", "Click MEMORY, then the key of the sequence"),
+    @("Hold one key and press another, for several sequences in a row", "Click the first in the usual way. Then click MEMORY and right-click the key of the last")
+)
+Table @("With two hands", "With one mouse") $hands @(162, 270)
+P "Only one step can be held at a time. It is also let go when you turn to another page or give the keys another job. Wherever this manual says right-click a button or a key, a click with your computer's Shift key held does the same."
+
 # -- 4. The Window ---------------------------------------------------------------------
 H1 "4. The Window"
 P "At the top is the preset bar, with the version and build at its right end. At the foot is the status bar. Point at any control and the status bar says what it is, its value and what a click does. Between them is the front panel."

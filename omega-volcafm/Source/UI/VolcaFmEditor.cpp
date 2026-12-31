@@ -192,9 +192,9 @@ void VolcaFmEditor::addButtons()
     saveKey = &button (columns[2], buttonY, usualColours.rest, usualColours.lit, [this]
     {
         return editing ? juce::String ("EXPORT:  sounds as a .syx file, which other FM machines and programs can read")
-                       : "SAVE:  keeps the sound as it is now, in one of the 64 places" + juce::String (synth.programs().editedIndex() == programNow() ? ". It has changes that are not saved" : "");
+                       : "SAVE:  keeps the sound as it is now, in one of the 64 places. With FUNC, or a right-click, EXPORT: a .syx file" + juce::String (synth.programs().editedIndex() == programNow() ? ". It has changes that are not saved" : "");
     });
-    saveKey->onDown = [this] (bool secondary) { editing || secondary ? showExportMenu() : showSaveMenu(); };
+    saveKey->onDown = [this] (bool secondary) { takeFunc (secondary) || editing ? showExportMenu() : showSaveMenu(); };
     editKey = &button (columns[3], buttonY, juce::Colour (0xffa8794f), juce::Colour (0xffffc07a), [] { return juce::String ("EDIT:  lit, PROGRAM picks one of the numbers the sound is made of, the arrows choose the operator and the second slider sets it"); });
     editKey->onDown = [this] (bool) { toggleEdit(); };
 

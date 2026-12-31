@@ -112,6 +112,20 @@ Bullet "Turn DRIVE up to make it rough."
 Bullet "Click TOUCH FX, then hold down a key from 1 to 6 for a roll."
 Bullet "Click REC and turn a knob while it plays, and the movement is recorded."
 
+H2 "One Mouse Instead of Two Hands"
+P "On the hardware you often hold one thing down while you press or turn another. With one mouse you never have to. What you would hold stays down by itself here:"
+$hands = @(
+    @("Hold FUNC and press a button", "Right-click the button. Or click FUNC, which lights, and then the button"),
+    @("Hold FUNC and press a key", "Click FUNC, then the key. FUNC goes out by itself after that one use"),
+    @("Hold FUNC and turn a knob", "Click FUNC and turn the knob: PITCH rests on whole octaves. FUNC stays lit while you turn, so click it again when you have finished"),
+    @("Hold a step and turn a knob", "With STEP MODE lit, right-click the step. It stays held, and the knobs set that step alone. Right-click it again to let go"),
+    @("Hold a touch effect and turn a knob, or hold several effects", "Click TOUCH FX, then right-click each effect you want. It stays on until you right-click it again"),
+    @("Hold MEMORY and press a key", "Click MEMORY, then the key of the sequence"),
+    @("Hold one key and press another, for several sequences in a row", "Click the first in the usual way. Then click MEMORY and right-click the key of the last")
+)
+Table @("With two hands", "With one mouse") $hands @(162, 270)
+P "Only one step can be held at a time. It is also let go when you turn to another page or give the keys another job. Wherever this manual says right-click a button or a key, a click with your computer's Shift key held does the same."
+
 # -- 4. The Window ---------------------------------------------------------------------
 H1 "4. The Window"
 P "At the top is the preset bar, with the version and build at its right end. At the foot is the status bar. Point at any control and the status bar says what it is, its value and what a click does. Between them is the front panel."
@@ -220,7 +234,7 @@ P "For a jump, right-click play (STEP JUMP), then click keys while the sequence 
 
 # -- 7. Touch Effects ------------------------------------------------------------------
 H1 "7. Touch Effects"
-P "Click TOUCH FX. The display shows t.FX, and each key is an effect for as long as you hold it down. Right-click a key to keep its effect on, and TOUCH FX blinks to remind you; click it again to let go. Click TOUCH FX again to go back to the keys as they were."
+P "Click TOUCH FX. The display shows t.FX, and each key is an effect for as long as you hold it down. Right-click a key to keep its effect on, and TOUCH FX blinks to remind you; right-click it again to let go. Click TOUCH FX again to go back to the keys as they were."
 $table2 = @(
     @("1 to 6", "Rolls, from one strike every four steps to three on every step"),
     @("7 and 8", "One octave up; two octaves up"),

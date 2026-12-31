@@ -726,7 +726,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** FUNC and then SAVE opens EXPORT, as a right-click on SAVE does. (76)
 
 ### v1.0.0.5 · released 31 December 2026
 

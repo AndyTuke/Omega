@@ -114,6 +114,19 @@ Bullet "Turn SEND up, and then the three WAVE GUIDE knobs."
 Bullet "Click EDIT/STEP so that it lights, and click the keys to put the part on steps or take it off."
 Bullet "Click REC and turn a knob while it plays, and the movement is recorded."
 
+H2 "One Mouse Instead of Two Hands"
+P "On the hardware you often hold one thing down while you press or turn another. With one mouse you never have to. What you would hold stays down by itself here:"
+$hands = @(
+    @("Hold FUNC and press a button", "Right-click the button. Or click FUNC, which lights, and then the button"),
+    @("Hold FUNC and press a key", "Click FUNC, then the key. FUNC goes out by itself after that one use"),
+    @("Hold a step and turn VALUE or a knob", "With EDIT/STEP lit, right-click the step. VALUE is then its chance, or its slices or accent after SLICE or ACCENT, and the other knobs that can be recorded set that step alone. Right-click it again to let go"),
+    @("Hold MUTE and press parts", "Click MUTE, then the keys of the parts, as many as you like. Key 16 brings them all back. Click MUTE again when you have finished"),
+    @("Hold FUNC and press play, REC, STEP JUMP or MUTE, then a key", "Right-click the button, then click the key: LOAD PRG., SAVE PRG., LOAD KIT or SAVE KIT"),
+    @("Hold one key and press another, for several programs in a row", "Load the first one. Then right-click play (LOAD PRG.) and right-click the key of the last")
+)
+Table @("With two hands", "With one mouse") $hands @(162, 270)
+P "Only one step can be held at a time. It is also let go when you turn to another page or give the keys another job. Wherever this manual says right-click a button or a key, a click with your computer's Shift key held does the same."
+
 # -- 4. The Window ---------------------------------------------------------------------
 H1 "4. The Window"
 P "At the top is the preset bar, with the version and build at its right end. At the foot is the status bar. Point at any control and the status bar says what it is, its value and what a click does. Between them is the front panel."
