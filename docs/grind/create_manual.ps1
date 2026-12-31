@@ -407,7 +407,7 @@ Bullet "MIDI clock, start, continue and stop: see Playing in a DAW."
 # -- 13. Presets and Saving ------------------------------------------------------------
 H1 "13. Presets and Saving"
 P "Your DAW project saves everything: the sound, the cables and all 64 patterns. A preset holds the same things, so you can use them in another project."
-P "Loading any preset replaces every setting and all 64 patterns. It does not start or stop the sequencer. Save your own work as a preset first if you want to keep it."
+P "A factory preset replaces every setting, but your 64 patterns stay. Init, or a preset you saved yourself, replaces the patterns too, so save your work as a preset first if you want to keep it. No preset starts or stops the sequencer."
 Bullet "The < and > arrows at the top step to the previous or next preset."
 Bullet "The preset's name: click it for the list. The list also has Init, which goes back to the starting settings and patterns, Save as new, Delete, and Show preset folder."
 Bullet "SAVE: saves the present settings as a preset, and asks for a name."
