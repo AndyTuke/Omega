@@ -7,6 +7,7 @@ For each piece of lettering it looks at a thin ring just outside the ink in the 
 ring is all one colour; where it is not, the lettering is touching a line, a knob, a switch or other lettering. It also
 reports lettering cut off at its edge. A hit is a place to look at, not a verdict: --sheet saves a crop of each one.
 """
+import sys; sys.stdout.reconfigure (encoding="utf-8")  # note names have sharps
 import sys
 from pathlib import Path
 
