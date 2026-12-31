@@ -31,8 +31,10 @@ constexpr ButtonSpec buttonSpecs[] =
     { "bufferSave",   "Buffer Save (press)",   Button::bufferSave },
     { "bufferRecall", "Buffer Recall (press)", Button::bufferRecall },
     { "clearSeq",     "Clear Sequences (press)", Button::clear },
+    { "writeHead1",   "SEQ1 Write Head (press)", Button::writeHead1 },
+    { "writeHead2",   "SEQ2 Write Head (press)", Button::writeHead2 },
 };
-static_assert (std::size (buttonSpecs) == 9);
+static_assert (std::size (buttonSpecs) == 11);
 
 // How a knob's value reads in the host: frequencies in Hz or kHz, times in ms or s, the tempo in
 // steps per second, and every plain amount as a percentage. One decimal place at most.

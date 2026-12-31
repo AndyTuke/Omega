@@ -255,6 +255,26 @@ void clearingTheSequencesSilencesThem()
     CHECK (risingEdgesOn (engine, LabyrinthEngine::outSeq2Trig, (int) rate * 2) == 0);
 }
 
+// A BIT FLIP let go again before a step comes still turns that step on, running or not.
+void aQuickBitFlipCounts()
+{
+    using omega::labyrinth::Button;
+    for (const bool runs : { true, false })
+    {
+        Settings s;
+        s.run = runs;
+        auto engine = makeEngine (s);
+        engine.press (Button::clear);
+        s.bitFlipHeld[0] = true;
+        engine.setSettings (s);
+        s.bitFlipHeld[0] = false;
+        engine.setSettings (s);
+        s.run = true;
+        engine.setSettings (s);
+        CHECK (risingEdgesOn (engine, LabyrinthEngine::outSeq1Trig, (int) rate * 4) > 0);
+    }
+}
+
 void theBufferRestoresAClearedPattern()
 {
     using omega::labyrinth::Button;
@@ -719,6 +739,7 @@ int main()
     theSequencerVoltageMovesThePitchAndIsQuantised();
     aSilentStepLeavesTheCvWhereItWas();
     clearingTheSequencesSilencesThem();
+    aQuickBitFlipCounts();
     theBufferRestoresAClearedPattern();
     egTrigMixChoosesWhichSequencerFiresTheEnvelopes();
     hostSyncFollowsTheHostTransport();

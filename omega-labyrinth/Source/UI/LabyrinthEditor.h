@@ -41,6 +41,7 @@ private:
     omega::ui::LedButton& addLed (const juce::String& label, int x, int y, omega::ui::LedButton::Look, juce::Colour, int diameter = 20, int width = 54);
     void addToggle (const juce::String& id, const juce::String& label, int x, int y, int width = 54);
     void addHold (const juce::String& id, const juce::String& label, int x, int y, omega::ui::LedButton::Look, juce::Colour, int diameter);
+    void addBitShift (const juce::String& number, int x, int y);
     void addPress (const juce::String& id, const juce::String& label, int x, int y, omega::ui::LedButton::Look, juce::Colour);
     void addOrderSwitch();
     void addScaleAndHostButtons();

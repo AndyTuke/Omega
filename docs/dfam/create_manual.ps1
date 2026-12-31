@@ -243,12 +243,12 @@ $table5 = @(
     @("Kick Snare FM Osc 2", "A kick with noise on some steps"),
     @("Filter As An Oscillator", "The filter itself plays"),
     @("Insane Toms", "Falling toms, played by VCO 2 instead of the steps"),
-    @("Swing Time", "PITCH changes the tempo. Turn HOST SYNC off"),
-    @("Sequencer As An Oscillator", "VCO 1 shakes the tempo. Turn HOST SYNC off"),
+    @("Swing Time", "PITCH changes the tempo. HOST SYNC is off"),
+    @("Sequencer As An Oscillator", "VCO 1 shakes the tempo. HOST SYNC is off"),
     @("Talking Drum", "A drum whose filter speaks")
 )
 Table @("Preset", "What it is") $table5 @(150, 282)
-P "Swing Time and Sequencer As An Oscillator have a cable to TEMPO. In a DAW you hear what it does only with HOST SYNC off."
+P "Swing Time and Sequencer As An Oscillator have a cable to TEMPO, which only works with HOST SYNC off. So these two switch it off, and play at their own tempo instead of the song's."
 
 # -- 12. In Omega Rack -----------------------------------------------------------------
 H1 "12. In Omega Rack"

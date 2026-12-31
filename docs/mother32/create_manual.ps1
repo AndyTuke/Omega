@@ -113,11 +113,11 @@ Bullet "Click some of the step buttons, 1 to 8. A dark one is a rest."
 Bullet "Click the > arrow at the top of the window to hear the presets."
 
 H2 "One Mouse Instead of Two Hands"
-P "(SHIFT) works only while you hold it, so with one mouse you cannot use it together with another button. Nearly everything has another way:"
+P "On the hardware you hold (SHIFT) and press another button. Here you click (SHIFT) on, click the other button, and click (SHIFT) off again:"
 $table1 = @(
-    @("SHIFT and RUN / STOP, to record", "Write the notes one by one instead. Click a step, play a key on your keyboard, click the next step. See Writing a Pattern"),
-    @("SHIFT and RESET, for an accent", "Click the small ACCENT button at the bottom"),
-    @("SHIFT and PATTERN, for another bank", "Switch Shift (hold) on in your DAW, in its list of the plugin's parameters. Click PATTERN and a step button, and switch it off again. This does the work of SHIFT for the other two as well"),
+    @("SHIFT and RUN / STOP, to record", "Click (SHIFT), RUN / STOP, then (SHIFT) again. RUN / STOP blinks while you are recording"),
+    @("SHIFT and RESET, for an accent", "Click (SHIFT), RESET, then (SHIFT) again. For one step, click the small ACCENT button at the bottom"),
+    @("SHIFT and PATTERN, for another bank", "Click (SHIFT), PATTERN, then (SHIFT) again, and then a step button for the bank"),
     @("Hold HOLD while you turn a knob", "Switch Hold (hold) on in the same list")
 )
 Table @("Two hands", "One mouse") $table1 @(150, 282)
@@ -201,14 +201,14 @@ H2 "Longer Patterns"
 P "A pattern has up to 32 steps. The buttons 1-8, 9-16, 17-24 and 25-32 choose which eight you see. To set where it ends, click SET END, then a page if you need one, and then the last step. All patterns are eight steps long to begin with."
 
 H2 "Choosing a Pattern"
-P "There are eight banks of eight patterns. Click PATTERN, then a step button: that pattern of the bank plays, from its first step. One of the lights above the buttons shows which it is. For another bank you need SHIFT with PATTERN, and then a step button for the bank; see One Mouse Instead of Two Hands."
+P "There are eight banks of eight patterns. Click PATTERN, then a step button: that pattern of the bank plays, from its first step. One of the lights above the buttons shows which it is. For another bank, click (SHIFT), PATTERN and (SHIFT) again, and then a step button for the bank."
 P "Pattern 1 has a bass line to begin with. The others have one note on every step."
 
 H2 "Recording"
-P "With SHIFT, RUN / STOP turns recording on and off. Click (KB), and play:"
+P "With (SHIFT) on, RUN / STOP turns recording on and off, and blinks while you are recording. Click (KB), and play:"
 Bullet "While the sequencer is stopped, each key fills the next step."
 Bullet "While it runs, a key goes into the step that plays."
-P "SHIFT with RESET turns accents on for the notes you record from then on. No light shows that you are recording."
+P "SHIFT with RESET turns accents on for the notes you record from then on."
 
 H2 "Swing"
 P "The SWING knob makes every second step come later, by up to half a step. To the left, the other steps come later. Default 0, the middle."

@@ -122,6 +122,15 @@ void LabyrinthEngine::setSettings (const Settings& newSettings)
         timeline.relock(); // following the host, it joins on the song's step
         midiStopped = false;
     }
+    // BIT FLIP pressed: at once while stopped, else on the next step, even when it has been let go by then.
+    for (int k = 0; k < numSequencers; ++k)
+        if (newSettings.bitFlipHeld[(size_t) k] && ! settings.bitFlipHeld[(size_t) k])
+        {
+            if (isRunning())
+                flipPending[(size_t) k] = true;
+            else
+                sequencers.flipNow (k);
+        }
     settings = newSettings;
     smoothed.setTargets (settings.knobs);
     eg1.setRounded (settings.smooth);
@@ -152,6 +161,8 @@ void LabyrinthEngine::press (Button button) noexcept
         case Button::bufferSave:   sequencers.saveBuffer(); break;
         case Button::bufferRecall: sequencers.recallBuffer(); break;
         case Button::clear:        sequencers.clear(); break;
+        case Button::writeHead1:   sequencers.shiftWriteHead (0); break;
+        case Button::writeHead2:   sequencers.shiftWriteHead (1); break;
     }
 }
 

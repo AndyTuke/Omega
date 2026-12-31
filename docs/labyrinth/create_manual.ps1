@@ -140,13 +140,13 @@ Bullet "A small red dot: the step that comes next. This is where BIT FLIP and CO
 
 H2 "Changing the Notes"
 P "CORRUPT: each time a step comes round, it may change. At the left nothing changes. That is the default. Up to the middle, more and more steps get a new note, up to one in four. Past the middle, steps also begin to go on and off, up to every second one."
-P "BIT FLIP turns steps on or off by hand. Hold it, and every step that comes changes: an on step goes off, and an off step comes on with a new random note. For just one step, hold the button until the green light moves on. A very quick click can fall between two steps, and then nothing changes. It works only while the sequencer runs."
+P "BIT FLIP turns steps on or off by hand. Hold it, and every step that comes changes: an on step goes off, and an off step comes on with a new random note. Click it for just one step: the next one changes. While the sequencer is stopped, a click changes the step at the red dot at once."
 P "CV RANGE: how far apart the notes are. At the left there is only one note. Fully right it is ten octaves. 0 to 100%, default 25%."
 
 H2 "The Buttons"
 $table1 = @(
     @("LENGTH", "One step shorter with each click, from 8 down to 1, and then 8 again"),
-    @("BIT SHIFT", "Moves the whole pattern one step to the right"),
+    @("BIT SHIFT", "Moves the whole pattern one step to the right. A right-click moves the red dot instead, so that BIT FLIP and CORRUPT change a step some way ahead of the one you hear"),
     @("CHAIN SEQ", "Joins both rows into one, of up to 16 steps. Both sequencers then play all of it. BIT SHIFT of SEQ2 now moves only its own place, so the two follow one another like a round"),
     @("RESET", "Both go back to step 1"),
     @("CLEAR", "All steps off, and both rows eight steps long"),

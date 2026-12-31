@@ -96,5 +96,5 @@ struct Settings
 };
 
 // Momentary panel buttons: each press is one action.
-enum class Button { length1, length2, bitShift1, bitShift2, reset, advance, bufferSave, bufferRecall, clear };
+enum class Button { length1, length2, bitShift1, bitShift2, reset, advance, bufferSave, bufferRecall, clear, writeHead1, writeHead2 };
 } // namespace omega::labyrinth

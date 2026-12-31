@@ -88,10 +88,12 @@ void Mother32Editor::addSequencerButtons()
     button (B::pattern, "PATTERN (BANK)", X (463), Y (610), LedButton::Look::key, 80).setHint ("PATTERN: then press a step button to pick one of its eight patterns (with SHIFT, one of the eight banks)", &status);
     auto& resetButton = button (B::reset, "RESET / ACCENT", X (283), Y (688), LedButton::Look::key, 72);
     resetButton.setHint ("RESET: back to step 1 (with SHIFT, ACCENT: accent the notes you record)", &status);
-    hold ("shift", "(SHIFT)", X (376), Y (688), LedButton::Look::key, colour::accent, keyHeight)
-        .setHint ("SHIFT: hold it for the second job of RUN/STOP (record), RESET (accent) and PATTERN (bank)", &status);
+    auto& shiftKey = hold ("shift", "(SHIFT)", X (376), Y (688), LedButton::Look::key, colour::accent, keyHeight);
+    shiftKey.setHint ("SHIFT: click it on for the second job of RUN/STOP (record), RESET (accent), PATTERN (bank) and the steps, and off again", &status);
+    shiftKey.onDown = [this] (bool) { setChoice ("shift", 1 - choiceOf ("shift")); }; // one mouse cannot hold it and press another
+    shiftKey.onUp = nullptr;
     auto& run = button (B::runStop, "RUN / STOP (REC)", X (463), Y (688), LedButton::Look::key, 76);
-    run.setHint ("RUN/STOP: start or stop the sequencer (with SHIFT, record)", &status);
+    run.setHint ("RUN/STOP: start or stop the sequencer (with SHIFT, record: it blinks)", &status);
     auto& kb = button (B::kbMode, "(KB)", X (590), Y (688), LedButton::Look::keyLeft);
     kb.setHint ("KB: the keyboard plays the synth, or records notes when recording", &status);
     auto& stepMode = button (B::stepMode, "(STEP)", X (688), Y (688), LedButton::Look::keyRight);
@@ -129,7 +131,8 @@ void Mother32Editor::addSequencerButtons()
             stepButtons[i]->setLit ((w0 >> i) & 1u);
         for (int i = 0; i < 4; ++i)
             pageButtons[i]->setLit ((int) (w0 >> 30) == i);
-        run.setLit ((w0 >> 24) & 1u);
+        const bool recording = (w0 >> 25) & 1u;
+        run.setLit (recording ? juce::Time::getMillisecondCounter() / 250 % 2 == 0 : ((w0 >> 24) & 1u) != 0); // it blinks while recording
         kb.setLit (! ((w0 >> 26) & 1u));
         stepMode.setLit ((w0 >> 26) & 1u);
         setEnd.setLit ((w0 >> 29) & 1u);

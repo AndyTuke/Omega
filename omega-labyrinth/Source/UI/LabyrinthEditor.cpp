@@ -234,14 +234,14 @@ LabyrinthEditor::LabyrinthEditor (LabyrinthProcessor& p)
     const int row[] = { 440, 488, 538 };
     addBufferButton (col[0], row[0]);
     addPress ("length1", "LENGTH", col[1], row[0], LedButton::Look::coloured, colour::buttonCyan);
-    addPress ("bitShift1", "BIT SHIFT", col[2], row[0], LedButton::Look::coloured, colour::buttonOrange);
+    addBitShift ("1", col[2], row[0]);
     addHold ("bitFlip1", "BIT FLIP", col[3], row[0], LedButton::Look::coloured, colour::buttonTeal, 20);
     addPress ("reset", "RESET", col[0], row[1], LedButton::Look::black, colour::accent);
     addToggle ("chain", "CHAIN SEQ", col[1], row[1]);
     addPress ("clearSeq", "CLEAR", col[3], row[1], LedButton::Look::black, colour::accent);
     addPress ("advance", "ADVANCE", col[0], row[2], LedButton::Look::black, colour::accent);
     addPress ("length2", "LENGTH", col[1], row[2], LedButton::Look::coloured, colour::buttonCyan);
-    addPress ("bitShift2", "BIT SHIFT", col[2], row[2], LedButton::Look::coloured, colour::buttonOrange);
+    addBitShift ("2", col[2], row[2]);
     addHold ("bitFlip2", "BIT FLIP", col[3], row[2], LedButton::Look::coloured, colour::buttonTeal, 20);
 
     addScaleAndHostButtons();
@@ -377,6 +377,18 @@ void LabyrinthEditor::addPress (const juce::String& id, const juce::String& labe
     auto& b = addLed (label, x, y, look, colour);
     b.setHint (label + ": press", &status);
     b.onDown = [pulse] (bool) { pulse->fire(); };
+}
+
+// BIT SHIFT turns the bits; a right click moves the write head, the red dot, on from the play head instead.
+void LabyrinthEditor::addBitShift (const juce::String& number, int x, int y)
+{
+    addPress ("bitShift" + number, "BIT SHIFT", x, y, LedButton::Look::coloured, colour::buttonOrange);
+    auto* shift = pulses.back().get();
+    pulses.push_back (std::make_unique<ButtonPulse> (processor.getState(), "writeHead" + number));
+    auto* head = pulses.back().get();
+    auto& b = *leds.back();
+    b.setHint ("BIT SHIFT: the whole pattern one step to the right. Right-click: moves the write head (the red dot) one step, so BIT FLIP and CORRUPT change a step before or after it is heard", &status);
+    b.onDown = [shift, head] (bool secondary) { (secondary ? head : shift)->fire(); };
 }
 
 void LabyrinthEditor::addBufferButton (int x, int y)

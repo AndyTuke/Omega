@@ -83,9 +83,9 @@ NOISE (toned) ───┘                      └─► VCF (state variable) �
 
 Two identical 8-bit sequencers, SEQ1 and SEQ2. Each step is a bit (on or off); an on bit also stores a voltage.
 
-- **Heads**: a play head (green LED) and a write head (red LED) that normally sit together. The write head can be offset from the play head. When the play head reaches an on bit it fires that sequencer's trigger.
+- **Heads**: a play head (green LED) and a write head (red LED) that normally sit together. The write head can be offset from the play head: a right-click on BIT SHIFT moves it on by one step. When the play head reaches an on bit it fires that sequencer's trigger.
 - **Clock**: internal (TEMPO), replaced by MIDI clock when it is present (reverts after 5 s of silence), replaced again by a cable in CLOCK 1 or CLOCK 2. CLOCK 2 is normalled to CLOCK 1's input. In the plugin the host transport takes the MIDI clock's place.
-- **BIT FLIP**: flips the bit under the write head. Turning a bit on stores a fresh random voltage between −5 V and +5 V. Holding the button while running flips every bit it passes, so on bits go off and off bits come on with new voltages.
+- **BIT FLIP**: flips the bit under the write head. Turning a bit on stores a fresh random voltage between −5 V and +5 V. A click is remembered until the next step; while stopped it acts at once. Holding the button while running flips every bit it passes, so on bits go off and off bits come on with new voltages.
 - **LENGTH**: each press shortens by one step, 8 down to 1, then back to 8. **BIT SHIFT**: rotates the sequence one bit right inside its length. **RESET**: back to step 1 (write offset kept). **ADVANCE**: one step, only while stopped. **RUN/STOP**: starts and stops both without resetting.
 - **CHAIN SEQ**: joins both into one 16-step sequence; the play heads can then be offset from each other (SEQ2 BIT SHIFT moves SEQ2's play head, SEQ2 BIT SHIFT + RESET snaps it back).
 - **CORRUPT** (one per sequencer): from fully left to 12 o'clock, the chance that the stored voltage at the write head is replaced by a new random one rises from 0 to about 25%; above 12 o'clock voltage changes rise to about 50% and the bit itself starts flipping, up to about 50% fully right. So pitches drift first, rhythm second.
