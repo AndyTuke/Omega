@@ -1,0 +1,45 @@
+name: Processor load
+
+# How much of one processor core a full rack takes, eight of the same instrument playing, for every instrument. A Release build,
+# as people run it; measured on GitHub's machine, so that numbers from different days can be compared.
+#   gh workflow run cpu.yml
+# MANUAL ONLY: a push or pull request must never trigger this. Do NOT add push/pull_request triggers.
+on:
+  workflow_dispatch:
+
+jobs:
+  measure:
+    runs-on: windows-latest
+    env:
+      JUCE_PATH: ${{ github.workspace }}/JUCE
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Read JUCE pin
+        id: juce
+        shell: bash
+        run: echo "version=$(tr -d '[:space:]' < juce-version.txt)" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout JUCE
+        uses: actions/checkout@v4
+        with:
+          repository: juce-framework/JUCE
+          ref: ${{ steps.juce.outputs.version }}
+          path: JUCE
+
+      - name: Configure
+        run: cmake -B build
+
+      - name: Build
+        run: cmake --build build --config Release --parallel 4 --target omega-rack-tests
+
+      - name: Measure
+        shell: pwsh
+        run: |
+          (Get-CimInstance Win32_Processor).Name
+          $exe = (Get-ChildItem build -Recurse -Filter omega-rack-tests.exe | Where-Object FullName -match 'Release')[0].FullName
+          & $exe cpu
+          exit $LASTEXITCODE
