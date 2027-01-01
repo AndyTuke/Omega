@@ -28,6 +28,7 @@ A family of Windows VST3 + CLAP synth and sequencer plugins, each modelled on a 
 | Poly sequencer | Korg SQ-64 | Three melody tracks of up to eight notes a step and sixteen drum tracks, 64 steps each, with voltage, gate and trigger sockets. No sound of its own. |
 | Mono synth with a note recorder | Roland MC-202 MicroComposer | One oscillator with a sub oscillator, a four-stage filter and an envelope, and a memory of two channels of notes, each with its own step and gate times. The second channel plays another instrument. |
 | Drum machine with a hit recorder (to be written) | Sequential Circuits Drumtraks (Model 400) | Thirteen recorded 8-bit drums on six channels, each hit with its own volume and tuning, in patterns of any length and time signature that are played in, not stepped, and songs made of them. |
+| Sampling drum machine (to be written) | E-mu Systems SP-12 | Twenty-four recorded 12-bit sounds and eight of the player's own, sampled or loaded, on eight channels with filters that differ, with segments that are played in, songs and eight mixes. |
 | Omega Rack (owner name, 2026-12-23) | none (an Omega container) | Eight slots, each holding any Omega instrument or nothing, patched together with cables, with a basic mixer. Plugin and Standalone. See "Hosting instruments: Omega Rack" below and [rack/design.md](rack/design.md). |
 
 Product names, plugin codes and folder names are set by the owner and recorded in [design-naming.md](design-naming.md) before a product folder is created.
@@ -235,6 +236,28 @@ The patchable synths (DFAM, Subharmonicon, Mother-32) share `Plugin/SynthProcess
 - **Place is worked out, not counted:** the song's place, modulo the pattern's length in ticks, or through the entries of a song. Swing moves a hit when it is played, never where it is kept. Following the host, a song's tempo changes do nothing.
 - **No sockets and no single outputs,** as on the other drum machines: the original's are on its back and its front does not name them. It sends no MIDI notes.
 
+**The SP-12** (ruling 2027-01-01, for the Omega SP-12; to be written with it). `Sp12Processor` is a `RecorderProcessor`, mono, in the rack's drums, with the Drumtraks' split into files. What the Drumtraks' ruling says of the memory, the place in the song, sockets and MIDI notes holds for it too.
+
+- **Out of the products and into omega-core first,** each with the products named moving onto it in the same step, their sound and saved bytes unchanged:
+  - `Persistence/SoundFile`: a sound file read, made mono and brought to a rate (`readSoundFile`, and `resampled`), out of `SampleBank`, which uses it. The product gets the values before they are stored, to cut them to the room left and make them 12 bits.
+  - `Audio/StepHold.h`: a converter that holds each value, its edges placed between samples, out of `SteppedSample`. There the counter's clock is the pitch; the SP-12's clock is fixed and its counter skips or repeats values, so only the holding is common.
+  - `ResonantLowPass::sallenKey`, the corner and Q of an op-amp stage from its parts. The BMX's and the Drumtraks' own versions go, and so does the Drumtraks' `Pole`, for the `OnePole` already in `DrumCircuit.h`.
+  - `Audio/ClickPulse.h`: the metronome's pulse of the LmDrum, the BMX and the Drumtraks.
+  - `Sequencer/Swing.h`: where a tick falls when the first half of each beat is stretched, and back again. Ticks to a beat are given to it; both machines have the same six amounts.
+  - `Sequencer/HitList.h`: the hits of many patterns one after another in one array, kept in order: insert, take out, append. It works on the product's array and counts, so a saved memory keeps its layout. How much room a hit takes is the product's.
+  - `Sequencer/HitRecorder.h`: a hit played by hand put on the nearest place allowed, and not sounded a second time when that lies ahead.
+  - `Plugin/RecorderProcessor.h`: the shell of a machine whose keys write its own memory (MC-202, Drumtraks, SP-12): keys in, MIDI in, memory out and back.
+  - `UI/CharacterScreen`: rows of characters with a cursor and signs of a product's own, on `PixelScreen`, whose letters it uses.
+- **In the product:** the circuit and its filters' envelopes, the recordings, `Sp12Sampler`, what a segment, a song and a mix hold, the player, the composer. Songs differ too much from the Drumtraks' to share a player.
+- **Its clock is `BeatClock`,** not `TransportClock`: it counts finer than MIDI clock's 24 pulses, and `BeatClock` fills in what lies between them.
+- **Sampling.** The plugin has one input bus, SAMPLE IN, mono or stereo and added together: in a DAW off until it is used and marked as a side input, in the standalone program on.
+  - The input reaches the engine by the hook below ("Sound coming in from the host"). It is heard only by `Sp12Sampler`, never in the output, so it cannot feed back.
+  - `Sp12Sampler` is the original's input: GAIN, its filter, 12 bits at its own rate, into a buffer made in `prepare`. The audio thread says when it is done; the processor's timer puts it in the `SampleBank` and frees the buffer. So nothing is converted afterwards.
+  - In the rack there is no input yet: sounds are loaded from files there, and SAMPLE says so on the display. When the rack gets an input (its design.md, "Later"), it calls the same hook.
+- **User sounds** are in a `SampleBank` of eight places, whose own sound is empty. They are saved in the project as the Volca Sample's are (FLAC). Cutting is settings until the player makes it permanent.
+- **State.** Two parts, each with a version: `kit` and `segments` (segments and songs). `playersOwn()` names `segments` and `samples`, so a preset brings a kit and leaves those alone. Parameters: the eight sliders, the two volumes, gain, tempo, host sync and `run`. A slider changes what the panel stands on only when it moves, and loading a project is not a move.
+- **No single outputs,** as on the other drum machines. Which channel a sound plays on still matters, as it chooses the filter.
+
 **The grid sequencer** (ruling 2026-12-30, for the Omega OXI ONE MKII). Eight sequencers, each in one of nine modes, on a 16 by 8 grid; no sound of its own. `OxiOneProcessor` derives from `SequencerProcessor` and is a sequencer in the rack like the others.
 
 - **What is a parameter:** tempo, swing, run, clock source, and per sequencer mute, transpose and the modulation knobs. Everything else (patterns, modes, scales, channels, what each socket carries, songs) is one versioned tree in the extra state.
@@ -273,7 +296,7 @@ The patchable synths (DFAM, Subharmonicon, Mother-32) share `Plugin/SynthProcess
 - **Projects.** The one being played is in memory. The other 63 are kept as they were saved, as trees that the window's thread reads when one is loaded; the audio thread never sees them. All are in the plugin's state, empty ones left out: `PROJECT` children, each with `PATTERN` children (line, place), and the one being played beside them, since an edit is not a save.
 - **Sockets:** `modA`, `pitchA`, `gateA`, the same for B and C, `trig1` to `trig8`, `syncIn`, `syncOut`.
 
-**Sound coming in from the host** (ruling 2026-12-30, for the Omega Volca Mix, which the owner has since dropped: nothing to write until another instrument needs it). The Volca Mix is a plugin of its own, an audio effect, and also an `INSTRUMENT` the rack can hold.
+**Sound coming in from the host** (ruling 2026-12-30, for the Omega Volca Mix, which the owner has since dropped; the first point is written with the Omega SP-12, the others wait for an instrument that needs them).
 
 - `SynthProcessor` gains optional audio inputs, off for everyone else: a constructor that takes the buses, and one hook that hands the engine the inputs' samples at the engine's rate just before each `tickEngine()`.
 - The input buses are the stereo channel (the main input) and the two mono channels (extra inputs, off until the host uses them). Each feeds its channel's socket as its normal, so a cable replaces it.

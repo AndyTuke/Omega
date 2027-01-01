@@ -43,23 +43,6 @@ float DrumtraksEngine::ClosingFilter::process (float in, bool closing) noexcept
     return filter.process (in);
 }
 
-void DrumtraksEngine::FixedFilter::prepare (double rate, const circuit::TwoPole& p) noexcept
-{
-    const double both = std::sqrt (p.farads1 * p.farads2), hz = 1.0 / (6.283185307179586 * p.kilohms * 1.0e3 * both);
-    g = std::tan (3.141592653589793 * std::min (hz / rate, 0.45));
-    k = 2.0 * p.farads2 / both;
-    a = 1.0 / (1.0 + g * (g + k));
-    s1 = s2 = 0.0;
-}
-
-float DrumtraksEngine::FixedFilter::process (float in) noexcept
-{
-    const double band = a * (s1 + g * ((double) in - s2)), low = s2 + g * band;
-    s1 = 2.0 * band - s1;
-    s2 = 2.0 * low - s2;
-    return (float) low;
-}
-
 // ---- Setting up
 
 DrumtraksEngine::DrumtraksEngine() : bay (makePatchBay()), notes (startingMemory())
@@ -88,16 +71,19 @@ void DrumtraksEngine::prepare (double engineSampleRate)
     }
     bassFilter.prepare (sampleRate, bassChannel);
     tomFilter.prepare (sampleRate, tomChannel);
-    snareFilter.prepare (sampleRate, circuit::snareFilter);
-    hatFilter.prepare (sampleRate, circuit::hatFilter);
-    cymbalPole.prepare (sampleRate, circuit::cymbalPoleSeconds);
-    percussionPole.prepare (sampleRate, circuit::percussionPoleSeconds);
+    for (const auto& [filter, corner] : { std::pair { &snareFilter, circuit::snareFilter() }, std::pair { &hatFilter, circuit::hatFilter() } })
+    {
+        filter->set (corner.hz, corner.q, sampleRate);
+        filter->reset();
+    }
+    cymbalPole.prepare (sampleRate, circuit::cymbalPoleHz);
+    percussionPole.prepare (sampleRate, circuit::percussionPoleHz);
     centre.prepare (sampleRate);
     hatCharge = 0.0;
     hatKeep = std::exp (-1.0 / (circuit::closedHatSeconds * sampleRate));
     hatEnd = std::exp (-1.0 / (circuit::hatEndSeconds * sampleRate));
-    clickSamples = (int) (0.0015 * sampleRate);
-    clickLeft = blinkLeft = fullLeft = settingLeft = 0;
+    click.prepare (sampleRate, 0.0015);
+    blinkLeft = fullLeft = settingLeft = 0;
     settingShown = -1;
     allNotesOff();
     recorder.reset();
@@ -198,17 +184,15 @@ void DrumtraksEngine::playTick() noexcept
     if (recording)
     {
         if (now % (std::uint32_t) p.ticksPerMark() == 0)
-        {
-            clickLeft = clickSamples;
-            clickLevel = now == 0 ? 1.0f : 0.45f;
-        }
+            click.start (now == 0 ? 1.0f : 0.45f);
         if (erasing != 0 && DrumtraksRecorder::erase (notes, player.pattern(), now, erasing))
             ++edits;
     }
+    const auto swing = p.swung();
     for (int i = 0, first = notes.firstHit (player.pattern()); i < p.count; ++i)
     {
         const auto& h = notes.hits[(size_t) (first + i)];
-        if (swungTick (p, h.tick) != now || (recording && recorder.hasSounded (h)))
+        if (swing.at (h.tick) != now || (recording && recorder.hasSounded (h)))
             continue;
         const bool own = h.is (Hit::programmed);
         strike (h.drum, circuit::unitsFor (own ? h.volume : settings.volumeOf (h.drum), h.is (Hit::accented), player.volumeChange()),
@@ -273,8 +257,7 @@ void DrumtraksEngine::playHere (int drum, bool accented, int velocityVolume) noe
     else
     {
         fullLeft = (int) (1.5 * sampleRate);
-        clickLeft = clickSamples;
-        clickLevel = 1.0f;
+        click.start();
     }
 }
 
@@ -362,14 +345,14 @@ void DrumtraksEngine::strike (int drum, int units, int tuning) noexcept
     else if (ch == hatChannel)
     {
         hatCharge = circuit::hatVolts (5.0 * c.level);
-        hatFilter.s1 = hatFilter.s2 = 0.0;
+        hatFilter.reset();
     }
     else if (ch == snareChannel)
-        snareFilter.s1 = snareFilter.s2 = 0.0;
+        snareFilter.reset();
     else if (ch == cymbalChannel)
-        cymbalPole.now = 0.0f;
+        cymbalPole.held = 0.0f;
     else
-        percussionPole.now = 0.0f;
+        percussionPole.held = 0.0f;
 }
 
 float DrumtraksEngine::tick() noexcept
@@ -409,11 +392,11 @@ float DrumtraksEngine::tick() noexcept
             switch (i)
             {
                 case bassChannel:   v = bassFilter.process (v, past); break;
-                case snareChannel:  v = snareFilter.process (v); break;
+                case snareChannel:  v = (float) snareFilter.process (v); break;
                 case tomChannel:    v = tomFilter.process (v, past); break;
-                case cymbalChannel: v = cymbalPole.process (v); break;
-                case hatChannel:    v = hatFilter.process (v); break;
-                default:            v = percussionPole.process (v); break;
+                case cymbalChannel: v = cymbalPole.low (v); break;
+                case hatChannel:    v = (float) hatFilter.process (v); break;
+                default:            v = percussionPole.low (v); break;
             }
             if (! c.player.isSounding()) // what the filter still holds goes down smoothly
                 c.tail.cut (std::exchange (v, 0.0f));
@@ -425,8 +408,7 @@ float DrumtraksEngine::tick() noexcept
     }
 
     // ---- The metronome's pulse, through its own knob, and the mixer
-    if (clickLeft > 0)
-        mixed += 1.2f * clickLevel * k[metronome] * std::sin (3.1415927f * (float) clickLeft-- / (float) clickSamples);
+    mixed += 1.2f * k[metronome] * click.next();
     const float out = softClip (centre.process (mixed) * k[volume] * k[volume] * outputGain);
     bay.write (0, 5.0f * out);
     return out;

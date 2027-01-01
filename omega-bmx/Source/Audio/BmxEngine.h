@@ -4,6 +4,7 @@
 #include "Audio/BmxRecordings.h"
 #include "Sequencer/BmxPatterns.h"
 
+#include <Audio/ClickPulse.h>
 #include <Audio/DcBlocker.h>
 #include <Audio/ResonantLowPass.h>
 #include <Audio/SendSection.h>
@@ -103,6 +104,6 @@ private:
     HeldRepeats repeats;
     std::uint32_t dice = 0x51c3a7u;
     DrumPlayer player;
-    int clickLeft = 0, clickSamples = 96; // of the metronome's pulse
+    ClickPulse metronome;
 };
 } // namespace omega::bmx

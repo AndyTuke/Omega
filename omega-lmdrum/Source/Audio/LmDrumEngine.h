@@ -4,6 +4,7 @@
 #include "Audio/LmDrumRecordings.h"
 #include "Sequencer/LmDrumPatterns.h"
 
+#include <Audio/ClickPulse.h>
 #include <Audio/DcBlocker.h>
 #include <Audio/LadderFilter.h>
 #include <Audio/SendSection.h>
@@ -136,6 +137,6 @@ private:
     std::uint32_t dice = 0x2f6b51u;
 
     DrumPlayer player;
-    int clickLeft = 0, clickSamples = 96; // of the metronome's pulse
+    ClickPulse metronome;
 };
 } // namespace omega::lmdrum

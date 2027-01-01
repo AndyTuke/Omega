@@ -7,17 +7,6 @@
 
 namespace omega::drumtraks
 {
-// Where a hit falls once its pattern's swing is applied. Swing stretches the first half of every beat and squeezes the second,
-// in whole ticks, which is why the original offers the six amounts it does.
-constexpr std::uint32_t swungTick (const Pattern& p, std::uint32_t tick) noexcept
-{
-    if (p.swing == 0 || ! p.canSwing())
-        return tick;
-    const std::uint32_t beat = tick / ticksPerBeat * ticksPerBeat, in = tick - beat, middle = 12u + p.swing;
-    const std::uint32_t there = beat + (in < 12 ? (in * middle + 6) / 12 : middle + ((in - 12) * (24 - middle) + 6) / 12);
-    return there < p.ticks ? there : p.ticks - 1;
-}
-
 // Goes through the chosen pattern round and round, or through a song's steps, one tick at a time. What is chosen while it
 // plays waits for the end of the pattern or the song.
 class DrumtraksPlayer

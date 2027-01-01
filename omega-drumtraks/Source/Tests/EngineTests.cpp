@@ -306,13 +306,13 @@ void swingMovesTheOffBeat()
     for (int s = 0; s < numSwings; ++s)
     {
         p.swing = (std::uint8_t) s;
-        CHECK (swungTick (p, 24) == 24 && swungTick (p, 36) == 24 + middles[s]);
-        CHECK ((int) std::lround (swungTick (p, 12) * 100.0 / 24.0 - 0.45) / 2 * 2 == swings[s]);
+        CHECK (p.swung().at (24) == 24 && p.swung().at (36) == 24 + middles[s]);
+        CHECK ((int) std::lround (p.swung().at (12) * 100.0 / 24.0 - 0.45) / 2 * 2 == swings[s]);
         for (std::uint32_t t = 1; t < 96; ++t)
-            CHECK (swungTick (p, t) >= swungTick (p, t - 1) && swungTick (p, t) < 96);
+            CHECK (p.swung().at (t) >= p.swung().at (t - 1) && p.swung().at (t) < 96);
     }
     p.beatValue = 3; // eighths
-    CHECK (swungTick (p, 12) == 12);
+    CHECK (p.swung().at (12) == 12);
 }
 
 void programsVolumeAndTuning()

@@ -121,8 +121,7 @@ void LmDrumEngine::prepare (double engineSampleRate)
         m.now = 0.0f;
         m.centre.prepare (sampleRate);
     }
-    clickSamples = (int) (0.001 * sampleRate);
-    clickLeft = 0;
+    metronome.prepare (sampleRate, 0.001);
 
     for (int c = 0; c < numChannels; ++c)
     {
@@ -249,7 +248,7 @@ void LmDrumEngine::playStep() noexcept
 {
     const int now = player.playingStep();
     if (settings.click && now % sequencer().stepsPerQuarter() == 0)
-        clickLeft = clickSamples;
+        metronome.start();
     const auto hits = autofill.process (player.hits(), now, sequencer(), 1u << crash | 1u << bass,
                                         [this] (const auto& from, int at, int length) { return fillHits (from, at, length, dice); });
 
@@ -343,12 +342,9 @@ StereoSample LmDrumEngine::tick() noexcept
     mixed[1] += sent.right;
 
     // The metronome: one pulse of a thousandth of a second.
-    if (clickLeft > 0)
-    {
-        const float click = std::sin (3.1415927f * (float) clickLeft-- / (float) clickSamples);
-        mixed[0] += k[clickLevel] * click;
-        mixed[1] += k[clickPan] * click;
-    }
+    const float click = metronome.next();
+    mixed[0] += k[clickLevel] * click;
+    mixed[1] += k[clickPan] * click;
 
     StereoSample out;
     for (size_t side = 0; side < 2; ++side)

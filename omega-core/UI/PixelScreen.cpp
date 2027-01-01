@@ -59,15 +59,16 @@ void PixelScreen::box (int x, int y, int width, int height, bool on)
 
 void PixelScreen::line (int x, int y, int length, bool isAcross, bool on) { box (x, y, isAcross ? length : 1, isAcross ? 1 : length, on); }
 
+const std::array<unsigned char, 5>& PixelScreen::letter (int c) { return letters[(size_t) (c >= 32 && c < 127 ? c - 32 : '?' - 32)]; }
+
 void PixelScreen::write (const juce::String& text, int x, int y, bool on, int size)
 {
     for (int n = 0; n < text.length(); ++n, x += 6 * size)
     {
-        const auto c = (int) text[n];
-        const auto& letter = letters[(size_t) (c >= 32 && c < 127 ? c - 32 : '?' - 32)];
+        const auto& shape = letter ((int) text[n]);
         for (int column = 0; column < 5; ++column)
             for (int row = 0; row < 7; ++row)
-                if (letter[(size_t) column] & (1 << row))
+                if (shape[(size_t) column] & (1 << row))
                     box (x + column * size, y + row * size, size, size, on);
     }
 }

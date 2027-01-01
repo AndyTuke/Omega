@@ -17,6 +17,14 @@ public:
     }
     void reset() noexcept { band = low = 0.0; }
 
+    // The usual op-amp stage: two resistors, and two capacitors, of which the first leads back from the output.
+    struct Corner { double hz, q; };
+    static Corner sallenKey (double ohms1, double ohms2, double farads1, double farads2) noexcept
+    {
+        const double both = std::sqrt (ohms1 * ohms2 * farads1 * farads2);
+        return { 1.0 / (6.283185307179586 * both), both / (farads2 * (ohms1 + ohms2)) };
+    }
+
     double process (double in) noexcept
     {
         const double v3 = in - low, v1 = a1 * band + a2 * v3, v2 = low + a2 * band + a3 * v3;

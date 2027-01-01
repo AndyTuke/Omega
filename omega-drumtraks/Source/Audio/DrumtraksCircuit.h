@@ -2,6 +2,8 @@
 
 #include "Sequencer/DrumtraksMemory.h"
 
+#include <Audio/ResonantLowPass.h>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -94,9 +96,9 @@ inline double filterHz (double pinVolts) noexcept
 }
 
 // ---- The other channels' filters: two op-amp stages with two poles, one plain pole, and one across the converter's amplifier.
-struct TwoPole { double kilohms, farads1, farads2; };
-inline constexpr TwoPole snareFilter { 2.0, 0.01e-6, 0.0047e-6 }, hatFilter { 2.7, 0.01e-6, 0.0047e-6 };
-constexpr double cymbalPoleSeconds = 510.0 * 1000.0e-12, percussionPoleSeconds = 2400.0 * 0.033e-6;
+inline ResonantLowPass::Corner snareFilter() noexcept { return ResonantLowPass::sallenKey (2000.0, 2000.0, 0.01e-6, 0.0047e-6); }
+inline ResonantLowPass::Corner hatFilter() noexcept { return ResonantLowPass::sallenKey (2700.0, 2700.0, 0.01e-6, 0.0047e-6); }
+constexpr double cymbalPoleHz = 1.0 / (6.283185307179586 * 510.0 * 1000.0e-12), percussionPoleHz = 1.0 / (6.283185307179586 * 2400.0 * 0.033e-6);
 
 // ---- What each converter makes of its volume voltage: the cymbals' reaches it through 43k where the others have 10k, and the
 // bass has an amplifier behind it.

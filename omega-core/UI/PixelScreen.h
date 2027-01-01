@@ -2,6 +2,7 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include <array>
 #include <vector>
 
 namespace omega::ui
@@ -22,6 +23,7 @@ public:
     void writeRight (const juce::String& text, int right, int y, bool on = true, int size = 1) { write (text, right - widthOf (text, size), y, on, size); }
     void writeCentre (const juce::String& text, int x, int y, bool on = true, int size = 1) { write (text, x - widthOf (text, size) / 2, y, on, size); }
     void show();
+    static const std::array<unsigned char, 5>& letter (int character); // five columns, the top dot in the lowest bit
 
     void paint (juce::Graphics&) override;
 

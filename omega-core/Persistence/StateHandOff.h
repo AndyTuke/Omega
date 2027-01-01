@@ -54,11 +54,11 @@ public:
     template <typename Accept>
     void read (const juce::ValueTree& tree, const juce::Identifier& property, Accept&& accept)
     {
-        juce::MemoryBlock block;
-        if (! block.fromBase64Encoding (tree.getProperty (property).toString()) || block.getSize() != sizeof (State))
+        juce::MemoryBlock bytes;
+        if (! bytes.fromBase64Encoding (tree.getProperty (property).toString()) || bytes.getSize() != sizeof (State))
             return;
         State loaded;
-        std::memcpy (&loaded, block.getData(), sizeof (loaded));
+        std::memcpy (&loaded, bytes.getData(), sizeof (loaded));
         if (! accept (loaded))
             return;
         const juce::SpinLock::ScopedLockType locked (lock);

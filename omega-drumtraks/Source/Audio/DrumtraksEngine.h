@@ -8,8 +8,11 @@
 #include "Sequencer/DrumtraksPlayer.h"
 #include "Sequencer/DrumtraksRecorder.h"
 
+#include <Audio/ClickPulse.h>
 #include <Audio/DcBlocker.h>
+#include <Audio/DrumCircuit.h>
 #include <Audio/LadderFilter.h>
+#include <Audio/ResonantLowPass.h>
 #include <Audio/SmoothedKnobs.h>
 #include <Audio/SteppedSample.h>
 #include <Modulation/EdgeDetector.h>
@@ -104,19 +107,6 @@ private:
         void hit (double tuningVolts, double sampleRate) noexcept;
         float process (float in, bool closing) noexcept;
     };
-    // Two poles round an op-amp, in the state-variable form.
-    struct FixedFilter
-    {
-        double g = 0.1, k = 1.0, a = 1.0, s1 = 0.0, s2 = 0.0;
-        void prepare (double sampleRate, const circuit::TwoPole&) noexcept;
-        float process (float in) noexcept;
-    };
-    struct Pole
-    {
-        float share = 1.0f, now = 0.0f;
-        void prepare (double sampleRate, double seconds) noexcept { share = (float) (1.0 - std::exp (-1.0 / (seconds * sampleRate))); now = 0.0f; }
-        float process (float in) noexcept { return now += share * (in - now); }
-    };
 
     void strike (int drum, int units, int tuning) noexcept;
     void playHere (int drum, bool accented, int velocityVolume) noexcept;
@@ -148,13 +138,12 @@ private:
     std::array<std::array<double, topSetting + 1>, numDrums> clocks {}, volts {};
     std::array<Channel, circuit::numChannels> channels;
     ClosingFilter bassFilter, tomFilter;
-    FixedFilter snareFilter, hatFilter;
-    Pole cymbalPole, percussionPole;
+    ResonantLowPass snareFilter, hatFilter;
+    omega::circuit::OnePole cymbalPole, percussionPole;
     DcBlocker centre;
     double hatCharge = 0.0, hatKeep = 0.999, hatEnd = 0.99;
     float hatLevel = 0.0f;
-    int clickLeft = 0, clickSamples = 96;
-    float clickLevel = 0.0f;
+    ClickPulse click;
 };
 
 } // namespace omega::drumtraks

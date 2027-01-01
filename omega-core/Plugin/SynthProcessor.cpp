@@ -53,6 +53,14 @@ SynthProcessor::SynthProcessor (const ProductInfo& product, const juce::Identifi
 {
 }
 
+SynthProcessor::SynthProcessor (const ProductInfo& product, const juce::Identifier& stateType,
+                                juce::AudioProcessorValueTreeState::ParameterLayout layout, const juce::String& inputName)
+    : ProcessorBase (product, BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)
+                                  .withInput (inputName, juce::AudioChannelSet::stereo(), juce::JUCEApplicationBase::isStandaloneApp()), stateType, std::move (layout)),
+      runSwitch (getState().getRawParameterValue (runParameterId))
+{
+}
+
 void SynthProcessor::toggleRun()
 {
     if (runIsOn())
@@ -188,7 +196,9 @@ void SynthProcessor::syncButtons() noexcept
 
 bool SynthProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
 {
-    const auto out = layouts.getMainOutputChannelSet();
+    const auto out = layouts.getMainOutputChannelSet(), in = layouts.getMainInputChannelSet();
+    if (! in.isDisabled() && (getBusCount (true) == 0 || (in != juce::AudioChannelSet::stereo() && in != juce::AudioChannelSet::mono())))
+        return false;
     return out == juce::AudioChannelSet::stereo() || out == juce::AudioChannelSet::mono();
 }
 
@@ -266,8 +276,8 @@ void SynthProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
         (size_t) channels, 1, juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true, false);
     oversampling->initProcessing ((size_t) maxBlockSize);
 
-    silence.setSize (channels, maxBlockSize);
-    silence.clear();
+    heard.setSize (channels, maxBlockSize);
+    heard.clear();
     decimated.setSize (channels, maxBlockSize);
 }
 
@@ -291,7 +301,7 @@ void SynthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiB
         for (const auto metadata : midi)
             if (metadata.numBytes <= 3)
                 handleMidi (metadata.getMessage());
-    const int piece = silence.getNumSamples();
+    const int piece = heard.getNumSamples();
     for (int start = 0; start < numSamples; start += piece)
         processChunk (buffer, start, std::min (piece, numSamples - start), midi);
     midi.clear();
@@ -303,7 +313,16 @@ void SynthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiB
 
 void SynthProcessor::processChunk (juce::AudioBuffer<float>& buffer, int start, int numSamples, const juce::MidiBuffer& midi) noexcept
 {
-    juce::dsp::AudioBlock<float> input (silence);
+    // What comes in is taken first: a host may use the same memory for what goes out.
+    const int listensTo = getBusCount (true) > 0 ? getChannelCountOfBus (true, 0) : 0;
+    if (listensTo > 0)
+    {
+        const auto outside = getBusBuffer (buffer, true, 0);
+        heard.clear (0, 0, numSamples);
+        for (int c = 0; c < listensTo; ++c)
+            heard.addFrom (0, 0, outside, c, start, numSamples, 1.0f / (float) listensTo);
+    }
+    juce::dsp::AudioBlock<float> input (heard);
     auto high = oversampling->processSamplesUp (input.getSubBlock (0, (size_t) numSamples));
     auto* left = high.getChannelPointer (0);
     auto* right = isStereo() ? high.getChannelPointer (1) : nullptr;
@@ -315,6 +334,8 @@ void SynthProcessor::processChunk (juce::AudioBuffer<float>& buffer, int start, 
         for (int i = position * kEngineOversampling; i < end * kEngineOversampling; ++i)
         {
             sampleNow = start + i / kEngineOversampling;
+            if (listensTo > 0)
+                takeInput (left[i]);
             const auto s = nextSample();
             left[i] = s.left;
             if (right != nullptr)

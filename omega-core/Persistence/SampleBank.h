@@ -63,9 +63,6 @@ public:
         }
     }
 
-    // A recording at another rate, brought to this one. What lies above half of the lower one goes first.
-    static std::vector<float> resampled (const std::vector<float>&, double from, double to);
-
 private:
     struct Sound { Values values; View view; };
     struct Place

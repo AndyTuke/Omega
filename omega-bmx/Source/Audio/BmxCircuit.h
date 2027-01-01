@@ -1,5 +1,7 @@
 #pragma once
 
+#include <Audio/ResonantLowPass.h>
+
 #include "Audio/BmxParams.h"
 
 #include <algorithm>
@@ -78,15 +80,13 @@ inline double pitchRatio (int voice) noexcept
 
 // ---- The filter: three stages of two resistors and two capacitors round an amplifier.
 constexpr int filterStages = 3;
-struct Stage { double hz, q; };
-inline Stage filterStage (bool bright, int which) noexcept
+inline ResonantLowPass::Corner filterStage (bool bright, int which) noexcept
 {
     constexpr double ohms[2][filterStages][2] = { { { 6.8e3, 6.2e3 }, { 9.1e3, 9.1e3 }, { 5.1e3, 5.1e3 } }, { { 4.7e3, 4.7e3 }, { 5.6e3, 5.6e3 }, { 3.3e3, 3.3e3 } } };
     constexpr double farads[filterStages][2] = { { 0.01e-6, 0.0047e-6 }, { 0.01e-6, 560.0e-12 }, { 0.047e-6, 200.0e-12 } };
     const auto& r = ohms[bright ? 1 : 0][which];
     const auto& c = farads[which];
-    const double root = std::sqrt (r[0] * r[1] * c[0] * c[1]);
-    return { 1.0 / (6.283185307179586 * root), root / (c[1] * (r[0] + r[1])) };
+    return ResonantLowPass::sallenKey (r[0], r[1], c[0], c[1]);
 }
 
 // ---- The mixer: an audio fader, then an equal-power pan. The original has a fixed pair of resistors for each card; this

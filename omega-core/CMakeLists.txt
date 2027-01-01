@@ -44,6 +44,7 @@ target_sources(omega-core PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/PanelPrinter.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/PadGrid.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/LitKey.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/UI/CharacterScreen.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/PixelScreen.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/BassLineEditor.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/UI/BassLinePanel.cpp"
@@ -66,6 +67,7 @@ target_sources(omega-core PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/Persistence/PresetManager.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Persistence/DrumPatternState.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Persistence/SampleBank.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Persistence/SoundFile.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Persistence/MotionState.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Persistence/StepNoteState.cpp")
 

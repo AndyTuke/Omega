@@ -50,8 +50,7 @@ void BmxEngine::prepare (double engineSampleRate)
     pending.fill (0.0f);
     for (auto& c : centres)
         c.prepare (sampleRate);
-    clickSamples = (int) (0.001 * sampleRate);
-    clickLeft = 0;
+    metronome.prepare (sampleRate, 0.001);
     sendSection.prepare (sampleRate, settings.filterOn, settings.highPass);
     autofill.stop();
     repeats.reset();
@@ -152,7 +151,7 @@ void BmxEngine::playStep() noexcept
 {
     const int now = player.playingStep();
     if (settings.click && now % sequencer().stepsPerQuarter() == 0)
-        clickLeft = clickSamples;
+        metronome.start();
     const auto hits = autofill.process (player.hits(), now, sequencer(), 1u << crash | 1u << bass3,
                                         [this] (const auto& from, int at, int length) { return fillHits (from, at, length, dice); });
     for (int v = 0; v < numVoices; ++v)
@@ -230,7 +229,7 @@ StereoSample BmxEngine::tick() noexcept
     sent = sendSection.process (sent, k[attack], k[sustain], (double) k[cutoff], k[resonance]);
 
     // The metronome: one pulse of a thousandth of a second.
-    const float click = clickLeft > 0 ? k[clickLevel] * std::sin (3.1415927f * (float) clickLeft-- / (float) clickSamples) : 0.0f;
+    const float click = k[clickLevel] * metronome.next();
     const auto side = [&] (DcBlocker& centre, float in) { return softClip (centre.process (in + click) * k[volume] * mixLevel); };
     return { side (centres[0], mixed.left + sent.left), side (centres[1], mixed.right + sent.right) };
 }

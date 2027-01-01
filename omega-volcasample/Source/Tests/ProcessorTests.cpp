@@ -4,6 +4,7 @@
 #include "Plugin/VolcaSampleProcessor.h"
 #include "UI/VolcaSamplePrint.h"
 
+#include <Persistence/SoundFile.h>
 #include <UI/PanelEditor.h>
 
 #include <Tests/TestSupport.h>
@@ -274,10 +275,10 @@ void soundsKeepTheirPitch()
             sum += (double) (x * x);
         return std::sqrt (sum / (double) v.size());
     };
-    const auto kept = omega::SampleBank::resampled (sine (1000.0, 96000.0), 96000.0, 31250.0);
+    const auto kept = omega::resampled (sine (1000.0, 96000.0), 96000.0, 31250.0);
     CHECK (std::abs ((int) kept.size() - 31250) <= 2);
     CHECK (std::abs (level (kept) - 0.3535) < 0.01);
-    CHECK (level (omega::SampleBank::resampled (sine (22000.0, 96000.0), 96000.0, 31250.0)) < 0.005);
+    CHECK (level (omega::resampled (sine (22000.0, 96000.0), 96000.0, 31250.0)) < 0.005);
 }
 
 // A save loaded and saved again is the same, also when a host set the knobs and no sound has been made since.

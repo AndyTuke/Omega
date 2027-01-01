@@ -21,25 +21,16 @@ juce::AudioProcessorValueTreeState::ParameterLayout DrumtraksProcessor::createLa
     return layout;
 }
 
-DrumtraksProcessor::DrumtraksProcessor() : SynthProcessor (product, stateType, createLayout())
+DrumtraksProcessor::DrumtraksProcessor() : RecorderProcessor (product, stateType, patternsProperty, createLayout())
 {
     for (size_t i = 0; i < knobParameters.size(); ++i)
         knobParameters[i] = parameterPointer (knobSpecs[i].id);
     hostSync = parameterPointer (hostSyncId);
-    engine.setRunning (false, true);
-    patterns.startWith (engine.memory());
-    publish();
-    captureDefaultState();
+    finish();
 }
 
 juce::AudioProcessorEditor* DrumtraksProcessor::createEditor() { return new DrumtraksEditor (*this); }
 const std::vector<omega::FactoryPreset>& DrumtraksProcessor::presetTable() const { return factoryPresets(); }
-
-void DrumtraksProcessor::prepareEngine (double engineSampleRate)
-{
-    engine.prepare (engineSampleRate);
-    patterns.prepare();
-}
 
 Settings DrumtraksProcessor::readSettings() const
 {
@@ -48,33 +39,6 @@ Settings DrumtraksProcessor::readSettings() const
         s.knobs[i] = knobParameters[i]->load();
     s.hostSync = hostSync->load() > 0.5f && canSyncToHost();
     return s;
-}
-
-void DrumtraksProcessor::readPanel()
-{
-    patterns.exchange ([this] (const Memory& loaded) { engine.setMemory (loaded); }, [this]() -> const Memory& { return engine.memory(); }, [this] { return engine.editCounter(); });
-    engine.setSettings (readSettings());
-    engine.setRunning (runningAfterLoad (engine.isSwitchedOn(), engine.isMidiClockActive()), transportPlays (engine.isMidiClockActive()));
-    KeyMove k;
-    while (keysMoved.pop (k))
-        k.down ? engine.pressKey ((Key) k.key, k.together) : engine.releaseKey ((Key) k.key);
-}
-
-void DrumtraksProcessor::handleMidi (const juce::MidiMessage& m)
-{
-    if (m.isAllNotesOff() || m.isAllSoundOff()) engine.allNotesOff();
-    else if (m.isNoteOn())                      engine.noteOn (m.getNoteNumber(), m.getFloatVelocity());
-    else if (m.isNoteOff())                     engine.noteOff (m.getNoteNumber());
-    else if (m.isMidiClock())                   engine.midiClockPulse();
-    else if (m.isMidiStart())                   engine.midiStart();
-    else if (m.isMidiContinue())                engine.midiContinue();
-    else if (m.isMidiStop())                    engine.midiStop();
-}
-
-void DrumtraksProcessor::endBlock()
-{
-    publish();
-    publishRunning (engine.isSwitchedOn());
 }
 
 void DrumtraksProcessor::publish() noexcept
@@ -106,17 +70,5 @@ View DrumtraksProcessor::view() const noexcept
     s.setsSongTempo = bit (songTempoAt);
     s.chosenDrum = (int) (v >> drumAt & 15);
     return s;
-}
-
-void DrumtraksProcessor::writeExtraState (juce::ValueTree& state) const
-{
-    writeRunning (state);
-    patterns.write (state, patternsProperty);
-}
-
-void DrumtraksProcessor::readExtraState (const juce::ValueTree& state)
-{
-    readRunning (state);
-    patterns.read (state, patternsProperty, [] (Memory& loaded) { return loaded.repair(); });
 }
 } // namespace omega::drumtraks

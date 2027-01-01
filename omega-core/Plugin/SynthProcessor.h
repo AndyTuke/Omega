@@ -29,6 +29,9 @@ class SynthProcessor : public ProcessorBase
 {
 public:
     SynthProcessor (const ProductInfo&, const juce::Identifier& stateType, juce::AudioProcessorValueTreeState::ParameterLayout layout);
+    // For one that also listens: an input by this name. In a DAW it is a side input, off until it is used; the standalone app has it on.
+    SynthProcessor (const ProductInfo&, const juce::Identifier& stateType, juce::AudioProcessorValueTreeState::ParameterLayout layout, const juce::String& inputName);
+    juce::VST3ClientExtensions* getVST3ClientExtensions() override { return getBusCount (true) > 0 ? &sideInput : nullptr; }
 
     void prepareToPlay (double sampleRate, int maxBlockSize) override;
     void releaseResources() override {}
@@ -63,6 +66,8 @@ public:
     virtual StereoSample tickEngine() noexcept = 0;          // one engine-rate sample, unfaded
     // True for an instrument whose two sides can differ. Never changes: a mono one is decimated once, not twice.
     virtual bool isStereo() const noexcept { return false; }
+    // What comes in from outside, both sides together, at the engine's rate: once before each tickEngine, while there is any.
+    virtual void takeInput (float) noexcept {}
     virtual void handleMidi (const juce::MidiMessage&) = 0;  // at its sample position
     virtual void handleLongMidi (const juce::uint8*, int) {} // SysEx, as it lies in the host's buffer: nothing is allocated
     virtual void endBlock() {}                               // publish what the panel shows
@@ -140,8 +145,9 @@ protected:
     bool getHostTransport (double& ppq, double& bpm, bool& playing) const;
 
 private:
+    struct SideInput : juce::VST3ClientExtensions { bool getPluginHasMainInput() const override { return false; } } sideInput;
     std::unique_ptr<juce::dsp::Oversampling<float>> oversampling;
-    juce::AudioBuffer<float> silence, decimated;
+    juce::AudioBuffer<float> heard, decimated; // heard: what comes in from outside, silence for most
     juce::MidiBuffer outgoing;
     static constexpr int outgoingRoom = 65536; // bytes, some seven thousand notes in one block
     std::array<std::bitset<128>, 16> sentNotes;

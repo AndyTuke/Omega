@@ -1,5 +1,8 @@
 #pragma once
 
+#include <Sequencer/HitList.h>
+#include <Sequencer/Swing.h>
+
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -41,6 +44,7 @@ struct Hit
     enum Flag : std::uint8_t { accented = 1, programmed = 2 };
     bool is (Flag f) const noexcept { return (flags & f) != 0; }
     int bytes() const noexcept { return is (programmed) ? 3 : 2; } // of the original's memory
+    bool isSameDrum (const Hit& h) const noexcept { return drum == h.drum; }
 };
 
 struct Pattern
@@ -51,6 +55,7 @@ struct Pattern
     int ticksPerMark() const noexcept { return ticksPerWhole / beatValues[beatValue]; } // of its time signature: the metronome's
     int correctionTicks() const noexcept { return ticksPerWhole / corrections[correction]; }
     bool canSwing() const noexcept { return beatValues[beatValue] == 4; }
+    omega::Swing swung() const noexcept { return { ticksPerBeat, 12u + (canSwing() ? swing : 0u), ticks }; }
     void measure() noexcept { ticks = (std::uint32_t) (beats * ticksPerMark() * measures); }
 };
 
@@ -118,43 +123,10 @@ struct Memory
     int percentLeft() const noexcept { return std::clamp ((bytesInAll - bytesUsed()) * 100 / bytesInAll, 0, 99); }
     bool isFull() const noexcept { return bytesInAll - bytesUsed() < 3; }
 
-    // Writes a hit in its place, over one of the same drum at the same time. False when there is no room.
-    bool write (int p, const Hit& h) noexcept
-    {
-        auto& pattern_ = patterns[(size_t) p];
-        const int first = firstHit (p), end = first + pattern_.count;
-        int at = first;
-        while (at < end && hits[(size_t) at].tick < h.tick)
-            ++at;
-        for (; at < end && hits[(size_t) at].tick == h.tick; ++at) // behind the others there: the last one on a channel is heard
-            if (hits[(size_t) at].drum == h.drum)
-            {
-                hits[(size_t) at] = h;
-                return true;
-            }
-        if (isFull() || numHits() >= capacity)
-            return false;
-        const auto from = hits.begin() + at, last = hits.begin() + numHits();
-        std::copy_backward (from, last, last + 1);
-        hits[(size_t) at] = h;
-        ++pattern_.count;
-        return true;
-    }
-
-    // Takes hits out of a pattern: those which() says yes to.
+    omega::HitList<Hit, Pattern> list() noexcept { return { hits.data(), patterns.data(), numPatterns, capacity }; }
+    bool write (int p, const Hit& h) noexcept { return list().write (p, h, ! isFull()); } // false when there is no room
     template <typename Which>
-    bool remove (int p, Which&& which) noexcept
-    {
-        const int first = firstHit (p), last = numHits();
-        const auto begin = hits.begin() + first, end = begin + patterns[(size_t) p].count;
-        const auto kept = std::remove_if (begin, end, which);
-        const auto gone = end - kept;
-        if (gone == 0)
-            return false;
-        std::copy (end, hits.begin() + last, kept);
-        patterns[(size_t) p].count = (std::uint16_t) (patterns[(size_t) p].count - gone);
-        return true;
-    }
+    bool remove (int p, Which&& which) noexcept { return list().remove (p, which); }
     void erase (int p) noexcept
     {
         remove (p, [] (const Hit&) { return true; });
@@ -175,23 +147,11 @@ struct Memory
             return false;
         auto& target = patterns[(size_t) to];
         const bool copies = target.count == 0;
-        const std::uint32_t behind = copies ? 0 : target.ticks;
-        const auto at = hits.begin() + firstHit (to) + target.count, last = hits.begin() + numHits();
-        std::copy_backward (at, last, last + added);
-        int first = firstHit (from);
-        if (from > to)
-            first += added; // the source moved up with the rest
-        for (int i = 0; i < added; ++i)
-        {
-            auto h = hits[(size_t) (first + i)];
-            h.tick += behind;
-            at[i] = h;
-        }
+        list().append (from, to, copies ? 0 : target.ticks);
         if (copies)
             target = source;
         else
         {
-            target.count = (std::uint16_t) (target.count + added);
             target.ticks += source.ticks;
             target.measures = (std::uint8_t) std::min (99, target.measures + source.measures);
         }

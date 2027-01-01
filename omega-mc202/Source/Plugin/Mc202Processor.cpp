@@ -26,7 +26,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout Mc202Processor::createLayout
     return layout;
 }
 
-Mc202Processor::Mc202Processor() : SynthProcessor (product, stateType, createLayout())
+Mc202Processor::Mc202Processor() : RecorderProcessor (product, stateType, notesProperty, createLayout())
 {
     for (size_t i = 0; i < knobParameters.size(); ++i)
         knobParameters[i] = parameterPointer (knobSpecs[i].id);
@@ -34,10 +34,7 @@ Mc202Processor::Mc202Processor() : SynthProcessor (product, stateType, createLay
         choiceParameters[i] = parameterPointer (choiceSpecs[i].id);
     hostSync = parameterPointer (hostSyncId);
     cacheCableParameters (engine.patchBay());
-    engine.setRunning (false, true);
-    notes.startWith (engine.memory());
-    publish();
-    captureDefaultState();
+    finish();
 }
 
 juce::AudioProcessorEditor* Mc202Processor::createEditor() { return new Mc202Editor (*this); }
@@ -45,8 +42,7 @@ const std::vector<omega::FactoryPreset>& Mc202Processor::presetTable() const { r
 
 void Mc202Processor::prepareEngine (double engineSampleRate)
 {
-    engine.prepare (engineSampleRate);
-    notes.prepare();
+    RecorderProcessor::prepareEngine (engineSampleRate);
     noteOut = -1;
 }
 
@@ -59,17 +55,6 @@ Settings Mc202Processor::readSettings() const
         s.choices[i] = juce::jlimit (0, choiceSpecs[i].count - 1, (int) std::lround (choiceParameters[i]->load()));
     s.hostSync = hostSync->load() > 0.5f && canSyncToHost();
     return s;
-}
-
-void Mc202Processor::readPanel()
-{
-    notes.exchange ([this] (const Memory& loaded) { engine.setMemory (loaded); }, [this]() -> const Memory& { return engine.memory(); }, [this] { return engine.editCounter(); });
-    engine.setSettings (readSettings());
-    engine.setRunning (runningAfterLoad (engine.isSwitchedOn(), engine.isMidiClockActive()), transportPlays (engine.isMidiClockActive()));
-    applyCables (engine.patchBay());
-    KeyMove k;
-    while (keysMoved.pop (k))
-        k.down ? engine.pressKey ((Key) k.key, k.together) : engine.releaseKey ((Key) k.key);
 }
 
 // The channel the voice does not play also goes to the host, a tied note over the one before it, as a player would.
@@ -89,20 +74,10 @@ omega::StereoSample Mc202Processor::tickEngine() noexcept
 
 void Mc202Processor::handleMidi (const juce::MidiMessage& m)
 {
-    if (m.isAllNotesOff() || m.isAllSoundOff()) engine.allNotesOff();
-    else if (m.isNoteOn())                      engine.noteOn (m.getNoteNumber());
-    else if (m.isNoteOff())                     engine.noteOff (m.getNoteNumber());
-    else if (m.isPitchWheel())                  engine.setPitchBend ((float) (m.getPitchWheelValue() - 8192) / 8192.0f);
-    else if (m.isMidiClock())                   engine.midiClockPulse();
-    else if (m.isMidiStart())                   engine.midiStart();
-    else if (m.isMidiContinue())                engine.midiContinue();
-    else if (m.isMidiStop())                    engine.midiStop();
-}
-
-void Mc202Processor::endBlock()
-{
-    publish();
-    publishRunning (engine.isSwitchedOn());
+    if (m.isPitchWheel())
+        engine.setPitchBend ((float) (m.getPitchWheelValue() - 8192) / 8192.0f);
+    else
+        RecorderProcessor::handleMidi (m);
 }
 
 void Mc202Processor::publish() noexcept
@@ -132,17 +107,5 @@ Display5 Mc202Processor::display() const noexcept
     d.accented = bit (44);
     d.shifted = bit (45);
     return d;
-}
-
-void Mc202Processor::writeExtraState (juce::ValueTree& state) const
-{
-    writeRunning (state);
-    notes.write (state, notesProperty);
-}
-
-void Mc202Processor::readExtraState (const juce::ValueTree& state)
-{
-    readRunning (state);
-    notes.read (state, notesProperty, [] (Memory& loaded) { return loaded.repair(); });
 }
 } // namespace omega::mc202

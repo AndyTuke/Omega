@@ -1,5 +1,6 @@
 #pragma once
 
+#include <Audio/StepHold.h>
 #include <Audio/MuLaw.h>
 
 #include <algorithm>
@@ -11,8 +12,7 @@ namespace omega
 {
 // A sound played from a memory chip as early drum machines did it: a counter steps through the bytes at the speed of
 // its own clock, and the converter holds each value until the next. Nothing smooths the steps, so a slower clock is
-// lower in pitch and rougher at once. Only the engine's own sample grid is hidden: each step's edge is placed between
-// samples (a two-point polyBLEP), which costs one sample of delay.
+// lower in pitch and rougher at once (StepHold.h).
 template <float (*decode) (std::uint8_t) noexcept = mulaw::decode>
 class SteppedSampleOf
 {
@@ -28,7 +28,7 @@ public:
         data = {};
         position = 0;
         phase = 0.0;
-        held = waiting = 0.0f;
+        output.reset();
         sounding = false;
     }
 
@@ -52,33 +52,29 @@ public:
             return 0.0f;
 
         const double perSample = clockHz / sampleRate;
-        float before = waiting, now = 0.0f; // the last sample, and what to add to this one
+        output.begin();
         phase += perSample;
         while (phase >= 1.0 && sounding)
         {
             phase -= 1.0;
             const float value = position < data.size() ? decode (data[position]) : 0.0f;
-            const float step = settling * (value - held);
-            const float since = (float) std::min (1.0, phase / perSample); // how long ago the edge was, in samples
-            before += 0.5f * since * since * step;
-            now -= 0.5f * (1.0f - since) * (1.0f - since) * step;
-            held += step;
+            output.stepTo (value, (float) std::min (1.0, phase / perSample), settling);
 
             // After the last byte, until a slow sample-and-hold has come to rest.
             if (position < data.size())
                 ++position;
-            else if (std::fabs (held) < 1.0e-5f)
+            else if (std::fabs (output.value()) < 1.0e-5f)
                 sounding = false;
         }
-        waiting = sounding ? held + now : 0.0f;
-        return before;
+        return sounding ? output.end() : output.finish();
     }
 
 private:
     std::span<const std::uint8_t> data;
     std::size_t position = 0;
     double sampleRate = 96000.0, phase = 0.0;
-    float held = 0.0f, waiting = 0.0f, settling = 1.0f;
+    StepHold output;
+    float settling = 1.0f;
     bool sounding = false;
 };
 
