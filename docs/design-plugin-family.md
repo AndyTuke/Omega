@@ -26,7 +26,8 @@ A family of Windows VST3 + CLAP synth and sequencer plugins, each modelled on a 
 | Grid sequencer (OXI ONE MKII) | OXI Instruments OXI ONE MKII | Eight sequencers on a 16 by 8 pad grid, each in one of nine modes, with eight voltage and eight gate sockets. No sound of its own. |
 | Bass line synth | Roland TB-303 | One oscillator, a diode filter and a pattern sequencer with accent and slide, worked out from the original's circuit. |
 | Poly sequencer | Korg SQ-64 | Three melody tracks of up to eight notes a step and sixteen drum tracks, 64 steps each, with voltage, gate and trigger sockets. No sound of its own. |
-| Mono synth with a note recorder (to be written) | Roland MC-202 MicroComposer | One oscillator with a sub oscillator, a four-stage filter and an envelope, and a memory of two channels of notes, each with its own step and gate times. The second channel plays another instrument. |
+| Mono synth with a note recorder | Roland MC-202 MicroComposer | One oscillator with a sub oscillator, a four-stage filter and an envelope, and a memory of two channels of notes, each with its own step and gate times. The second channel plays another instrument. |
+| Drum machine with a hit recorder (to be written) | Sequential Circuits Drumtraks (Model 400) | Thirteen recorded 8-bit drums on six channels, each hit with its own volume and tuning, in patterns of any length and time signature that are played in, not stepped, and songs made of them. |
 | Omega Rack (owner name, 2026-12-23) | none (an Omega container) | Eight slots, each holding any Omega instrument or nothing, patched together with cables, with a basic mixer. Plugin and Standalone. See "Hosting instruments: Omega Rack" below and [rack/design.md](rack/design.md). |
 
 Product names, plugin codes and folder names are set by the owner and recorded in [design-naming.md](design-naming.md) before a product folder is created.
@@ -207,7 +208,7 @@ The patchable synths (DFAM, Subharmonicon, Mother-32) share `Plugin/SynthProcess
 - **`UI/BassLinePanel`** is a `PanelEditor` with what the keys, words and lights do on every machine and no places. `BassLineEditor` derives from it and stays the TD-3 pair's layout. `Tb303Editor` and `Tb303Print`, in the product, are the TB-303's.
 - What the original has not got (a random pattern, for one) is not on its panel, and its sockets are those its picture shows.
 
-**The MicroComposer** (ruling 2027-01-01, for the Omega MC-202; to be written with it). One synth voice and two channels of notes written as lists, not as a row of steps. `Mc202Processor` derives from `SynthProcessor` and is in the rack's synths.
+**The MicroComposer** (ruling 2027-01-01, for the Omega MC-202). One synth voice and two channels of notes written as lists, not as a row of steps. `Mc202Processor` derives from `SynthProcessor` and is in the rack's synths.
 
 - **In omega-core:** `Audio/OtaLadder.h`, a low-pass of four OTA stages (the IR3109 kind), beside the transistor and diode ladders. It names no product and has no parameter ids. How much signal and resonance the MC-202 gives it stays in the voice.
 - **In the product:** `Mc202Voice`, `Mc202Engine`, `Mc202Memory` (the two lists), `Mc202Player` (where each channel is, and its gate) and `Mc202Composer` (what the keys do in each mode, and what the display says). All of these are JUCE-free and tested without a window. The lists move to omega-core when a second product wants them.
@@ -216,6 +217,23 @@ The patchable synths (DFAM, Subharmonicon, Mother-32) share `Plugin/SynthProcess
 - **What is a parameter:** every fader, knob and switch, and `run`. The notes, and whether they go round, are the extra state. The mode, the channel shown and the place being edited are not saved.
 - **Sockets**, as on the original's back: `syncIn`, `syncOut1`, `syncOut2`, `kybdCv`, `kybdGate` (EXT KYBD, in), `synthCv`, `synthGate` (BUILT-IN SYNTH, out), `extCv`, `extGate` (EXT SYNTH, out) and `out`. None for tape, calibration, power or phones.
 - **The second channel also goes out as MIDI notes**, with `sendNote` and `sendingNotes()`, as the Boom Chick's tracks do. The first channel plays the voice and sends none.
+
+**The Drumtraks** (ruling 2027-01-01, for the Omega Drumtraks; to be written with it). Patterns are lists of hits at 24 ticks a beat, 1 to 99 measures of any time signature, recorded as they are played. `DrumtraksProcessor` derives from `SynthProcessor`, is mono, and is in the rack's drums.
+
+- **Not on `DrumSequencer`, nor on `DrumMachineProcessor`,** whose 32 patterns are rows of steps and whose mixer, wave designer and sends this machine has not got. Every drum machine that has steps still uses them.
+- **Shared, used as they are:** `SteppedSample` with `MuLaw.h` (every channel's converter is the companding AM6070, as the LmDrum's) and `CutTail`, `StruckSound`, `LadderFilter`, `ResonantLowPass`, `TransportClock`, `StateHandOff`, `ActionQueue`, `DigitDisplay`.
+- **In the product:** `DrumtraksEngine`, `DrumtraksCircuit`, `DrumtraksRecordings`; `DrumtraksMemory` (patterns and songs), `DrumtraksPlayer`, `DrumtraksRecorder` and `DrumtraksComposer` (the keys, the two menus, what the displays and lamps say). All JUCE-free.
+- **New in omega-core with it:** `Sequencer/KeyMove.h`, a panel key going down or up, and whether it was pressed together with another, out of the MC-202's processor.
+- **The MC-202's memory, player, recorder and composer stay its own.** Both are lists of events, but there an event lasts until the next and the list is one voice; here a hit has a place in its pattern and no length. A common class would be a few lines round a sorted array.
+- **The channels' filters,** from the schematics, which the service text does not match everywhere. What sets them is in `DrumtraksCircuit`.
+  - *1 (bass) and 3 (toms):* a CEM3320, four stages without resonance, on `LadderFilter`. The tuning moves its cutoff, and so does an envelope that begins when the counter passes 64. That envelope is the product's own: the LmDrum's opens for a fixed time after a hit.
+  - *2 (snare, rim) and 5 (hi-hats):* a fixed low-pass of two poles, on `ResonantLowPass`.
+  - *4 (cymbals) and 6 (claps to cabasa):* one fixed pole. Channel 6 has no CEM3320, though the service text says it is like channel 1.
+- **The hi-hats' loudness** is held by a capacitor behind a diode, and pulled down for the closed one once the counter passes its mark. This too is the product's.
+- **The memory** is the audio thread's, of fixed size and saved with `StateHandOff`, as the MC-202's: one pool of hits shared by all patterns, and the songs. It is full when the original's would be.
+- **What is a parameter:** volume and tuning of each drum (0 to 15), tempo, the two volumes, host sync and `run`. The two knobs marked PER INSTRUMENT are not parameters themselves: they turn those of the drum held. The patterns, the songs, which of them is chosen and whether a song plays are the extra state; the menus and a half-typed number are not saved.
+- **Place is worked out, not counted:** the song's place, modulo the pattern's length in ticks, or through the entries of a song. Swing moves a hit when it is played, never where it is kept. Following the host, a song's tempo changes do nothing.
+- **No sockets and no single outputs,** as on the other drum machines: the original's are on its back and its front does not name them. It sends no MIDI notes.
 
 **The grid sequencer** (ruling 2026-12-30, for the Omega OXI ONE MKII). Eight sequencers, each in one of nine modes, on a 16 by 8 grid; no sound of its own. `OxiOneProcessor` derives from `SequencerProcessor` and is a sequencer in the rack like the others.
 
