@@ -4,7 +4,7 @@ A 12-bit sampling drum machine with its own recorder for segments and songs, aft
 
 ## Status
 
-First version written 2027-01-01, panel and rack slot included; waiting for the owner to look at it and listen. Its channels come from the values in the service drawings, its keys and screens from the original's manual. Its built-in recordings are ours, and no genuine machine has been measured.
+First version built 2027-01-01, panel and rack slot included, and through every check; waiting for the owner to look at it and listen. Its channels come from the values in the service drawings, its keys and screens from the original's manual. Its built-in recordings are ours, and no genuine machine has been measured.
 
 ## Decisions
 
