@@ -41,8 +41,8 @@ void Printer::headings() const
 {
     const juce::Colour dark { 0xff101218 };
     for (const auto& [s, x, y] : { std::tuple { "Set-up", 26.0f, 46.0f }, { "Cassette/Disk", 317.0f, 46.0f }, { "Sync", 630.0f, 46.0f }, { "Sample", 776.0f, 46.0f }, { "Master Control", 1088.0f, 46.0f },
-                                   { "Programming", 26.0f, 260.0f }, { "Performance", 26.0f, 368.0f } })
-        say (s, x, y + 11.5f, 12.5f, Face::humanist, dark, 1);
+                                   { "Programming", 26.0f, 256.0f }, { "Performance", 26.0f, 371.0f } })
+        say (s, x, y + 10.0f, 11.0f, Face::humanist, dark, 1);
 }
 
 void Printer::modules() const
@@ -61,22 +61,22 @@ void Printer::modules() const
 
 void Printer::programming() const
 {
-    word ("SONG", modeLampX + 14, 302, 6.6f, 1);
-    word ("SEGMENT", modeLampX + 14, 342, 6.6f, 1);
+    word ("SONG", modeLampX + 14, 300, 6.6f, 1);
+    word ("SEGMENT", modeLampX + 14, 340, 6.6f, 1);
     constexpr const char* above[] = { "TRIGGER", "REPEAT", "SUBSONG", "END", "INSERT", "DELETE" };
     constexpr const char* below[] = { "METRONOME", "SWING", "COPY", nullptr, nullptr, "ERASE" };
     for (int i = 0; i < 6; ++i)
     {
-        word (above[i], column (i), 299);
+        word (above[i], column (i), 299.5f);
         if (below[i] != nullptr)
-            word (below[i], column (i), 345);
+            word (below[i], column (i), 343);
     }
-    pair ("TIME", "SIGNATURE", column (3), 347.5f);
-    pair ("SEGMENT", "LENGTH", column (4), 347.5f);
-    pair ("TEMPO", "CHANGE", column (6), 296.5f);
-    pair ("AUTO", "CORRECT", column (6), 347.5f);
-    pair ("MIX", "CHANGE", column (7), 296.5f);
-    pair ("STEP", "PROGRAM", column (7), 347.5f);
+    pair ("TIME", "SIGNATURE", column (3), 348.0f);
+    pair ("SEGMENT", "LENGTH", column (4), 348.0f);
+    pair ("TEMPO", "CHANGE", column (6), 294.5f);
+    pair ("AUTO", "CORRECT", column (6), 348.0f);
+    pair ("MIX", "CHANGE", column (7), 294.5f);
+    pair ("STEP", "PROGRAM", column (7), 348.0f);
 }
 
 void Printer::performance() const
@@ -90,22 +90,24 @@ void Printer::performance() const
     constexpr const char* below[][2] = { { "TOM 1", "BASS 1" }, { "TOM 2", "BASS 2" }, { "TOM 3", "SNARE 1" }, { "TOM 4", "SNARE 2" }, { "EL TOM 1", "EL SNARE 1" }, { "EL TOM 2", "EL SNARE 2" }, { "EL TOM 3", "RIM" }, { "EL TOM 4", "COWBELL" } };
     for (int i = 0; i < 8; ++i)
     {
-        say (juce::String (i + 1), column (i) + 28, 512, 7.6f, Face::wide);
-        pair (("USER " + juce::String (i + 1)).toRawUTF8(), above[i], column (i), 524);
-        pair (below[i][0], below[i][1], column (i), 589);
+        say (juce::String (i + 1), column (i), 517, 7.4f, Face::wide);
+        pair (("USER " + juce::String (i + 1)).toRawUTF8(), above[i], column (i), 536);
+        pair (below[i][0], below[i][1], column (i), 608.5f);
     }
-    word ("TAP/REPEAT", tapX, 590);
-    word ("RUN/STOP", runX, 590);
-    word ("RECORD/EDIT", recordX, 590);
+    word ("TAP/REPEAT", tapX, 609);
+    word ("RUN/STOP", runX, 609);
+    word ("RECORD/EDIT", recordX, 609);
 }
 
 void Printer::master() const
 {
-    word ("TEMPO", masterKeys[0], 208);
-    word ("ENTER", masterKeys[3], 208);
+    solid (1136, 80, 1380, 160, 4.0f, juce::Colour (0xff0b0c0f));       // the display's dark frame
+    frame (1136, 80, 1380, 160, 4.0f, juce::Colour (0xff3a4054), 1.0f);
+    word ("TEMPO", masterKeys[0], 211);
+    word ("ENTER", masterKeys[3], 211);
     for (const int way : { -1, 1 })
     {
-        const float x = way < 0 ? masterKeys[1] : masterKeys[2], y = 208;
+        const float x = way < 0 ? masterKeys[1] : masterKeys[2], y = 211;
         line ({ { x - 13, y }, { x + 13, y } }, ink, 2.2f);
         juce::Path head;
         const float tip = x + 15.0f * (float) way, back = x + 5.0f * (float) way;
@@ -113,13 +115,13 @@ void Printer::master() const
         g.setColour (ink);
         g.fillPath (head);
     }
-    pair ("MIX", "VOLUME", mixX, 289);
-    pair ("METRONOME", "VOLUME", metronomeX, 289);
+    pair ("MIX", "VOLUME", mixX, 299);
+    pair ("METRONOME", "VOLUME", metronomeX, 299);
     for (int i = 0; i < 9; ++i)
         word (juce::String (i + 1), padColumns[(size_t) (i % 3)], padRows[(size_t) (i / 3)] - 20.5f, 7.0f);
-    word ("NO", padColumns[0], 444.5f);
-    word ("0", padColumns[1], 445.5f, 7.0f);
-    word ("YES", padColumns[2], 444.5f);
+    word ("NO", padColumns[0], 453.5f);
+    word ("0", padColumns[1], 454.5f, 7.0f);
+    word ("YES", padColumns[2], 453.5f);
 }
 
 // The name in fat round strokes, each letter drawn with one pen.
@@ -146,8 +148,8 @@ void Printer::name (const juce::String& title, const juce::String& under) const
                 return 0.70f;
             case '-':
                 p.startNewSubPath (0.0f, 0.56f);
-                p.lineTo (0.24f, 0.56f);
-                return 0.24f;
+                p.lineTo (0.34f, 0.56f);
+                return 0.34f;
             case '1':
                 p.startNewSubPath (0.0f, 0.0f);
                 p.lineTo (0.20f, 0.0f);
@@ -181,7 +183,7 @@ void Printer::name (const juce::String& title, const juce::String& under) const
     }
     g.setColour (navy);
     g.strokePath (all, juce::PathStrokeType (pen, juce::PathStrokeType::curved, juce::PathStrokeType::butt));
-    say (under, x + 12, top + high - 6.5f, 9.6f, Face::heavy, navy, 1);
+    say (under, x + 12, top + high - 7.5f, 9.6f, Face::heavy, navy, 1);
 }
 } // namespace
 
@@ -194,6 +196,6 @@ void paint (juce::Graphics& g, const juce::String& title, const juce::String& un
     p.performance();
     p.master();
     p.name (title, underTitle);
-    PanelPrinter (g, picture, navy).mark (1376, 621);
+    PanelPrinter (g, picture, navy).mark (1392, 21);
 }
 } // namespace omega::sp12::print

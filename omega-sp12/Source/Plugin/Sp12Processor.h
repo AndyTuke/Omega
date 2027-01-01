@@ -64,9 +64,11 @@ private:
     void timerCallback() override;
     void carryOut (const Order&);
     juce::Result store (int sound, const juce::String& name, SampleBank::Values);
+    juce::Result storeNew (int sound, const juce::String& name, SampleBank::Values); // nothing to do with what was there
     void edited() { updateHostDisplay (juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true)); }
 
     SampleBank bank;
+    std::atomic<std::uint32_t> newInPlace { 0 }; // a bit for each sound that is another one altogether
     StateHandOff<Kit> kit;
     bool isMade = false, listens = false;
     std::array<std::atomic<float>*, numKnobs> knobParameters {};

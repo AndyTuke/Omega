@@ -84,6 +84,15 @@ struct Kit
     std::array<std::uint8_t, numSounds> ranges {}; // of the player's own sounds: 0 to 2
     std::uint8_t defaultDecay = 31, dynamicKeys = 0, midiChannel = 0, omni = 1, pitchKeys = 0, threshold = 0, gainStep = 0, followsMidi = 0; // the last: it waits for MIDI clock
 
+    // What a preset without recordings is: the mixes, and banks given over to one sound. How the recordings are cut and the machine is
+    // set up goes with the project.
+    void takeMixesOf (const Kit& preset) noexcept
+    {
+        now = preset.now;
+        mixes = preset.mixes;
+        multis = preset.multis;
+    }
+
     bool repair() noexcept
     {
         if (version != 1)

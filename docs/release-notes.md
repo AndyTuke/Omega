@@ -701,6 +701,12 @@ Nothing yet.
 
 - **New:** a drum machine of thirteen recorded sounds, after the Sequential Circuits Drumtraks Model 400 of 1983: each drum with its own volume and tuning, patterns recorded as you play them, with swing and error correct, and 99 patterns and 99 songs. It starts with 16 patterns, a song and 6 sounds of its own. (89)
 
+## Omega SP-12
+
+### Next release · In testing
+
+- **New:** a 12-bit sampling drum machine, after the E-mu Systems SP-12 of 1985: 24 sounds of its own and room for eight of yours, which you sample through its input or load from a file. Each sound has its own level, tuning or decay and channel, and each of the eight channels its own filter, or none. Record segments as you play them, with swing and auto correct, and build songs from them with repeats, tempo changes and eight mixes. It starts with 16 segments, a song and 6 kits. (90)
+
 ## Omega TB-303
 
 ### Next release · In testing
@@ -1001,6 +1007,7 @@ Nothing yet.
 ### Next release · In testing
 
 - **New:** holds the Omega Drumtraks. (89)
+- **New:** holds the Omega SP-12. Its own sounds are loaded from files there; sampling through its input is for the plugin and the Standalone. (90)
 
 ### v1.0.0.173 · released 1 January 2027
 

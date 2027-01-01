@@ -177,6 +177,8 @@ Sp12Composer::Answer Sp12Composer::press (Key key, Desk& d) noexcept
         return enter (d);
     if (module != none) // an active module has the front to itself
         return Answer::no();
+    if (key == keyTempo && d.followsSong)
+        return say ("The song in your", "DAW sets it", Screen::home);
     if (key == keyTempo)
     {
         ask (Screen::tempo, d.tempo, slowest, fastest, 4);
@@ -464,6 +466,7 @@ Sp12Composer::Answer Sp12Composer::enter (Desk& d) noexcept
     const int v = field.value;
     switch (screen)
     {
+        case Screen::special: return browsed > 0 ? specialFunction (firstSpecial + browsed, d) : Answer {}; // the one it shows
         case Screen::home: return m.playsSong != 0 && edits ? next (d) : Answer {};
         case Screen::trigger: case Screen::repeats: case Screen::subSong: case Screen::mixStep: case Screen::changeOver: return next (d);
         case Screen::changeBy: ask (Screen::changeOver, 0, 0, 32, 2); return {};
@@ -763,7 +766,7 @@ Sp12Composer::Answer Sp12Composer::sampleFunction (int f, Desk& d) noexcept
         case 5: ask (Screen::sampleLength, sampleTenths, 1, std::clamp (d.library.longestFor (sampleInto()) * 10 / 26042, 1, 25), 0); break;
         case 6: case 7: case 9:
             if (! d.hasInput)
-                return say ("No input in the", "rack: load files", Screen::meter);
+                return say ("No audio input:", "use sound files", Screen::meter);
             if (sampleValues (d.library) < 100)
                 return say ("Memory Full", "", Screen::meter);
             screen = Screen::sampling;
@@ -992,10 +995,11 @@ Lcd Sp12Composer::display (const Desk& d, const Meter& meter) const noexcept
                 if (d.running && d.player.segment() >= 0)
                 {
                     const int t = (int) d.player.tick();
-                    (((bottom << "Bar ").number (t / s.ticksPerBar() + 1, 2)) << " Beat ").number (t % s.ticksPerBar() / s.ticksPerMark() + 1, 2);
+                    const bool waits = shown != m.segment && ! erases;
+                    (((bottom << "Bar ").number (t / s.ticksPerBar() + 1, 2)) << (waits ? " Bt " : " Beat ")).number (t % s.ticksPerBar() / s.ticksPerMark() + 1, 2);
                     if (erases)
                         bottom << 'E';
-                    else if (shown != m.segment) // what comes next
+                    else if (waits) // what comes next
                     {
                         bottom.at = 29;
                         (bottom << '>').number (m.segment, 2);

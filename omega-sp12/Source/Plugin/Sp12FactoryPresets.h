@@ -15,12 +15,12 @@ inline const std::vector<omega::FactoryPreset>& factoryPresets()
 {
     static const std::vector<omega::FactoryPreset> presets
     {
-        { "As It Left The Shop", {}, {} },
-        { "Down A Third",        { { "tempo",  88.0f } }, {} },
-        { "Slow And Dusty",      { { "tempo",  82.0f } }, {} },
-        { "Small And Quick",     { { "tempo", 118.0f } }, {} },
-        { "No Filters",          { { "tempo", 104.0f } }, {} },
-        { "Electric Evening",    { { "tempo", 112.0f } }, {} },
+        { "As It Left The Shop", { { "volume", 0.73f } }, {} },
+        { "Down A Third",        { { "tempo",  88.0f }, { "volume", 0.69f } }, {} },
+        { "Slow And Dusty",      { { "tempo",  82.0f }, { "volume", 0.66f } }, {} },
+        { "Small And Quick",     { { "tempo", 118.0f }, { "volume", 0.78f } }, {} },
+        { "No Filters",          { { "tempo", 104.0f }, { "volume", 0.88f } }, {} },
+        { "Electric Evening",    { { "tempo", 112.0f }, { "volume", 0.75f } }, {} },
     };
     return presets;
 }
@@ -69,6 +69,7 @@ inline Kit kitOf (const char* preset) noexcept
         for (auto& p : k.now)
             p.setOutput (next = 13 - next);
         level ({ hihat1, hihat2, hihat3, crash, ride1, ride2 }, 21);
+        level ({ bass1, bass2, snare1, snare2 }, 30); // two channels for everything cut a good deal short
     }
     else if (is ("Electric Evening"))
     {

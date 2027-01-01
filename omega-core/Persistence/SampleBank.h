@@ -37,6 +37,7 @@ public:
     int ownLength (int place) const;                                // how many values the player's own has there, or 0
     void tidy();                                                    // frees what the audio thread is done with: call it now and then
     void write (juce::ValueTree& state) const;
+    static bool isIn (const juce::ValueTree& state);                // it says something of samples
     void read (const juce::ValueTree& state);                       // a place not in it goes back to the machine's; a state that says nothing of samples changes nothing
 
     // ---- Audio thread, once a block. take (place, View): the place has this sound from now on, and the one before may not be

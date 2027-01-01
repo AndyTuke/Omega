@@ -1569,7 +1569,7 @@ std::vector<std::uint32_t> placeOf (omega::SynthProcessor& p)
     if (auto* d = dynamic_cast<omega::sq64::Sq64Processor*> (&p)) return { d->stepsInAll() };
     if (auto* d = dynamic_cast<omega::mc202::Mc202Processor*> (&p)) return { (std::uint32_t) d->playingNote() };
     if (auto* d = dynamic_cast<omega::drumtraks::DrumtraksProcessor*> (&p)) return { (std::uint32_t) d->playingTick() };
-    if (auto* d = dynamic_cast<omega::sp12::Sp12Processor*> (&p)) return { (std::uint32_t) d->playingTick() };
+    if (auto* d = dynamic_cast<omega::sp12::Sp12Processor*> (&p)) return { (std::uint32_t) d->playingTick() / 24u }; // sixteenths: its ticks are 2.6 ms, and two that are a sample apart can be in different ones at a block's end
     if (auto* d = dynamic_cast<omega::grind::GrindProcessor*> (&p)) return { (std::uint32_t) d->view().playStep };
     if (auto* d = dynamic_cast<omega::boomchick::BoomChickProcessor*> (&p)) return { (std::uint32_t) d->playingStep (omega::boomchick::kickTrack), (std::uint32_t) d->playingStep (omega::boomchick::closedTrack) };
     if (auto* d = dynamic_cast<omega::volcasample::VolcaSampleProcessor*> (&p)) return { (std::uint32_t) d->playingStep(), (std::uint32_t) d->shownSequence() };

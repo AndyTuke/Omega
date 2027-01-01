@@ -28,7 +28,7 @@ A family of Windows VST3 + CLAP synth and sequencer plugins, each modelled on a 
 | Poly sequencer | Korg SQ-64 | Three melody tracks of up to eight notes a step and sixteen drum tracks, 64 steps each, with voltage, gate and trigger sockets. No sound of its own. |
 | Mono synth with a note recorder | Roland MC-202 MicroComposer | One oscillator with a sub oscillator, a four-stage filter and an envelope, and a memory of two channels of notes, each with its own step and gate times. The second channel plays another instrument. |
 | Drum machine with a hit recorder (to be written) | Sequential Circuits Drumtraks (Model 400) | Thirteen recorded 8-bit drums on six channels, each hit with its own volume and tuning, in patterns of any length and time signature that are played in, not stepped, and songs made of them. |
-| Sampling drum machine (to be written) | E-mu Systems SP-12 | Twenty-four recorded 12-bit sounds and eight of the player's own, sampled or loaded, on eight channels with filters that differ, with segments that are played in, songs and eight mixes. |
+| Sampling drum machine | E-mu Systems SP-12 | Twenty-four recorded 12-bit sounds and eight of the player's own, sampled or loaded, on eight channels with filters that differ, with segments that are played in, songs and eight mixes. |
 | Omega Rack (owner name, 2026-12-23) | none (an Omega container) | Eight slots, each holding any Omega instrument or nothing, patched together with cables, with a basic mixer. Plugin and Standalone. See "Hosting instruments: Omega Rack" below and [rack/design.md](rack/design.md). |
 
 Product names, plugin codes and folder names are set by the owner and recorded in [design-naming.md](design-naming.md) before a product folder is created.
@@ -236,7 +236,7 @@ The patchable synths (DFAM, Subharmonicon, Mother-32) share `Plugin/SynthProcess
 - **Place is worked out, not counted:** the song's place, modulo the pattern's length in ticks, or through the entries of a song. Swing moves a hit when it is played, never where it is kept. Following the host, a song's tempo changes do nothing.
 - **No sockets and no single outputs,** as on the other drum machines: the original's are on its back and its front does not name them. It sends no MIDI notes.
 
-**The SP-12** (ruling 2027-01-01, for the Omega SP-12; to be written with it). `Sp12Processor` is a `RecorderProcessor`, mono, in the rack's drums, with the Drumtraks' split into files. What the Drumtraks' ruling says of the memory, the place in the song, sockets and MIDI notes holds for it too.
+**The SP-12** (ruling 2027-01-01, for the Omega SP-12). `Sp12Processor` is a `RecorderProcessor`, mono, in the rack's drums, with the Drumtraks' split into files. What the Drumtraks' ruling says of the memory, the place in the song, sockets and MIDI notes holds for it too.
 
 - **Out of the products and into omega-core first,** each with the products named moving onto it in the same step, their sound and saved bytes unchanged:
   - `Persistence/SoundFile`: a sound file read, made mono and brought to a rate (`readSoundFile`, and `resampled`), out of `SampleBank`, which uses it. The product gets the values before they are stored, to cut them to the room left and make them 12 bits.

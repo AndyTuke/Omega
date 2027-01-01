@@ -1151,16 +1151,16 @@ def drumtraks_face():
 def sp12_face():
     ink = Ink((0.800, 0.825, 0.880))
     box = lambda l, t, r, b, *q: ink.box(22 + l, t, 22 + r, b, *q)
-    groups = [(13, 46, 289, 250), (304, 46, 603, 250), (618, 46, 748, 250), (763, 46, 1058, 250), (1073, 46, 1443, 488), (13, 260, 1058, 358), (13, 368, 1058, 604)]
-    more = [(1040, 498, 1443, 604)]  # PERFORMANCE goes on under MASTER CONTROL
+    groups = [(13, 46, 289, 246), (304, 46, 603, 246), (618, 46, 748, 246), (763, 46, 1058, 246), (1073, 46, 1443, 500), (13, 256, 1058, 361), (13, 371, 1058, 626)]
+    more = [(1040, 510, 1443, 626)]  # PERFORMANCE goes on under MASTER CONTROL
     ink.print([box(0, 0, 1456, 5, 0), box(0, 635, 1456, 640, 0)], (0.030, 0.034, 0.040))
     ink.print([box(l - 4, t - 4, r + 4, b + 4, 11) for l, t, r, b in groups + more], (0.90, 0.90, 0.87))
     ink.print([box(l, t, r, b, 8) for l, t, r, b in groups + more], (0.022, 0.060, 0.235))
     ink.print([box(l, t, r, t + 26, 8, 8, 0, 0) for l, t, r, b in groups], (0.560, 0.585, 0.630))
     ink.print([box(l, t + 21, r, t + 22.6, 0) for l, t, r, b in groups], (0.520, 0.010, 0.016))
     ink.print([box(l, t + 24, r, t + 25.6, 0) for l, t, r, b in groups], (0.022, 0.050, 0.240))
-    ink.print([box(314, 401 + 11.2 * i, 1010, 402.4 + 11.2 * i, 0) for i in range(10)], (0.80, 0.80, 0.78))
-    slots = [(22 + 344 + 91 * i, 452, 7, 122) for i in range(8)]
+    ink.print([box(314, 407.3 + 10.2 * i, 1010, 408.7 + 10.2 * i, 0) for i in range(10)], (0.80, 0.80, 0.78))
+    slots = [(22 + 344 + 91 * i, 454, 7, 110) for i in range(8)]
     front(ink, slots, screws=(), rough=0.44, shine=0.32)
 
 def volcasample_face():

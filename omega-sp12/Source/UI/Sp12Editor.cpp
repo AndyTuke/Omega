@@ -11,9 +11,9 @@ using namespace omega::ui;
 using print::picture;
 namespace
 {
-const juce::Colour red { 0xffff2a34 }, blueKey { 0xff2f66c8 }, redKey { 0xffd23232 }, blackKey { 0xff111214 };
+const juce::Colour red { 0xffff2a34 }, blueKey { 0xff1b56cc }, redKey { 0xffd81c1c }, blackKey { 0xff050506 };
 const juce::Colour glass { 0xff9aa468 }, dots { 0xff20261a };
-constexpr int small = 30, pad = 26, big = 46;
+constexpr int small = 28, pad = 26, big = 46;
 const juce::String soundFiles { "*.wav;*.aif;*.aiff;*.flac;*.ogg;*.mp3" };
 
 // The display's own signs: bars of one to eight dots, the two repeat signs, a quarter note, and where the peak was.
@@ -69,7 +69,7 @@ void Sp12Editor::addLamps()
 {
     auto lcd = std::make_unique<CharacterScreen> (16, 2, ownSigns, glass, dots);
     screen = lcd.get();
-    addCustom (std::move (lcd), picture.box (1150, 92, 1366, 148).toNearestInt());
+    addCustom (std::move (lcd), picture.box (1148, 92, 1368, 148).toNearestInt());
 
     const auto place = [this] (float px, float py, int which)
     {
@@ -78,14 +78,14 @@ void Sp12Editor::addLamps()
     };
     for (int m = 0; m < 4; ++m)
         place (print::moduleX[(size_t) m], print::moduleLamps, Sp12Engine::setUpLamp + m);
-    place (print::modeLampX, 302, Sp12Engine::songLamp);
-    place (print::modeLampX, 342, Sp12Engine::segmentLamp);
+    place (print::modeLampX, 300, Sp12Engine::songLamp);
+    place (print::modeLampX, 340, Sp12Engine::segmentLamp);
     for (int i = 0; i < 3; ++i)
         place (print::lampColumn, print::performLamps[(size_t) i], Sp12Engine::tuneLamp + i);
     for (int b = 0; b < numBanks; ++b)
         place (print::lampColumn, print::bankLamps[(size_t) b], Sp12Engine::bankLamp + b);
-    place (print::runX, 521, Sp12Engine::runLamp);
-    place (print::recordX, 521, Sp12Engine::recordLamp);
+    place (print::runX, 535, Sp12Engine::runLamp);
+    place (print::recordX, 535, Sp12Engine::recordLamp);
 }
 
 LedButton& Sp12Editor::key (Key k, float px, float py, int height, juce::Colour plastic, const juce::String& hint)

@@ -64,6 +64,8 @@ void Sp12Processor::readPanel()
 {
     bank.takeNew ([this] (int sound, SampleBank::View values) noexcept
     {
+        if ((newInPlace.fetch_and (~(1u << sound)) >> sound & 1u) != 0)
+            engine.forgetCut (sound); // how the one before was cut
         engine.setSound (sound, values, ! values.empty() && values.data() != recording (sound).data());
     });
     kit.exchange ([this] (const Kit& k) { engine.setKit (k); }, [this]() -> const Kit& { return engine.currentKit(); }, [this] { return engine.kitCounter(); });
@@ -126,7 +128,7 @@ void Sp12Processor::timerCallback()
     auto& input = engine.sampler();
     if (input.stateNow() == Sp12Sampler::State::done)
     {
-        store (engine.sampledInto(), "Sample", input.recording());
+        storeNew (engine.sampledInto(), "Sample", input.recording());
         input.fetched();
     }
 
@@ -184,6 +186,15 @@ juce::Result Sp12Processor::store (int sound, const juce::String& name, SampleBa
     return result;
 }
 
+juce::Result Sp12Processor::storeNew (int sound, const juce::String& name, SampleBank::Values values)
+{
+    newInPlace.fetch_or (1u << sound); // before the audio thread can take it
+    const auto result = store (sound, name, std::move (values));
+    if (result.failed())
+        newInPlace.fetch_and (~(1u << sound));
+    return result;
+}
+
 juce::Result Sp12Processor::loadSound (int sound, const juce::File& file)
 {
     std::vector<float> read;
@@ -191,7 +202,7 @@ juce::Result Sp12Processor::loadSound (int sound, const juce::File& file)
         return result;
     SampleBank::Values values (read.size());
     std::transform (read.begin(), read.end(), values.begin(), [] (float v) { return (std::int16_t) (circuit::twelveBits (std::isfinite (v) ? v : 0.0f) * 32768.0f); });
-    return store (sound, file.getFileNameWithoutExtension(), std::move (values));
+    return storeNew (sound, file.getFileNameWithoutExtension(), std::move (values));
 }
 
 juce::String Sp12Processor::soundName (int sound) const
@@ -210,10 +221,29 @@ void Sp12Processor::writeExtraState (juce::ValueTree& state) const
 
 void Sp12Processor::readExtraState (const juce::ValueTree& state)
 {
+    const bool hasSounds = bank.isIn (state);
+    if (hasSounds)
+        newInPlace = 0;
     bank.read (state);
-    kit.read (state, kitProperty, [] (Kit& loaded) { return loaded.repair(); });
+    kit.read (state, kitProperty, [&] (Kit& loaded)
+    {
+        if (! loaded.repair())
+            return false;
+        if (! hasSounds) // Init
+        {
+            auto k = kit.latest();
+            k.takeMixesOf (loaded);
+            loaded = k;
+        }
+        return true;
+    });
     RecorderProcessor::readExtraState (state);
 }
 
-void Sp12Processor::applyPresetExtras (const omega::FactoryPreset& preset) { kit.put (kitOf (preset.name)); }
+void Sp12Processor::applyPresetExtras (const omega::FactoryPreset& preset) 
+{
+    auto k = kit.latest();
+    k.takeMixesOf (kitOf (preset.name));
+    kit.put (k);
+}
 } // namespace omega::sp12

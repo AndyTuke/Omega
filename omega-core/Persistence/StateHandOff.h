@@ -48,14 +48,16 @@ public:
         hasIncoming = true;
     }
 
+    State latest() const noexcept
+    {
+        const juce::SpinLock::ScopedLockType locked (lock);
+        return saved;
+    }
+
     // The host's thread.
     void write (juce::ValueTree& tree, const juce::Identifier& property) const
     {
-        State copy;
-        {
-            const juce::SpinLock::ScopedLockType locked (lock);
-            copy = saved;
-        }
+        const State copy = latest();
         tree.setProperty (property, juce::MemoryBlock (&copy, sizeof (copy)).toBase64Encoding(), nullptr);
     }
     // accept says whether it is one of ours, and may put it right. What does not fit is left alone.

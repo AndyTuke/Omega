@@ -11,7 +11,7 @@ namespace omega::sp12
 {
 namespace
 {
-constexpr float outputGain = 1.0f; // for the family's loudness
+constexpr float outputGain = 1.3f; // for the family's loudness
 constexpr float squared (float v) noexcept { return v * v; }
 } // namespace
 
@@ -240,6 +240,11 @@ void Sp12Engine::playTick() noexcept
     const auto now = player.tick();
     if (const int every = clicks[player.isSong() ? player.trigger() : notes.metronome]; every > 0 && (int) now % every == 0)
         click.start ((int) now % s.ticksPerBar() == 0 ? 1.0f : 0.45f);
+    if (auto& r = notes.segments[(std::size_t) player.segment()].recorded; recording && r == 0) // another one was chosen meanwhile
+    {
+        r = 1;
+        ++edits;
+    }
     if (recording && erasing != 0 && Sp12Recorder::erase (notes, player.segment(), now, erasing))
         ++edits;
     if (rolling != 0)

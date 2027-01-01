@@ -589,7 +589,27 @@ void testSampling()
     r.key (keySetUp);
     r.engine.setHasInput (false);
     r.keys ({ keySample, 7 });
-    CHECK (r.says ("No input"));
+    CHECK (r.says ("No audio input"));
+}
+
+// Another segment chosen while it records: that one is recorded into, and plays afterwards.
+void testRecordingOnward()
+{
+    Rig r;
+    r.key (keyRun, true);
+    r.pad (0);
+    r.play (0.5);
+    r.keys ({ 1, 7 });
+    CHECK (r.says (">17"));
+    r.play (4.0);
+    CHECK (r.says ("Seg 17"));
+    r.pad (2);
+    r.play (0.1);
+    r.key (keyRun);
+    CHECK (r.memory().segment == 17 && r.memory().current().count == 1);
+    r.key (keyRun);
+    r.play (1.0);
+    CHECK (r.engine.isPlaying());
 }
 
 // ---- With a host, damaged memories, and any key at any time
@@ -679,6 +699,7 @@ int main()
     testSounds();
     testRetriggers();
     testRecording();
+    testRecordingOnward();
     testSegmentKeys();
     testSongs();
     testSetUp();

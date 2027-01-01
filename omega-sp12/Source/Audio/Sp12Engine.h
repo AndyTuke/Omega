@@ -78,6 +78,7 @@ public:
     unsigned kitCounter() const noexcept { return kitEdits; }
 
     // ---- The recordings. What was there before is not touched again once this returns.
+    void forgetCut (int place) noexcept { kit.cuts[(std::size_t) place] = {}; trimmed[(std::size_t) place] = false; ++kitEdits; }
     void setSound (int place, std::span<const std::int16_t>, bool isOwn) noexcept;
     bool takeOrder (Order& o) noexcept { return orders.pop (o); } // the message thread's
     Sp12Sampler& sampler() noexcept { return input; }

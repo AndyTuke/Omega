@@ -148,6 +148,8 @@ void SampleBank::write (juce::ValueTree& state) const
     state.appendChild (all, nullptr); // with none in it too: that says there were none
 }
 
+bool SampleBank::isIn (const juce::ValueTree& state) { return state.getChildWithName (samplesType).isValid(); }
+
 void SampleBank::read (const juce::ValueTree& state)
 {
     const auto all = state.getChildWithName (samplesType);

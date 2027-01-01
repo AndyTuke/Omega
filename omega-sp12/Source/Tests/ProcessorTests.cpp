@@ -137,7 +137,7 @@ void soundsOfOnesOwn()
     p->prepareToPlay (rate, block);
     run (*p, 2);
     keys (*p, { keySample, 7 });
-    CHECK (says (*p, "No input")); // nothing is plugged in
+    CHECK (says (*p, "No audio input")); // nothing is plugged in
     keys (*p, { keyEnter, keySample });
     auto layout = p->getBusesLayout();
     layout.inputBuses.getReference (0) = juce::AudioChannelSet::stereo();
@@ -166,7 +166,7 @@ void soundsOfOnesOwn()
     }
     CHECK (p->loadSound (user2, file).wasOk());
     CHECK (p->loadSound (cowbell, file).wasOk());
-    file.deleteFile();
+    const auto again = file;
     run (*p, 3);
     CHECK (note (*p, 61) > 0.1f);
     keys (*p, { keySetUp, 2, 3, 1, 3 });
@@ -180,6 +180,27 @@ void soundsOfOnesOwn()
     run (*q, 3);
     CHECK (q->soundName (cowbell) == p->soundName (cowbell) && q->soundName (user1) == "Sample");
     CHECK (note (*q, 60) > 0.02f && note (*q, 61) > 0.1f);
+
+    // Cut short, it stays so through a preset and Init; a new sound in its place is whole.
+    keys (*q, { keySetUp, 1, 9, 2, keyEnter });
+    set (*q, "slider4", 0.0f);
+    set (*q, "slider3", 0.1f);
+    run (*q, 3);
+    const auto screen = shows (*q);
+    CHECK (screen.find ("E=0") != std::string::npos);
+    const auto cutShows = [&] { keys (*q, { keySetUp, keySetUp, 1, 9, 2, keyEnter }); return shows (*q) == screen; };
+    CHECK (cutShows());
+    q->applyFactoryPreset (1);
+    run (*q, 40);
+    CHECK (cutShows());
+    q->restoreDefaultSound();
+    run (*q, 40);
+    CHECK (cutShows());
+    CHECK (q->loadSound (user2, again).wasOk());
+    run (*q, 3);
+    CHECK (! cutShows());
+    again.deleteFile();
+    key (*q, keySetUp);
 
     // A preset leaves them, and deleting brings the cowbell back.
     q->applyFactoryPreset (1);
@@ -216,6 +237,8 @@ void everythingIsSaved()
     CHECK (run (*b, 100) < 1.0e-3f); // it does not start by itself
     CHECK (says (*b, "Seg 40") && says (*b, "091.5"));
     CHECK (shows (*b) == shows (*a));
+    set (*b, "metronome", 0.0f);
+    run (*b, 20);
     key (*b, keyRun);
     const float played = run (*b, 400);
     CHECK (played > 1.0e-4f && played < 0.1f); // the cowbell, turned down

@@ -31,6 +31,7 @@ Thirty-five Windows plugins modelled on hardware instruments, and **Omega Rack**
 | **Omega BMX** | Behringer BMX, after the Oberheim DMX | Sampled drum machine with the DMX's stepped 8-bit sound; the recordings are our own |
 | **Omega LmDrum** | Behringer LM DRUM, after the Linn LM-2 LinnDrum | Sampled drum machine with the LinnDrum's bright 8-bit sound; the recordings are our own |
 | **Omega Drumtraks** | Sequential Circuits Drumtraks Model 400 | Digital drum machine of 1983: thirteen sounds, each with its own tuning and volume, on six channels worked out from the circuit, 99 patterns recorded as you play them and 99 songs; the recordings are our own |
+| **Omega SP-12** | E-mu Systems SP-12 | 12-bit sampling drum machine of 1985: twenty-four sounds of our own and eight of yours, sampled or loaded, on eight channels with the original's filters, 100 segments recorded as you play them, 100 songs and eight mixes |
 | **Omega Volca Sample** | Korg volca sample | Lo-fi sample drum machine: ten parts, a hundred sounds of our own and room for yours, and sequences that remember every knob on every step |
 | **Omega Volca Beats** | Korg volca beats | Ten-part drum machine: six analogue-style drums and four rough little recordings of our own, a stutter that turns any hit into a roll or an echo, and sequences of up to 64 steps |
 | **Omega Volca Bass** | Korg volca bass | Bass machine with three oscillators that play one line together, or two, or three of their own, through the diode filter of a 1974 synthesizer, with sequences of up to 64 steps |
@@ -94,37 +95,38 @@ Click one to see it larger.
 </tr>
 <tr>
 <td align="center" width="50%"><a href="docs/images/drumtraks.jpg"><img src="docs/images/drumtraks.jpg" alt="Omega Drumtraks"></a><br><b>Omega Drumtraks</b></td>
+<td align="center" width="50%"><a href="docs/images/sp12.jpg"><img src="docs/images/sp12.jpg" alt="Omega SP-12"></a><br><b>Omega SP-12</b></td>
+</tr>
+<tr>
 <td align="center" width="50%"><a href="docs/images/boomchick.jpg"><img src="docs/images/boomchick.jpg" alt="Omega Boom Chick"></a><br><b>Omega Boom Chick</b></td>
-</tr>
-<tr>
 <td align="center" width="50%"><a href="docs/images/volcasample.jpg"><img src="docs/images/volcasample.jpg" alt="Omega Volca Sample"></a><br><b>Omega Volca Sample</b></td>
+</tr>
+<tr>
 <td align="center" width="50%"><a href="docs/images/volcabeats.jpg"><img src="docs/images/volcabeats.jpg" alt="Omega Volca Beats"></a><br><b>Omega Volca Beats</b></td>
-</tr>
-<tr>
 <td align="center" width="50%"><a href="docs/images/volcabass.jpg"><img src="docs/images/volcabass.jpg" alt="Omega Volca Bass"></a><br><b>Omega Volca Bass</b></td>
+</tr>
+<tr>
 <td align="center" width="50%"><a href="docs/images/volcanubass.jpg"><img src="docs/images/volcanubass.jpg" alt="Omega Volca Nubass"></a><br><b>Omega Volca Nubass</b></td>
-</tr>
-<tr>
 <td align="center" width="50%"><a href="docs/images/volcakeys.jpg"><img src="docs/images/volcakeys.jpg" alt="Omega Volca Keys"></a><br><b>Omega Volca Keys</b></td>
+</tr>
+<tr>
 <td align="center" width="50%"><a href="docs/images/volcafm.jpg"><img src="docs/images/volcafm.jpg" alt="Omega Volca FM"></a><br><b>Omega Volca FM</b></td>
-</tr>
-<tr>
 <td align="center" width="50%"><a href="docs/images/volcakick.jpg"><img src="docs/images/volcakick.jpg" alt="Omega Volca Kick"></a><br><b>Omega Volca Kick</b></td>
+</tr>
+<tr>
 <td align="center" width="50%"><a href="docs/images/volcadrum.jpg"><img src="docs/images/volcadrum.jpg" alt="Omega Volca Drum"></a><br><b>Omega Volca Drum</b></td>
-</tr>
-<tr>
 <td align="center" width="50%"><a href="docs/images/volcamodular.jpg"><img src="docs/images/volcamodular.jpg" alt="Omega Volca Modular"></a><br><b>Omega Volca Modular</b></td>
+</tr>
+<tr>
 <td align="center" width="50%"><a href="docs/images/seq1601.jpg"><img src="docs/images/seq1601.jpg" alt="Omega 1601"></a><br><b>Omega 1601</b></td>
-</tr>
-<tr>
 <td align="center" width="50%"><a href="docs/images/bq10.jpg"><img src="docs/images/bq10.jpg" alt="Omega BQ-10"></a><br><b>Omega BQ-10</b></td>
+</tr>
+<tr>
 <td align="center" width="50%"><a href="docs/images/sq1.jpg"><img src="docs/images/sq1.jpg" alt="Omega SQ-1"></a><br><b>Omega SQ-1</b></td>
-</tr>
-<tr>
 <td align="center" width="50%"><a href="docs/images/rs9.jpg"><img src="docs/images/rs9.jpg" alt="Omega RS-9"></a><br><b>Omega RS-9</b></td>
-<td align="center" width="50%"><a href="docs/images/oxione.jpg"><img src="docs/images/oxione.jpg" alt="Omega OXI ONE MKII"></a><br><b>Omega OXI ONE MKII</b></td>
 </tr>
 <tr>
+<td align="center" width="50%"><a href="docs/images/oxione.jpg"><img src="docs/images/oxione.jpg" alt="Omega OXI ONE MKII"></a><br><b>Omega OXI ONE MKII</b></td>
 <td align="center" width="50%"><a href="docs/images/sq64.jpg"><img src="docs/images/sq64.jpg" alt="Omega SQ-64"></a><br><b>Omega SQ-64</b></td>
 </tr>
 </table>
@@ -178,6 +180,7 @@ These have a user manual of their own, in their zip:
 - [Omega BMX](docs/bmx/Omega%20BMX%20User%20Manual.docx)
 - [Omega LmDrum](docs/lmdrum/Omega%20LmDrum%20User%20Manual.docx)
 - [Omega Drumtraks](docs/drumtraks/Omega%20Drumtraks%20User%20Manual.docx)
+- [Omega SP-12](docs/sp12/Omega%20SP-12%20User%20Manual.docx)
 - [Omega Boom Chick](docs/boomchick/Omega%20Boom%20Chick%20User%20Manual.docx)
 - [Omega RD-8](docs/rd8/Omega%20RD-8%20User%20Manual.docx)
 - [Omega RD-9](docs/rd9/Omega%20RD-9%20User%20Manual.docx)
