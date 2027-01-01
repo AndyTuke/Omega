@@ -299,7 +299,8 @@ void DrumtraksEngine::pressKey (Key key, bool together) noexcept
         if (composer.function() != eraseInstrument)
             erasing = 0;
         edits += a.changed ? 1u : 0u;
-        if (running && (a.switched || (a.changed && player.hasEnded())))
+        // Following the song, a pattern that was empty begins once there is something in it, or something to come.
+        if (running && (a.switched || (player.hasEnded() && (a.changed || isOfRecording (composer.function())))))
             restart();
     }
 }
@@ -330,7 +331,7 @@ Display4 DrumtraksEngine::display() const noexcept
 {
     if (fullLeft > 0)
         return { 'F', 'U', 'L', 'L' };
-    auto d = composer.display (notes, player, isPlaying(), nearestTempo (bpm()));
+    auto d = composer.display (notes, player, isPlaying(), tempoNow());
     if (settingLeft > 0)
     {
         const int value = (int) std::lround (settings.knobs[(size_t) settingShown]);

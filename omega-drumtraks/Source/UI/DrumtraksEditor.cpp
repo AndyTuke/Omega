@@ -151,8 +151,7 @@ void DrumtraksEditor::key (Key k, float px, float py, int height, juce::Colour p
 // A song's tempo change takes the key itself; otherwise it moves the tempo parameter to the next of the speeds there are.
 void DrumtraksEditor::stepTempo (Key k)
 {
-    processor.keyMoved (k, true, false);
-    processor.keyMoved (k, false, false);
+    processor.keyMoved (k, true, false); // the display shows the tempo until the key is let go
     auto* p = parameter (knobSpecs[tempo].id);
     if (processor.view().setsSongTempo || p == nullptr)
         return;
@@ -167,11 +166,13 @@ void DrumtraksEditor::tempoKey (Key k, bool down)
     heldFor = 0;
     if (down)
         stepTempo (k);
+    else
+        processor.keyMoved (k, false, false);
 }
 
 void DrumtraksEditor::addKeys()
 {
-    button (322, 405, small, blackPlastic, "SAVE: the original saved its memory on a cassette. Here it is in the project; this saves the sound as a preset").onDown = [this] (bool) { savePreset(); };
+    button (322, 405, small, blackPlastic, "SAVE: the original saved its memory on a cassette. Here it is in the project; this saves it all as a preset, patterns and songs too").onDown = [this] (bool) { savePreset(); };
     button (388, 405, small, blackPlastic, "LOAD: presets are at the top of the window; patterns and songs come with the project").onDown = [] (bool) {};
     for (const auto& [k, x] : { std::pair { keySlower, 320.0f }, std::pair { keyFaster, 386.0f } })
     {
@@ -179,8 +180,8 @@ void DrumtraksEditor::addKeys()
         b.onDown = [this, k = k] (bool) { tempoKey (k, true); };
         b.onUp = [this, k = k] { tempoKey (k, false); };
     }
-    key (keySongs, 496, 380, small, blackPlastic, "SELECT SONG FUNCTIONS: each press goes to the next of the first four. From patterns, it goes to songs");
-    key (keyEnter, 568, 537, small, blackPlastic, "ENTER: in BUILD MODE, puts the pattern or the change into the song, and goes to the next step");
+    key (keySongs, 496, 380, small, blackPlastic, "SELECT SONG FUNCTIONS: each press goes to the next of the first four. From patterns, it goes to songs. Once ENTER has begun BUILD MODE, it goes round the five under it");
+    key (keyEnter, 568, 537, small, blackPlastic, "ENTER: with BUILD MODE chosen, begins building the song. Then it puts the pattern or the change into the song and goes to the next step; at the end, it is done");
     key (keyPatterns, 974, 380, small, blackPlastic, "SELECT PATTERN FUNCTIONS: each press goes to the next. To record: choose a pattern, RECORD MODE, RUN/STOP, and play the drums");
 
     for (int i = 0; i < 9; ++i)

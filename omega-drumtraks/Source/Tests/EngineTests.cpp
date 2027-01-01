@@ -598,6 +598,21 @@ void followsTheHost()
     rig.engine.setHostTransport (4.2, 120.0, true);
     rig.play (0.05);
     CHECK (rig.engine.isPlaying() && rig.engine.song().pattern() == 3);
+
+    // An empty one begins as soon as it is to be recorded.
+    rig.keys ({ 7, 7 });
+    at (4.0);
+    CHECK (! rig.engine.isPlaying());
+    rig.to (recordMode);
+    rig.engine.setHostTransport (4.5, 120.0, true);
+    rig.play (0.05);
+    CHECK (rig.engine.isRecording() && rig.engine.song().pattern() == 77);
+
+    // While SLOWER or FASTER is down, the display is the tempo.
+    rig.engine.pressKey (keySlower, false);
+    CHECK (rig.shows() == "T120");
+    rig.engine.releaseKey (keySlower);
+    CHECK (rig.shows() != "T120");
 }
 
 void midiClockPlaysIt()

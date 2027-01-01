@@ -19,8 +19,8 @@ First version built 2027-01-01, panel and rack slot included; waiting for the ow
 | 2027-01-01 | Two keys at once with a mouse | A right click on a drum is the drum with ACCENT; a right click on an arrow is both arrows, which shows the memory left |
 | 2027-01-01 | SLOWER and FASTER | Step the tempo through the original's table, and go on while held. In TEMPO CHANGE at a song's first step they set the song's own tempo |
 | 2027-01-01 | The word TEMPO | A click on it chooses between the DAW's tempo and its own. Following the DAW, a song's tempo changes do nothing |
-| 2027-01-01 | The cassette | SAVE saves the sound as a preset; LOAD says where presets are. Patterns and songs are the project's |
-| 2027-01-01 | Presets | Volumes, tunings and tempo only; they leave patterns and songs alone |
+| 2027-01-01 | The cassette | SAVE saves a preset; LOAD says where presets are. Patterns and songs are the project's |
+| 2027-01-01 | Presets | The six that come with it hold volumes, tunings and tempo, and leave patterns and songs alone. One you save holds your patterns and songs too |
 | 2027-01-01 | What a project does not keep | The menu's place and a number half typed |
 | 2027-01-01 | A new project | Has 16 patterns of our own, 00 to 15, and song 00 that plays some of them |
 | 2027-01-01 | Loudness | Levelled by its own pattern, accents and all, at the family's -20 LUFS with no peak in the part that bends |

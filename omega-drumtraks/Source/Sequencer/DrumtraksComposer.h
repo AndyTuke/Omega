@@ -53,7 +53,7 @@ public:
 
     Function function() const noexcept { return now; }
     bool setsSongTempo() const noexcept { return now == buildTempo && place == 0; } // SLOWER and FASTER are the song's just now
-    Display4 display (const Memory&, const DrumtraksPlayer&, bool running, int tempo) const noexcept;
+    Display4 display (const Memory&, const DrumtraksPlayer&, bool running, int beatsPerMinute) const noexcept;
 
 private:
     void go (Function) noexcept;

@@ -293,7 +293,7 @@ DrumtraksComposer::Answer DrumtraksComposer::enter (Memory& m) noexcept
     return a;
 }
 
-Display4 DrumtraksComposer::display (const Memory& m, const DrumtraksPlayer& player, bool running, int tempo) const noexcept
+Display4 DrumtraksComposer::display (const Memory& m, const DrumtraksPlayer& player, bool running, int beatsPerMinute) const noexcept
 {
     Display4 d { ' ', ' ', ' ', ' ' };
     const auto writeTempo = [&d] (int bpm)
@@ -304,7 +304,7 @@ Display4 DrumtraksComposer::display (const Memory& m, const DrumtraksPlayer& pla
     };
     if (showsTempo)
     {
-        writeTempo (tempo);
+        writeTempo (beatsPerMinute);
         return d;
     }
     const auto& p = m.patternAt (m.pattern);
