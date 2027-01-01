@@ -24,6 +24,8 @@ on:
 jobs:
   choose:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # for the tag
     outputs:
       devices: ${{ steps.list.outputs.devices }}
       tag: ${{ steps.list.outputs.tag }}
@@ -49,6 +51,10 @@ jobs:
           # A second release on one day is one of its own, 2026-12-28.2, so that its text and its source are its own too.
           day=$(date -u +%Y-%m-%d); tag=$day; n=1
           while gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; do n=$((n + 1)); tag=$day.$n; done
+          # The tag is made now: once a later commit has changed a workflow, GitHub lets no workflow make one at this commit.
+          # One left by a run that failed is moved here.
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" >/dev/null ||
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$tag" -f sha="$GITHUB_SHA" -F force=true >/dev/null
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
   build:
@@ -155,5 +161,5 @@ jobs:
               echo
               echo "Unofficial fan project, not made by or connected with Moog Music, Behringer, Sequential, ARP, Pearl, Simmons, Korg, Roland, Linn, Cre8audio, OXI Instruments or Oberheim."
             } > notes.md
-            gh release create "$TAG" --target "$GITHUB_SHA" --title "Omega $TAG" --notes-file notes.md $(ls dist/*.zip carried/*.zip 2>/dev/null)
+            gh release create "$TAG" --verify-tag --title "Omega $TAG" --notes-file notes.md $(ls dist/*.zip carried/*.zip 2>/dev/null)
           fi

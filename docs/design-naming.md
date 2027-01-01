@@ -41,6 +41,7 @@ Owner: the `architecture-steward` (Ted). Read before naming a class, file, folde
 | OXI Instruments OXI ONE MKII | Omega OXI ONE MKII | `omega-oxione` | `omega::oxione` | `oxione` | `Oqg8` | `com.transwarp.omega-oxione` | `docs/oxione/` |
 | Roland TB-303 | Omega TB-303 | `omega-tb303` | `omega::tb303` | `tb303` | `Ot33` | `com.transwarp.omega-tb303` | `docs/tb303/` |
 | Korg SQ-64 | Omega SQ-64 | `omega-sq64` | `omega::sq64` | `sq64` | `Os64` | `com.transwarp.omega-sq64` | `docs/sq64/` |
+| Roland MC-202 MicroComposer | Omega MC-202 | `omega-mc202` | `omega::mc202` | `mc202` | `O202` | `com.transwarp.omega-mc202` | `docs/mc202/` |
 | none (container) | Omega Rack | `omega-rack` | `omega::rack` | (not an instrument) | `Orck` | `com.transwarp.omega-rack` | `docs/rack/` |
 
 **A device is called what the original is called.** Owner, 2026-12-30: "Dont rename the devices, give them the original name of the item we are cloning, when I share we will use the json name file to rename them all".
@@ -72,7 +73,7 @@ Every product's `Source/` has the same eight folders, empty ones kept with a `.g
 
 ## Targets
 
-- Plugin target: the folder name (`omega-dfam`). An instrument's library: `<folder>-instrument` (`omega-dfam-instrument`). Shared libraries: `omega-<what>` (`omega-juce`, `omega-core`, `omega-effects`). All STATIC. Test executables: `<folder>-tests`, `<folder>-<area>-tests`; panel previews `<folder>-preview`.
+- Plugin target: the folder name (`omega-dfam`). An instrument's library: `<folder>-instrument` (`omega-dfam-instrument`). Shared libraries: `omega-<what>` (`omega-juce`, `omega-core`, `omega-effects`), all STATIC; `omega-juce-settings` holds only JUCE's settings, no code. Test executables: `<folder>-tests`, `<folder>-<area>-tests`; panel previews `<folder>-preview`.
 - A product's pictures: library `<folder>-art` (`omega-rd9-art`). Its generated header and namespace are the same words with underscores: `#include <omega_rd9_art.h>`, `omega_rd9_art::facerd9_jpg` and `facerd9_jpgSize` (JUCE drops the hyphen). The shared parts are `omega-panel-art`, `PanelArtData.h`, `omega_panel_art`.
 
 ## Code
@@ -92,5 +93,6 @@ Every product's `Source/` has the same eight folders, empty ones kept with a `.g
 - The grid sequencer (ruling 2026-12-30): for the Omega OXI ONE MKII. Its classes start `OxiOne`, its state type is `OmegaOxiOne`. A **sequencer** is one of its eight, a **track** a row inside one, a **lane** one row of values, a **mode** how a sequencer plays. New in omega-core with it: `PatternShelf` (`Sequencer/PatternShelf.h`), `omega::ui::PadGrid` (`UI/PadGrid.h`), `omega::ui::PixelScreen` (`UI/PixelScreen.h`). What each is for: [design-plugin-family.md](design-plugin-family.md), "The grid sequencer".
 - The 64-pad sequencer (ruling 2026-12-30): the Omega SQ-64's classes start `Sq64`, its state type is `OmegaSq64`. It is no relation of the Omega SQ-1 (`sq1`): they share no id, class or code, and text always says SQ-1 or SQ-64 in full, never "the SQ". A **line** is what plays one pattern: tracks A to C are a line each, track D sixteen. Shared by it and the OXI ONE, all `omega::` in `Sequencer/`: `Cell` (`Cell.h`), `NoteSet` (`NoteSet.h`), `ScaleOnRoot` (`ScaleOnRoot.h`), `StepOrder` (`StepOrder.h`), `when::` (`StepConditions.h`), `ActionQueue` (`ActionQueue.h`), `HeldNotes` (`HeldNotes.h`), `StrikeGate` (`StrikeGate.h`), `BeatClock` (`BeatClock.h`); and `textOf` / `readInto` (`Persistence/CellText.h`). What each is for: [design-plugin-family.md](design-plugin-family.md), "The 64-pad sequencer".
 - Bass line machines (ruling 2026-12-30), all `omega::bassline::`: `Model` is `plain`, `modded` or `original`; `BassLineCircuit` (`Audio/BassLineCircuit.h`) is the voice of all three, from the original's circuit; `BassLinePanel` (`UI/BassLinePanel.h`, `.cpp`) is what every machine's window shares, and `BassLineEditor` the TD-3 pair's. The Omega TB-303's classes start `Tb303`, its state type is `OmegaTb303`. What each is for: [design-plugin-family.md](design-plugin-family.md), "Bass line machines".
+- The MicroComposer (ruling 2027-01-01): the Omega MC-202's classes start `Mc202`, its state type is `OmegaMc202`. A **channel** is one of its two note lists, an **event** one entry in a list (a note or rest with its step and gate times), a **measure** what its bar marks divide a list into. New in omega-core with it: `OtaLadder` (`Audio/OtaLadder.h`). What each is for: [design-plugin-family.md](design-plugin-family.md), "The MicroComposer".
 - A class of ours around vendored code is named for what it does, never after the library or its maker (`Reverb`, `MacroOscillator`).
 - Use the neutral term in omega-core (`voice`, `step`, `jack`, `channel`) and the instrument's own term only in product code.

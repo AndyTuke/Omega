@@ -24,8 +24,9 @@ A family of Windows VST3 + CLAP synth and sequencer plugins, each modelled on a 
 | Step sequencer (being written) | Korg SQ-1 (MK2) | Two rows of eight steps, played one after the other, in turn or side by side, with a voltage and a gate for each row. No sound of its own. |
 | The Volca range | Korg volca beats, bass, keys, fm, kick, nubass, drum, modular | Eight small instruments with sequences of up to 64 steps that remember every knob. Names: [design-naming.md](design-naming.md). |
 | Grid sequencer (OXI ONE MKII) | OXI Instruments OXI ONE MKII | Eight sequencers on a 16 by 8 pad grid, each in one of nine modes, with eight voltage and eight gate sockets. No sound of its own. |
-| Bass line synth (to be written) | Roland TB-303 | One oscillator, a diode filter and a pattern sequencer with accent and slide, worked out from the original's circuit. |
+| Bass line synth | Roland TB-303 | One oscillator, a diode filter and a pattern sequencer with accent and slide, worked out from the original's circuit. |
 | Poly sequencer | Korg SQ-64 | Three melody tracks of up to eight notes a step and sixteen drum tracks, 64 steps each, with voltage, gate and trigger sockets. No sound of its own. |
+| Mono synth with a note recorder (to be written) | Roland MC-202 MicroComposer | One oscillator with a sub oscillator, a four-stage filter and an envelope, and a memory of two channels of notes, each with its own step and gate times. The second channel plays another instrument. |
 | Omega Rack (owner name, 2026-12-23) | none (an Omega container) | Eight slots, each holding any Omega instrument or nothing, patched together with cables, with a basic mixer. Plugin and Standalone. See "Hosting instruments: Omega Rack" below and [rack/design.md](rack/design.md). |
 
 Product names, plugin codes and folder names are set by the owner and recorded in [design-naming.md](design-naming.md) before a product folder is created.
@@ -49,15 +50,16 @@ The plugins reproduce how the reference instruments **behave and sound**. Panels
 
 | Target | Holds |
 |---|---|
+| `omega-juce-settings` | The one list of JUCE's settings (`JUCE_*`). No code, so INTERFACE |
 | `omega-juce` | JUCE's modules. Passes on their headers and settings, never the modules themselves, whose sources would come along |
 | `omega-core` | Our platform, on top of `omega-juce` |
 | `omega-effects` | The effects that need the reverb library; uses no JUCE |
 | `<folder>-instrument` | One instrument, on top of `omega-core`; linked by its plugin and by the rack |
 | `<folder>` | The plugin: `PluginEntry.cpp`, the generated `BuildVersion.cpp` and JUCE's format wrappers, nothing else. The rack also compiles its own sources here |
 
-The old ruling feared one copy of JUCE code linked into programs built with other settings, and said JUCE had no supported way to do it. The second was wrong: `juce_add_plugin` itself compiles the modules once, into a static library its formats share. The first holds only where a setting changes the code, so these rules keep it from happening:
+The old ruling feared one copy of JUCE code linked into programs built with other settings, and said JUCE had no supported way to do it. The second was wrong: `juce_add_plugin` itself compiles the modules once, into a static library its formats share. The first holds only where a setting changes the code, so these rules keep it from happening (`tests/scripts/check-shared-code.ps1` checks them):
 
-- **JUCE's settings (`JUCE_*`) are set on `omega-juce` only**, and no other target links a `juce::` module (the `juce_recommended_*` flag targets are fine). A second list could differ from the first, and nothing would report it.
+- **JUCE's settings (`JUCE_*`) are set on `omega-juce-settings` only**, which `omega-juce` and each plugin link, and no other target links a `juce::` module (the `juce_recommended_*` flag targets are fine). A second list could differ from the first, and nothing would report it.
 - **No library knows which program it is in.** omega-core and the instruments use no `JucePlugin_*`, no `JUCE_STANDALONE_APPLICATION`, no version and no build stamp. Who a product is comes from `ProductInfo`; the version from `omega::buildVersion()`, defined once per program (the plugin's `BuildVersion.cpp`, or `omega-core/Tests/NoVersion.cpp` in a test without a plugin). Raising a version so leaves the libraries alone.
 - **No INTERFACE library of ours carries sources.** Linked `PUBLIC` to a static library, they are compiled again into every program above it.
 - **At each JUCE update**, search its modules, outside `juce_audio_plugin_client`, for `JucePlugin_`, `JUCE_STANDALONE_APPLICATION` and `JUCE_MODULE_AVAILABLE_juce_audio_plugin_client`. In 9.0.7 what depends on them is for formats and systems Omega does not build (AAX, AU, ARA, iOS, JACK), but for one: the name a screen reader is given for a window without a title, which is the company's in every device. Check too that `omega_add_plugin` still takes `juce::juce_audio_plugin_client` off the plugin: that relies on how `juce_add_plugin` is written.
@@ -204,6 +206,16 @@ The patchable synths (DFAM, Subharmonicon, Mother-32) share `Plugin/SynthProcess
 - **`Audio/BassLineCircuit.h`** is the voice of all three, worked out from the original's published circuit values. It is made for one `Model`; what the other two add (pedal; sub oscillator, soft attack, filter FM, overdrive, sweeps, muffler) runs only in theirs. The engine keeps the clock, the pattern, the gate, the keys and the sockets.
 - **`UI/BassLinePanel`** is a `PanelEditor` with what the keys, words and lights do on every machine and no places. `BassLineEditor` derives from it and stays the TD-3 pair's layout. `Tb303Editor` and `Tb303Print`, in the product, are the TB-303's.
 - What the original has not got (a random pattern, for one) is not on its panel, and its sockets are those its picture shows.
+
+**The MicroComposer** (ruling 2027-01-01, for the Omega MC-202; to be written with it). One synth voice and two channels of notes written as lists, not as a row of steps. `Mc202Processor` derives from `SynthProcessor` and is in the rack's synths.
+
+- **In omega-core:** `Audio/OtaLadder.h`, a low-pass of four OTA stages (the IR3109 kind), beside the transistor and diode ladders. It names no product and has no parameter ids. How much signal and resonance the MC-202 gives it stays in the voice.
+- **In the product:** `Mc202Voice`, `Mc202Engine`, `Mc202Memory` (the two lists), `Mc202Player` (where each channel is, and its gate) and `Mc202Composer` (what the keys do in each mode, and what the display says). All of these are JUCE-free and tested without a window. The lists move to omega-core when a second product wants them.
+- **The memory belongs to the audio thread.** It is plain data of a fixed size. The window sends keys through an `ActionQueue` and reads the display from what the engine publishes, so taps and real-time recording are timed where the clock is. It is saved with `StateHandOff`, with a version number and only after it was checked on reading.
+- **Place is worked out, not counted:** from the song's place and the events' lengths, for each channel alone, so the DAW may jump and a render repeats.
+- **What is a parameter:** every fader, knob and switch, and `run`. The notes, and whether they go round, are the extra state. The mode, the channel shown and the place being edited are not saved.
+- **Sockets**, as on the original's back: `syncIn`, `syncOut1`, `syncOut2`, `kybdCv`, `kybdGate` (EXT KYBD, in), `synthCv`, `synthGate` (BUILT-IN SYNTH, out), `extCv`, `extGate` (EXT SYNTH, out) and `out`. None for tape, calibration, power or phones.
+- **The second channel also goes out as MIDI notes**, with `sendNote` and `sendingNotes()`, as the Boom Chick's tracks do. The first channel plays the voice and sends none.
 
 **The grid sequencer** (ruling 2026-12-30, for the Omega OXI ONE MKII). Eight sequencers, each in one of nine modes, on a 16 by 8 grid; no sound of its own. `OxiOneProcessor` derives from `SequencerProcessor` and is a sequencer in the rack like the others.
 

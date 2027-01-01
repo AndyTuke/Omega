@@ -6,6 +6,10 @@ User-facing changes per plugin. `/notes` adds lines to each product's **Next rel
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.134 · released 1 January 2027
+
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 - **Fixed:** the presets Swing Time and Sequencer As An Oscillator play as meant in a DAW: they run at their own tempo, which their cable shakes. (84)
 
@@ -60,6 +64,10 @@ First release.
 ## Omega Mother-32
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.136 · released 1 January 2027
 
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 - **Improved:** (SHIFT) clicks on and off, so one mouse can record, set accents and reach all eight banks of patterns. RUN / STOP blinks while recording. (84)
@@ -121,6 +129,10 @@ First release.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.132 · released 1 January 2027
+
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.131 · released 31 December 2026
@@ -174,6 +186,10 @@ First release.
 ## Omega Labyrinth
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.132 · released 1 January 2027
 
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 - **Fixed:** a quick click on BIT FLIP always counts, also while the sequencer is stopped. (84)
@@ -229,6 +245,10 @@ First release.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.133 · released 1 January 2027
+
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.132 · released 31 December 2026
@@ -258,6 +278,10 @@ Nothing yet.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.135 · released 1 January 2027
+
 - **New:** tracks: turn MODE to TRACK WRITE and put patterns in a row to make a song of up to 250 bars, then play it with TRACK PLAY. There are 13, kept with your project. (40)
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
@@ -285,6 +309,10 @@ First version.
 ## Omega LmDrum
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.137 · released 1 January 2027
 
 - **New:** songs: click SONG, then a pad for each pattern. The screen sets how often each plays, and plays the song. There are 16, kept with your project. (40)
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
@@ -318,6 +346,10 @@ First version.
 ## Omega BMX
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.137 · released 1 January 2027
 
 - **New:** songs: click SONG, then a pad for each pattern. The screen sets how often each plays, and plays the song. There are 16, kept with your project. (40)
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
@@ -355,6 +387,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.136 · released 1 January 2027
+
 - **New:** tracks: turn MODE to TRACK WRITE and put patterns in a row to make a song of up to 250 bars, then play it with TRACK PLAY. There are 12, kept with your project. (40)
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 - **Fixed:** in RHYTHM the SCALE, RAND, PST and DEL keys no longer change a pattern of your own that you cannot see. (84)
@@ -384,6 +420,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.133 · released 1 January 2027
+
 - **New:** tracks: turn MODE to TRACK WRITE and put patterns in a row to make a song of up to 250 bars, then play it with TRACK PLAY. There are 8, kept with your project. (40)
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
@@ -408,6 +448,10 @@ First version.
 ## Omega RD-8
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.14 · released 1 January 2027
 
 - **New:** songs: SONG chooses one of 16 and AUTO SCROLL plays it. To write one, light PATTERN, AUTO SCROLL and RECORD, then press a step key for each pattern; LENGTH and DATA set how often it plays. (40)
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
@@ -441,6 +485,10 @@ First version.
 ## Omega RD-9
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.20 · released 1 January 2027
 
 - **New:** songs: SONG chooses one of 16 and AUTO SCROLL plays it. To write one, light PATTERN, AUTO SCROLL and RECORD, then press a step key for each pattern; LENGTH and DATA set how often it plays. (40)
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
@@ -477,6 +525,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.10 · released 1 January 2027
+
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.9 · released 31 December 2026
@@ -503,6 +555,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.10 · released 1 January 2027
+
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 - **Fixed:** notes no longer hang on the synth it plays when the DAW changes its sample rate or buffer size while playing. (86)
 
@@ -526,6 +582,10 @@ First version.
 ## Omega BQ-10
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.9 · released 1 January 2027
 
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 - **Fixed:** notes no longer hang on the synth it plays when the DAW changes its sample rate or buffer size while playing. (86)
@@ -551,6 +611,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.8 · released 1 January 2027
+
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.7 · released 31 December 2026
@@ -570,6 +634,10 @@ First version.
 ## Omega RS-9
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.11 · released 1 January 2027
 
 - **New:** songs: SONG chooses one of 16 and AUTO SCROLL plays it. To write one, light PATTERN, AUTO SCROLL and RECORD, then press a step key for each pattern; LENGTH and DATA set how often it plays. (40)
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
@@ -597,6 +665,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.8 · released 1 January 2027
+
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.7 · released 31 December 2026
@@ -617,6 +689,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.10 · released 1 January 2027
+
 - **New:** five old stickers on the front.
 - **Improved:** tracks are written and checked as on the original: WRITE / NEXT steps through the bars and changes only those you choose something for, and FUNCTION shows the bar's number on the lamps. (79)
 - **New:** play a track from any bar, and mark a bar with BACK to go back to it with D.S. while the track plays. (79)
@@ -633,6 +709,10 @@ First version.
 ## Omega TD-3
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.12 · released 1 January 2027
 
 - **Improved:** tracks are written and checked as on the original: WRITE / NEXT steps through the bars and changes only those you choose something for, and FUNCTION shows the bar's number on the lamps. (79)
 - **New:** play a track from any bar, and mark a bar with BACK to go back to it with D.S. while the track plays. (79)
@@ -661,6 +741,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.12 · released 1 January 2027
+
 - **Improved:** tracks are written and checked as on the original: WRITE / NEXT steps through the bars and changes only those you choose something for, and FUNCTION shows the bar's number on the lamps. (79)
 - **New:** play a track from any bar, and mark a bar with BACK to go back to it with D.S. while the track plays. (79)
 - **Fixed:** turning the group selector while a pattern plays no longer changes it in the middle; the other group comes in when the pattern ends. (79)
@@ -687,6 +771,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.8 · released 1 January 2027
+
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.7 · released 31 December 2026
@@ -699,6 +787,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.8 · released 1 January 2027
+
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.7 · released 31 December 2026
@@ -710,6 +802,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.6 · released 1 January 2027
+
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.5 · released 31 December 2026
@@ -719,6 +815,10 @@ First version.
 ## Omega Volca Bass
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.6 · released 1 January 2027
 
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
@@ -730,6 +830,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.6 · released 1 January 2027
+
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.5 · released 31 December 2026
@@ -740,6 +844,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.6 · released 1 January 2027
+
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.5 · released 31 December 2026
@@ -749,6 +857,10 @@ First version.
 ## Omega Volca FM
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.7 · released 1 January 2027
 
 - **Fixed:** FUNC and then SAVE opens EXPORT, as a right-click on SAVE does. (76)
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
@@ -761,6 +873,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.5 · released 1 January 2027
+
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.4 · released 31 December 2026
@@ -770,6 +886,10 @@ First version.
 ## Omega Volca Drum
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.6 · released 1 January 2027
 
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
@@ -781,6 +901,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.7 · released 1 January 2027
+
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 
 ### v1.0.0.6 · released 31 December 2026
@@ -790,6 +914,10 @@ First version.
 ## Omega Boom Chick
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.8 · released 1 January 2027
 
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 - **Fixed:** notes no longer hang on the synth it plays when the DAW changes its sample rate or buffer size while playing. (86)
@@ -802,6 +930,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.9 · released 1 January 2027
+
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 - **Fixed:** notes no longer hang on the synth it plays when the DAW changes its sample rate or buffer size while playing. (86)
 
@@ -812,6 +944,10 @@ First version.
 ## Omega OXI ONE MKII
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.11 · released 1 January 2027
 
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 - **Fixed:** notes no longer hang on the synth it plays when the DAW changes its sample rate or buffer size while playing. (86)
@@ -824,6 +960,10 @@ First version.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.6 · released 1 January 2027
+
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 - **Fixed:** notes no longer hang on the synth it plays when the DAW changes its sample rate or buffer size while playing. (86)
 - **Fixed:** a key held while the scale or pattern changes ends its own note when you let go. (86)
@@ -835,6 +975,10 @@ First version.
 ## Omega Rack
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.169 · released 1 January 2027
 
 - **Fixed:** deleting a preset no longer loads Init over the sound and patterns you are using. (84)
 - **Improved:** in the RD-8, the RD-9 and the RS-9, the fill key works in bank B from the start: it plays bank A's fill until you write one of your own there.
