@@ -16,11 +16,11 @@ inline const std::vector<omega::FactoryPreset>& factoryPresets()
     static const std::vector<omega::FactoryPreset> presets
     {
         { "As It Left The Shop", { { "volume", 0.73f } }, {} },
-        { "Down A Third",        { { "tempo",  88.0f }, { "volume", 0.69f } }, {} },
+        { "Down A Third",        { { "tempo",  88.0f }, { "volume", 0.70f } }, {} },
         { "Slow And Dusty",      { { "tempo",  82.0f }, { "volume", 0.66f } }, {} },
-        { "Small And Quick",     { { "tempo", 118.0f }, { "volume", 0.78f } }, {} },
-        { "No Filters",          { { "tempo", 104.0f }, { "volume", 0.88f } }, {} },
-        { "Electric Evening",    { { "tempo", 112.0f }, { "volume", 0.75f } }, {} },
+        { "Small And Quick",     { { "tempo", 118.0f }, { "volume", 0.83f } }, {} },
+        { "No Filters",          { { "tempo", 104.0f }, { "volume", 0.97f } }, {} },
+        { "Electric Evening",    { { "tempo", 112.0f }, { "volume", 0.73f } }, {} },
     };
     return presets;
 }
@@ -42,7 +42,7 @@ inline Kit kitOf (const char* preset) noexcept
     if (is ("Down A Third"))
     {
         move (-4, 1);
-        level ({ bass1, bass2 }, 28);
+        level ({ bass1, bass2 }, 25);
     }
     else if (is ("Slow And Dusty"))
     {
@@ -61,7 +61,8 @@ inline Kit kitOf (const char* preset) noexcept
     else if (is ("Small And Quick"))
     {
         move (5, -4);
-        level ({ bass1, bass2 }, 27);
+        level ({ bass1, bass2 }, 23);
+        level ({ hihat1, hihat2, hihat3 }, 20);
     }
     else if (is ("No Filters"))
     {
