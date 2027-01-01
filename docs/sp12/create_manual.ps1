@@ -206,7 +206,7 @@ P "Choose the bank with SELECT before you click the play key. The lamp at MULTI 
 # -- 6. Playing Segments ---------------------------------------------------------------
 H1 "6. Playing Segments"
 P "SONG/SEGMENT changes between songs and segments, and its two lamps show where you are. When you go from a song to segments, they take over the tempo of the song."
-P "To choose a segment, type its two figures, 00 to 99, or use the arrow keys. RUN/STOP starts and stops it, always from the beginning, and it goes round and round. If you choose another one while it plays, that waits for the end; the display shows its number after a > sign."
+P "To choose a segment, type its two figures, 00 to 99, or use the arrow keys. RUN/STOP starts and stops it, always from the beginning, and it goes round and round. If you choose another one while it plays, that waits for the end; the display shows its number after a > sign, as in Bar 01 Bt 01 >17."
 P "At rest, the display shows the number of bars and the time signature, or Empty. While it plays, it shows the bar and the beat."
 P "In segment mode you hear the metronome whenever something plays, not only as you record. To end that, turn METRONOME VOLUME down, or switch it off; see The Metronome."
 
@@ -239,7 +239,7 @@ Bullet "Play BASS 1 with the clicks. It is recorded at once, and comes back in t
 Bullet "Add the other sounds, in as many rounds as you like, and use SELECT for the other banks."
 Bullet "Click RUN/STOP to stop, and again to hear it."
 P "What you record is added to what is there. To record more later, click RECORD/EDIT while the segment plays; click it again to stop recording and go on listening. If you click RECORD/EDIT while nothing plays, it waits for RUN/STOP."
-P "Stop before you choose another segment to record into."
+P "If you choose another segment while you record, it begins when this one ends, and you go on recording into that."
 
 H2 "Rolls"
 P "While you record, right-click a play key and hold it. The sound repeats for as long as you hold, at the spacing of AUTO CORRECT: at 1/16 you get sixteenth notes. When nothing plays, you can use it to practise."
@@ -290,7 +290,7 @@ Bullet "Type the number where the copy should go, and click ENTER. If there is s
 Bullet "To make a segment longer, give its own number as the second one. Then type how many times it should play, 02 to 99, and click ENTER. With 02, one bar becomes two, the same twice."
 
 H2 "One Sound in Place of Another"
-P "Set-up 23, special 18, gives all hits of one sound in this segment to another: SET-UP, 2, 3, 1, 8, the play key of the old sound, the play key of the new one, and 9."
+P "Set-up 23, special 18, gives all hits of one sound in this segment to another: SET-UP, 2, 3, 1, 8, the play key of the old sound, the play key of the new one, and 9. It goes one way only: the hits the new sound had already stay with it."
 
 # -- 9. Songs --------------------------------------------------------------------------
 H1 "9. Songs"
@@ -344,13 +344,13 @@ Bullet "Or, after TEMPO, use the arrow keys for 1 BPM up or down, or slider 1."
 Bullet "Or tap it: after TEMPO, click TAP/REPEAT twice or more, in time."
 Bullet "Click ENTER when it is right."
 P "All segments share one tempo. A song keeps the one you set while it stands still; if you change it while it plays, that lasts only until it stops."
-P "When the machine follows your DAW, the DAW sets the tempo. The display shows it, a tempo you type is not heard, and the tempo changes in a song do nothing."
+P "When the machine follows your DAW, the DAW sets the tempo. The display shows it, and the tempo changes in a song do nothing. If you click TEMPO, the display says that the DAW sets it. To use a tempo of its own, choose 1 under SYNC first."
 
 H2 "What It Follows"
 P "Click SYNC, type the number, click ENTER, and click SYNC again to come out."
 Bullet "1, internal: its own tempo. In a DAW it still starts and stops with the song, but always from the beginning."
 Bullet "2, MIDI clock: it waits for MIDI clock and follows that alone."
-Bullet "3, the DAW's song: it plays when your DAW plays, at its tempo and its place. RUN/STOP rests it while the song goes on, and brings it back in time. This is the default."
+Bullet "3, the DAW's song, printed SMPTE on the panel: it plays when your DAW plays, at its tempo and its place. RUN/STOP rests it while the song goes on, and brings it back in time. This is the default."
 Bullet "4, click: there is no such input here, and the display says so."
 P "If MIDI clock arrives in a DAW while it is set to 3, it follows that instead. In the Standalone there is no song, so with 3 it uses its own tempo; choose 2 there if you want MIDI clock. The Standalone always opens stopped."
 
@@ -368,13 +368,13 @@ H1 "12. Sampling"
 P "You can also record a sound through the input. It is mono, and you do not hear the input itself through the machine."
 
 H2 "Getting Sound into It"
-Bullet "In a DAW: the plugin has an audio input called Sample In. It is a second input beside the MIDI, like the sidechain of a compressor. Use your DAW's sidechain or input routing to send another track to it. How to do this, and whether an instrument can have such an input, depends on the DAW."
+Bullet "In a DAW: the plugin has an audio input called Sample In. It is a second input beside the MIDI, like the sidechain of a compressor. Use your DAW's sidechain or input routing to send another track to it. How to do this, and whether an instrument can have such an input, depends on the DAW. Until something is routed to it, the display says No audio input: use sound files when you try to record."
 Bullet "In the Standalone: choose your sound card's input under Options, Audio/MIDI Settings. The app starts with its input muted, so that loudspeakers and a microphone cannot howl. The bar at the top of its window says so. Click Settings there and take the tick from Mute audio input. Turn your loudspeakers down before you use a microphone."
-Bullet "In Omega Rack: it has no input there. Load files instead."
+Bullet "In Omega Rack: it has no input there, and the display says the same. Load files instead."
 
 H2 "Step by Step"
 Bullet "Click SAMPLE. The display shows the place the sound will go to, the gain, and a level meter. It chooses the first empty USER place by itself."
-Bullet "Play the sound you want to record, and turn SAMPLE GAIN until the meter moves well without filling the whole line. If it is far too quiet, click 3 and use the arrow keys for 20 or 40 dB more, then ENTER."
+Bullet "Play the sound you want to record, and turn GAIN until the meter moves well without filling the whole line. If it is far too quiet, click 3 and use the arrow keys for 20 or 40 dB more, then ENTER."
 Bullet "If you want another place, click 2, type its number from 1 to 8, and click ENTER. Then type its channel, 1 to 8, and click ENTER. A star after a name means that there is a sound already. Then you are asked first whether to erase it."
 Bullet "Click 5 to choose how long to record, up to 2.5 seconds, with the arrow keys or slider 1, then ENTER. The display also shows how much room is free."
 Bullet "Click 7, ARM SAMPLING. The display says Sample Armed. Play the sound. Recording starts by itself as soon as the sound is loud enough."
@@ -382,7 +382,6 @@ Bullet "It stops when the length is reached. Click ENTER to end it sooner."
 Bullet "The display says Sample is good, or Sample Overload if it was too loud. Choose the USER bank with SELECT and click the play key to hear it."
 Bullet "To try again, click 6, RE-SAMPLE. It waits for the sound as before, and replaces the last one."
 Bullet "Click SAMPLE to come out."
-P "If the display says No input in the rack, no sound is routed to the plugin. That holds in a DAW as well."
 P "Without a star at the name, 7 and 9 fill an empty place. With a star they record over the sound that is there, without asking."
 
 H2 "The Other Functions"
@@ -398,7 +397,6 @@ Bullet "Sliders 5 and 6 set a loop, L: this much of the end is repeated. At the 
 Bullet "Click the play key to listen as you go."
 Bullet "Click ENTER. The display asks whether to make it permanent. 9 cuts off what you do not use and gives back its memory. With 7 the sound plays the same, but all of it stays, so you can change the trim later."
 P "A looped sound goes on until another sound plays on its channel or you stop the machine. To make it die away, use the default decay, special 19."
-P "When you put a new sound in a place whose old one you have trimmed, go to set-up 19 again and check its end."
 
 # -- 13. The Set-Up Menu ---------------------------------------------------------------
 H1 "13. The Set-Up Menu"
@@ -422,7 +420,7 @@ Table @("Number", "Name", "What it does") $table6 @(42, 120, 270)
 P "With pitch keys on, MIDI notes 68 to 83 play the last sound you used at its 16 tunings, from low to high. So you can play a sample as a melody."
 
 H2 "Special Functions"
-P "After 23, type one of these numbers. Slider 1 or the arrow keys show you the names, but you have to type the number."
+P "After 23, type one of these numbers. Or find the name with slider 1 or the arrow keys, and click ENTER."
 $table7 = @(
     @("11", "Catalog", "Goes back to the start of this list"),
     @("12", "Clear all", "Erases all segments and songs, and all your own sounds"),
@@ -431,7 +429,7 @@ $table7 = @(
     @("15", "Clear sounds", "Deletes all your own sounds"),
     @("16", "Clear sequences", "Erases all segments and songs, and keeps the sounds"),
     @("17", "Copy sound", "Click the play key to copy from, then the one to copy to, then 9. Built-in sounds can be copied too, for a second tuning of a snare"),
-    @("18", "Swap sounds", "Gives the hits of one sound in this segment to another"),
+    @("18", "Swap sounds", "Gives the hits of one sound in this segment to another, one way only"),
     @("19", "Default decay", "Makes your own sounds die away, from 0, very short, to 30. 31 is off, and the default. It works on those whose slider is for tuning"),
     @("20", "Dk/tune range", "For one of your own sounds: click its play key, then choose with the arrow keys. Normal; Lower, Shorter: an octave down, or half the decay; Higher, Longer: an octave up, or twice the decay")
 )
@@ -444,7 +442,7 @@ P "Your project saves everything, so most of this menu only tells you so. Click 
 # -- 14. Presets and Saving ------------------------------------------------------------
 H1 "14. Presets and Saving"
 P "Your DAW project saves everything: all segments and songs, all mixes, your own sounds, and every setting. A preset holds the same things, so you can use them in another project."
-P "A factory preset is a kit. It changes the volume, tuning, decay and channel of all sounds, and the tempo of the segments. Your segments, songs and own sounds stay. But it sets all eight mixes to the new kit, and puts the set-up functions back to their starting settings, among them multi banks, all loops, and trims you did not make permanent. It also lets the machine follow the DAW again. So keep your work as a preset of your own before you try them. A preset you saved yourself replaces everything, segments, songs and sounds too. Init brings back the first segments, songs and kit, and leaves only your own sounds."
+P "A factory preset is a kit. It changes the volume, tuning, decay and channel of all sounds, in all eight mixes, and the banks in multi mode, and it sets the tempo of the segments. Your segments, songs and own sounds stay, with their trims and loops, and so does what you chose in the set-up menu. SYNC goes back to 3, and the GAIN and METRONOME VOLUME knobs to the middle. If you have made mixes of your own, save them as a preset before you try the factory ones. A preset you saved yourself replaces everything, segments, songs and sounds too. Init does the same as a factory preset, with the starting kit, but it also brings back the first segments and songs in place of yours. Save your work before you choose it."
 Bullet "The < and > arrows at the top step to the previous or next preset."
 Bullet "The preset's name: click it for the list. The list also has Init, which goes back to the starting settings, Save as new, Delete, and Show preset folder. Delete removes one of your own presets. What you hear now stays as it is."
 Bullet "SAVE at the top: saves the present settings as a preset, and asks for a name."

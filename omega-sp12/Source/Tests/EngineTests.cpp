@@ -614,6 +614,37 @@ void testRecordingOnward()
 
 // ---- With a host, damaged memories, and any key at any time
 
+void testMidiClock()
+{
+    Rig r (plain(), false);
+    r.key (keyMode); // segment 00, two bars
+    r.keys ({ keySync, 2, keyEnter, keySync });
+    r.engine.setSettings (r.settings); // as the plugin does in every block
+    r.engine.setRunning (true, true);
+    r.engine.midiStart();
+    // So many pulses, and the pulse it is at: 24 to a beat, each four ticks.
+    const auto pulses = [&] (int n)
+    {
+        for (int i = 0; i < n; ++i)
+        {
+            r.engine.midiClockPulse();
+            r.play (0.01);
+        }
+        return (int) r.engine.song().tick() / 4;
+    };
+    const int all = (int) r.memory().segments[0].ticks / 4;
+    CHECK (pulses (25) == 24);
+    CHECK (pulses (all - 24) == 0); // and round again
+    CHECK (pulses (30) == 30);
+    r.engine.midiStop();
+    CHECK (pulses (10) == 30);
+    r.engine.midiContinue();
+    CHECK (pulses (1) == 31);
+    r.engine.midiStop();
+    r.engine.midiStart();
+    CHECK (pulses (1) == 0);
+}
+
 void testHost()
 {
     auto s = plain();
@@ -705,6 +736,7 @@ int main()
     testSetUp();
     testSampling();
     testHost();
+    testMidiClock();
     testDamage();
     testAnyKeys();
     std::printf (failures == 0 ? "All passed.\n" : "%d failed.\n", failures);
