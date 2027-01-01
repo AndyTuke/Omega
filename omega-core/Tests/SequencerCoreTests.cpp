@@ -1,5 +1,6 @@
 // Unit tests for the quantiser and the clocks. Plain executable, run by CTest.
 
+#include <Sequencer/BeatClock.h>
 #include <Sequencer/Clock.h>
 #include <Sequencer/Quantizer.h>
 #include <Sequencer/Random.h>
@@ -373,6 +374,39 @@ void transportClockMidiClockOverridesAndStops()
     CHECK (clocked (24) == 24);
 }
 
+void beatClockLosesNoPulseAfterASilence()
+{
+    // 24 MIDI pulses after the first are one beat, and the silence before them makes no difference.
+    omega::BeatClock clock;
+    clock.prepare (48000.0);
+    clock.setSource (omega::StepClock::fromSong, 24, false);
+    const auto samples = [&clock] (int count)
+    {
+        for (int i = 0; i < count; ++i)
+        {
+            clock.run();
+            clock.advance (0.0f, 120.0);
+        }
+    };
+    clock.source().setRunning (true, true);
+    clock.source().midi().midiStop();
+    for (int go = 0; go < 2; ++go)
+    {
+        samples (30000);
+        clock.source().midi().midiStart();
+        clock.toStart();
+        for (int pulse = 0; pulse < 24; ++pulse)
+        {
+            clock.source().midi().midiClockPulse();
+            samples (1000);
+        }
+        clock.source().midi().midiClockPulse();
+        samples (1);
+        CHECK (std::abs (clock.beat() - 1.0) < 0.002);
+        clock.source().midi().midiStop();
+    }
+}
+
 void timelineLockTakesATempoChangeForATempoChange()
 {
     // The engine counts each block at its starting tempo. A tempo step inside a long block (offline
@@ -546,6 +580,7 @@ int main()
     transportClockFollowsTheHostWhenSynced();
     transportClockMidiClockOverridesAndStops();
     transportClockPlaysEveryStepAfterASilence();
+    beatClockLosesNoPulseAfterASilence();
     timelineLockTakesATempoChangeForATempoChange();
     transportClockTakesATempoStepForATempoChange();
     transportClockLeavesTheTimelineAloneUnderMidiClock();

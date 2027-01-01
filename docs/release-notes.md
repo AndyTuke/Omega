@@ -951,7 +951,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** led by a MIDI clock from outside, it plays on the beat; everything came one 24th of a beat late, about 20 ms at 120 BPM. (88)
 
 ### v1.0.0.11 · released 1 January 2027
 
@@ -966,7 +966,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** led by a MIDI clock from outside, it plays on the beat; everything came one 24th of a beat late, about 20 ms at 120 BPM. (88)
 
 ### v1.0.0.6 · released 1 January 2027
 
@@ -983,6 +983,7 @@ Nothing yet.
 ### Next release · In testing
 
 - **New:** holds the Omega MC-202. (88)
+- **Fixed:** the OXI ONE MKII and the SQ-64 play on the beat when a MIDI clock leads. (88)
 
 ### v1.0.0.169 · released 1 January 2027
 
