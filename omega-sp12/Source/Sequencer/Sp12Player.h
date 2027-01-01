@@ -25,6 +25,7 @@ public:
         }
     }
     void setRecording (bool on) noexcept { records = on; }
+    void useTempo (double tenths) noexcept { setTempo (tenths); } // by hand, for as long as it plays
 
     // The next tick is this many into the music.
     void placeAt (const Memory& m, std::int64_t ticks, bool recording) noexcept
@@ -76,6 +77,7 @@ public:
 
     bool hasEnded() const noexcept { return ended; }
     bool isAtStart() const noexcept { return fresh; } // of a segment, for the tick just played
+    bool isSong() const noexcept { return playsSong; }
     int segment() const noexcept { return now; }      // the one playing, or -1
     int song() const noexcept { return songNow; }
     int step() const noexcept { return std::max (place, 0); }

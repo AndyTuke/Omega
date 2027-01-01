@@ -21,9 +21,10 @@ constexpr bool isCymbal (int sound) noexcept { return (sound >= hihat1 && sound 
 inline constexpr const char* soundNames[numSounds] = {
     "Bass 1", "Bass 2", "Snare 1", "Snare 2", "ElSnare1", "ElSnare2", "Rim", "Cowbell", "Tom 1", "Tom 2", "Tom 3", "Tom 4", "El Tom 1", "El Tom 2", "El Tom 3", "El Tom 4",
     "Hihat 1", "Hihat 2", "Hihat 3", "Claps 1", "Claps 2", "Ride 1", "Ride 2", "Crash", "User 1", "User 2", "User 3", "User 4", "User 5", "User 6", "User 7", "User 8" };
-// As few letters as say which it is, for four side by side.
+// Three letters, for four side by side.
 inline constexpr const char* shortNames[numSounds] = {
-    "B1", "B2", "S1", "S2", "E1", "E2", "Ri", "Co", "T1", "T2", "T3", "T4", "t1", "t2", "t3", "t4", "H1", "H2", "H3", "C1", "C2", "R1", "R2", "Cr", "U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8" };
+    "Bs1", "Bs2", "Sn1", "Sn2", "ES1", "ES2", "Rim", "Cow", "Tm1", "Tm2", "Tm3", "Tm4", "ET1", "ET2", "ET3", "ET4",
+    "HH1", "HH2", "HH3", "Cl1", "Cl2", "Rd1", "Rd2", "Crs", "Us1", "Us2", "Us3", "Us4", "Us5", "Us6", "Us7", "Us8" };
 
 inline constexpr int topLevel = 31, topTune = 15, middleTune = 8; // tuning goes in semitones from -8 to +7, decay in as many steps
 
@@ -81,7 +82,7 @@ struct Kit
     std::array<Multi, numBanks> multis {};
     std::array<Cut, numSounds> cuts {};
     std::array<std::uint8_t, numSounds> ranges {}; // of the player's own sounds: 0 to 2
-    std::uint8_t defaultDecay = 31, dynamicKeys = 0, midiChannel = 0, omni = 1, pitchKeys = 0, threshold = 0, gainStep = 0, spare = 0;
+    std::uint8_t defaultDecay = 31, dynamicKeys = 0, midiChannel = 0, omni = 1, pitchKeys = 0, threshold = 0, gainStep = 0, followsMidi = 0; // the last: it waits for MIDI clock
 
     bool repair() noexcept
     {

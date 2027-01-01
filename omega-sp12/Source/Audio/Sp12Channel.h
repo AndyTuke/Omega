@@ -85,6 +85,7 @@ public:
         }
     }
     bool isSounding() const noexcept { return sounding; }
+    bool isEndless() const noexcept { return sounding && loop > 0 && fall >= 1.0f; }
     float value() const noexcept { return last; }
 
     float next() noexcept

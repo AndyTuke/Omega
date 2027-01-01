@@ -60,6 +60,7 @@ public:
             perSample = now - before;
         return false;
     }
+    bool hasPlace() const noexcept { return steps >= 0; } // false until its first pulse
     double beat() const noexcept { return now; }
     double lastBeat() const noexcept { return before; }
     double beatsPerSample() const noexcept { return perSample; } // 0 until it has run
