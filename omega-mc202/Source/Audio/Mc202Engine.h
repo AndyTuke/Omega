@@ -80,6 +80,7 @@ public:
     Display5 display() const noexcept { return composer.display (notes, player, recorder, isPlaying(), (int) (tempoNow + 0.5)); }
     bool startLampIsLit() const noexcept { return recorder.isRunning() ? ! recorder.isCountingIn() : isPlaying(); }
     bool lfoIsUp() const noexcept { return voice.lfoIsUp(); }
+    int playingNote() const noexcept { return player.channel (composer.channel()).now; } // of the channel shown; -1 before the first
     bool isPlaying() const noexcept { return running && transportPlays && ! player.hasFinished(); }
     bool isRecording() const noexcept { return recorder.isRunning(); }
     bool gateIsOn() const noexcept { return note.gate; }

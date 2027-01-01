@@ -76,6 +76,7 @@
 #include "Plugin/BoomChickProcessor.h"
 #include "Plugin/Mother32Processor.h"
 #include "Plugin/LabyrinthProcessor.h"
+#include "Plugin/Mc202Processor.h"
 #include "Plugin/LmDrumProcessor.h"
 #include "Plugin/BmxProcessor.h"
 #include "Plugin/Bq10Processor.h"
@@ -1564,6 +1565,7 @@ std::vector<std::uint32_t> placeOf (omega::SynthProcessor& p)
     if (auto* d = dynamic_cast<omega::sq1::Sq1Processor*> (&p)) return { (std::uint32_t) d->litSteps() };
     if (auto* d = dynamic_cast<omega::oxione::OxiOneProcessor*> (&p)) return { d->stepsInAll() };
     if (auto* d = dynamic_cast<omega::sq64::Sq64Processor*> (&p)) return { d->stepsInAll() };
+    if (auto* d = dynamic_cast<omega::mc202::Mc202Processor*> (&p)) return { (std::uint32_t) d->playingNote() };
     if (auto* d = dynamic_cast<omega::grind::GrindProcessor*> (&p)) return { (std::uint32_t) d->view().playStep };
     if (auto* d = dynamic_cast<omega::boomchick::BoomChickProcessor*> (&p)) return { (std::uint32_t) d->playingStep (omega::boomchick::kickTrack), (std::uint32_t) d->playingStep (omega::boomchick::closedTrack) };
     if (auto* d = dynamic_cast<omega::volcasample::VolcaSampleProcessor*> (&p)) return { (std::uint32_t) d->playingStep(), (std::uint32_t) d->shownSequence() };

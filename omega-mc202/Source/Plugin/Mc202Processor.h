@@ -33,6 +33,7 @@ public:
     void keyMoved (Key key, bool down, bool shifted) noexcept { keysMoved.push ({ (std::uint8_t) key, down, shifted }); }
     Display5 display() const noexcept;
     bool startLampIsLit() const noexcept { return (view.load (std::memory_order_relaxed) >> 46 & 1) != 0; }
+    int playingNote() const noexcept { return (int) (view.load (std::memory_order_relaxed) >> 48 & 0xfff) - 1; }
     bool lfoLampIsLit() const noexcept { return (view.load (std::memory_order_relaxed) >> 47 & 1) != 0; }
 
 protected:
@@ -63,7 +64,7 @@ private:
     std::atomic<float>* hostSync = nullptr;
 
     ActionQueue<KeyMove> keysMoved;
-    std::atomic<std::uint64_t> view { 0 }; // the display's five characters, a byte each, then its marks and the two lamps
+    std::atomic<std::uint64_t> view { 0 }; // the display's five characters, a byte each, then its marks, the two lamps and the note playing
     StateHandOff<Memory> notes;
     int noteOut = -1;
 };

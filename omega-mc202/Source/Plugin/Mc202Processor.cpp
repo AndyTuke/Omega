@@ -115,6 +115,7 @@ void Mc202Processor::publish() noexcept
     for (size_t i = 0; i < std::size (marks); ++i)
         v |= (std::uint64_t) (marks[i] ? 1 : 0) << (42 + i);
     v |= (std::uint64_t) d.mode << 40;
+    v |= (std::uint64_t) ((engine.playingNote() + 1) & 0xfff) << 48;
     view.store (v, std::memory_order_relaxed);
 }
 
