@@ -49,7 +49,7 @@ inline const std::vector<omega::FactoryPreset>& factoryPresets()
             { "vcaAttack", 1.5f }, { "vcaDecay", 5.0f }, { "cutoff", 400.0f }, { "vcfEgAmt", 0.8f }, { "resonance", 0.35f },
             { "rhythm1", div (6) }, { "rhythm2", div (9) }, { "rhythm3", div (5) }, { "rhythm4", div (7) },
             { "seq1Step1", st (0) }, { "seq1Step2", st (7) }, { "seq1Step3", st (0) }, { "seq1Step4", st (5) },
-            { "seq2Step1", st (-12) }, { "seq2Step2", st (-5) }, { "seq2Step3", st (-12) }, { "seq2Step4", st (-7) }, { "volume", 0.77f } },
+            { "seq2Step1", st (-12) }, { "seq2Step2", st (-5) }, { "seq2Step3", st (-12) }, { "seq2Step4", st (-7) }, { "volume", 0.58f } },
           {} },
         { "Three Hands On The Wheel",
           { { "tempo", 4.0f }, { "xorLogic", 1.0f }, { "rhythm1Seq2", 1.0f }, { "rhythm2Seq2", 1.0f }, { "rhythm3Seq1", 1.0f },

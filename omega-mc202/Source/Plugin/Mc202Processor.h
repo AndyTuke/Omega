@@ -5,6 +5,7 @@
 #include <Persistence/StateHandOff.h>
 #include <Plugin/SynthProcessor.h>
 #include <Sequencer/ActionQueue.h>
+#include <Sequencer/KeyMove.h>
 
 #include <juce_core/juce_core.h>
 
@@ -50,13 +51,6 @@ private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
     Settings readSettings() const;
     void publish() noexcept;
-
-    struct KeyMove
-    {
-        std::uint8_t key = 0;
-        bool down = false, shifted = false;
-        bool needsEnd() const noexcept { return down; }
-    };
 
     Mc202Engine engine;
     std::array<std::atomic<float>*, numKnobs> knobParameters {};

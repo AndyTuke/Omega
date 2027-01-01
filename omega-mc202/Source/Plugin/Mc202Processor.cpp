@@ -69,7 +69,7 @@ void Mc202Processor::readPanel()
     applyCables (engine.patchBay());
     KeyMove k;
     while (keysMoved.pop (k))
-        k.down ? engine.pressKey ((Key) k.key, k.shifted) : engine.releaseKey ((Key) k.key);
+        k.down ? engine.pressKey ((Key) k.key, k.together) : engine.releaseKey ((Key) k.key);
 }
 
 // The channel the voice does not play also goes to the host, a tied note over the one before it, as a player would.

@@ -44,10 +44,13 @@ int segmentsOf (juce::juce_wchar c)
         case 'r': return 0x50;
         case 'S': return 0x6d;
         case 't': return 0x78;
+        case 'T': return 0x31;
         case 'U': return 0x3e;
         case 'u': return 0x1c;
         case 'y': return 0x6e;
         case '-': return 0x40;
+        case ']': return 0x03; // hooks at the top and at the bottom: up and down
+        case '[': return 0x0c;
         default:  return 0;
     }
 }

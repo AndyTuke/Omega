@@ -796,7 +796,8 @@ FACE_SCREWS = [(x, y) for y in (17, 623) for x in (76, 568, 960, 1454)]
 def front(ink, slots=(), sockets=(), screws=FACE_SCREWS, metallic=0.0, rough=0.42, gold=None, fixtures=(), rails=True, leather=False, shine=0.34):
     # slots: outlines cut through, each with a fader's rail behind it. sockets: (model, x, y, radius). fixtures: (model, x, y),
     # standing on the panel. gold: a moulded case of this colour instead of a plate between black lips, its front edge
-    # sloping away from this far down. leather: its surface is a coarse pebbled one, smooth where there is ink.
+    # sloping away from this far down. leather: its surface is a coarse pebbled one, smooth where there is ink;
+    # a number: finer pebbles, as round as they are long.
     at = lambda x, y: (x - 750, 320 - y)
     colour, height = ink.images()
     m = material('ink', (0, 0, 0), metallic, rough, shine)
@@ -821,6 +822,7 @@ def front(ink, slots=(), sockets=(), screws=FACE_SCREWS, metallic=0.0, rough=0.4
     edge.inputs['Strength'].default_value, edge.inputs['Distance'].default_value = 0.85, 0.55
     if leather:
         grain.inputs['Scale'].default_value, grain.inputs['Detail'].default_value, grain.inputs['Distortion'].default_value = 0.52, 0.5, 0.4
+        if leather is not True: gm.inputs['Scale'].default_value, grain.inputs['Scale'].default_value = (1.0, 1.0, 1.0), leather
         fine.inputs['Distance'].default_value = 1.05
         bare = n.new('ShaderNodeMath'); bare.operation, bare.inputs[0].default_value = 'SUBTRACT', 1.0
         most = n.new('ShaderNodeMath'); most.operation, most.inputs[1].default_value = 'MULTIPLY', 0.8
@@ -1132,6 +1134,17 @@ def mc202_face():
     fixtures = [(scaled(round_jack, 0.86), MC_X(x), 20) for x in (198, 335, 471, 584, 826, 880, 948, 1003, 1070, 1125, 1193, 1247)]
     fixtures += [(scaled(round_jack, 1.0), MC_X(x), 20) for x in (1334, 1425)] + [(scaled(power_socket, 0.55), MC_X(62), 20)]
     front(ink, slots, screws=(), rough=0.50, gold=FACE_H - 8, fixtures=fixtures, rails=False, shine=0.30)
+
+# The Drumtraks' front (DrumtraksPrint.cpp): finely pebbled black, every group in a white frame, two that touch sharing a side.
+DT_X, DT_Y = (lambda x: 22 + (x - 160) * 1456 / 1325), (lambda y: (y - 285) * 1.04)
+def drumtraks_face():
+    ink = Ink((0.0155, 0.0155, 0.0160))
+    top, bottom, thick = (327, 598), (653, 876), 2.5
+    groups = [(286, 327, 424, 463), (286, 463, 424, 598)] + [(l, *top[:1], r, top[1]) for l, r in ((435, 722), (722, 912), (912, 1206), (1218, 1376))]
+    groups += [(l, bottom[0], r, bottom[1]) for l, r in ((264, 462), (508, 577), (577, 708), (708, 840), (840, 973), (973, 1108), (1108, 1380))]
+    half = thick / 2
+    ink.print([ink.outline(DT_X(l) - half, DT_Y(t) - half, DT_X(r) + half, DT_Y(b) + half, 12, thick) for l, t, r, b in groups], (1.0, 0.995, 0.970))
+    front(ink, screws=(), rough=0.50, leather=0.95)
 
 def volcasample_face():
     ink = Ink((0.520, 0.500, 0.470))
@@ -1562,7 +1575,7 @@ parts += [('plug-collar', plug_collar, 11, 11),
           ('face-td3', td3_face, FACE_W / 2, FACE_H / 2), ('face-td3mo', td3mo_face, FACE_W / 2, FACE_H / 2),
           ('face-grind', grind_face, FACE_W / 2, FACE_H / 2),
           ('face-volcasample', volcasample_face, FACE_W / 2, FACE_H / 2), ('face-volcabeats', volcabeats_face, FACE_W / 2, FACE_H / 2), ('face-volcabass', volcabass_face, FACE_W / 2, FACE_H / 2), ('face-volcanubass', volcanubass_face, FACE_W / 2, FACE_H / 2), ('face-volcakeys', volcakeys_face, FACE_W / 2, FACE_H / 2), ('face-volcafm', volcafm_face, FACE_W / 2, FACE_H / 2), ('face-volcakick', volcakick_face, FACE_W / 2, FACE_H / 2), ('face-volcadrum', volcadrum_face, FACE_W / 2, FACE_H / 2), ('face-volcamodular', volcamodular_face, FACE_W / 2, FACE_H / 2), ('face-boomchick', boomchick_face, FACE_W / 2, FACE_H / 2),
-          ('face-sq1', sq1_face, FACE_W / 2, FACE_H / 2), ('face-oxione', oxione_face, FACE_W / 2, FACE_H / 2), ('face-sq64', sq64_face, FACE_W / 2, FACE_H / 2), ('face-tb303', tb303_face, FACE_W / 2, FACE_H / 2), ('face-mc202', mc202_face, FACE_W / 2, FACE_H / 2)]
+          ('face-sq1', sq1_face, FACE_W / 2, FACE_H / 2), ('face-oxione', oxione_face, FACE_W / 2, FACE_H / 2), ('face-sq64', sq64_face, FACE_W / 2, FACE_H / 2), ('face-tb303', tb303_face, FACE_W / 2, FACE_H / 2), ('face-mc202', mc202_face, FACE_W / 2, FACE_H / 2), ('face-drumtraks', drumtraks_face, FACE_W / 2, FACE_H / 2)]
 shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small', small_knob, 40, 40),
            ('shadow-knob-skirted', skirted_knob, 58, 58),
            ('shadow-toggle-up', lambda: toggle(1), 36, 40), ('shadow-toggle-middle', lambda: toggle(0), 36, 40),

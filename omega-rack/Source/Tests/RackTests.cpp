@@ -77,6 +77,7 @@
 #include "Plugin/Mother32Processor.h"
 #include "Plugin/LabyrinthProcessor.h"
 #include "Plugin/Mc202Processor.h"
+#include "Plugin/DrumtraksProcessor.h"
 #include "Plugin/LmDrumProcessor.h"
 #include "Plugin/BmxProcessor.h"
 #include "Plugin/Bq10Processor.h"
@@ -1566,6 +1567,7 @@ std::vector<std::uint32_t> placeOf (omega::SynthProcessor& p)
     if (auto* d = dynamic_cast<omega::oxione::OxiOneProcessor*> (&p)) return { d->stepsInAll() };
     if (auto* d = dynamic_cast<omega::sq64::Sq64Processor*> (&p)) return { d->stepsInAll() };
     if (auto* d = dynamic_cast<omega::mc202::Mc202Processor*> (&p)) return { (std::uint32_t) d->playingNote() };
+    if (auto* d = dynamic_cast<omega::drumtraks::DrumtraksProcessor*> (&p)) return { (std::uint32_t) d->playingTick() };
     if (auto* d = dynamic_cast<omega::grind::GrindProcessor*> (&p)) return { (std::uint32_t) d->view().playStep };
     if (auto* d = dynamic_cast<omega::boomchick::BoomChickProcessor*> (&p)) return { (std::uint32_t) d->playingStep (omega::boomchick::kickTrack), (std::uint32_t) d->playingStep (omega::boomchick::closedTrack) };
     if (auto* d = dynamic_cast<omega::volcasample::VolcaSampleProcessor*> (&p)) return { (std::uint32_t) d->playingStep(), (std::uint32_t) d->shownSequence() };
@@ -4144,17 +4146,26 @@ void checkLevels (const char* wanted, bool tune)
             continue;
         const auto names = type.create()->getPresets().factoryNames();
         CHECK (names.size() > 0);
-        // Its accents are far above a note played by hand, which has none: its own tune is what must be as loud, and clean.
-        const bool own = std::strcmp (wanted, "mc202") == 0;
+        // These play accents far above a note sent to them: their own tune is what must be as loud, and clean.
+        const bool own = std::strcmp (wanted, "mc202") == 0 || std::strcmp (wanted, "drumtraks") == 0;
         for (int i = 0; i < names.size(); ++i)
         {
-            auto l = measure (type, i, -1.0f, 48000.0, own);
-            for (int go = 0; tune && go < 5; ++go)
+            // Otherwise whichever is louder, notes sent or what it plays by itself.
+            const auto louder = [&type, i, own] (float volume)
+            {
+                const auto tune = measure (type, i, volume, 48000.0, true);
+                if (own)
+                    return tune;
+                const auto sent = measure (type, i, volume);
+                return sent.lufs > tune.lufs ? sent : tune;
+            };
+            auto l = louder (-1.0f);
+            for (int go = 0; tune && go < 5 && std::fabs (l.lufs - target) > 0.3; ++go)
             {
                 double by = std::pow (10.0, (target - l.lufs) / 20.0);
                 if (by > 1.0)
                     by = std::min (by, std::max (1.0, 0.85 / (double) l.peak));
-                l = measure (type, i, std::min (1.0f, l.volume * (float) std::pow (by, 0.6)), 48000.0, own); // a step short: some VOLUME knobs do more than their share
+                l = louder (std::min (1.0f, l.volume * (float) std::pow (by, 0.6))); // a step short: some VOLUME knobs do more than their share
             }
             const bool right = std::fabs (l.lufs - target) < 2.0 || (l.lufs < target && l.peak > 0.7f);
             std::printf ("%-14s %-30s %6.1f LUFS  peak %.2f  VOLUME %.2f%s\n", wanted, names[i].toRawUTF8(), l.lufs, (double) l.peak, (double) l.volume, right ? "" : "  WRONG");

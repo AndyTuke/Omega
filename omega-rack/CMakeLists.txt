@@ -29,6 +29,7 @@ target_link_libraries(omega-rack PRIVATE
     omega-td3mo-instrument
     omega-tb303-instrument
     omega-mc202-instrument
+    omega-drumtraks-instrument
     omega-grind-instrument
     omega-volcasample-instrument
     omega-volcabeats-instrument
@@ -73,6 +74,7 @@ target_include_directories(omega-rack-tests PRIVATE
     "${CMAKE_SOURCE_DIR}/omega-td3mo/Source"
     "${CMAKE_SOURCE_DIR}/omega-tb303/Source"
     "${CMAKE_SOURCE_DIR}/omega-mc202/Source"
+    "${CMAKE_SOURCE_DIR}/omega-drumtraks/Source"
     "${CMAKE_SOURCE_DIR}/omega-grind/Source"
     "${CMAKE_SOURCE_DIR}/omega-volcasample/Source"
     "${CMAKE_SOURCE_DIR}/omega-volcabeats/Source"
@@ -92,7 +94,7 @@ foreach(part 1 2 3 4 5 6) # side by side: the slowest tests in Omega
     add_test(NAME omega-rack-tests-${part} COMMAND omega-rack-tests part ${part} 6)
     set_tests_properties(omega-rack-tests-${part} PROPERTIES TIMEOUT 600) # a Debug assertion dialog must not hang ctest
 endforeach()
-foreach(type dfam mother32 subharmonicon labyrinth sds3 minipops7 bmx lmdrum rd78 rd6 rd8 rd9 pro1 sy1 monopoly td3 td3mo tb303 mc202 grind volcasample volcabeats volcabass volcanubass volcakeys volcafm volcakick volcadrum volcamodular boomchick)
+foreach(type dfam mother32 subharmonicon labyrinth sds3 minipops7 bmx lmdrum rd78 rd6 rd8 rd9 pro1 sy1 monopoly td3 td3mo tb303 mc202 drumtraks grind volcasample volcabeats volcabass volcanubass volcakeys volcafm volcakick volcadrum volcamodular boomchick)
     add_test(NAME omega-levels-${type} COMMAND omega-rack-tests levels ${type}) # every preset as loud as the next
     add_test(NAME omega-rates-${type} COMMAND omega-rack-tests rates ${type}) # and as loud at a low sample rate as at a high one
     set_tests_properties(omega-levels-${type} omega-rates-${type} PROPERTIES TIMEOUT 600)
@@ -103,7 +105,7 @@ juce_add_console_app(omega-random-tests PRODUCT_NAME "omega-random-tests")
 target_sources(omega-random-tests PRIVATE Source/Tests/RandomTests.cpp)
 target_include_directories(omega-random-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source" "${CMAKE_SOURCE_DIR}/omega-core")
 target_link_libraries(omega-random-tests PRIVATE omega-rack omega-core)
-foreach(type dfam mother32 subharmonicon labyrinth sds3 minipops7 bmx lmdrum rd78 rd6 rd8 rd9 pro1 seq1601 bq10 sy1 rs9 monopoly td3 td3mo tb303 mc202 grind volcasample volcabeats volcabass volcanubass volcakeys volcafm volcakick volcadrum volcamodular boomchick sq1 oxione sq64)
+foreach(type dfam mother32 subharmonicon labyrinth sds3 minipops7 bmx lmdrum rd78 rd6 rd8 rd9 pro1 seq1601 bq10 sy1 rs9 monopoly td3 td3mo tb303 mc202 drumtraks grind volcasample volcabeats volcabass volcanubass volcakeys volcafm volcakick volcadrum volcamodular boomchick sq1 oxione sq64)
     add_test(NAME omega-random-${type} COMMAND omega-random-tests ${type})
     set_tests_properties(omega-random-${type} PROPERTIES TIMEOUT 600)
 endforeach()

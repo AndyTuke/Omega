@@ -23,6 +23,7 @@
 #include "Plugin/Td3MoProcessor.h"
 #include "Plugin/Tb303Processor.h"
 #include "Plugin/Mc202Processor.h"
+#include "Plugin/DrumtraksProcessor.h"
 #include "Plugin/GrindProcessor.h"
 #include "Plugin/VolcaSampleProcessor.h"
 #include "Plugin/VolcaBeatsProcessor.h"
@@ -51,6 +52,7 @@ const std::vector<InstrumentType>& instrumentTypes()
         { InstrumentType::drums, &lmdrum::LmDrumProcessor::product,               [] { return std::make_unique<lmdrum::LmDrumProcessor>(); } },
         { InstrumentType::drums, &bmx::BmxProcessor::product,                     [] { return std::make_unique<bmx::BmxProcessor>(); } },
         { InstrumentType::drums, &rd78::Rd78Processor::product,                   [] { return std::make_unique<rd78::Rd78Processor>(); } },
+        { InstrumentType::drums, &drumtraks::DrumtraksProcessor::product,         [] { return std::make_unique<drumtraks::DrumtraksProcessor>(); } },
         { InstrumentType::drums, &rd6::Rd6Processor::product,                     [] { return std::make_unique<rd6::Rd6Processor>(); } },
         { InstrumentType::drums, &rd8::Rd8Processor::product,                     [] { return std::make_unique<rd8::Rd8Processor>(); } },
         { InstrumentType::drums, &rd9::Rd9Processor::product,                     [] { return std::make_unique<rd9::Rd9Processor>(); } },

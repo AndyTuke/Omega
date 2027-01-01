@@ -6,7 +6,7 @@ User-facing changes per plugin. `/notes` adds lines to each product's **Next rel
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** presets are equally loud when the device's own sequence plays; some were louder. (53)
 
 ### v1.0.0.134 · released 1 January 2027
 
@@ -65,7 +65,7 @@ First release.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** presets are equally loud when the device's own sequence plays; some were louder. (53)
 
 ### v1.0.0.136 · released 1 January 2027
 
@@ -129,7 +129,7 @@ First release.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** the preset Point Zero is as loud as the others when its own sequencer plays; it was louder. (53)
 
 ### v1.0.0.132 · released 1 January 2027
 
@@ -691,6 +691,12 @@ Nothing yet.
 
 - **New:** a one-voice synthesizer with a two-channel sequencer, after the Roland MC-202 MicroComposer: its bright, ringing filter, notes typed in one at a time by pitch, step and gate, played in or tapped, with slides and accents, and 11 sounds to start from. (88)
 
+## Omega Drumtraks
+
+### Next release · In testing
+
+- **New:** a drum machine of thirteen recorded sounds, after the Sequential Circuits Drumtraks Model 400 of 1983: each drum with its own volume and tuning, patterns recorded as you play them, with swing and error correct, and 99 patterns and 99 songs. It starts with 16 patterns, a song and 6 sounds of its own. (89)
+
 ## Omega TB-303
 
 ### Next release · In testing
@@ -777,7 +783,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** presets are equally loud when the device's own sequence plays; some were louder. (53)
 
 ### v1.0.0.8 · released 1 January 2027
 
@@ -850,7 +856,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** presets are equally loud when the device's own sequence plays; some were louder. (53)
 
 ### v1.0.0.6 · released 1 January 2027
 
@@ -879,7 +885,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** presets are equally loud when the device's own sequence plays; some were louder. (53)
 
 ### v1.0.0.5 · released 1 January 2027
 
@@ -907,7 +913,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Fixed:** presets are equally loud when the device's own sequence plays; some were louder. (53)
 
 ### v1.0.0.7 · released 1 January 2027
 
@@ -982,6 +988,7 @@ Nothing yet.
 
 ### Next release · In testing
 
+- **New:** holds the Omega Drumtraks. (89)
 - **New:** holds the Omega MC-202. (88)
 - **Fixed:** the OXI ONE MKII and the SQ-64 play on the beat when a MIDI clock leads. (88)
 
