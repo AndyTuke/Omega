@@ -15,6 +15,9 @@ public:
     void setOnLeft() { onLeft = true; } // words start at the first digit instead of ending at the last
     std::function<void()> onClick;
     void setColours (juce::Colour litBar, juce::Colour unlitBar) { lit = litBar; unlit = unlitBar; }
+    // A liquid crystal display instead, dark bars on this glass: it fills any shape, and drawOver adds what else it shows.
+    void setLiquid (juce::Colour glass, juce::Colour bar) { liquid = true; unlit = glass; lit = bar; }
+    std::function<void (juce::Graphics&, juce::Rectangle<float> glass)> drawOver;
     // Numbers, a point after any of them, and the letters seven bars can make.
     void show (const juce::String& what)
     {
@@ -35,7 +38,8 @@ private:
     std::function<juce::String()> hint;
     std::function<void (int)> onTurn;
     int count;
-    bool onLeft = false;
+    void paintLiquid (juce::Graphics&);
+    bool onLeft = false, liquid = false;
     juce::String text;
     juce::Colour lit { colour::digitLit }, unlit { colour::digitUnlit };
 };

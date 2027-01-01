@@ -31,6 +31,7 @@
 #include "Plugin/Td3Processor.h"
 #include "Plugin/Td3MoProcessor.h"
 #include "Plugin/Tb303Processor.h"
+#include "Plugin/Mc202Processor.h"
 #include "Plugin/GrindProcessor.h"
 #include "Plugin/VolcaSampleProcessor.h"
 #include "Plugin/VolcaBeatsProcessor.h"
@@ -268,6 +269,7 @@ int main()
         { [] { return std::make_unique<omega::td3::Td3Processor>(); }, omega::products::td3.name, "td3", "", false, false },
         { [] { return std::make_unique<omega::td3mo::Td3MoProcessor>(); }, omega::products::td3mo.name, "td3mo", "cvIn", false, false },
         { [] { return std::make_unique<omega::tb303::Tb303Processor>(); }, omega::products::tb303.name, "tb303", "sync", false, false },
+        { [] { return std::make_unique<omega::mc202::Mc202Processor>(); }, omega::products::mc202.name, "mc202", "syncIn", false, false },
         { [] { return std::make_unique<omega::grind::GrindProcessor>(); }, omega::products::grind.name, "grind", "vOct", false, false },
         { [] { return std::make_unique<omega::volcasample::VolcaSampleProcessor>(); }, omega::products::volcasample.name, "volcasample", "sync" },
         { [] { return std::make_unique<omega::volcabeats::VolcaBeatsProcessor>(); }, omega::products::volcabeats.name, "volcabeats", "sync" },

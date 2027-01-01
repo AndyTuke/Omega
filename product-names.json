@@ -132,6 +132,13 @@
     "panelLine2": "Bass Line",
     "formerName": ""
   },
+  "mc202": {
+    "name": "Omega MC-202",
+    "panelTitle": "MC-202",
+    "panelLine1": "MicroComposer",
+    "panelLine2": "",
+    "formerName": ""
+  },
   "td3": {
     "name": "Omega TD-3",
     "panelTitle": "TD-3",

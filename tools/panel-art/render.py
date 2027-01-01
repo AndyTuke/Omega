@@ -1097,6 +1097,42 @@ def tb303_face():
     fixtures += [(scaled(round_jack, 0.85), TB_X(x), TB_BACK) for x in (1203, 1275)] + [(scaled(power_socket, 0.60), TB_X(1546), TB_BACK)]
     front(ink, [(TB_X(202), TB_BACK, 54, 22, True)], [(midi_socket, TB_X(335), TB_BACK, 25)], screws=(), metallic=0.30, rough=0.40, gold=FACE_H - 34, fixtures=fixtures, rails=False)
 
+# The MC-202: a strip of its back above its front, whose places are in the pixels of the straightened photograph, 1500 by 900.
+MC_X, MC_Y = (lambda x: 22 + x * 1456 / 1500), (lambda y: 46 + y * 0.66)
+def mc202_face():
+    grey = (0.400, 0.405, 0.415)
+    ink = Ink(grey)
+    def box(l, t, r, b, *corner): return ink.box(MC_X(l), MC_Y(t), MC_X(r), MC_Y(b), *corner)
+    def shaped(x, y, w, h, corner=2.5): return ink.box(MC_X(x) - w / 2, MC_Y(y) - h / 2, MC_X(x) + w / 2, MC_Y(y) + h / 2, corner)
+    ink.print([ink.box(0, -10, 1500, 43, 0)], (0.235, 0.238, 0.246))      # the back, in shadow
+    ink.print([ink.box(0, 42.6, 1500, 46, 0)], (0.012, 0.012, 0.013))
+    def groove(l, t, r, b):  # a step in the moulding: dark, with the light on its far edge
+        across = r - l > b - t
+        ink.print([box(l, t, r, b, 0)], (0.110, 0.112, 0.116))
+        ink.print([ink.box(MC_X(l), MC_Y(b), MC_X(r), MC_Y(b) + 1, 0) if across else ink.box(MC_X(r), MC_Y(t), MC_X(r) + 1, MC_Y(b), 0)], (0.600, 0.605, 0.615))
+    for l, t, r, b in ((-20, 74, 1520, 76.5), (-20, 381, 1520, 384), (696, 384, 698, 680), (1021, 384, 1023, 680), (124, 680, 1282, 683), (124, 683, 126.5, 900), (1280, 683, 1282.5, 900)): groove(l, t, r, b)
+    # Every slider stands in a trough.
+    sliders = (62, 126, 219, 351, 514, 578, 640, 804, 867, 931, 994, 1057, 1230, 1293, 1357, 1420)
+    ink.print([shaped(x, 253, 37, 127) for x in sliders], (0.100, 0.102, 0.106))
+    ink.print([ink.box(MC_X(x) - 17, MC_Y(253) - 61, MC_X(x) + 18.5, MC_Y(253) + 63.5, 2) for x in sliders], (0.300, 0.304, 0.313))
+    # The keyboard, printed on the tray, and the gaps its keys move in.
+    edges = [134 + 59.6 * i for i in range(20)]
+    white = (0.800, 0.800, 0.790)
+    ink.print([box(l + 1, 716, r - 1, 852, 0) for l, r in zip(edges, edges[1:])], white)
+    blacks = (195, 258, 319, 432, 495, 610, 673, 733, 846, 910, 1023, 1086, 1146)
+    ink.print([box(x - 23, 714, x + 23, 774, 0) for x in blacks], grey)
+    dark = (0.006, 0.006, 0.006)
+    ink.print([shaped(x, 743, 31, 31) for x in blacks] + [shaped((l + r) / 2, 818, 31, 31) for l, r in zip(edges, edges[1:])], dark)
+    small = [(x, 623) for x in (181, 262, 345, 456, 565, 646, 1073, 1182, 1265, 1347, 1429)]
+    big = [(62, 623), (62, 716), (62, 817), (1340, 716), (1432, 716), (1342, 818), (1435, 818)]
+    ink.print([shaped(x, y, 51, 31) for x, y in small] + [shaped(x, y, 61.5, 37) for x, y in big], dark)
+    ink.print([ink.box(MC_X(750) - 5, MC_Y(625) - 27, MC_X(968) + 5, MC_Y(625) + 27, 3)], (0.170, 0.173, 0.180))  # the sunken edge of the display
+    slots = [(MC_X(x), MC_Y(253), 11, 108, True) for x in sliders]
+    slots += [(MC_X(x), MC_Y(253), 23, h, True) for x, h in ((278, 64), (409, 52), (697, 52), (1143, 42))]
+    fixtures = [(scaled(round_jack, 0.86), MC_X(x), 20) for x in (198, 335, 471, 584, 826, 880, 948, 1003, 1070, 1125, 1193, 1247)]
+    fixtures += [(scaled(round_jack, 1.0), MC_X(x), 20) for x in (1334, 1425)] + [(scaled(power_socket, 0.55), MC_X(62), 20)]
+    front(ink, slots, screws=(), rough=0.50, gold=FACE_H - 8, fixtures=fixtures, rails=False, shine=0.30)
+
 def volcasample_face():
     ink = Ink((0.520, 0.500, 0.470))
     def box(l, t, r, b, corner=4): return ink.box(VS_X(l), VS_Y(t), VS_X(r), VS_Y(b), corner)
@@ -1526,7 +1562,7 @@ parts += [('plug-collar', plug_collar, 11, 11),
           ('face-td3', td3_face, FACE_W / 2, FACE_H / 2), ('face-td3mo', td3mo_face, FACE_W / 2, FACE_H / 2),
           ('face-grind', grind_face, FACE_W / 2, FACE_H / 2),
           ('face-volcasample', volcasample_face, FACE_W / 2, FACE_H / 2), ('face-volcabeats', volcabeats_face, FACE_W / 2, FACE_H / 2), ('face-volcabass', volcabass_face, FACE_W / 2, FACE_H / 2), ('face-volcanubass', volcanubass_face, FACE_W / 2, FACE_H / 2), ('face-volcakeys', volcakeys_face, FACE_W / 2, FACE_H / 2), ('face-volcafm', volcafm_face, FACE_W / 2, FACE_H / 2), ('face-volcakick', volcakick_face, FACE_W / 2, FACE_H / 2), ('face-volcadrum', volcadrum_face, FACE_W / 2, FACE_H / 2), ('face-volcamodular', volcamodular_face, FACE_W / 2, FACE_H / 2), ('face-boomchick', boomchick_face, FACE_W / 2, FACE_H / 2),
-          ('face-sq1', sq1_face, FACE_W / 2, FACE_H / 2), ('face-oxione', oxione_face, FACE_W / 2, FACE_H / 2), ('face-sq64', sq64_face, FACE_W / 2, FACE_H / 2), ('face-tb303', tb303_face, FACE_W / 2, FACE_H / 2)]
+          ('face-sq1', sq1_face, FACE_W / 2, FACE_H / 2), ('face-oxione', oxione_face, FACE_W / 2, FACE_H / 2), ('face-sq64', sq64_face, FACE_W / 2, FACE_H / 2), ('face-tb303', tb303_face, FACE_W / 2, FACE_H / 2), ('face-mc202', mc202_face, FACE_W / 2, FACE_H / 2)]
 shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small', small_knob, 40, 40),
            ('shadow-knob-skirted', skirted_knob, 58, 58),
            ('shadow-toggle-up', lambda: toggle(1), 36, 40), ('shadow-toggle-middle', lambda: toggle(0), 36, 40),

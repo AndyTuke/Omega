@@ -34,6 +34,7 @@ int segmentsOf (juce::juce_wchar c)
         case 'l': return 0x38;
         case '_': return 0x08;
         case '\'': return 0x02;
+        case '^': return 0x01;
         case 'J': return 0x1e;
         case 'L': return 0x38;
         case 'n': return 0x54;
@@ -51,7 +52,7 @@ int segmentsOf (juce::juce_wchar c)
     }
 }
 
-void paintDigit (juce::Graphics& g, juce::Point<float> c, int lit, bool point, juce::Colour red, juce::Colour ghost)
+void paintDigit (juce::Graphics& g, juce::Point<float> c, int lit, bool point, juce::Colour red, juce::Colour ghost, bool glows = true)
 {
     constexpr float w = 8.0f, h = 14.5f, half = 1.9f, gap = 0.9f; // to the middles of its segments
     const auto lean = juce::AffineTransform::translation (-c.x, -c.y).sheared (-0.10f, 0.0f).translated (c.x, c.y);
@@ -68,7 +69,7 @@ void paintDigit (juce::Graphics& g, juce::Point<float> c, int lit, bool point, j
         p.lineTo (a + (along - side) * half);
         p.closeSubPath();
         const bool on = (lit >> bit & 1) != 0;
-        if (on)
+        if (on && glows)
         {
             g.setColour (red.withAlpha (0.20f));
             g.strokePath (p, juce::PathStrokeType (3.0f), lean);
@@ -90,6 +91,8 @@ void paintDigit (juce::Graphics& g, juce::Point<float> c, int lit, bool point, j
 
 void DigitDisplay::paint (juce::Graphics& g)
 {
+    if (liquid)
+        return paintLiquid (g);
     const float shrink = (float) getWidth() / (float) widthOf (count);
     g.addTransform (juce::AffineTransform::scale (shrink));
     const auto r = getLocalBounds().toFloat() / shrink;
@@ -124,6 +127,37 @@ void DigitDisplay::paint (juce::Graphics& g)
                             window.getX() + window.getWidth() * 0.44f, window.getBottom(), window.getX(), window.getBottom());
     g.setGradientFill ({ juce::Colours::white.withAlpha (0.075f), window.getX(), window.getY(), juce::Colours::white.withAlpha (0.015f), window.getX(), window.getBottom(), false });
     g.fillPath (sheen);
+}
+
+// A liquid crystal display: dark bars, leaning a little, on a grey green glass that the room lights.
+void DigitDisplay::paintLiquid (juce::Graphics& g)
+{
+    const auto r = getLocalBounds().toFloat();
+    g.setGradientFill ({ unlit.darker (0.28f), r.getX(), r.getY(), unlit.brighter (0.06f), r.getX(), r.getBottom(), false });
+    g.fillRect (r);
+    g.setColour (juce::Colours::black.withAlpha (0.35f)); // the shadow of the case
+    g.fillRect (r.withHeight (2.0f));
+    g.fillRect (r.withWidth (1.5f));
+    {
+        const juce::Graphics::ScopedSaveState keep (g);
+        const float size = r.getHeight() / 46.0f, pitch = 26.0f;
+        g.addTransform (juce::AffineTransform::scale (size).translated (r.getCentreX(), r.getCentreY()));
+        int place = count;
+        bool point = false;
+        for (int i = text.length(); --i >= 0 && place > 0;)
+        {
+            if (text[i] == '.')
+            {
+                point = true;
+                continue;
+            }
+            const float x = ((float) --place - 0.5f * (float) (count - 1)) * pitch - 1.0f;
+            paintDigit (g, { x, 0.0f }, segmentsOf (text[i]), point, lit, juce::Colours::transparentBlack, false);
+            point = false;
+        }
+    }
+    if (drawOver)
+        drawOver (g, r);
 }
 
 void DigitDisplay::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& w)

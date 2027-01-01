@@ -431,7 +431,7 @@ void LedButton::paint (juce::Graphics& g)
             art::key (g, c, (float) diameter, keyShape(), bright ? colour : restColour, bright);
             if (isFramed())
                 paintFramedName (g, c, bright);
-            else if (drawSign && printedOnKey())
+            else if (drawSign)
                 drawSign (g, c);
             else if (printedOnKey())
             {

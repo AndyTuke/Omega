@@ -22,6 +22,7 @@
 #include "Plugin/Td3Processor.h"
 #include "Plugin/Td3MoProcessor.h"
 #include "Plugin/Tb303Processor.h"
+#include "Plugin/Mc202Processor.h"
 #include "Plugin/GrindProcessor.h"
 #include "Plugin/VolcaSampleProcessor.h"
 #include "Plugin/VolcaBeatsProcessor.h"
@@ -62,6 +63,7 @@ const std::vector<InstrumentType>& instrumentTypes()
         { InstrumentType::synths, &td3::Td3Processor::product,                     [] { return std::make_unique<td3::Td3Processor>(); } },
         { InstrumentType::synths, &td3mo::Td3MoProcessor::product,                 [] { return std::make_unique<td3mo::Td3MoProcessor>(); } },
         { InstrumentType::synths, &tb303::Tb303Processor::product,                [] { return std::make_unique<tb303::Tb303Processor>(); } },
+        { InstrumentType::synths, &mc202::Mc202Processor::product,                [] { return std::make_unique<mc202::Mc202Processor>(); } },
         { InstrumentType::synths, &grind::GrindProcessor::product,                 [] { return std::make_unique<grind::GrindProcessor>(); } },
         { InstrumentType::drums, &volcasample::VolcaSampleProcessor::product,             [] { return std::make_unique<volcasample::VolcaSampleProcessor>(); } },
         { InstrumentType::drums, &volcabeats::VolcaBeatsProcessor::product,               [] { return std::make_unique<volcabeats::VolcaBeatsProcessor>(); } },
