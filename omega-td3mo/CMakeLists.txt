@@ -8,8 +8,7 @@ omega_add_plugin(omega-td3mo
 juce_add_console_app(omega-td3mo-processor-tests PRODUCT_NAME "omega-td3mo-processor-tests")
 target_sources(omega-td3mo-processor-tests PRIVATE Source/Tests/ProcessorTests.cpp)
 target_include_directories(omega-td3mo-processor-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source" "${CMAKE_SOURCE_DIR}/omega-core")
-target_link_libraries(omega-td3mo-processor-tests PRIVATE omega-td3mo juce::juce_audio_utils juce::juce_dsp
-    juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+target_link_libraries(omega-td3mo-processor-tests PRIVATE omega-td3mo omega-core)
 
 add_test(NAME omega-td3mo-processor-tests COMMAND omega-td3mo-processor-tests)
 set_tests_properties(omega-td3mo-processor-tests PROPERTIES TIMEOUT 300) # a Debug assertion dialog must not hang ctest
@@ -18,5 +17,4 @@ set_tests_properties(omega-td3mo-processor-tests PROPERTIES TIMEOUT 300) # a Deb
 juce_add_console_app(omega-td3mo-preview PRODUCT_NAME "omega-td3mo-preview")
 target_sources(omega-td3mo-preview PRIVATE ${CMAKE_SOURCE_DIR}/omega-core/Tests/PanelPreviewMain.cpp)
 target_include_directories(omega-td3mo-preview PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source" "${CMAKE_SOURCE_DIR}/omega-core")
-target_link_libraries(omega-td3mo-preview PRIVATE omega-td3mo juce::juce_audio_utils juce::juce_dsp
-    juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+target_link_libraries(omega-td3mo-preview PRIVATE omega-td3mo omega-core)

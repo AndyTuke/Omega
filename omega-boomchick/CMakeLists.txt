@@ -15,8 +15,7 @@ target_include_directories(omega-boomchick-engine-tests PRIVATE
 juce_add_console_app(omega-boomchick-processor-tests PRODUCT_NAME "omega-boomchick-processor-tests")
 target_sources(omega-boomchick-processor-tests PRIVATE Source/Tests/ProcessorTests.cpp)
 target_include_directories(omega-boomchick-processor-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source" "${CMAKE_SOURCE_DIR}/omega-core")
-target_link_libraries(omega-boomchick-processor-tests PRIVATE omega-boomchick juce::juce_audio_utils juce::juce_dsp
-    juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+target_link_libraries(omega-boomchick-processor-tests PRIVATE omega-boomchick omega-core)
 
 foreach(test omega-boomchick-engine-tests omega-boomchick-processor-tests)
     add_test(NAME ${test} COMMAND ${test})
@@ -27,5 +26,4 @@ endforeach()
 juce_add_console_app(omega-boomchick-preview PRODUCT_NAME "omega-boomchick-preview")
 target_sources(omega-boomchick-preview PRIVATE ${CMAKE_SOURCE_DIR}/omega-core/Tests/PanelPreviewMain.cpp)
 target_include_directories(omega-boomchick-preview PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source" "${CMAKE_SOURCE_DIR}/omega-core")
-target_link_libraries(omega-boomchick-preview PRIVATE omega-boomchick juce::juce_audio_utils juce::juce_dsp
-    juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+target_link_libraries(omega-boomchick-preview PRIVATE omega-boomchick omega-core)

@@ -15,8 +15,7 @@ target_include_directories(omega-volcabeats-engine-tests PRIVATE
 juce_add_console_app(omega-volcabeats-processor-tests PRODUCT_NAME "omega-volcabeats-processor-tests")
 target_sources(omega-volcabeats-processor-tests PRIVATE Source/Tests/ProcessorTests.cpp)
 target_include_directories(omega-volcabeats-processor-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source" "${CMAKE_SOURCE_DIR}/omega-core")
-target_link_libraries(omega-volcabeats-processor-tests PRIVATE omega-volcabeats juce::juce_audio_utils juce::juce_dsp
-    juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+target_link_libraries(omega-volcabeats-processor-tests PRIVATE omega-volcabeats omega-core)
 
 foreach(test omega-volcabeats-engine-tests omega-volcabeats-processor-tests)
     add_test(NAME ${test} COMMAND ${test})
@@ -27,5 +26,4 @@ endforeach()
 juce_add_console_app(omega-volcabeats-preview PRODUCT_NAME "omega-volcabeats-preview")
 target_sources(omega-volcabeats-preview PRIVATE ${CMAKE_SOURCE_DIR}/omega-core/Tests/PanelPreviewMain.cpp)
 target_include_directories(omega-volcabeats-preview PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source" "${CMAKE_SOURCE_DIR}/omega-core")
-target_link_libraries(omega-volcabeats-preview PRIVATE omega-volcabeats juce::juce_audio_utils juce::juce_dsp
-    juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+target_link_libraries(omega-volcabeats-preview PRIVATE omega-volcabeats omega-core)

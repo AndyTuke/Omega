@@ -45,7 +45,22 @@ The plugins reproduce how the reference instruments **behave and sound**. Panels
 - omega-core never depends on a plugin (`tests/scripts/check-core-boundary.ps1`). An instrument never depends on another instrument or on omega-rack; the rack depends on the instruments, never the reverse.
 - **A second product needing a behaviour moves it into omega-core** before the second copy is written. The three instruments share most building blocks (ladder filter, VCO shapes, AD envelopes, step sequencing, patch points), so expect most DSP to land in omega-core.
 
-`omega-core` is an INTERFACE library: its sources compile into each plugin with that plugin's JUCE settings. **Ruling 2026-12-23: it stays INTERFACE, and each instrument's library is INTERFACE too** (see "Build and packaging"). This is the pattern JUCE's own modules use: CMake adds an INTERFACE library's sources once per consuming target however many paths reach it, so the rack binary compiles omega-core and each instrument exactly once, all with the rack's one set of JUCE settings. STATIC libraries were rejected: they would compile JUCE-dependent code once with one set of definitions and link it into binaries built with others (Standalone vs plugin, Debug flags), a silent ODR risk, and JUCE gives no supported way to build a JUCE-using static library outside `juce_add_plugin`. The cost is that the rack recompiles the four instruments; accepted.
+**Libraries: everything shared is compiled once** (ruling 2027-01-01, replacing the one of 2026-12-23 that kept them INTERFACE). Each is STATIC, and every plugin, test and preview links the same copy:
+
+| Target | Holds |
+|---|---|
+| `omega-juce` | JUCE's modules. Passes on their headers and settings, never the modules themselves, whose sources would come along |
+| `omega-core` | Our platform, on top of `omega-juce` |
+| `omega-effects` | The effects that need the reverb library; uses no JUCE |
+| `<folder>-instrument` | One instrument, on top of `omega-core`; linked by its plugin and by the rack |
+| `<folder>` | The plugin: `PluginEntry.cpp`, the generated `BuildVersion.cpp` and JUCE's format wrappers, nothing else. The rack also compiles its own sources here |
+
+The old ruling feared one copy of JUCE code linked into programs built with other settings, and said JUCE had no supported way to do it. The second was wrong: `juce_add_plugin` itself compiles the modules once, into a static library its formats share. The first holds only where a setting changes the code, so these rules keep it from happening:
+
+- **JUCE's settings (`JUCE_*`) are set on `omega-juce` only**, and no other target links a `juce::` module (the `juce_recommended_*` flag targets are fine). A second list could differ from the first, and nothing would report it.
+- **No library knows which program it is in.** omega-core and the instruments use no `JucePlugin_*`, no `JUCE_STANDALONE_APPLICATION`, no version and no build stamp. Who a product is comes from `ProductInfo`; the version from `omega::buildVersion()`, defined once per program (the plugin's `BuildVersion.cpp`, or `omega-core/Tests/NoVersion.cpp` in a test without a plugin). Raising a version so leaves the libraries alone.
+- **No INTERFACE library of ours carries sources.** Linked `PUBLIC` to a static library, they are compiled again into every program above it.
+- **At each JUCE update**, search its modules, outside `juce_audio_plugin_client`, for `JucePlugin_`, `JUCE_STANDALONE_APPLICATION` and `JUCE_MODULE_AVAILABLE_juce_audio_plugin_client`. In 9.0.7 what depends on them is for formats and systems Omega does not build (AAX, AU, ARA, iOS, JACK), but for one: the name a screen reader is given for a window without a title, which is the company's in every device. Check too that `omega_add_plugin` still takes `juce::juce_audio_plugin_client` off the plugin: that relies on how `juce_add_plugin` is written.
 
 ## Platform contract
 
@@ -268,7 +283,7 @@ Owner, 2026-12-28: "Rack needs a mixer page. We can use a lot of the code from t
 **Placement**
 
 - `omega-core/Audio/Effects/`, namespace `omega::`: one effect per file, named for what it is, with no rack, send or insert in it.
-- They are a CMake INTERFACE target of their own, `omega-effects` (in `omega-core/CMakeLists.txt`), so a device that uses no effect does not compile them or the reverb library. omega-rack links it.
+- They are a CMake target of their own, `omega-effects` (STATIC; in `omega-core/CMakeLists.txt`), so a device that uses no effect does not compile them or the reverb library. omega-rack and omega-volcafm link it.
 - The reverb network is Signalsmith's (MIT), vendored as in mu: `ThirdParty/signalsmith-basics` and `ThirdParty/signalsmith-dsp`, licences included and listed in THIRD_PARTY_NOTICES.txt. Only `Reverb.cpp` includes it.
 - Routing (sends, returns, which insert is where) is the rack's: `RackReturns` and `RackMixer`, in `omega-rack/Source/Audio/`.
 - `SendSection` is not one of these: it is a drum machine's own wave designer and filter, and stays as it is.
@@ -334,16 +349,16 @@ Host names say it in full: `Channel 1 Send Delay`, `Reverb Decay`, `Master Ceili
 
 - Windows x64 only, built with MSVC from CMake. `JUCE_PATH` points at the JUCE tag in `juce-version.txt`.
 - Each plugin is declared with `omega_add_plugin(...)` ([../cmake/OmegaPlugin.cmake](../cmake/OmegaPlugin.cmake)): VST3 + CLAP, sources from `<product>/Source/` except `Source/Tests/`.
-- **Instrument library** (ruling 2026-12-23). `omega_add_plugin (... INSTRUMENT)` makes two targets per instrument: `<folder>-instrument`, an INTERFACE library holding every source under `Source/` except `Source/Tests/` and `Source/Plugin/PluginEntry.cpp` (engine, parameters, presets, editor), with `Source/` as a public include root; and the plugin `<folder>` itself (VST3, CLAP, Standalone), which adds only `PluginEntry.cpp` and links the library. The rack calls `omega_add_plugin` without `INSTRUMENT` and links every `-instrument` library. Products never link each other or the rack.
+- **Instrument library** (rulings 2026-12-23 and 2027-01-01). `omega_add_plugin (... INSTRUMENT)` makes two targets per instrument: `<folder>-instrument`, a STATIC library holding every source under `Source/` except `Source/Tests/` and `Source/Plugin/PluginEntry.cpp` (engine, parameters, presets, editor), with `Source/` as a public include root; and the plugin `<folder>` itself (VST3, CLAP, Standalone), which adds only `PluginEntry.cpp` and its version, and links the library. The rack calls `omega_add_plugin` without `INSTRUMENT` and links every `-instrument` library. Products never link each other or the rack.
 - **Source paths are unique across the family.** The rack sees every instrument's `Source/` as an include root, so a path like `Audio/Engine.h` in two products would resolve to the wrong one silently. Product files keep the product prefix (`DfamEngine.h`); a file without one (`GenerativeSequencer.h`) must still be unique family-wide, including against omega-core.
 - **Vendored code** (ruling 2026-12-29). A library is `ThirdParty/<name>/`: only the files used, in their own folder layout, with the licence text and the upstream commit (`UPSTREAM.txt`). Every changed line carries a comment beginning `Omega:`. Its licence goes into THIRD_PARTY_NOTICES.txt in the same commit.
-  - One with `.cc` files of its own is one STATIC target, which is safe because it uses no JUCE (the ruling against STATIC is about JUCE code). Its include folder is `SYSTEM INTERFACE`; its macros are `PRIVATE`, never `INTERFACE`, since the rack would pass them to every instrument.
+  - One with `.cc` files of its own is one STATIC target. Its include folder is `SYSTEM INTERFACE`; its macros are `PRIVATE`, never `INTERFACE`, since the rack would pass them to every instrument.
   - Exactly one `.cpp` of ours includes its headers and sets the same macros itself, before any include. Our header names none of its types. So `Reverb.cpp` for Signalsmith and `MacroOscillator.cpp` for Plaits.
   - It keeps no state shared between instances: two instances can run on two threads, and a render must repeat exactly.
   - Only the products that use it link it.
 - **Pictures** (ruling 2026-12-28). A plugin carries the shared parts and its own face, never another product's face (the rack, holding every instrument, carries them all).
   - *Parts* (knobs, jacks, keys, faders, shadows, paint) are the shared set: `omega-core/UI/Art/<part>.webp`, lossless, built once into `omega-panel-art`. A part stays there even when only one product uses it today.
-  - *A whole face* is one product's: `<product>/Source/UI/Art/face-<type id>.jpg`. `omega_add_plugin` builds whatever is in `Source/UI/Art/` into a binary-data library `<folder>-art`, linked by `<folder>-instrument`, so the rack gets it too. A product without that folder gets no such library. It holds data only and compiles no JUCE code, so the ruling against STATIC libraries does not touch it.
+  - *A whole face* is one product's: `<product>/Source/UI/Art/face-<type id>.jpg`. `omega_add_plugin` builds whatever is in `Source/UI/Art/` into a binary-data library `<folder>-art`, linked by `<folder>-instrument`, so the rack gets it too. A product without that folder gets no such library. It holds data only.
   - *omega-core never names a product's picture.* The product's editor passes its face as an `omega::ui::art::Face` (the data and its size) to `PanelEditor::setFace`; the picture store tells faces apart by their data pointer, so a face has no name to mistype. An editor shared by several products (`BassLineEditor`) takes the `Face` in its constructor from each product's `createEditor()`.
   - *Pictures for this PC only* (ruling 2026-12-30): other people's artwork the owner wants on his own copy goes in `<product>/Source/UI/Art/Local/*.png`, which git ignores. `omega_add_plugin` adds it to the same `<folder>-art` library, but only while `OMEGA_LOCAL_NAMES` is on, so one switch makes a build fit to share. Code asks for it by name with the library's `getNamedResource` and draws nothing when it is not there; it is never part of the face. `package-release.ps1` refuses a build that could hold any. A picture of the panel for the repository is always made in `build-shared`, never in the owner's own build.
   - `tools/panel-art/render.ps1` puts each picture in its place: parts in omega-core, `face-<type id>` in `omega-<type id>/Source/UI/Art/`. With `-Out` everything goes to that folder, for a trial render.

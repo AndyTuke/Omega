@@ -85,8 +85,7 @@ target_include_directories(omega-rack-tests PRIVATE
     "${CMAKE_SOURCE_DIR}/omega-sq1/Source"
     "${CMAKE_SOURCE_DIR}/omega-oxione/Source"
     "${CMAKE_SOURCE_DIR}/omega-sq64/Source")
-target_link_libraries(omega-rack-tests PRIVATE omega-rack juce::juce_audio_utils juce::juce_dsp
-    juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+target_link_libraries(omega-rack-tests PRIVATE omega-rack omega-core)
 foreach(part 1 2 3 4 5 6) # side by side: the slowest tests in Omega
     add_test(NAME omega-rack-tests-${part} COMMAND omega-rack-tests part ${part} 6)
     set_tests_properties(omega-rack-tests-${part} PROPERTIES TIMEOUT 600) # a Debug assertion dialog must not hang ctest
@@ -101,8 +100,7 @@ endforeach()
 juce_add_console_app(omega-random-tests PRODUCT_NAME "omega-random-tests")
 target_sources(omega-random-tests PRIVATE Source/Tests/RandomTests.cpp)
 target_include_directories(omega-random-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source" "${CMAKE_SOURCE_DIR}/omega-core")
-target_link_libraries(omega-random-tests PRIVATE omega-rack juce::juce_audio_utils juce::juce_dsp
-    juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+target_link_libraries(omega-random-tests PRIVATE omega-rack omega-core)
 foreach(type dfam mother32 subharmonicon labyrinth sds3 minipops7 bmx lmdrum rd78 rd6 rd8 rd9 pro1 seq1601 bq10 sy1 rs9 monopoly td3 td3mo tb303 grind volcasample volcabeats volcabass volcanubass volcakeys volcafm volcakick volcadrum volcamodular boomchick sq1 oxione sq64)
     add_test(NAME omega-random-${type} COMMAND omega-random-tests ${type})
     set_tests_properties(omega-random-${type} PROPERTIES TIMEOUT 600)
@@ -113,5 +111,4 @@ endforeach()
 juce_add_console_app(omega-rack-preview PRODUCT_NAME "omega-rack-preview")
 target_sources(omega-rack-preview PRIVATE Source/Tests/RackPreview.cpp)
 target_include_directories(omega-rack-preview PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source" "${CMAKE_SOURCE_DIR}/omega-core")
-target_link_libraries(omega-rack-preview PRIVATE omega-rack juce::juce_audio_utils juce::juce_dsp
-    juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+target_link_libraries(omega-rack-preview PRIVATE omega-rack omega-core)

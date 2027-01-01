@@ -72,7 +72,7 @@ Every product's `Source/` has the same eight folders, empty ones kept with a `.g
 
 ## Targets
 
-- Plugin target: the folder name (`omega-dfam`). An instrument's library: `<folder>-instrument` (`omega-dfam-instrument`), INTERFACE. Test executables: `<folder>-tests`, `<folder>-<area>-tests`; panel previews `<folder>-preview`.
+- Plugin target: the folder name (`omega-dfam`). An instrument's library: `<folder>-instrument` (`omega-dfam-instrument`). Shared libraries: `omega-<what>` (`omega-juce`, `omega-core`, `omega-effects`). All STATIC. Test executables: `<folder>-tests`, `<folder>-<area>-tests`; panel previews `<folder>-preview`.
 - A product's pictures: library `<folder>-art` (`omega-rd9-art`). Its generated header and namespace are the same words with underscores: `#include <omega_rd9_art.h>`, `omega_rd9_art::facerd9_jpg` and `facerd9_jpgSize` (JUCE drops the hyphen). The shared parts are `omega-panel-art`, `PanelArtData.h`, `omega_panel_art`.
 
 ## Code

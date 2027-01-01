@@ -15,8 +15,7 @@ target_include_directories(omega-lmdrum-engine-tests PRIVATE
 juce_add_console_app(omega-lmdrum-processor-tests PRODUCT_NAME "omega-lmdrum-processor-tests")
 target_sources(omega-lmdrum-processor-tests PRIVATE Source/Tests/ProcessorTests.cpp)
 target_include_directories(omega-lmdrum-processor-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source" "${CMAKE_SOURCE_DIR}/omega-core")
-target_link_libraries(omega-lmdrum-processor-tests PRIVATE omega-lmdrum juce::juce_audio_utils juce::juce_dsp
-    juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+target_link_libraries(omega-lmdrum-processor-tests PRIVATE omega-lmdrum omega-core)
 
 foreach(test omega-lmdrum-engine-tests omega-lmdrum-processor-tests)
     add_test(NAME ${test} COMMAND ${test})
@@ -27,5 +26,4 @@ endforeach()
 juce_add_console_app(omega-lmdrum-preview PRODUCT_NAME "omega-lmdrum-preview")
 target_sources(omega-lmdrum-preview PRIVATE ${CMAKE_SOURCE_DIR}/omega-core/Tests/PanelPreviewMain.cpp)
 target_include_directories(omega-lmdrum-preview PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source" "${CMAKE_SOURCE_DIR}/omega-core")
-target_link_libraries(omega-lmdrum-preview PRIVATE omega-lmdrum juce::juce_audio_utils juce::juce_dsp
-    juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+target_link_libraries(omega-lmdrum-preview PRIVATE omega-lmdrum omega-core)

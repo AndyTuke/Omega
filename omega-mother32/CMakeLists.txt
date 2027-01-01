@@ -18,5 +18,4 @@ set_tests_properties(omega-mother32-tests PROPERTIES TIMEOUT 300) # a Debug asse
 juce_add_console_app(omega-mother32-preview PRODUCT_NAME "omega-mother32-preview")
 target_sources(omega-mother32-preview PRIVATE ${CMAKE_SOURCE_DIR}/omega-core/Tests/PanelPreviewMain.cpp)
 target_include_directories(omega-mother32-preview PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source" "${CMAKE_SOURCE_DIR}/omega-core")
-target_link_libraries(omega-mother32-preview PRIVATE omega-mother32 juce::juce_audio_utils juce::juce_dsp
-    juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+target_link_libraries(omega-mother32-preview PRIVATE omega-mother32 omega-core)

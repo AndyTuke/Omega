@@ -15,8 +15,7 @@ target_include_directories(omega-bq10-engine-tests PRIVATE
 juce_add_console_app(omega-bq10-processor-tests PRODUCT_NAME "omega-bq10-processor-tests")
 target_sources(omega-bq10-processor-tests PRIVATE Source/Tests/ProcessorTests.cpp)
 target_include_directories(omega-bq10-processor-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source" "${CMAKE_SOURCE_DIR}/omega-core")
-target_link_libraries(omega-bq10-processor-tests PRIVATE omega-bq10 juce::juce_audio_utils juce::juce_dsp
-    juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+target_link_libraries(omega-bq10-processor-tests PRIVATE omega-bq10 omega-core)
 
 foreach(test omega-bq10-engine-tests omega-bq10-processor-tests)
     add_test(NAME ${test} COMMAND ${test})
@@ -27,5 +26,4 @@ endforeach()
 juce_add_console_app(omega-bq10-preview PRODUCT_NAME "omega-bq10-preview")
 target_sources(omega-bq10-preview PRIVATE ${CMAKE_SOURCE_DIR}/omega-core/Tests/PanelPreviewMain.cpp)
 target_include_directories(omega-bq10-preview PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source" "${CMAKE_SOURCE_DIR}/omega-core")
-target_link_libraries(omega-bq10-preview PRIVATE omega-bq10 juce::juce_audio_utils juce::juce_dsp
-    juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+target_link_libraries(omega-bq10-preview PRIVATE omega-bq10 omega-core)

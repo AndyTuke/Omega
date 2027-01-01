@@ -17,5 +17,4 @@ set_tests_properties(omega-subharmonicon-tests PROPERTIES TIMEOUT 300) # a Debug
 juce_add_console_app(omega-subharmonicon-preview PRODUCT_NAME "omega-subharmonicon-preview")
 target_sources(omega-subharmonicon-preview PRIVATE ${CMAKE_SOURCE_DIR}/omega-core/Tests/PanelPreviewMain.cpp)
 target_include_directories(omega-subharmonicon-preview PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source" "${CMAKE_SOURCE_DIR}/omega-core")
-target_link_libraries(omega-subharmonicon-preview PRIVATE omega-subharmonicon juce::juce_audio_utils juce::juce_dsp
-    juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+target_link_libraries(omega-subharmonicon-preview PRIVATE omega-subharmonicon omega-core)

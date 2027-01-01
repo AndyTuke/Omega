@@ -15,9 +15,10 @@ The test catalogue and pass/fail status. Owner: the `test-steward` (Fred). Statu
 | Check | What it guards | Last run |
 |---|---|---|
 | check-backlog.ps1 | backlog structure, order, statuses, tally | Pass, 2026-12-23, build 2 |
-| check-comment-refs.ps1 | no backlog numbers in source comments | Pass, 2026-12-23, build 2 |
-| check-core-boundary.ps1 | omega-core never depends on a plugin | Pass, 2026-12-23, build 2 |
+| check-comment-refs.ps1 | no backlog numbers in source comments | Pass, 2027-01-01, working tree after dfb28fd |
+| check-core-boundary.ps1 | omega-core never depends on a plugin | Pass, 2027-01-01, working tree after dfb28fd |
 | check-instrument-boundary.ps1 | every instrument can sit in Omega Rack: an instrument includes only itself and omega-core (not another product, not omega-rack, no path that resolves only in another product's Source/); `JucePlugin_*` only in `*/Source/Plugin/PluginEntry.cpp` and omega-rack (comments ignored); no header path repeated across omega-core and the products' Source/ roots (case-insensitive). An instrument is a folder whose `omega_add_plugin(...)` arguments hold the bare, upper-case keyword `INSTRUMENT` (case-sensitive, quoted strings and `#` comments ignored), so omega-rack's `CLAP_FEATURES instrument` does not make it one and the rack may include products. Also checked against a seeded scratch tree (`-Root`, rebuilt 2026-12-23): all seven planted violations reported; not flagged: own-Source `../` includes, comments, the rack including product headers and using `JucePlugin_*`, and a non-instrument whose CMake call has `"INSTRUMENT"` in a string, `# INSTRUMENT` in a comment and lower-case `instrument` | Pass, 2026-12-23, build 2 (working tree after 42b4029) |
+| check-shared-code.ps1 | shared code is compiled once: no CMake file outside omega-core/CMakeLists.txt links a JUCE module (the `juce_recommended_*` flag targets are fine) or sets a `JUCE_*` definition; cmake/OmegaPlugin.cmake may only take juce_audio_plugin_client off and mark it available. No `JUCE_STANDALONE_APPLICATION`, `OMEGA_BUILD_*` or `OmegaBuildStamp.h` in omega-core or a product's Source/. Comments ignored. Shown to fail on 18 planted violations and to pass 4 allowed cases, in a scratch copy | Pass, 2027-01-01, working tree after dfb28fd |
 | check-juce-version.ps1 | JUCE pin is current | Current (9.0.7), 2026-12-23 |
 
 ## Unit tests

@@ -3,7 +3,7 @@
 # Building it proves the libraries link together without duplicate symbols; running it checks
 # each instrument's identity and drives it through the lockstep engine interface (run with ctest).
 juce_add_console_app(omega-instruments-link-check PRODUCT_NAME "omega-instruments-link-check")
-target_sources(omega-instruments-link-check PRIVATE InstrumentsLinkCheck.cpp)
+target_sources(omega-instruments-link-check PRIVATE InstrumentsLinkCheck.cpp "${CMAKE_SOURCE_DIR}/omega-core/Tests/NoVersion.cpp")
 target_link_libraries(omega-instruments-link-check PRIVATE
     omega-dfam-instrument
     omega-mother32-instrument
@@ -39,13 +39,6 @@ target_link_libraries(omega-instruments-link-check PRIVATE
     omega-boomchick-instrument
     omega-sq1-instrument
     omega-oxione-instrument
-    omega-sq64-instrument
-    juce::juce_recommended_config_flags
-    juce::juce_recommended_warning_flags)
-# The same JUCE switches omega_add_plugin gives every plugin.
-target_compile_definitions(omega-instruments-link-check PRIVATE
-    JUCE_WEB_BROWSER=0
-    JUCE_USE_CURL=0
-    JUCE_DISPLAY_SPLASH_SCREEN=0)
+    omega-sq64-instrument)
 add_test(NAME omega-instruments-link-check COMMAND omega-instruments-link-check)
 set_tests_properties(omega-instruments-link-check PROPERTIES TIMEOUT 300) # a Debug assertion dialog must not hang ctest

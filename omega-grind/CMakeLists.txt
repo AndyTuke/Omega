@@ -3,7 +3,7 @@ omega_add_plugin(omega-grind
     PLUGIN_CODE Ogrd
     CLAP_ID "com.transwarp.omega-grind"   CLAP_FEATURES instrument synthesizer
     IS_SYNTH TRUE   NEEDS_MIDI_INPUT TRUE   INSTRUMENT)
-target_link_libraries(omega-grind-instrument INTERFACE plaits)
+target_link_libraries(omega-grind-instrument PUBLIC plaits)
 
 # Unit tests for the engine with its sequencer: JUCE-free, so a plain executable (run with ctest).
 add_executable(omega-grind-engine-tests Source/Tests/EngineTests.cpp Source/Audio/GrindEngine.cpp
@@ -18,8 +18,7 @@ target_include_directories(omega-grind-engine-tests PRIVATE
 juce_add_console_app(omega-grind-processor-tests PRODUCT_NAME "omega-grind-processor-tests")
 target_sources(omega-grind-processor-tests PRIVATE Source/Tests/ProcessorTests.cpp)
 target_include_directories(omega-grind-processor-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source" "${CMAKE_SOURCE_DIR}/omega-core")
-target_link_libraries(omega-grind-processor-tests PRIVATE omega-grind juce::juce_audio_utils juce::juce_dsp
-    juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+target_link_libraries(omega-grind-processor-tests PRIVATE omega-grind omega-core)
 
 foreach(test omega-grind-engine-tests omega-grind-processor-tests)
     add_test(NAME ${test} COMMAND ${test})
@@ -30,5 +29,4 @@ endforeach()
 juce_add_console_app(omega-grind-preview PRODUCT_NAME "omega-grind-preview")
 target_sources(omega-grind-preview PRIVATE ${CMAKE_SOURCE_DIR}/omega-core/Tests/PanelPreviewMain.cpp)
 target_include_directories(omega-grind-preview PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source" "${CMAKE_SOURCE_DIR}/omega-core")
-target_link_libraries(omega-grind-preview PRIVATE omega-grind juce::juce_audio_utils juce::juce_dsp
-    juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+target_link_libraries(omega-grind-preview PRIVATE omega-grind omega-core)

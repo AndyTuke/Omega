@@ -17,5 +17,4 @@ set_tests_properties(omega-dfam-tests PROPERTIES TIMEOUT 300) # a Debug assertio
 juce_add_console_app(omega-dfam-preview PRODUCT_NAME "omega-dfam-preview")
 target_sources(omega-dfam-preview PRIVATE ${CMAKE_SOURCE_DIR}/omega-core/Tests/PanelPreviewMain.cpp)
 target_include_directories(omega-dfam-preview PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source" "${CMAKE_SOURCE_DIR}/omega-core")
-target_link_libraries(omega-dfam-preview PRIVATE omega-dfam juce::juce_audio_utils juce::juce_dsp
-    juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+target_link_libraries(omega-dfam-preview PRIVATE omega-dfam omega-core)

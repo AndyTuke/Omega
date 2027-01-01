@@ -15,9 +15,11 @@
 # them by name with getNamedResource, which gives null when they are not there.
 #
 # INSTRUMENT: the product is an instrument Omega Rack can hold. Everything under Source/ except
-# Source/Tests/ and Source/Plugin/PluginEntry.cpp goes into an INTERFACE library <target>-instrument
-# (Source/ as its include root, omega-core linked), which the plugin and omega-rack both link. CMake
-# adds an INTERFACE library's sources once per consuming target, so nothing compiles twice.
+# Source/Tests/ and Source/Plugin/PluginEntry.cpp goes into a library <target>-instrument (Source/ as its
+# include root, omega-core linked), compiled once and linked by the plugin and omega-rack both.
+#
+# What a plugin compiles itself is its entry point, its version and JUCE's wrappers for the formats: JUCE and omega-core are
+# libraries (omega-core/CMakeLists.txt).
 function(omega_add_plugin target)
     cmake_parse_arguments(P "INSTRUMENT" "PLUGIN_CODE;CLAP_ID;IS_SYNTH;NEEDS_MIDI_INPUT;NEEDS_MIDI_OUTPUT;IS_MIDI_EFFECT"
                           "CLAP_FEATURES" ${ARGN})
@@ -52,7 +54,17 @@ function(omega_add_plugin target)
         CLAP_FEATURES ${P_CLAP_FEATURES})
 
     add_dependencies(${target} omega_build_stamp)
-    target_compile_definitions(${target} PRIVATE OMEGA_VERSION_STRING="${_version}")
+    configure_file("${CMAKE_SOURCE_DIR}/cmake/BuildVersion.cpp.in" "${CMAKE_CURRENT_BINARY_DIR}/BuildVersion.cpp" @ONLY)
+    target_sources(${target} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/BuildVersion.cpp")
+
+    # juce_add_plugin links a module that brings the sources of nearly all the others; they are in omega-juce already.
+    get_target_property(_links ${target} LINK_LIBRARIES)
+    if(NOT juce::juce_audio_plugin_client IN_LIST _links)
+        message(FATAL_ERROR "omega_add_plugin: juce_add_plugin no longer links juce::juce_audio_plugin_client; see how it brings JUCE in now, or JUCE is compiled twice")
+    endif()
+    list(REMOVE_ITEM _links juce::juce_audio_plugin_client)
+    set_target_properties(${target} PROPERTIES LINK_LIBRARIES "${_links}")
+    target_compile_definitions(${target} PRIVATE JUCE_MODULE_AVAILABLE_juce_audio_plugin_client=1)
 
     # Product sources: everything under Source/ except the tests.
     file(GLOB_RECURSE _sources CONFIGURE_DEPENDS
@@ -81,10 +93,9 @@ function(omega_add_plugin target)
             message(FATAL_ERROR "omega_add_plugin(${target} INSTRUMENT): Source/Plugin/PluginEntry.cpp is required")
         endif()
         list(REMOVE_ITEM _sources "${_entry}")
-        add_library(${target}-instrument INTERFACE)
-        target_sources(${target}-instrument INTERFACE ${_sources})
-        target_include_directories(${target}-instrument INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/Source")
-        target_link_libraries(${target}-instrument INTERFACE omega-core ${_art_library})
+        add_library(${target}-instrument STATIC ${_sources})
+        target_include_directories(${target}-instrument PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/Source")
+        target_link_libraries(${target}-instrument PUBLIC omega-core ${_art_library} PRIVATE juce::juce_recommended_lto_flags)
         target_sources(${target} PRIVATE "${_entry}")
         target_link_libraries(${target} PRIVATE ${target}-instrument)
     else()
@@ -96,16 +107,11 @@ function(omega_add_plugin target)
     # The generated names, for the preview and test programs that link the plugin.
     target_include_directories(${target} PUBLIC "${OMEGA_STAMP_DIR}")
 
-    target_compile_definitions(${target} PUBLIC
-        JUCE_WEB_BROWSER=0
-        JUCE_USE_CURL=0
-        JUCE_VST3_CAN_REPLACE_VST2=0
-        JUCE_DISPLAY_SPLASH_SCREEN=0)
-
     target_link_libraries(${target}
         PRIVATE
             omega-core
         PUBLIC
+            omega-juce-settings
             juce::juce_recommended_config_flags
             juce::juce_recommended_lto_flags
             juce::juce_recommended_warning_flags)

@@ -57,7 +57,7 @@ jobs:
         if: matrix.group == 'core'
         shell: pwsh
         run: |
-          foreach ($c in 'comment-refs', 'core-boundary', 'instrument-boundary', 'backlog') {
+          foreach ($c in 'comment-refs', 'core-boundary', 'instrument-boundary', 'shared-code', 'backlog') {
             pwsh "tests/scripts/check-$c.ps1"
             if ($LASTEXITCODE) { $failed = 1 }
           }

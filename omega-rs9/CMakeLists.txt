@@ -15,8 +15,7 @@ target_include_directories(omega-rs9-engine-tests PRIVATE
 juce_add_console_app(omega-rs9-processor-tests PRODUCT_NAME "omega-rs9-processor-tests")
 target_sources(omega-rs9-processor-tests PRIVATE Source/Tests/ProcessorTests.cpp)
 target_include_directories(omega-rs9-processor-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source" "${CMAKE_SOURCE_DIR}/omega-core")
-target_link_libraries(omega-rs9-processor-tests PRIVATE omega-rs9 juce::juce_audio_utils juce::juce_dsp
-    juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+target_link_libraries(omega-rs9-processor-tests PRIVATE omega-rs9 omega-core)
 
 foreach(test omega-rs9-engine-tests omega-rs9-processor-tests)
     add_test(NAME ${test} COMMAND ${test})
@@ -27,5 +26,4 @@ endforeach()
 juce_add_console_app(omega-rs9-preview PRODUCT_NAME "omega-rs9-preview")
 target_sources(omega-rs9-preview PRIVATE ${CMAKE_SOURCE_DIR}/omega-core/Tests/PanelPreviewMain.cpp)
 target_include_directories(omega-rs9-preview PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source" "${CMAKE_SOURCE_DIR}/omega-core")
-target_link_libraries(omega-rs9-preview PRIVATE omega-rs9 juce::juce_audio_utils juce::juce_dsp
-    juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+target_link_libraries(omega-rs9-preview PRIVATE omega-rs9 omega-core)

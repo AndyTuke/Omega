@@ -1,0 +1,9 @@
+// Made by omega_add_plugin from cmake/BuildVersion.cpp.in.
+#include <OmegaBuildStamp.h>
+#include <Plugin/BuildVersion.h>
+
+const omega::BuildVersion& omega::buildVersion() noexcept
+{
+    static constexpr BuildVersion mine { "@_version@", OMEGA_BUILD_TIME, OMEGA_BUILD_COMMIT };
+    return mine;
+}

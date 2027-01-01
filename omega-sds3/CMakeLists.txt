@@ -17,5 +17,4 @@ set_tests_properties(omega-sds3-tests PROPERTIES TIMEOUT 300) # a Debug assertio
 juce_add_console_app(omega-sds3-preview PRODUCT_NAME "omega-sds3-preview")
 target_sources(omega-sds3-preview PRIVATE ${CMAKE_SOURCE_DIR}/omega-core/Tests/PanelPreviewMain.cpp)
 target_include_directories(omega-sds3-preview PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source" "${CMAKE_SOURCE_DIR}/omega-core")
-target_link_libraries(omega-sds3-preview PRIVATE omega-sds3 juce::juce_audio_utils juce::juce_dsp
-    juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+target_link_libraries(omega-sds3-preview PRIVATE omega-sds3 omega-core)

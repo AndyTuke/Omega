@@ -15,8 +15,7 @@ target_include_directories(omega-oxione-engine-tests PRIVATE
 juce_add_console_app(omega-oxione-processor-tests PRODUCT_NAME "omega-oxione-processor-tests")
 target_sources(omega-oxione-processor-tests PRIVATE Source/Tests/ProcessorTests.cpp)
 target_include_directories(omega-oxione-processor-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source" "${CMAKE_SOURCE_DIR}/omega-core")
-target_link_libraries(omega-oxione-processor-tests PRIVATE omega-oxione juce::juce_audio_utils juce::juce_dsp
-    juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+target_link_libraries(omega-oxione-processor-tests PRIVATE omega-oxione omega-core)
 
 # What the pads, keys and knobs do, without a window: JUCE-free too.
 add_executable(omega-oxione-surface-tests Source/Tests/SurfaceTests.cpp Source/UI/OxiOneSurface.cpp)
@@ -32,5 +31,4 @@ endforeach()
 juce_add_console_app(omega-oxione-preview PRODUCT_NAME "omega-oxione-preview")
 target_sources(omega-oxione-preview PRIVATE ${CMAKE_SOURCE_DIR}/omega-core/Tests/PanelPreviewMain.cpp)
 target_include_directories(omega-oxione-preview PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source" "${CMAKE_SOURCE_DIR}/omega-core")
-target_link_libraries(omega-oxione-preview PRIVATE omega-oxione juce::juce_audio_utils juce::juce_dsp
-    juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+target_link_libraries(omega-oxione-preview PRIVATE omega-oxione omega-core)

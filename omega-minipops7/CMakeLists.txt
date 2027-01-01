@@ -20,5 +20,4 @@ endforeach()
 juce_add_console_app(omega-minipops7-preview PRODUCT_NAME "omega-minipops7-preview")
 target_sources(omega-minipops7-preview PRIVATE ${CMAKE_SOURCE_DIR}/omega-core/Tests/PanelPreviewMain.cpp)
 target_include_directories(omega-minipops7-preview PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source" "${CMAKE_SOURCE_DIR}/omega-core")
-target_link_libraries(omega-minipops7-preview PRIVATE omega-minipops7 juce::juce_audio_utils juce::juce_dsp
-    juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+target_link_libraries(omega-minipops7-preview PRIVATE omega-minipops7 omega-core)

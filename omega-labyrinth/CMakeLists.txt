@@ -27,5 +27,4 @@ set_tests_properties(omega-labyrinth-sequencer-tests PROPERTIES TIMEOUT 300) # a
 juce_add_console_app(omega-labyrinth-preview PRODUCT_NAME "omega-labyrinth-preview")
 target_sources(omega-labyrinth-preview PRIVATE ${CMAKE_SOURCE_DIR}/omega-core/Tests/PanelPreviewMain.cpp)
 target_include_directories(omega-labyrinth-preview PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source" "${CMAKE_SOURCE_DIR}/omega-core")
-target_link_libraries(omega-labyrinth-preview PRIVATE omega-labyrinth juce::juce_audio_utils juce::juce_dsp
-    juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+target_link_libraries(omega-labyrinth-preview PRIVATE omega-labyrinth omega-core)

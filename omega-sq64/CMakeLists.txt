@@ -15,8 +15,7 @@ target_include_directories(omega-sq64-engine-tests PRIVATE
 juce_add_console_app(omega-sq64-processor-tests PRODUCT_NAME "omega-sq64-processor-tests")
 target_sources(omega-sq64-processor-tests PRIVATE Source/Tests/ProcessorTests.cpp)
 target_include_directories(omega-sq64-processor-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source" "${CMAKE_SOURCE_DIR}/omega-core")
-target_link_libraries(omega-sq64-processor-tests PRIVATE omega-sq64 juce::juce_audio_utils juce::juce_dsp
-    juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+target_link_libraries(omega-sq64-processor-tests PRIVATE omega-sq64 omega-core)
 
 # What the pads, keys and knobs do, without a window: JUCE-free too.
 add_executable(omega-sq64-surface-tests Source/Tests/SurfaceTests.cpp Source/UI/Sq64Surface.cpp)
@@ -32,5 +31,4 @@ endforeach()
 juce_add_console_app(omega-sq64-preview PRODUCT_NAME "omega-sq64-preview")
 target_sources(omega-sq64-preview PRIVATE ${CMAKE_SOURCE_DIR}/omega-core/Tests/PanelPreviewMain.cpp)
 target_include_directories(omega-sq64-preview PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source" "${CMAKE_SOURCE_DIR}/omega-core")
-target_link_libraries(omega-sq64-preview PRIVATE omega-sq64 juce::juce_audio_utils juce::juce_dsp
-    juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+target_link_libraries(omega-sq64-preview PRIVATE omega-sq64 omega-core)
