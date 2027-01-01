@@ -18,6 +18,7 @@ Thirty-five Windows plugins modelled on hardware instruments, and **Omega Rack**
 | **Omega RS-9** | Behringer RS-9, the RD-9's sequencer on its own | Ten tracks of triggers, accents and notes, up to 64 steps, with probability, flams, repeats and a recorded control voltage; plays other instruments, makes no sound itself |
 | **Omega MonoPoly** | Behringer MonoPoly, after the Korg Mono/Poly | Four oscillators shared among the keys in four ways, with sync and cross-modulation between them, one filter, an arpeggiator that takes the oscillators in turn, and chord memory |
 | **Omega TB-303** | Roland TB-303 | The original bass line synthesizer of 1981, its voice worked out from the circuit itself: accents that climb, slides, and the two-list sequencer of 64 patterns and 7 tracks, in a case that has seen some nights out |
+| **Omega MC-202** | Roland MC-202 MicroComposer | The one-voice synthesizer of 1983 with its two-channel sequencer: notes typed in by pitch, step and gate, played in or tapped, with slides and accents, its filter worked out from the circuit |
 | **Omega TD-3** | Behringer TD-3, after the Roland TB-303 | A one-oscillator bass line synthesizer with a ringing filter, accents and slides, its own sequencer of 64 patterns and 7 tracks, and a distortion pedal |
 | **Omega TD-3-MO** | Behringer TD-3-MO | The TD-3 with a sub oscillator, separate decays, longer slides, filter shaking, accent sweeps and thirteen sockets |
 | **Omega Grind** | Behringer Grind | One digital oscillator with 28 sounds, from waveshaping and FM to strings, speech and drums (it plays the open source code of Mutable Instruments' Plaits), an analogue-style filter, a low-pass gate, a 32-step sequencer and 34 sockets |
@@ -64,61 +65,62 @@ Click one to see it larger.
 </tr>
 <tr>
 <td align="center" width="50%"><a href="docs/images/tb303.jpg"><img src="docs/images/tb303.jpg" alt="Omega TB-303"></a><br><b>Omega TB-303</b></td>
+<td align="center" width="50%"><a href="docs/images/mc202.jpg"><img src="docs/images/mc202.jpg" alt="Omega MC-202"></a><br><b>Omega MC-202</b></td>
+</tr>
+<tr>
 <td align="center" width="50%"><a href="docs/images/td3.jpg"><img src="docs/images/td3.jpg" alt="Omega TD-3"></a><br><b>Omega TD-3</b></td>
-</tr>
-<tr>
 <td align="center" width="50%"><a href="docs/images/td3mo.jpg"><img src="docs/images/td3mo.jpg" alt="Omega TD-3-MO"></a><br><b>Omega TD-3-MO</b></td>
+</tr>
+<tr>
 <td align="center" width="50%"><a href="docs/images/grind.jpg"><img src="docs/images/grind.jpg" alt="Omega Grind"></a><br><b>Omega Grind</b></td>
-</tr>
-<tr>
 <td align="center" width="50%"><a href="docs/images/sy1.jpg"><img src="docs/images/sy1.jpg" alt="Omega SY-1"></a><br><b>Omega SY-1</b></td>
+</tr>
+<tr>
 <td align="center" width="50%"><a href="docs/images/sds3.jpg"><img src="docs/images/sds3.jpg" alt="Omega SDS-3"></a><br><b>Omega SDS-3</b></td>
-</tr>
-<tr>
 <td align="center" width="50%"><a href="docs/images/minipops7.jpg"><img src="docs/images/minipops7.jpg" alt="Omega Mini Pops 7"></a><br><b>Omega Mini Pops 7</b></td>
+</tr>
+<tr>
 <td align="center" width="50%"><a href="docs/images/rd78.jpg"><img src="docs/images/rd78.jpg" alt="Omega RD-78"></a><br><b>Omega RD-78</b></td>
-</tr>
-<tr>
 <td align="center" width="50%"><a href="docs/images/rd6.jpg"><img src="docs/images/rd6.jpg" alt="Omega RD-6"></a><br><b>Omega RD-6</b></td>
+</tr>
+<tr>
 <td align="center" width="50%"><a href="docs/images/rd8.jpg"><img src="docs/images/rd8.jpg" alt="Omega RD-8"></a><br><b>Omega RD-8</b></td>
-</tr>
-<tr>
 <td align="center" width="50%"><a href="docs/images/rd9.jpg"><img src="docs/images/rd9.jpg" alt="Omega RD-9"></a><br><b>Omega RD-9</b></td>
+</tr>
+<tr>
 <td align="center" width="50%"><a href="docs/images/bmx.jpg"><img src="docs/images/bmx.jpg" alt="Omega BMX"></a><br><b>Omega BMX</b></td>
-</tr>
-<tr>
 <td align="center" width="50%"><a href="docs/images/lmdrum.jpg"><img src="docs/images/lmdrum.jpg" alt="Omega LmDrum"></a><br><b>Omega LmDrum</b></td>
+</tr>
+<tr>
 <td align="center" width="50%"><a href="docs/images/boomchick.jpg"><img src="docs/images/boomchick.jpg" alt="Omega Boom Chick"></a><br><b>Omega Boom Chick</b></td>
-</tr>
-<tr>
 <td align="center" width="50%"><a href="docs/images/volcasample.jpg"><img src="docs/images/volcasample.jpg" alt="Omega Volca Sample"></a><br><b>Omega Volca Sample</b></td>
+</tr>
+<tr>
 <td align="center" width="50%"><a href="docs/images/volcabeats.jpg"><img src="docs/images/volcabeats.jpg" alt="Omega Volca Beats"></a><br><b>Omega Volca Beats</b></td>
-</tr>
-<tr>
 <td align="center" width="50%"><a href="docs/images/volcabass.jpg"><img src="docs/images/volcabass.jpg" alt="Omega Volca Bass"></a><br><b>Omega Volca Bass</b></td>
+</tr>
+<tr>
 <td align="center" width="50%"><a href="docs/images/volcanubass.jpg"><img src="docs/images/volcanubass.jpg" alt="Omega Volca Nubass"></a><br><b>Omega Volca Nubass</b></td>
-</tr>
-<tr>
 <td align="center" width="50%"><a href="docs/images/volcakeys.jpg"><img src="docs/images/volcakeys.jpg" alt="Omega Volca Keys"></a><br><b>Omega Volca Keys</b></td>
+</tr>
+<tr>
 <td align="center" width="50%"><a href="docs/images/volcafm.jpg"><img src="docs/images/volcafm.jpg" alt="Omega Volca FM"></a><br><b>Omega Volca FM</b></td>
-</tr>
-<tr>
 <td align="center" width="50%"><a href="docs/images/volcakick.jpg"><img src="docs/images/volcakick.jpg" alt="Omega Volca Kick"></a><br><b>Omega Volca Kick</b></td>
+</tr>
+<tr>
 <td align="center" width="50%"><a href="docs/images/volcadrum.jpg"><img src="docs/images/volcadrum.jpg" alt="Omega Volca Drum"></a><br><b>Omega Volca Drum</b></td>
-</tr>
-<tr>
 <td align="center" width="50%"><a href="docs/images/volcamodular.jpg"><img src="docs/images/volcamodular.jpg" alt="Omega Volca Modular"></a><br><b>Omega Volca Modular</b></td>
+</tr>
+<tr>
 <td align="center" width="50%"><a href="docs/images/seq1601.jpg"><img src="docs/images/seq1601.jpg" alt="Omega 1601"></a><br><b>Omega 1601</b></td>
-</tr>
-<tr>
 <td align="center" width="50%"><a href="docs/images/bq10.jpg"><img src="docs/images/bq10.jpg" alt="Omega BQ-10"></a><br><b>Omega BQ-10</b></td>
+</tr>
+<tr>
 <td align="center" width="50%"><a href="docs/images/sq1.jpg"><img src="docs/images/sq1.jpg" alt="Omega SQ-1"></a><br><b>Omega SQ-1</b></td>
-</tr>
-<tr>
 <td align="center" width="50%"><a href="docs/images/rs9.jpg"><img src="docs/images/rs9.jpg" alt="Omega RS-9"></a><br><b>Omega RS-9</b></td>
-<td align="center" width="50%"><a href="docs/images/oxione.jpg"><img src="docs/images/oxione.jpg" alt="Omega OXI ONE MKII"></a><br><b>Omega OXI ONE MKII</b></td>
 </tr>
 <tr>
+<td align="center" width="50%"><a href="docs/images/oxione.jpg"><img src="docs/images/oxione.jpg" alt="Omega OXI ONE MKII"></a><br><b>Omega OXI ONE MKII</b></td>
 <td align="center" width="50%"><a href="docs/images/sq64.jpg"><img src="docs/images/sq64.jpg" alt="Omega SQ-64"></a><br><b>Omega SQ-64</b></td>
 </tr>
 </table>
@@ -156,6 +158,7 @@ Omega follows the hardware closely, so the original owner's manuals are the best
 These have a user manual of their own, in their zip:
 
 - [Omega TB-303](docs/tb303/Omega%20TB-303%20User%20Manual.docx)
+- [Omega MC-202](docs/mc202/Omega%20MC-202%20User%20Manual.docx)
 - [Omega TD-3](docs/td3/Omega%20TD-3%20User%20Manual.docx)
 - [Omega TD-3-MO](docs/td3mo/Omega%20TD-3-MO%20User%20Manual.docx)
 - [Omega MonoPoly](docs/monopoly/Omega%20MonoPoly%20User%20Manual.docx)

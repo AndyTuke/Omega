@@ -685,6 +685,12 @@ Nothing yet.
 
 - **New:** a four-oscillator synthesizer after the Behringer MonoPoly: all four oscillators on one key, shared out among up to four, or taking turns; sync and cross-modulation between them; chord memory; and an arpeggiator that gives each note to the next oscillator. Twelve presets.
 
+## Omega MC-202
+
+### Next release · In testing
+
+- **New:** a one-voice synthesizer with a two-channel sequencer, after the Roland MC-202 MicroComposer: its bright, ringing filter, notes typed in one at a time by pitch, step and gate, played in or tapped, with slides and accents, and 11 sounds to start from. (88)
+
 ## Omega TB-303
 
 ### Next release · In testing
@@ -976,7 +982,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **New:** holds the Omega MC-202. (88)
 
 ### v1.0.0.169 · released 1 January 2027
 
