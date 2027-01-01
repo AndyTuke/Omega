@@ -40,6 +40,14 @@ public:
         publishedEdits = edits();
     }
 
+    // Any thread but the audio thread: takes the place of the engine's, as if it had been read from a project.
+    void put (const State& s) noexcept
+    {
+        const juce::SpinLock::ScopedLockType locked (lock);
+        incoming = saved = s;
+        hasIncoming = true;
+    }
+
     // The host's thread.
     void write (juce::ValueTree& tree, const juce::Identifier& property) const
     {
@@ -61,9 +69,7 @@ public:
         std::memcpy (&loaded, bytes.getData(), sizeof (loaded));
         if (! accept (loaded))
             return;
-        const juce::SpinLock::ScopedLockType locked (lock);
-        incoming = saved = loaded;
-        hasIncoming = true;
+        put (loaded);
     }
 
 private:

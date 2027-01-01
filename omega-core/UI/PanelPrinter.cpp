@@ -76,6 +76,7 @@ juce::Font PanelPrinter::fontOf (Face face, float capitals) const
         case Face::medium:       return make ("Bahnschrift SemiBold", 0.64f, 0.97f, juce::Font::plain);
         case Face::heavy:        return make ("Bahnschrift SemiBold", 0.64f, 0.98f, juce::Font::plain);
         case Face::name:         return make ("Segoe UI Semibold", 0.526f, 1.12f, juce::Font::plain);
+        case Face::humanist:     return make ("Candara", 0.505f, 1.04f, juce::Font::plain);
         case Face::serifUpright: return make ("Times New Roman", 0.575f, 1.0f, juce::Font::plain);
         case Face::serifBold:    return make ("Times New Roman", 0.575f, 1.0f, juce::Font::bold);
         case Face::serif:        break;

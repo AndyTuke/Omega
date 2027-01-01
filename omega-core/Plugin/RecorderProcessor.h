@@ -27,12 +27,16 @@ public:
     }
 
     // The window: a key goes down or up. together: with the other key it belongs with, for which a mouse has no finger.
-    void keyMoved (Key key, bool down, bool together) noexcept { keysMoved.push ({ (std::uint8_t) key, down, together }); }
+    void keyMoved (Key key, bool down, bool together, int velocity = 127) noexcept { keysMoved.push ({ (std::uint8_t) key, down, together, (std::uint8_t) velocity }); }
 
 protected:
     RecorderProcessor (const ProductInfo& info, const juce::Identifier& stateType, const juce::Identifier& property,
                        juce::AudioProcessorValueTreeState::ParameterLayout layout)
         : SynthProcessor (info, stateType, std::move (layout)), memoryProperty (property) {}
+    // For one that also listens: an input by this name.
+    RecorderProcessor (const ProductInfo& info, const juce::Identifier& stateType, const juce::Identifier& property,
+                       juce::AudioProcessorValueTreeState::ParameterLayout layout, const juce::String& inputName)
+        : SynthProcessor (info, stateType, std::move (layout), inputName), memoryProperty (property) {}
 
     // At the end of the product's constructor.
     void finish()
@@ -59,7 +63,14 @@ protected:
         applyCables (engine.patchBay());
         KeyMove k;
         while (keysMoved.pop (k))
-            k.down ? engine.pressKey ((Key) k.key, k.together) : engine.releaseKey ((Key) k.key);
+        {
+            if (! k.down)
+                engine.releaseKey ((Key) k.key);
+            else if constexpr (requires { engine.pressKey ((Key) k.key, k.together, 1.0f); })
+                engine.pressKey ((Key) k.key, k.together, (float) k.velocity / 127.0f);
+            else
+                engine.pressKey ((Key) k.key, k.together);
+        }
     }
     void rejoinHost() noexcept override { engine.rejoinHost(); }
     void setHostTransport (double ppq, double bpm, bool playing) noexcept override { engine.setHostTransport (ppq, bpm, playing); }

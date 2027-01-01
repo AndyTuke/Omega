@@ -1146,6 +1146,23 @@ def drumtraks_face():
     ink.print([ink.outline(DT_X(l) - half, DT_Y(t) - half, DT_X(r) + half, DT_Y(b) + half, 12, thick) for l, t, r, b in groups], (1.0, 0.995, 0.970))
     front(ink, screws=(), rough=0.50, leather=0.95)
 
+# The SP-12's front (Sp12Print.cpp, in the panel's own pixels): a pale plate in a dark case, dark blue groups edged in white,
+# each with a grey heading strip and two lines under it.
+def sp12_face():
+    ink = Ink((0.800, 0.825, 0.880))
+    box = lambda l, t, r, b, *q: ink.box(22 + l, t, 22 + r, b, *q)
+    groups = [(13, 46, 289, 250), (304, 46, 603, 250), (618, 46, 748, 250), (763, 46, 1058, 250), (1073, 46, 1443, 488), (13, 260, 1058, 358), (13, 368, 1058, 604)]
+    more = [(1040, 498, 1443, 604)]  # PERFORMANCE goes on under MASTER CONTROL
+    ink.print([box(0, 0, 1456, 5, 0), box(0, 635, 1456, 640, 0)], (0.030, 0.034, 0.040))
+    ink.print([box(l - 4, t - 4, r + 4, b + 4, 11) for l, t, r, b in groups + more], (0.90, 0.90, 0.87))
+    ink.print([box(l, t, r, b, 8) for l, t, r, b in groups + more], (0.022, 0.060, 0.235))
+    ink.print([box(l, t, r, t + 26, 8, 8, 0, 0) for l, t, r, b in groups], (0.560, 0.585, 0.630))
+    ink.print([box(l, t + 21, r, t + 22.6, 0) for l, t, r, b in groups], (0.520, 0.010, 0.016))
+    ink.print([box(l, t + 24, r, t + 25.6, 0) for l, t, r, b in groups], (0.022, 0.050, 0.240))
+    ink.print([box(314, 401 + 11.2 * i, 1010, 402.4 + 11.2 * i, 0) for i in range(10)], (0.80, 0.80, 0.78))
+    slots = [(22 + 344 + 91 * i, 452, 7, 122) for i in range(8)]
+    front(ink, slots, screws=(), rough=0.44, shine=0.32)
+
 def volcasample_face():
     ink = Ink((0.520, 0.500, 0.470))
     def box(l, t, r, b, corner=4): return ink.box(VS_X(l), VS_Y(t), VS_X(r), VS_Y(b), corner)
@@ -1575,7 +1592,7 @@ parts += [('plug-collar', plug_collar, 11, 11),
           ('face-td3', td3_face, FACE_W / 2, FACE_H / 2), ('face-td3mo', td3mo_face, FACE_W / 2, FACE_H / 2),
           ('face-grind', grind_face, FACE_W / 2, FACE_H / 2),
           ('face-volcasample', volcasample_face, FACE_W / 2, FACE_H / 2), ('face-volcabeats', volcabeats_face, FACE_W / 2, FACE_H / 2), ('face-volcabass', volcabass_face, FACE_W / 2, FACE_H / 2), ('face-volcanubass', volcanubass_face, FACE_W / 2, FACE_H / 2), ('face-volcakeys', volcakeys_face, FACE_W / 2, FACE_H / 2), ('face-volcafm', volcafm_face, FACE_W / 2, FACE_H / 2), ('face-volcakick', volcakick_face, FACE_W / 2, FACE_H / 2), ('face-volcadrum', volcadrum_face, FACE_W / 2, FACE_H / 2), ('face-volcamodular', volcamodular_face, FACE_W / 2, FACE_H / 2), ('face-boomchick', boomchick_face, FACE_W / 2, FACE_H / 2),
-          ('face-sq1', sq1_face, FACE_W / 2, FACE_H / 2), ('face-oxione', oxione_face, FACE_W / 2, FACE_H / 2), ('face-sq64', sq64_face, FACE_W / 2, FACE_H / 2), ('face-tb303', tb303_face, FACE_W / 2, FACE_H / 2), ('face-mc202', mc202_face, FACE_W / 2, FACE_H / 2), ('face-drumtraks', drumtraks_face, FACE_W / 2, FACE_H / 2)]
+          ('face-sq1', sq1_face, FACE_W / 2, FACE_H / 2), ('face-oxione', oxione_face, FACE_W / 2, FACE_H / 2), ('face-sq64', sq64_face, FACE_W / 2, FACE_H / 2), ('face-tb303', tb303_face, FACE_W / 2, FACE_H / 2), ('face-mc202', mc202_face, FACE_W / 2, FACE_H / 2), ('face-drumtraks', drumtraks_face, FACE_W / 2, FACE_H / 2), ('face-sp12', sp12_face, FACE_W / 2, FACE_H / 2)]
 shadows = [('shadow-knob-big', lambda: big_knob(0), 70, 70), ('shadow-knob-small', small_knob, 40, 40),
            ('shadow-knob-skirted', skirted_knob, 58, 58),
            ('shadow-toggle-up', lambda: toggle(1), 36, 40), ('shadow-toggle-middle', lambda: toggle(0), 36, 40),

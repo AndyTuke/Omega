@@ -139,6 +139,13 @@
     "panelLine2": "",
     "formerName": ""
   },
+  "sp12": {
+    "name": "Omega SP-12",
+    "panelTitle": "SP-12",
+    "panelLine1": "sampling percussion",
+    "panelLine2": "",
+    "formerName": ""
+  },
   "drumtraks": {
     "name": "Omega Drumtraks",
     "panelTitle": "drumtraks",

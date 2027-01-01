@@ -33,6 +33,8 @@ public:
     juce::Result load (int place, const juce::String& name, Values);
     void clear (int place);                                         // the machine's again
     juce::String nameOf (int place) const;                          // empty for the machine's
+    Values valuesOf (int place) const;                              // a copy, whosever it is
+    int ownLength (int place) const;                                // how many values the player's own has there, or 0
     void tidy();                                                    // frees what the audio thread is done with: call it now and then
     void write (juce::ValueTree& state) const;
     void read (const juce::ValueTree& state);                       // a place not in it goes back to the machine's; a state that says nothing of samples changes nothing
@@ -69,8 +71,9 @@ private:
     {
         std::atomic<Sound*> coming { nullptr }, done { nullptr };
         Sound* playing = nullptr; // the audio thread's
-        bool isReady = false;     // these three: under the lock
+        bool isReady = false;     // these four: under the lock
         juce::String name, saved; // of the player's own: FLAC in base64
+        int length = 0;           // and how many values it is
     };
     void offer (Place&, std::unique_ptr<Sound>);
     void clearLocked (int place);

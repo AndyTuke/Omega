@@ -78,6 +78,7 @@
 #include "Plugin/LabyrinthProcessor.h"
 #include "Plugin/Mc202Processor.h"
 #include "Plugin/DrumtraksProcessor.h"
+#include "Plugin/Sp12Processor.h"
 #include "Plugin/LmDrumProcessor.h"
 #include "Plugin/BmxProcessor.h"
 #include "Plugin/Bq10Processor.h"
@@ -1568,6 +1569,7 @@ std::vector<std::uint32_t> placeOf (omega::SynthProcessor& p)
     if (auto* d = dynamic_cast<omega::sq64::Sq64Processor*> (&p)) return { d->stepsInAll() };
     if (auto* d = dynamic_cast<omega::mc202::Mc202Processor*> (&p)) return { (std::uint32_t) d->playingNote() };
     if (auto* d = dynamic_cast<omega::drumtraks::DrumtraksProcessor*> (&p)) return { (std::uint32_t) d->playingTick() };
+    if (auto* d = dynamic_cast<omega::sp12::Sp12Processor*> (&p)) return { (std::uint32_t) d->playingTick() };
     if (auto* d = dynamic_cast<omega::grind::GrindProcessor*> (&p)) return { (std::uint32_t) d->view().playStep };
     if (auto* d = dynamic_cast<omega::boomchick::BoomChickProcessor*> (&p)) return { (std::uint32_t) d->playingStep (omega::boomchick::kickTrack), (std::uint32_t) d->playingStep (omega::boomchick::closedTrack) };
     if (auto* d = dynamic_cast<omega::volcasample::VolcaSampleProcessor*> (&p)) return { (std::uint32_t) d->playingStep(), (std::uint32_t) d->shownSequence() };
@@ -4147,7 +4149,7 @@ void checkLevels (const char* wanted, bool tune)
         const auto names = type.create()->getPresets().factoryNames();
         CHECK (names.size() > 0);
         // These play accents far above a note sent to them: their own tune is what must be as loud, and clean.
-        const bool own = std::strcmp (wanted, "mc202") == 0 || std::strcmp (wanted, "drumtraks") == 0;
+        const bool own = std::strcmp (wanted, "mc202") == 0 || std::strcmp (wanted, "drumtraks") == 0 || std::strcmp (wanted, "sp12") == 0;
         for (int i = 0; i < names.size(); ++i)
         {
             // Otherwise whichever is louder, notes sent or what it plays by itself.

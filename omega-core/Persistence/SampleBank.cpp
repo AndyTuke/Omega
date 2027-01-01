@@ -55,6 +55,7 @@ void SampleBank::clearLocked (int place)
     if (p.saved.isEmpty())
         return;
     p.name = p.saved = {};
+    p.length = 0;
     offer (p, std::make_unique<Sound> (Sound { {}, machineSound (place) }));
 }
 
@@ -69,6 +70,25 @@ juce::String SampleBank::nameOf (int place) const
 {
     const juce::ScopedLock locked (lock);
     return juce::isPositiveAndBelow (place, (int) places.size()) ? places[(std::size_t) place]->name : juce::String();
+}
+
+SampleBank::Values SampleBank::valuesOf (int place) const
+{
+    juce::String saved;
+    {
+        const juce::ScopedLock locked (lock);
+        saved = places[(std::size_t) place]->saved;
+    }
+    if (saved.isNotEmpty())
+        return decoded (saved);
+    const auto ours = machineSound (place);
+    return { ours.begin(), ours.end() };
+}
+
+int SampleBank::ownLength (int place) const
+{
+    const juce::ScopedLock locked (lock);
+    return places[(std::size_t) place]->length;
 }
 
 void SampleBank::tidy()
@@ -107,6 +127,7 @@ juce::Result SampleBank::load (int place, const juce::String& name, Values value
     auto& p = *places[(std::size_t) place];
     p.name = name.isEmpty() ? juce::String ("Sample") : name;
     p.saved = saved;
+    p.length = (int) values.size();
     auto sound = std::make_unique<Sound>();
     sound->values = std::move (values);
     sound->view = sound->values;
