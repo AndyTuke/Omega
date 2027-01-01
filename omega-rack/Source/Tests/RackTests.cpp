@@ -4045,7 +4045,7 @@ void printCpuLoad()
 // in dB, leaving out what is too high to hear: all of it, and what lies above 4 kHz.
 struct Loudness { double lufs; float peak, volume; double whole, high; };
 
-Loudness measure (const omega::rack::InstrumentType& type, int preset, float volume = -1.0f, double rate = 48000.0)
+Loudness measure (const omega::rack::InstrumentType& type, int preset, float volume = -1.0f, double rate = 48000.0, bool own = false) // own: its own tune, and no notes sent
 {
     Song song;
     auto p = type.create();
@@ -4069,7 +4069,9 @@ Loudness measure (const omega::rack::InstrumentType& type, int preset, float vol
     const int block = (int) (rate / 100.0);
     prepare (*p, rate, block);
     // Instruments that wait for notes get them; a drum machine's own pattern is its sound.
-    const bool notes = dynamic_cast<omega::DrumMachineProcessor*> (p.get()) == nullptr && dynamic_cast<omega::RhythmBoxProcessor*> (p.get()) == nullptr;
+    const bool notes = dynamic_cast<omega::DrumMachineProcessor*> (p.get()) == nullptr && dynamic_cast<omega::RhythmBoxProcessor*> (p.get()) == nullptr && ! own;
+    if (own)
+        p->startSequencer();
     omega::test::LoudnessMeter meter;
     juce::IIRFilter above[2], below[2][3];
     for (auto& f : above)
@@ -4140,19 +4142,21 @@ void checkLevels (const char* wanted, bool tune)
             continue;
         const auto names = type.create()->getPresets().factoryNames();
         CHECK (names.size() > 0);
+        // Its accents are far above a note played by hand, which has none: its own tune is what must be as loud, and clean.
+        const bool own = std::strcmp (wanted, "mc202") == 0;
         for (int i = 0; i < names.size(); ++i)
         {
-            auto l = measure (type, i);
+            auto l = measure (type, i, -1.0f, 48000.0, own);
             for (int go = 0; tune && go < 5; ++go)
             {
                 double by = std::pow (10.0, (target - l.lufs) / 20.0);
                 if (by > 1.0)
                     by = std::min (by, std::max (1.0, 0.85 / (double) l.peak));
-                l = measure (type, i, std::min (1.0f, l.volume * (float) std::pow (by, 0.6))); // a step short: some VOLUME knobs do more than their share
+                l = measure (type, i, std::min (1.0f, l.volume * (float) std::pow (by, 0.6)), 48000.0, own); // a step short: some VOLUME knobs do more than their share
             }
             const bool right = std::fabs (l.lufs - target) < 2.0 || (l.lufs < target && l.peak > 0.7f);
             std::printf ("%-14s %-30s %6.1f LUFS  peak %.2f  VOLUME %.2f%s\n", wanted, names[i].toRawUTF8(), l.lufs, (double) l.peak, (double) l.volume, right ? "" : "  WRONG");
-            CHECK (right && l.peak <= 1.0f);
+            CHECK (right && l.peak <= (own ? 0.75f : 1.0f));
         }
     }
 }

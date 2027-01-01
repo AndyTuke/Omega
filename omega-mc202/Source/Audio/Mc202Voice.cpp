@@ -21,7 +21,7 @@ constexpr float loopAtFull = 10.3f;     // the resonance transistor's gain round
 constexpr float envOctaves = 9.15f, lfoOctaves = 3.35f, accentOctavesPerVolt = 1.25f;
 constexpr float vibratoOctaves = 100.0f / 220.0f; // the LFO's volt through 220 K where the keyboard's goes through 100 K
 constexpr float fullCurrent = 0.276f;   // mA into the amplifier at the top of an unaccented envelope
-constexpr float outputGain = 2.5f;
+constexpr float outputGain = 0.8f;      // a new one's accents reach full scale with VOLUME all the way up
 
 // A transistor or diode that starts to conduct: nothing below nought, straight above, with a soft corner.
 float conducting (float x, float soft) noexcept

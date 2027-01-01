@@ -37,7 +37,7 @@ inline constexpr omega::KnobSpec knobSpecs[numKnobs] =
     { "portamento", "Portamento",        0.0f, 1.0f, 0.35f,  false, Display::percent },
     { "tempo",      "Tempo",             40.0f, 300.0f, 120.0f, true, Display::bpm },
     { "accent",     "Accent",            0.0f, 1.0f, 0.3f,   false, Display::percent },
-    { "volume",     "Volume",            0.0f, 1.0f, 0.7f,   false, Display::percent },
+    { "volume",     "Volume",            0.0f, 1.0f, 0.78f,   false, Display::percent },
 };
 
 // The switches. The first position is the lowest on the panel.

@@ -201,7 +201,7 @@ $table6 = @(
     @("S, sustain", "The level it stays at while the note lasts", "60%"),
     @("R, release", "How slowly it dies away after the note, up to about twenty seconds", "25%"),
     @("ACCENT", "How much the notes marked ACC stand out", "30%"),
-    @("VOLUME", "How loud it is", "70%")
+    @("VOLUME", "How loud it is", "78%")
 )
 Table @("Control", "What it does", "Default") $table6 @(110, 262, 60)
 P "The same envelope works the filter, the loudness and, if you want, the pulse width."

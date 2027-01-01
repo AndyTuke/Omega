@@ -173,6 +173,19 @@ void accentIsLouder()
     CHECK (db > 10.0 && db < 17.0);
 }
 
+// The riff it starts with, accents and all, stays under the level where the output begins to bend.
+void accentsStayClean()
+{
+    Settings s;
+    s.hostSync = false;
+    Rig rig (s, false);
+    rig.key (keyStart);
+    float highest = 0.0f;
+    for (float x : rig.play (4.0))
+        highest = std::max (highest, std::fabs (x));
+    CHECK (highest > 0.25f && highest < 0.75f);
+}
+
 void newNotesDoNotClick()
 {
     for (bool gated : { false, true })
@@ -630,7 +643,7 @@ void anyKeysAtAll()
 
 int main()
 {
-    for (auto* test : { filterWhistlesInTune, playsInTune, envelopeOpensAndEnds, accentIsLouder, newNotesDoNotClick, switchesDoNotClick, everyKnobIsHeard, safeAtEverySetting,
+    for (auto* test : { filterWhistlesInTune, playsInTune, envelopeOpensAndEnds, accentIsLouder, accentsStayClean, newNotesDoNotClick, switchesDoNotClick, everyKnobIsHeard, safeAtEverySetting,
                         entersNotesAsTheManual, aTypedLengthTakesAGateKey, editsNotesAndMeasures, memoryHoldsWhatItShould, playsStepsGatesAndBothChannels, playsInTime, followsTheSong, recordsWhatIsPlayed,
                         socketsWork, anyKeysAtAll })
         test();

@@ -22,6 +22,7 @@ First version built 2027-01-01, panel and rack slot included; waiting for the ow
 | 2027-01-01 | POWER, CAL, DC INPUT, TAPE MEMORY | Drawn, because the original has them; they do nothing |
 | 2027-01-01 | What a project does not keep | The mode, the channel shown and the place in the notes |
 | 2027-01-01 | A new project | Has a two-bar riff of our own in both channels |
+| 2027-01-01 | Headroom | The owner heard it distort: accents are up to 14 dB above a plain note and ran into the output's limit. The output is 10 dB lower, and the presets are levelled by the riff, accents and all, with no peak in the part that bends |
 
 ## Behaviour
 
