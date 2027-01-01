@@ -10,6 +10,8 @@
 #include <cmath>
 #include <memory>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace
 {
@@ -98,9 +100,76 @@ void followsTheSongAndSendsTheOtherChannel()
     CHECK (loudest > 0.05f && ons == 3 && offs == 2 && right);
     CHECK (p->startLampIsLit() && shows (*p) == "1-  2");
     host.playing = false;
+    run (*p);
+    CHECK (! sent.isEmpty()); // the note that was sounding ends
     run (*p, 400);
     CHECK (run (*p, 20) < 1.0e-4f && ! p->startLampIsLit());
     p->setPlayHead (nullptr);
+}
+
+// An outside MIDI clock, 24 pulses to a beat: one message first if given, then pulses a thousand samples apart (120 BPM).
+// What the other channel sent is kept, with its time in pulses.
+struct Heard { float at; int note; bool on; };
+std::vector<Heard> clocked (Mc202Processor& p, int pulses, const juce::MidiMessage* first = nullptr)
+{
+    std::vector<Heard> heard;
+    for (int n = 0; n < pulses; ++n)
+    {
+        juce::AudioBuffer<float> b (p.getTotalNumOutputChannels(), 1000);
+        juce::MidiBuffer midi;
+        if (n == 0 && first != nullptr)
+            midi.addEvent (*first, 0);
+        midi.addEvent (juce::MidiMessage::midiClock(), 0);
+        p.processBlock (b, midi);
+        for (const auto m : midi)
+            if (m.getMessage().isNoteOnOrOff())
+                heard.push_back ({ (float) n + (float) m.samplePosition / 1000.0f, m.getMessage().getNoteNumber(), m.getMessage().isNoteOn() });
+    }
+    return heard;
+}
+
+void followsAMidiClock()
+{
+    auto p = std::make_unique<Mc202Processor>();
+    p->prepareToPlay (rate, 1000);
+    p->startSequencer(); // switched on, it goes by the clock
+    const auto start = juce::MidiMessage::midiStart(), on = juce::MidiMessage::midiContinue(), stop = juce::MidiMessage::midiStop();
+    const auto begins = [] (const std::vector<Heard>& heard, std::initializer_list<std::pair<float, int>> wanted)
+    {
+        std::vector<Heard> ons;
+        for (const auto& h : heard)
+            if (h.on)
+                ons.push_back (h);
+        bool right = ons.size() == wanted.size();
+        size_t i = 0;
+        for (const auto& [at, note] : wanted)
+        {
+            right = right && ons[i].note == note && std::abs (ons[i].at - at) < 0.1f;
+            ++i;
+        }
+        if (! right)
+            for (const auto& h : ons)
+                std::printf ("  %d at %.2f\n", h.note, (double) h.at);
+        return right;
+    };
+    const auto halt = [&]
+    {
+        juce::AudioBuffer<float> b (p->getTotalNumOutputChannels(), 1000);
+        juce::MidiBuffer midi;
+        midi.addEvent (stop, 0);
+        p->processBlock (b, midi);
+        int offs = 0;
+        for (const auto m : midi)
+            offs += m.getMessage().isNoteOff();
+        run (*p, 400);
+        return offs == 1 && run (*p, 20) < 1.0e-4f;
+    };
+
+    CHECK (begins (clocked (*p, 60, &start), { { 0.0f, 33 }, { 48.0f, 31 } })); // a bar is two halves
+    CHECK (halt());
+    CHECK (begins (clocked (*p, 60, &on), { { 0.0f, 31 }, { 36.0f, 33 } })); // the rest of the note it stood on, then the next bar
+    CHECK (halt());
+    CHECK (begins (clocked (*p, 60, &start), { { 0.0f, 33 }, { 48.0f, 31 } }));
 }
 
 // Notes entered are in the project, and a sound chosen leaves them alone.
@@ -162,6 +231,7 @@ int main()
 {
     const juce::ScopedJuceInitialiser_GUI juceIsUp;
     followsTheSongAndSendsTheOtherChannel();
+    followsAMidiClock();
     everythingIsSaved();
     everyPresetPlays();
     nothingOverlaps();

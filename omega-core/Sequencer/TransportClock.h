@@ -22,6 +22,7 @@ public:
         sampleRate = newSampleRate;
         internal.prepare (sampleRate);
         silenceAfter = (int) (0.25 * sampleRate);
+        shortHigh = std::max (1, (int) (0.003 * sampleRate)); // ends before the next pulse up to 800 BPM
         forgottenAfter = silenceAfter + (int) (0.25 * sampleRate);
         reset();
     }
@@ -67,7 +68,8 @@ public:
     {
         // A pulse arriving after a long silence starts a fresh count, so beats stay lined up; and it plays without a start.
         // Any other leaves a stop as it is: many senders keep their clock running while they stand still.
-        if (samplesSincePulse >= silenceAfter)
+        const bool isFirst = samplesSincePulse >= silenceAfter;
+        if (isFirst)
         {
             midiCount = 0;
             midiStopped = false;
@@ -75,13 +77,15 @@ public:
         lastPulseInterval = std::max (samplesSincePulse, 1);
         samplesSincePulse = 0;
 
+        // The first pulse after a silence measured the silence, not the tempo. Steps of several pulses end half way by the
+        // count; a step of one has no half way, so its first is short, or it would run into the second and swallow it.
         const int perStep = std::max (1, (int) std::lround (24.0 / pulsesPerQuarterNote));
         if (midiStopped)
             return;
         if (midiCount % perStep == 0)
-            highSamplesLeft = std::max (1, lastPulseInterval * perStep / 2);
+            highSamplesLeft = isFirst && perStep == 1 ? shortHigh : std::max (1, lastPulseInterval * perStep / 2);
         else if (midiCount % perStep == (perStep + 1) / 2)
-            highSamplesLeft = 0; // half way by the count: the first pulse after a silence measured the silence, not the tempo
+            highSamplesLeft = 0;
         ++midiCount;
     }
     void midiStart() noexcept { midiCount = 0; midiStopped = false; }
@@ -126,6 +130,6 @@ private:
     InternalClock internal;
     HostClock hostClock;
     TimelineLock timeline;
-    int samplesSincePulse = 1 << 30, silenceAfter = 12000, forgottenAfter = 24000, midiCount = 0, highSamplesLeft = 0, lastPulseInterval = 1000;
+    int samplesSincePulse = 1 << 30, silenceAfter = 12000, shortHigh = 144, forgottenAfter = 24000, midiCount = 0, highSamplesLeft = 0, lastPulseInterval = 1000;
 };
 } // namespace omega

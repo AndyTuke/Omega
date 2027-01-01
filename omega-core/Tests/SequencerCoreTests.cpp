@@ -363,6 +363,14 @@ void transportClockMidiClockOverridesAndStops()
     risingEdges (clock, 30000);
     clock.midiStop(); // from one whose clock it does not follow
     CHECK (! clock.isMidiStopped());
+
+    // A step to every pulse: none is lost, the second after a silence included.
+    clock.setHostSync (false, 24.0);
+    risingEdges (clock, 30000);
+    CHECK (clocked (24) == 24);
+    risingEdges (clock, 30000);
+    clock.midiStart();
+    CHECK (clocked (24) == 24);
 }
 
 void timelineLockTakesATempoChangeForATempoChange()
