@@ -41,7 +41,7 @@ Sockets: SYNC IN and two OUT, EXT KYBD IN (CV held to semitones, GATE), BUILT-IN
 
 ### Sequencer (`Source/Sequencer`)
 
-Two channels of notes. Each note has a pitch, a step (how long until the next), a gate (how long it sounds) and its PORTA and ACCENT marks. They are written in three passes, PITCH, STEP and GATE, or played in, or the pitches first and their rhythm tapped. Bars can be deleted and copied, notes put in and taken out, a channel transposed.
+Two channels of notes. Each note has a pitch, a step (how long until the next), a gate (how long it sounds) and its PORTA and ACCENT marks. They are written in three passes, PITCH, STEP and GATE, or played in, or the pitches first and their rhythm tapped. Bars can be deleted and copied, notes put in and taken out. DOWN, NORM and UP move the small keyboard by an octave, not the notes already written.
 
 ### Panel (`Source/UI`)
 

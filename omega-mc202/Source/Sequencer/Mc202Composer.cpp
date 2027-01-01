@@ -110,14 +110,15 @@ Mc202Composer::Answer Mc202Composer::noteKey (int key, Memory& m) noexcept
     {
         gateKey = inRow;
         gateChosen = true;
-        typed = -1;
+        if (now == Mode::gate) // in STEP mode what is typed is the step, which stands
+            typed = -1;
     }
     else if (isDigit)
     {
         typed = std::max (typed, 0) * 10 + digitOf (inRow);
         typed = typed > 999 ? typed % 1000 : typed;
         pendingStep = -1;
-        gateChosen = false;
+        gateChosen = gateChosen && now == Mode::step;
     }
     else if (! isBlack (key) && now == Mode::step)
     {

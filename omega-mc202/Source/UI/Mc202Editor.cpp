@@ -154,10 +154,10 @@ void Mc202Editor::addKeys()
         { keyPlay, 565, "PLAY", "PLAY: ready to play. The little keyboard plays without entering anything" },
         { keyEdit, 646, "EDIT", "EDIT: PITCH, where each key enters a note; then STEP, how long until the next; then GATE, how long it sounds" },
         { keyTempo, 1073, "TEMPO", "TEMPO: shows the tempo. With SHIFT, CYCLE: round and round, or once" },
-        { keyStepBack, 1182, "BACK", "STEP BACK: one note back. With SHIFT, DEL: then every ENTER deletes the note shown" },
+        { keyStepBack, 1182, "BACK", "STEP BACK: one note back. With SHIFT, DEL: the display then numbers a note, and every ENTER deletes it" },
         { keyStepFwd, 1265, "FWD", "STEP FORWARD: one note on. With SHIFT, INS: enter notes before this one, and ENTER to end" },
-        { keyMeasBack, 1347, "BACK", "MEASURE BACK: with SHIFT, DEL: then every ENTER deletes this measure" },
-        { keyMeasFwd, 1429, "FWD", "MEASURE FORWARD: with SHIFT, COPY: then every ENTER adds this measure, and the ones after it, to the end" } };
+        { keyMeasBack, 1347, "BACK", "MEASURE BACK: one measure back. With SHIFT, DEL: then every ENTER deletes this measure" },
+        { keyMeasFwd, 1429, "FWD", "MEASURE FORWARD: one measure on. With SHIFT, COPY: then every ENTER adds this measure, and the ones after it, to the end" } };
     for (const auto& k : row)
         key (k.key, k.x, print::keyRow, Look::keyBroad, small, print::blue, k.name, k.hint);
 

@@ -318,6 +318,29 @@ void entersNotesAsTheManual()
     CHECK (rig.engine.display().mode == Mode::pitch);
 }
 
+// In STEP mode a length typed and a gate key go together, whichever comes first.
+void aTypedLengthTakesAGateKey()
+{
+    for (const bool gateFirst : { false, true })
+    {
+        Rig rig;
+        rig.key (keyEdit);
+        rig.key (noteKey (60));
+        rig.key (keyEdit);
+        rig.key (keyStepBack);
+        if (gateFirst)
+            rig.key (gateKey (3));
+        rig.key (digit (3));
+        rig.key (digit (6));
+        if (! gateFirst)
+            rig.key (gateKey (3));
+        CHECK (rig.shows() == "13 36");
+        rig.key (keyEnter);
+        const auto& e = rig.engine.memory().at (0, 0);
+        CHECK (e.step == 36 && e.gate == 27);
+    }
+}
+
 void editsNotesAndMeasures()
 {
     Rig rig;
@@ -608,7 +631,7 @@ void anyKeysAtAll()
 int main()
 {
     for (auto* test : { filterWhistlesInTune, playsInTune, envelopeOpensAndEnds, accentIsLouder, newNotesDoNotClick, switchesDoNotClick, everyKnobIsHeard, safeAtEverySetting,
-                        entersNotesAsTheManual, editsNotesAndMeasures, memoryHoldsWhatItShould, playsStepsGatesAndBothChannels, playsInTime, followsTheSong, recordsWhatIsPlayed,
+                        entersNotesAsTheManual, aTypedLengthTakesAGateKey, editsNotesAndMeasures, memoryHoldsWhatItShould, playsStepsGatesAndBothChannels, playsInTime, followsTheSong, recordsWhatIsPlayed,
                         socketsWork, anyKeysAtAll })
         test();
     std::printf (failures == 0 ? "All MC-202 engine tests passed\n" : "%d check(s) failed\n", failures);
