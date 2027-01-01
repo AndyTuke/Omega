@@ -611,7 +611,23 @@ void midiClockPlaysIt()
         rig.play (0.01);
     }
     CHECK (rig.engine.song().tick() == 0 && rig.engine.song().pattern() == 0); // 96 pulses a bar, and round again
+    const auto pulses = [&] (int n)
+    {
+        for (int i = 0; i < n; ++i)
+        {
+            rig.engine.midiClockPulse();
+            rig.play (0.01);
+        }
+        return (int) rig.engine.song().tick();
+    };
+    CHECK (pulses (30) == 30);
     rig.engine.midiStop();
+    CHECK (pulses (10) == 30);
+    rig.engine.midiContinue();
+    CHECK (pulses (1) == 31);
+    rig.engine.midiStop();
+    rig.engine.midiStart();
+    CHECK (pulses (1) == 0);
 }
 
 void memoryHoldsWhatItShould()
@@ -644,7 +660,11 @@ void memoryHoldsWhatItShould()
     broken.hits[5].tick = 99999;
     broken.pattern = 255;
     broken.songs[4].count = 255;
+    broken.songs[4].initialTempo = 200;
+    broken.patterns[2].ticks = 0;
+    broken.patterns[2].swing = broken.patterns[2].beatValue = broken.patterns[2].correction = 255;
     CHECK (broken.repair() && broken.hits[3].drum < numDrums && broken.pattern == 99 && broken.songs[4].count == maxSteps);
+    CHECK (broken.patterns[2].ticks > 0 && broken.patterns[2].swing < numSwings && broken.patterns[2].beatValue < numBeatValues && broken.patterns[2].correction < numCorrections && broken.songs[4].initialTempo <= numTempos);
     broken.patterns[3].count = 60000;
     CHECK (! broken.repair());
 }
