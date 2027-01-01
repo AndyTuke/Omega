@@ -16,6 +16,11 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # Embed the VC++ runtime so the plugins run without the Redistributable.
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
+# Debug programs are linked afresh each time: the linker's notes for doing it in parts took 26 GB, and once left a broken program.
+foreach(kind EXE SHARED MODULE)
+    string(REGEX REPLACE "/INCREMENTAL(:YES)?( |$)" "/INCREMENTAL:NO\\2" CMAKE_${kind}_LINKER_FLAGS_DEBUG "${CMAKE_${kind}_LINKER_FLAGS_DEBUG}")
+endforeach()
+
 set(OMEGA_COMPANY_NAME      "Transwarp Development Project")
 set(OMEGA_MANUFACTURER_CODE TDP1)
 
