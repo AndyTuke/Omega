@@ -689,6 +689,10 @@ Nothing yet.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.4 · released 1 January 2027
+
 - **New:** a one-voice synthesizer with a two-channel sequencer, after the Roland MC-202 MicroComposer: its bright, ringing filter, notes typed in one at a time by pitch, step and gate, played in or tapped, with slides and accents, and 11 sounds to start from. (88)
 
 ## Omega Drumtraks
@@ -957,6 +961,10 @@ Nothing yet.
 
 ### Next release · In testing
 
+Nothing yet.
+
+### v1.0.0.12 · released 1 January 2027
+
 - **Fixed:** led by a MIDI clock from outside, it plays on the beat; everything came one 24th of a beat late, about 20 ms at 120 BPM. (88)
 
 ### v1.0.0.11 · released 1 January 2027
@@ -971,6 +979,10 @@ Nothing yet.
 ## Omega SQ-64
 
 ### Next release · In testing
+
+Nothing yet.
+
+### v1.0.0.7 · released 1 January 2027
 
 - **Fixed:** led by a MIDI clock from outside, it plays on the beat; everything came one 24th of a beat late, about 20 ms at 120 BPM. (88)
 
@@ -989,6 +1001,9 @@ Nothing yet.
 ### Next release · In testing
 
 - **New:** holds the Omega Drumtraks. (89)
+
+### v1.0.0.173 · released 1 January 2027
+
 - **New:** holds the Omega MC-202. (88)
 - **Fixed:** the OXI ONE MKII and the SQ-64 play on the beat when a MIDI clock leads. (88)
 
