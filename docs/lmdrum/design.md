@@ -56,6 +56,8 @@ Two deliberate differences from the original: the engine smooths each stair's ed
 
 **MIDI notes** (Behringer's): 36 bass, 40 snare, 37 sidestick, 42 closed hat, 46 open hat, 50, 47 and 45 toms, 51 ride, 49 crash, 69 cabasa, 54 tambourine, 63 and 64 congas, 56 cowbell, 39 claps. The nearest General MIDI neighbours work too.
 
+- **Separate outputs (plugin only, 2027-01-02, owner):** one for each of the mixer's channels; what goes through the wave designer and filter stays in the mix. Off unless the bar above the panel says OUTPUTS: SEPARATE. How it works: [design-plugin-family.md](../design-plugin-family.md), "Separate outputs".
+
 ## Sequencer
 
 The family's shared `DrumSequencer` played by the shared `DrumPlayer` (both also in the Mini Pops 7). 32 patterns, A-1 to B-16, of 1 to 64 steps; a new pattern waits for the end of the one playing.

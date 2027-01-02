@@ -13,6 +13,7 @@
 #include <Audio/DrumCircuit.h>
 #include <Audio/LadderFilter.h>
 #include <Audio/ResonantLowPass.h>
+#include <Audio/SeparateOutputs.h>
 #include <Audio/SmoothedKnobs.h>
 #include <Audio/SteppedSample.h>
 #include <Modulation/EdgeDetector.h>
@@ -49,6 +50,7 @@ public:
 
     void prepare (double engineSampleRate);
     void setSettings (const Settings&) noexcept;
+    SeparateOutputs& separateSounds() noexcept { return apart; }
     PatchBay& patchBay() noexcept { return bay; }
 
     void pressKey (Key, bool together) noexcept; // a drum's key together with ACCENT, an arrow together with the other
@@ -141,6 +143,7 @@ private:
     ResonantLowPass snareFilter, hatFilter;
     omega::circuit::OnePole cymbalPole, percussionPole;
     DcBlocker centre;
+    SeparateOutputs apart;
     double hatCharge = 0.0, hatKeep = 0.999, hatEnd = 0.99;
     float hatLevel = 0.0f;
     ClickPulse click;

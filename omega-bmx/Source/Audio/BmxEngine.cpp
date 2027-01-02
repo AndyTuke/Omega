@@ -28,6 +28,7 @@ void BmxEngine::prepare (double engineSampleRate)
     sampleRate = engineSampleRate;
     player.prepare (sampleRate);
     knobs.prepare (sampleRate, settings.knobs);
+    apart.prepare (sampleRate);
     setSettings (settings);
     knobs.prepare (sampleRate, knobs.next()); // begins at the faders' gains, and takes the next settings at once
 
@@ -220,12 +221,14 @@ StereoSample BmxEngine::tick() noexcept
     StereoSample mixed, sent;
     for (int c = 0; c < numCards; ++c)
     {
-        const float v = cardSample (c), left = v * k[(size_t) (firstLevel + c)], right = v * k[(size_t) (firstPan + c)], away = sends[(size_t) c].next();
+        const float v = cardSample (c), away = sends[(size_t) c].next();
+        const auto [left, right] = apart.split (c, { v * k[(size_t) (firstLevel + c)], v * k[(size_t) (firstPan + c)] });
         mixed.left += (1.0f - away) * left;
         mixed.right += (1.0f - away) * right;
         sent.left += away * left;
         sent.right += away * right;
     }
+    apart.finish (k[volume] * mixLevel);
     sent = sendSection.process (sent, k[attack], k[sustain], (double) k[cutoff], k[resonance]);
 
     // The metronome: one pulse of a thousandth of a second.

@@ -8,6 +8,15 @@ namespace
 {
 // "bassMute" and its fellows.
 juce::String switchId (const DrumChannel& c, const char* what) { return juce::String (c.id) + what; }
+
+// An output for each of the mixer's channels that sounds.
+juce::StringArray soundNames (const DrumMachineInfo& info)
+{
+    juce::StringArray names;
+    for (int c = info.accentFirst ? 1 : 0; c < info.numChannels && info.sounds; ++c)
+        names.add (info.channels[c].name);
+    return names;
+}
 } // namespace
 
 void DrumMachineProcessor::addDrumParameters (juce::AudioProcessorValueTreeState::ParameterLayout& layout, const DrumMachineInfo& info)
@@ -44,7 +53,7 @@ void DrumMachineProcessor::addDrumParameters (juce::AudioProcessorValueTreeState
 
 DrumMachineProcessor::DrumMachineProcessor (const ProductInfo& product, const juce::Identifier& stateType, const DrumMachineInfo& machineInfo,
                                             const KnobSpec* knobSpecs, int numKnobs, juce::AudioProcessorValueTreeState::ParameterLayout layout)
-    : SynthProcessor (product, stateType, std::move (layout)), info (machineInfo)
+    : SynthProcessor (product, stateType, std::move (layout), soundNames (machineInfo)), info (machineInfo)
 {
     for (int i = 0; i < numKnobs; ++i)
         knobParameters.push_back (parameterPointer (knobSpecs[i].id));

@@ -33,12 +33,14 @@ public:
     bool rowIsOn (int row) const noexcept { return ((rowsView.load (std::memory_order_relaxed) >> row) & 1) != 0; }
     bool isRunning() const noexcept { return runs.load (std::memory_order_relaxed); }
     bool clockIsHigh() const noexcept { return clockView.load (std::memory_order_relaxed); }
+    juce::String tempoKnobId() const override { return "clockRate"; }
 
 protected:
     void prepareEngine (double engineSampleRate) override { engine.prepare (engineSampleRate); }
     void readPanel() override;
     void rejoinHost() noexcept override { engine.rejoinHost(); }
     void setHostTransport (double ppq, double bpm, bool playing) noexcept override { engine.setHostTransport (ppq, bpm, playing); }
+    bool wantsHostTempo() const noexcept override { return source->load() == (float) StepClock::fromSong; }
     omega::StereoSample tickEngine() noexcept override;
     void handleMidi (const juce::MidiMessage&) override;
     void endBlock() override;

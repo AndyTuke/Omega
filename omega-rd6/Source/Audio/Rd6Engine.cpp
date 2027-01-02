@@ -37,6 +37,7 @@ void Rd6Engine::prepare (double engineSampleRate)
 {
     sampleRate = engineSampleRate;
     knobs.prepare (sampleRate, settings.knobs);
+    apart.prepare (sampleRate);
     kick.prepare (sampleRate);
     snareDrum.prepare (sampleRate);
     toms.prepare (sampleRate);
@@ -188,8 +189,9 @@ float Rd6Engine::tick() noexcept
     out[openHat] = plates.open * hatGain;
     out[closedHat] = plates.closed * hatGain;
     float mixed = 0.0f;
-    for (const float v : out)
-        mixed += v;
+    for (int v = 0; v < numVoices; ++v)
+        mixed += apart.split (v, out[(size_t) v]);
+    apart.finish (fullScale * pedalVolts * k[volume]);
 
     // ---- The pedal, then the output
     const float dry = pedalVolts * mixerTop.low (mixed);

@@ -35,6 +35,7 @@ public:
     View view() const noexcept;
     int playingTick() const noexcept { return place.load (std::memory_order_relaxed); } // with the pattern; -1 while it stands still
 
+    omega::SeparateOutputs* separateSounds() noexcept override { return &engine.separateSounds(); }
 protected:
     Settings readSettings() const override;
     void publish() noexcept override;

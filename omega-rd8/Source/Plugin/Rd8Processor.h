@@ -25,6 +25,7 @@ public:
     int channelOf (int voice) const noexcept override { return voice; }
     juce::String beatName (const DrumPattern&) const override;
 
+    omega::SeparateOutputs* separateSounds() noexcept override { return &engine.separateSounds(); }
 protected:
     void prepareEngine (double engineSampleRate) override { engine.prepare (engineSampleRate); }
     void readPanel() override;

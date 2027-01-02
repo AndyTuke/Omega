@@ -44,12 +44,14 @@ public:
     // Published by the audio thread each block, for the panel and the tests.
     unsigned litSteps() const noexcept { return stepsView.load (std::memory_order_relaxed); }
     bool isRunning() const noexcept { return runs.load (std::memory_order_relaxed); }
+    juce::String tempoKnobId() const override { return "speed"; }
 
 protected:
     void prepareEngine (double engineSampleRate) override { engine.prepare (engineSampleRate); }
     void readPanel() override;
     void rejoinHost() noexcept override { engine.rejoinHost(); }
     void setHostTransport (double ppq, double bpm, bool playing) noexcept override { engine.setHostTransport (ppq, bpm, playing); }
+    bool wantsHostTempo() const noexcept override { return tempoSource->load() > 0.5f; }
     omega::StereoSample tickEngine() noexcept override;
     void handleMidi (const juce::MidiMessage&) override;
     void endBlock() override;

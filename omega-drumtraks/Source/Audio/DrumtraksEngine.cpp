@@ -60,6 +60,7 @@ void DrumtraksEngine::prepare (double engineSampleRate)
 {
     sampleRate = engineSampleRate;
     smoothedKnobs.prepare (sampleRate, settings.knobs);
+    apart.prepare (sampleRate);
     clock.prepare (sampleRate);
     clockEdge.reset();
     bay.clear();
@@ -404,8 +405,10 @@ float DrumtraksEngine::tick() noexcept
                 c.tail.watch (v);
         }
         c.now = v + c.tail.next();
-        mixed += c.now;
+        mixed += apart.split (i, c.now);
     }
+
+    apart.finish (k[volume] * k[volume] * outputGain);
 
     // ---- The metronome's pulse, through its own knob, and the mixer
     mixed += 1.2f * k[metronome] * click.next();

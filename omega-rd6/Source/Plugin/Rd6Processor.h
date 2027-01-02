@@ -29,6 +29,7 @@ public:
 
     int chosen() const noexcept; // the INSTRUMENT knob's Voice, with SELECT, or accentRow
 
+    omega::SeparateOutputs* separateSounds() noexcept override { return &engine.separateSounds(); }
 protected:
     void prepareEngine (double engineSampleRate) override { engine.prepare (engineSampleRate); }
     void readPanel() override;

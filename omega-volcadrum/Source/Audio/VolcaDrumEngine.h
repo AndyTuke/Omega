@@ -3,6 +3,7 @@
 #include "Audio/VolcaDrumLayer.h"
 #include "Audio/VolcaDrumWaveGuide.h"
 
+#include <Audio/SeparateOutputs.h>
 #include <Audio/SmoothedKnobs.h>
 #include <Audio/StereoSample.h>
 #include <Modulation/PatchBay.h>
@@ -44,6 +45,7 @@ public:
     void prepare (double engineSampleRate);
     void setSettings (const Settings&) noexcept;
 
+    SeparateOutputs& separateSounds() noexcept { return apart; }
     PatchBay& patchBay() noexcept { return bay; }
     MotionSequencer& motionSequencer() noexcept { return sequence; }
     DrumSequencer& sequencer() noexcept { return sequence.patterns(); }
@@ -73,6 +75,7 @@ private:
     std::array<SwitchFade, numParts> heard;
     std::array<Smoother, numParts> sends;
     SmoothedKnobs<(std::size_t) (numParts * numPartKnobs + 1)> knobs; // the parts', and VOLUME
+    SeparateOutputs apart;
     WaveGuide guide;
     std::uint32_t struck = 0;
     double sampleRate = 96000.0;

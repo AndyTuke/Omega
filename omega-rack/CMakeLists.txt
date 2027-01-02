@@ -112,6 +112,16 @@ foreach(type dfam mother32 subharmonicon labyrinth sds3 minipops7 bmx lmdrum rd7
     set_tests_properties(omega-random-${type} PROPERTIES TIMEOUT 600)
 endforeach()
 
+# The separate outputs of each instrument that has them, and the DAW's tempo on every panel: see the top of the file.
+juce_add_console_app(omega-outputs-tests PRODUCT_NAME "omega-outputs-tests")
+target_sources(omega-outputs-tests PRIVATE Source/Tests/OutputsTests.cpp)
+target_include_directories(omega-outputs-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source" "${CMAKE_SOURCE_DIR}/omega-core")
+target_link_libraries(omega-outputs-tests PRIVATE omega-rack omega-core)
+foreach(type dfam mother32 subharmonicon labyrinth sds3 minipops7 bmx lmdrum rd78 rd6 rd8 rd9 rs9 drumtraks sp12 volcasample volcabeats volcakick volcadrum boomchick td3 tb303 mc202 grind seq1601 bq10 sq1)
+    add_test(NAME omega-outputs-${type} COMMAND omega-outputs-tests ${type})
+    set_tests_properties(omega-outputs-${type} PROPERTIES TIMEOUT 600)
+endforeach()
+
 # Renders the rack window to a PNG (slots, cables, folds, size from the command line), as the
 # instruments' preview programs do; not a test.
 juce_add_console_app(omega-rack-preview PRODUCT_NAME "omega-rack-preview")

@@ -30,6 +30,8 @@ First version, 30 December 2026: sound, sequencer, songs, panel, your own sample
 | Hold MUTE and press parts | Click MUTE, then the parts; click MUTE again when done |
 | Power-on settings (sync, clock) | In the menu behind the display |
 
+- **Separate outputs (plugin only, 2027-01-02, owner):** one for each of the ten parts, before the isolator and the reverb. Off unless the bar above the panel says OUTPUTS: SEPARATE. How it works: [design-plugin-family.md](../design-plugin-family.md), "Separate outputs".
+
 ## Decisions
 
 | Date | What | Decided |

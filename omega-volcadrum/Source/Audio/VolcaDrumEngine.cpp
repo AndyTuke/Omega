@@ -75,6 +75,7 @@ void VolcaDrumEngine::prepare (double engineSampleRate)
         sends[i].snapTo (settings.sends[i]);
     }
     knobs.prepare (sampleRate, glidingKnobs (settings));
+    apart.prepare (sampleRate);
     guide.prepare (sampleRate);
     bay.clear();
     sequence.prepare (sampleRate);
@@ -234,12 +235,15 @@ StereoSample VolcaDrumEngine::tick() noexcept
         const float both = first.next (layerNow[l1], semitones[l1], settings.sounds[l1]) * mine[firstLevel] * mine[firstLevel]
                          + second.next (layerNow[l2], semitones[l2], settings.sounds[l2]) * mine[secondLevel] * mine[secondLevel];
         const float s = open * shaped (both, mine);
-        toGuide += s * away * away;
         const float side = 1.5707963f * mine[pan]; // as loud wherever it is, and in the middle as it came
-        sum.left += 1.4142136f * std::cos (side) * s;
-        sum.right += 1.4142136f * std::sin (side) * s;
+        const float left = 1.4142136f * std::cos (side), right = 1.4142136f * std::sin (side);
+        const auto mixed = apart.split (p, { left * s, right * s });
+        toGuide += apart.shareInMix (p) * s * away * away; // one with an output of its own goes there dry
+        sum.left += mixed.left;
+        sum.right += mixed.right;
     }
     const float rung = 1.4f * guide.next (toGuide), v = 2.4f * k[volumeKnob] * k[volumeKnob];
+    apart.finish (0.7f * v);
     const StereoSample out { softClip (v * softClip (0.7f * (sum.left + rung), 0.8f)), softClip (v * softClip (0.7f * (sum.right + rung), 0.8f)) };
     bay.write (outMix, 5.0f * out.mono());
     return out;

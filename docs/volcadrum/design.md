@@ -25,6 +25,7 @@ First version, 30 December 2026: sound, sequencer, panel, sixteen kits, fifteen 
 - **EDIT/STEP** lit makes the keys steps, LEVEL and SELECT VALUE and PARAM, and the two buttons beside it SLICE and ACCENT.
 - A step that is right-clicked is held until it is right-clicked again: VALUE is then its chance, its slices or its accent, and the clear knobs set that step alone.
 - FUNC is clicked on for one press, or a button right-clicked.
+- **Separate outputs (plugin only, 2027-01-02, owner):** one for each of the six parts, before the resonator. Off unless the bar above the panel says OUTPUTS: SEPARATE. How it works: [design-plugin-family.md](../design-plugin-family.md), "Separate outputs".
 
 ## Decisions
 

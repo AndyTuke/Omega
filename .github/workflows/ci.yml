@@ -74,12 +74,12 @@ jobs:
           $tests = (ctest --test-dir build -C Debug -N | Select-String 'Test +#\d+: (\S+)').ForEach{ $_.Matches[0].Groups[1].Value }
           $devices = (Get-Content versions.json -Raw | ConvertFrom-Json).PSObject.Properties.Name
           $own = switch ($env:GROUP) {
-            'rack' { $tests -match '^omega-(rack-tests|levels|rates|random|instruments)' }
-            'core' { $tests | Where-Object { $_ -notmatch "^omega-($($devices -join '|')|levels|rates|random|instruments)-" } }
+            'rack' { $tests -match '^omega-(rack-tests|levels|rates|random|outputs|instruments)' }
+            'core' { $tests | Where-Object { $_ -notmatch "^omega-($($devices -join '|')|levels|rates|random|outputs|instruments)-" } }
             default { $tests -match "^omega-$($env:GROUP)-" }
           }
           if (-not $own) { "No tests for $env:GROUP"; exit 1 }
-          $targets = @($own -replace '^omega-(levels|rates)-.*|^omega-rack-tests-.*', 'omega-rack-tests' -replace '^omega-random-.*', 'omega-random-tests' | Select-Object -Unique)
+          $targets = @($own -replace '^omega-(levels|rates)-.*|^omega-rack-tests-.*', 'omega-rack-tests' -replace '^omega-random-.*', 'omega-random-tests' -replace '^omega-outputs-.*', 'omega-outputs-tests' | Select-Object -Unique)
           if ($env:GROUP -ne 'core') { $targets += "omega-$($env:GROUP)_VST3", "omega-$($env:GROUP)_CLAP", "omega-$($env:GROUP)-preview" }
           "TESTS=^($($own -join '|'))$" >> $env:GITHUB_ENV
           cmake --build build --config Debug --parallel 4 --target @targets

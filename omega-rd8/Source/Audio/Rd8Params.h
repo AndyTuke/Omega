@@ -78,5 +78,5 @@ inline constexpr struct { const char *id, *name, *off, *on; } switchSpecs[numSwi
     { "lowConga", "Low Tom / Conga", "Low Tom", "Low Conga" }, { "midConga", "Mid Tom / Conga", "Mid Tom", "Mid Conga" }, { "hiConga", "Hi Tom / Conga", "Hi Tom", "Hi Conga" },
     { "claves", "Rim Shot / Claves", "Rim Shot", "Claves" }, { "maracas", "Hand Clap / Maracas", "Hand Clap", "Maracas" } };
 inline constexpr omega::DrumMachineInfo machineInfo { .voiceNames = voiceNames, .numVoices = numVoices, .channels = strips, .numChannels = numVoices,
-                                                      .firstVoice = bassDrum, .playsPads = false };
+                                                      .firstVoice = bassDrum, .playsPads = false, .accentFirst = true };
 } // namespace omega::rd8

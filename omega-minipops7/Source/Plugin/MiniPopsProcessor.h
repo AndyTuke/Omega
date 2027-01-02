@@ -27,6 +27,7 @@ public:
     SongMode songMode() const noexcept override { const int m = choiceIn (mode, 4); return m == 2 ? SongMode::play : m == 3 ? SongMode::write : SongMode::none; }
     int chosenPlace() const noexcept override { return chosen(); }
 
+    omega::SeparateOutputs* separateSounds() noexcept override { return &engine.separateSounds(); }
 protected:
     void prepareEngine (double engineSampleRate) override { engine.prepare (engineSampleRate); }
     void readPanel() override;

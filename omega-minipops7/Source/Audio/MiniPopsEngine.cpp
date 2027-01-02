@@ -39,6 +39,7 @@ void MiniPopsEngine::prepare (double engineSampleRate)
 {
     sampleRate = engineSampleRate;
     knobs.prepare (sampleRate, settings.knobs);
+    apart.prepare (sampleRate);
 
     // Frequencies from the diagram. How long each rings depends on its coil's own resistance, which it does not
     // give, so the second figures are judged by ear.
@@ -230,20 +231,19 @@ float MiniPopsEngine::tick() noexcept
     out[snare1] = snareCoil.process (hiss * (burst (shortSnare) + burst (longSnare))).band * snareLevel;
     out[tambourine] = tambourineCoil.process (hiss * burst (jingles)).band * tambourineMix * k[tambourineLevel];
 
-    float rest = 0.0f;
-    for (int i = 0; i < numInstruments; ++i)
-    {
-        const int voice = instruments[(size_t) i].voice;
-        if (voice != bassDrum && voice != cymbal1 && voice != hiHat)
-            rest += out[(size_t) voice];
-    }
     bay.write (outQuijada, 5.0f * softClip (1.5f * out[quijada]));
     bay.write (outGuiro, 5.0f * softClip (1.5f * out[guiro]));
     bay.write (outTambourine, 5.0f * softClip (1.5f * out[tambourine]));
 
     // ---- BALANCE: the bass drum at one end, the cymbals and hi-hat at the other, all of both in the middle
     const float bassShare = std::min (1.0f, 2.0f * (1.0f - k[balance])), metalShare = std::min (1.0f, 2.0f * k[balance]);
-    const float mixed = rest + out[bassDrum] * bassShare + (out[cymbal1] + out[hiHat]) * metalShare;
+    float mixed = 0.0f;
+    for (int i = 0; i < numInstruments; ++i)
+    {
+        const int voice = instruments[(size_t) i].voice;
+        mixed += apart.split (i, out[(size_t) voice] * (voice == bassDrum ? bassShare : voice == cymbal1 || voice == hiHat ? metalShare : 1.0f));
+    }
+    apart.finish (1.1f * 1.1f * k[volume]);
 
     // ---- The preamp's two transistors round loud peaks a little; then the pedal
     float sound = std::tanh (1.1f * mixed);

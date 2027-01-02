@@ -87,6 +87,18 @@ public:
 
     PresetManager& getPresets() noexcept { return presets; }
 
+    // For an instrument of several sounds: whether each goes to an output of its own instead of into the mix. The DAW has
+    // those outputs off until they are wanted, and a sound whose output is off stays in the mix. Kept in the project; a
+    // preset leaves it alone.
+    virtual int numSeparateOutputs() const noexcept { return 0; }
+    bool usesSeparateOutputs() const noexcept { return separateOutputs.load (std::memory_order_relaxed); }
+    void setSeparateOutputs (bool);
+    static constexpr const char* separateOutputsProperty = "separateOutputs";
+
+    // The tempo of the DAW (or of the rack) while the instrument goes by it, in beats a minute; 0 while it keeps its own.
+    virtual double followedTempo() const noexcept { return 0.0; }
+    virtual juce::String tempoKnobId() const { return "tempo"; } // the knob that shows it
+
     // Marks a preset or project load from its first change to its last, so the audio thread can fade
     // the sound out first and then take the whole of it at once. Loads may nest.
     class ScopedLoad
@@ -136,7 +148,7 @@ private:
 
     const ProductInfo productInfo;
     const juce::Identifier savedStateType; // apvts.state's type, kept so a load need not read the live tree
-    std::atomic<bool> hostSyncAllowed { true };
+    std::atomic<bool> hostSyncAllowed { true }, separateOutputs { false };
     std::unique_ptr<juce::XmlElement> defaultState;
     juce::CriticalSection treeLock;
     PresetManager presets { *this };

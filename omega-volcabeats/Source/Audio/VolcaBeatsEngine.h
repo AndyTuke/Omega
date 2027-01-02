@@ -3,6 +3,7 @@
 #include "Audio/VolcaBeatsParams.h"
 #include "Audio/VolcaBeatsVoices.h"
 
+#include <Audio/SeparateOutputs.h>
 #include <Audio/SmoothedKnobs.h>
 #include <Audio/SwitchFade.h>
 #include <Modulation/PatchBay.h>
@@ -38,6 +39,7 @@ public:
     void prepare (double engineSampleRate);
     void setSettings (const Settings&) noexcept;
 
+    SeparateOutputs& separateSounds() noexcept { return apart; }
     PatchBay& patchBay() noexcept { return bay; }
     MotionSequencer& motionSequencer() noexcept { return sequence; }
     DrumSequencer& sequencer() noexcept { return sequence.patterns(); }
@@ -61,6 +63,7 @@ private:
     Settings settings;
     MotionSequencer sequence { numSequences, numStutters, numMotionKnobs, 1u << speed };
     SmoothedKnobs<numKnobs> knobs;
+    SeparateOutputs apart;
     KickVoice kickDrum;
     SnareVoice snareDrum;
     std::array<TomVoice, 2> toms { TomVoice { 65.0f }, TomVoice { 110.0f } };

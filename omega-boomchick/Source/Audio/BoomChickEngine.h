@@ -3,6 +3,7 @@
 #include "Audio/BoomChickVoices.h"
 #include "Sequencer/BoomChickMemory.h"
 
+#include <Audio/SeparateOutputs.h>
 #include <Audio/SmoothedKnobs.h>
 #include <Modulation/PatchBay.h>
 #include <Sequencer/TrackPlayer.h>
@@ -37,6 +38,7 @@ public:
     void setSettings (const Settings&) noexcept;
     void setHostTransport (double ppq, double bpm, bool playing) noexcept { player.setHostTransport (ppq, bpm, playing); }
 
+    SeparateOutputs& separateSounds() noexcept { return apart; }
     PatchBay& patchBay() noexcept { return bay; }
     BoomChickMemory& memory() noexcept { return kept; }
     const BoomChickMemory& memory() const noexcept { return kept; }
@@ -72,6 +74,7 @@ private:
     Settings settings;
     BoomChickMemory kept;
     SmoothedKnobs<numKnobs> knobs;
+    SeparateOutputs apart;
     TrackPlayer<numTracks, numSaves> player;
     KickVoice kick;
     SnareVoice snare;

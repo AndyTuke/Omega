@@ -46,19 +46,35 @@ float valueFromText (Display display, const juce::String& text)
 }
 } // namespace
 
+juce::AudioProcessor::BusesProperties SynthProcessor::busesFor (const juce::String& inputName, const juce::StringArray& soundNames)
+{
+    auto buses = BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true);
+    for (const auto& name : soundNames)
+        buses = buses.withOutput (name, juce::AudioChannelSet::stereo(), false);
+    return inputName.isEmpty() ? buses : buses.withInput (inputName, juce::AudioChannelSet::stereo(), juce::JUCEApplicationBase::isStandaloneApp());
+}
+
 SynthProcessor::SynthProcessor (const ProductInfo& product, const juce::Identifier& stateType,
                                 juce::AudioProcessorValueTreeState::ParameterLayout layout)
-    : ProcessorBase (product, BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true), stateType, std::move (layout)),
-      runSwitch (getState().getRawParameterValue (runParameterId))
+    : SynthProcessor (product, stateType, std::move (layout), juce::String(), {})
 {
 }
 
 SynthProcessor::SynthProcessor (const ProductInfo& product, const juce::Identifier& stateType,
-                                juce::AudioProcessorValueTreeState::ParameterLayout layout, const juce::String& inputName)
-    : ProcessorBase (product, BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)
-                                  .withInput (inputName, juce::AudioChannelSet::stereo(), juce::JUCEApplicationBase::isStandaloneApp()), stateType, std::move (layout)),
+                                juce::AudioProcessorValueTreeState::ParameterLayout layout, const juce::StringArray& soundNames)
+    : SynthProcessor (product, stateType, std::move (layout), juce::String(), soundNames)
+{
+}
+
+SynthProcessor::SynthProcessor (const ProductInfo& product, const juce::Identifier& stateType,
+                                juce::AudioProcessorValueTreeState::ParameterLayout layout, const juce::String& inputName,
+                                const juce::StringArray& soundNames)
+    : ProcessorBase (product, busesFor (inputName, soundNames), stateType, std::move (layout)),
+      outputCount (soundNames.size()),
+      hostSyncSwitch (getState().getRawParameterValue ("hostSync")),
       runSwitch (getState().getRawParameterValue (runParameterId))
 {
+    jassert (outputCount <= SeparateOutputs::most);
 }
 
 void SynthProcessor::toggleRun()
@@ -199,7 +215,26 @@ bool SynthProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
     const auto out = layouts.getMainOutputChannelSet(), in = layouts.getMainInputChannelSet();
     if (! in.isDisabled() && (getBusCount (true) == 0 || (in != juce::AudioChannelSet::stereo() && in != juce::AudioChannelSet::mono())))
         return false;
+    for (int b = 1; b < layouts.outputBuses.size(); ++b)
+        if (const auto& own = layouts.outputBuses.getReference (b); ! own.isDisabled() && own != juce::AudioChannelSet::stereo() && own != juce::AudioChannelSet::mono())
+            return false;
     return out == juce::AudioChannelSet::stereo() || out == juce::AudioChannelSet::mono();
+}
+
+// A host may hand over fewer channels than the outputs it left on.
+bool SynthProcessor::isGiven (const juce::AudioBuffer<float>& buffer, int bus) const
+{
+    const int channels = getChannelCountOfBus (false, bus);
+    return channels > 0 && getChannelIndexInProcessBlockBuffer (false, bus, channels - 1) < buffer.getNumChannels();
+}
+
+std::uint32_t SynthProcessor::soundsWithOutputs (const juce::AudioBuffer<float>& buffer) const
+{
+    std::uint32_t sounds = 0;
+    for (size_t s = 0; s < soundDecimators.size(); ++s)
+        if (soundDecimators[s] != nullptr && isGiven (buffer, (int) s + 1))
+            sounds |= 1u << s;
+    return sounds;
 }
 
 bool SynthProcessor::getHostTransport (double& ppq, double& bpm, bool& playing) const
@@ -251,6 +286,7 @@ void SynthProcessor::beginBlock (int)
     const bool hasTransport = getHostTransport (ppq, bpm, playing);
     hasHost = hasTransport && canSyncToHost();
     hostIsPlaying = hasHost && playing;
+    tempoView.store (hasHost && wantsHostTempo() ? bpm : 0.0, std::memory_order_relaxed);
 
     waitingForSilence = ! panelMayChange();
     if (! waitingForSilence)
@@ -276,6 +312,15 @@ void SynthProcessor::prepareToPlay (double sampleRate, int maxBlockSize)
         (size_t) channels, 1, juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true, false);
     oversampling->initProcessing ((size_t) maxBlockSize);
 
+    soundDecimators.clear();
+    for (int s = 0; s < outputCount; ++s)
+    {
+        soundDecimators.push_back (getChannelCountOfBus (false, s + 1) == 0 ? nullptr
+            : std::make_unique<juce::dsp::Oversampling<float>> ((size_t) channels, 1, juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true, false));
+        if (soundDecimators.back() != nullptr)
+            soundDecimators.back()->initProcessing ((size_t) maxBlockSize);
+    }
+
     heard.setSize (channels, maxBlockSize);
     heard.clear();
     decimated.setSize (channels, maxBlockSize);
@@ -297,6 +342,13 @@ void SynthProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiB
     // may send more samples than it promised at prepare (offline renders, some hosts): play them in
     // pieces no longer than the buffers, as Omega Rack does, rather than dropping the block and its MIDI.
     beginBlock (numSamples);
+    outputsNow = 0;
+    if (auto* sounds = separateSounds())
+    {
+        const auto given = soundsWithOutputs (buffer);
+        sounds->setTaken (usesSeparateOutputs() ? given : 0u);
+        outputsNow = sounds->isActive() ? given : 0u;
+    }
     if (numSamples == 0) // a host flushing MIDI: a note-off here must still arrive
         for (const auto metadata : midi)
             if (metadata.numBytes <= 3)
@@ -327,6 +379,13 @@ void SynthProcessor::processChunk (juce::AudioBuffer<float>& buffer, int start, 
     auto* left = high.getChannelPointer (0);
     auto* right = isStereo() ? high.getChannelPointer (1) : nullptr;
 
+    for (size_t s = 0; s < soundDecimators.size(); ++s)
+        if ((outputsNow >> s & 1u) != 0)
+        {
+            auto own = soundDecimators[s]->processSamplesUp (input.getSubBlock (0, (size_t) numSamples)); // for its buffer, all of it written over
+            soundsHigh[s] = { own.getChannelPointer (0), isStereo() ? own.getChannelPointer (1) : nullptr };
+        }
+
     int position = 0;
     const auto generateUpTo = [&] (int end)
     {
@@ -340,6 +399,15 @@ void SynthProcessor::processChunk (juce::AudioBuffer<float>& buffer, int start, 
             left[i] = s.left;
             if (right != nullptr)
                 right[i] = s.right;
+            if (outputsNow != 0)
+                for (size_t n = 0; n < soundDecimators.size(); ++n)
+                    if ((outputsNow >> n & 1u) != 0)
+                    {
+                        const auto own = separateSounds()->sound ((int) n) * fadeNow;
+                        soundsHigh[n][0][i] = own.left;
+                        if (soundsHigh[n][1] != nullptr)
+                            soundsHigh[n][1][i] = own.right;
+                    }
         }
         position = end;
     };
@@ -359,20 +427,35 @@ void SynthProcessor::processChunk (juce::AudioBuffer<float>& buffer, int start, 
     }
     generateUpTo (numSamples);
 
+    for (int channel = getTotalNumOutputChannels(); channel < buffer.getNumChannels(); ++channel)
+        buffer.clear (channel, start, numSamples);
+    bringDown (*oversampling, buffer, 0, start, numSamples);
+    for (int s = 0; s < outputCount; ++s)
+        if ((outputsNow >> s & 1u) != 0)
+            bringDown (*soundDecimators[(size_t) s], buffer, s + 1, start, numSamples);
+        else if (isGiven (buffer, s + 1))
+            getBusBuffer (buffer, false, s + 1).clear (start, numSamples);
+}
+
+// What was made at the engine's rate, into one of the plugin's outputs.
+void SynthProcessor::bringDown (juce::dsp::Oversampling<float>& from, juce::AudioBuffer<float>& buffer, int bus, int start, int numSamples) noexcept
+{
     juce::dsp::AudioBlock<float> output (decimated);
     auto outBlock = output.getSubBlock (0, (size_t) numSamples);
-    oversampling->processSamplesDown (outBlock);
+    from.processSamplesDown (outBlock);
 
-    for (int channel = 0; channel < buffer.getNumChannels(); ++channel)
-        buffer.copyFrom (channel, start, decimated, std::min (channel, decimated.getNumChannels() - 1), 0, numSamples);
-    if (buffer.getNumChannels() == 1 && isStereo()) // a mono output hears both sides, as StereoSample::mono()
+    // Rendered with fewer channels than the layout has, as the tests do: all there are.
+    auto to = bus > 0 || isGiven (buffer, 0) ? getBusBuffer (buffer, false, bus) : juce::AudioBuffer<float> (buffer.getArrayOfWritePointers(), buffer.getNumChannels(), buffer.getNumSamples());
+    for (int channel = 0; channel < to.getNumChannels(); ++channel)
+        to.copyFrom (channel, start, decimated, std::min (channel, decimated.getNumChannels() - 1), 0, numSamples);
+    if (to.getNumChannels() == 1 && isStereo()) // a mono output hears both sides, as StereoSample::mono()
     {
-        buffer.addFrom (0, start, decimated, 1, 0, numSamples);
-        buffer.applyGain (0, start, numSamples, 0.5f);
+        to.addFrom (0, start, decimated, 1, 0, numSamples);
+        to.applyGain (0, start, numSamples, 0.5f);
     }
     // The engines stay within full scale; coming down to the host's rate can still carry a sharp peak over it.
-    for (int channel = 0; channel < buffer.getNumChannels(); ++channel)
-        for (auto *sample = buffer.getWritePointer (channel, start), *end = sample + numSamples; sample != end; ++sample)
+    for (int channel = 0; channel < to.getNumChannels(); ++channel)
+        for (auto *sample = to.getWritePointer (channel, start), *end = sample + numSamples; sample != end; ++sample)
             *sample = softClip (*sample, 0.9f);
 }
 

@@ -3,6 +3,7 @@
 #include <Audio/DcBlocker.h>
 #include <Audio/Saturation.h>
 #include <Audio/SendSection.h>
+#include <Audio/SeparateOutputs.h>
 #include <Audio/SmoothedKnobs.h>
 #include <Audio/Smoother.h>
 #include <Modulation/PatchBay.h>
@@ -58,6 +59,7 @@ public:
 
     void rejoinHost() noexcept { player.rejoinHost(); }
     void setHostTransport (double ppq, double bpm, bool playing) noexcept { player.setHostTransport (ppq, bpm, playing); }
+    SeparateOutputs& separateSounds() noexcept { return apart; }
     PatchBay& patchBay() noexcept { return bay; } // most of the panels have no sockets
     DrumSequencer& sequencer() noexcept { return player.patterns(); }
     const DrumSequencer& sequencer() const noexcept { return player.patterns(); }
@@ -123,6 +125,7 @@ protected:
         }
         sendSection.prepare (sampleRate, settings.filterOn, settings.highPass);
         centre.prepare (sampleRate);
+        apart.prepare (sampleRate);
         pending.fill (0.0f);
         voiceNow.fill (0.0f);
         autofill.stop();
@@ -189,10 +192,11 @@ protected:
             const float away = sends[v].next();
             if ((int) v == spec.accent)
                 continue;
-            const float sound = voiceNow[v] * at (spec.level[v]) * spec.fullScale;
+            const float sound = apart.split ((int) v - (spec.accent == 0 ? 1 : 0), voiceNow[v] * at (spec.level[v]) * spec.fullScale);
             mixed += (1.0f - away) * sound;
             sent += away * sound;
         }
+        apart.finish (at (spec.volume));
         mixed += sendSection.process ({ sent, sent }, at (spec.attack), at (spec.sustain), (double) at (spec.cutoff), at (spec.resonance)).left;
         return softClip (centre.process (mixed) * at (spec.volume));
     }
@@ -238,6 +242,7 @@ private:
     std::array<Smoother, numVoices> sends;
     SendSectionOf<TwoPoleFilter> sendSection;
     DcBlocker centre;
+    SeparateOutputs apart; // the accent has none
 
     DrumFill autofill;
     HeldRepeats repeats;

@@ -38,6 +38,7 @@ void Rd78Engine::prepare (double engineSampleRate)
 {
     sampleRate = engineSampleRate;
     knobs.prepare (sampleRate, settings.knobs);
+    apart.prepare (sampleRate);
 
     // The makers give the time to a tenth of the level: 2.3 time constants.
     const auto ring = [this] (Ring& r, double hz, double toATenth) { r.prepare (sampleRate, hz, toATenth / 2.303); };
@@ -304,12 +305,15 @@ float Rd78Engine::tick() noexcept
 
     float mixed = shared;
     for (int v = 0; v < numVoices; ++v)
-        if (v != hiHat && v != cymbal && v != maracas)
-            mixed += out[(size_t) v];
+    {
+        const float left = apart.split (v, out[(size_t) v]);
+        mixed += v == hiHat || v == cymbal || v == maracas ? left - out[(size_t) v] : left; // those three are in there already
+    }
 
     // ---- One amplifier: accents open it for a moment, up to 8 dB; the fades close it
-    mixed *= 0.6f * (1.0f + 1.5f * k[accent] * accentLift.next());
-    const float sound = std::tanh (1.1f * mixed) * nextFade();
+    const float lift = 0.6f * (1.0f + 1.5f * k[accent] * accentLift.next()), fadeNow = nextFade();
+    apart.finish (1.1f * 1.2f * lift * fadeNow * k[volume]);
+    const float sound = std::tanh (1.1f * lift * mixed) * fadeNow;
     const float mix = softClip (centre.process (sound) * k[volume] * 1.2f);
     bay.write (outMix, 5.0f * mix);
     return mix;

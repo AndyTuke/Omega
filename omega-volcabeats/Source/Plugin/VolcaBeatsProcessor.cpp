@@ -60,7 +60,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout VolcaBeatsProcessor::createL
     return layout;
 }
 
-VolcaBeatsProcessor::VolcaBeatsProcessor() : MotionProcessor (product, stateType, createLayout())
+VolcaBeatsProcessor::VolcaBeatsProcessor() : MotionProcessor (product, stateType, createLayout(), juce::StringArray (partNames, (int) numParts))
 {
     attach (engine.motionSequencer());
     for (size_t i = 0; i < knobParameters.size(); ++i)

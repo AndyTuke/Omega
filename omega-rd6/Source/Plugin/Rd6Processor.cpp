@@ -27,7 +27,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout Rd6Processor::createLayout()
     return layout;
 }
 
-Rd6Processor::Rd6Processor() : RhythmBoxProcessor (product, stateType, createLayout())
+Rd6Processor::Rd6Processor() : RhythmBoxProcessor (product, stateType, createLayout(), juce::StringArray { "Bass Drum", "Snare Drum", "Low Tom", "High Tom", "Cymbal", "Clap", "Open Hi-Hat", "Closed Hi-Hat" })
 {
     for (size_t i = 0; i < knobParameters.size(); ++i)
         knobParameters[i] = parameterPointer (knobSpecs[i].id);

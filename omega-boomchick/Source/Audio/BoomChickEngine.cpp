@@ -24,6 +24,7 @@ void BoomChickEngine::prepare (double engineSampleRate)
 {
     sampleRate = engineSampleRate;
     knobs.prepare (sampleRate, settings.knobs);
+    apart.prepare (sampleRate);
     kick.prepare (sampleRate);
     snare.prepare (sampleRate);
     for (auto& d : drums)
@@ -142,8 +143,9 @@ float BoomChickEngine::tick() noexcept
     for (size_t i = 0; i < voices.size(); ++i)
     {
         bay.write (outKick + (int) i, 5.0f * softClip (voices[i]));
-        sum += voices[i];
+        sum += apart.split ((int) i, voices[i]);
     }
+    apart.finish (0.6f * 3.2f * level (volume));
     const float out = softClip (softClip (0.6f * sum, 0.6f) * 3.2f * level (volume));
     bay.write (outMix, 5.0f * out);
     bay.write (outPhones, 5.0f * out);

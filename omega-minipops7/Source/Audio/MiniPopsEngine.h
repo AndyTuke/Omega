@@ -6,6 +6,7 @@
 #include <Audio/DcBlocker.h>
 #include <Audio/Noise.h>
 #include <Audio/PedalDistortion.h>
+#include <Audio/SeparateOutputs.h>
 #include <Audio/SmoothedKnobs.h>
 #include <Audio/StateVariableFilter.h>
 #include <Audio/StruckRing.h>
@@ -48,6 +49,7 @@ public:
     void setSettings (const Settings&);
     void rejoinHost() noexcept { player.rejoinHost(); }
     void setHostTransport (double ppq, double bpm, bool playing) noexcept;
+    SeparateOutputs& separateSounds() noexcept { return apart; }
     PatchBay& patchBay() noexcept { return bay; }
     DrumSequencer& sequencer() noexcept { return player.patterns(); }
     const DrumSequencer& sequencer() const noexcept { return player.patterns(); }
@@ -86,6 +88,7 @@ private:
     PatchBay bay;
     Settings settings;
     SmoothedKnobs<numKnobs> knobs; // what tick() plays from
+    SeparateOutputs apart;
     double sampleRate = 96000.0;
 
     // Sound

@@ -35,6 +35,7 @@ void Sds3Engine::prepare (double engineSampleRate)
 {
     sampleRate = engineSampleRate;
     smoothedKnobs.prepare (sampleRate, settings.knobs);
+    apart.prepare (sampleRate);
     lfo.prepare (sampleRate);
     lfoSquare.prepare (sampleRate);
     run.prepare (sampleRate);
@@ -135,9 +136,10 @@ float Sds3Engine::tick() noexcept
         c.level = knob (level);
         const float drum = voices[i].next (c);
         bay.write (outChannel1 + d, drum * 5.0f);
-        sum += drum;
+        sum += apart.split (d, drum);
     }
 
+    apart.finish (k[output] * 0.6f);
     const float mix = softClip (sum * k[output] * 0.6f);
     bay.write (outMix, mix * 5.0f);
     return mix;

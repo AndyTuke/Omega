@@ -67,6 +67,8 @@ It shares with the LmDrum: the counter and converter (`SteppedSample.h`, `MuLaw.
 
 A step holds at most one pad for each card. The sequencer has 24 rows for it, one for each pad.
 
+- **Separate outputs (plugin only, 2027-01-02, owner):** one for each of the mixer's channels. Off unless the bar above the panel says OUTPUTS: SEPARATE. How it works: [design-plugin-family.md](../design-plugin-family.md), "Separate outputs".
+
 ## Decisions
 
 - **Recordings are our own, made in code** (Claude, 2026-12-27, provisional, as for the LmDrum).

@@ -252,7 +252,7 @@ LabyrinthEditor::LabyrinthEditor (LabyrinthProcessor& p)
     status.setBounds (12, size::statusTop, referenceWidth - 24, size::statusHeight);
     content->addAndMakeVisible (status);
 
-    topBar = std::make_unique<TopBar> (processor.getPresets(), status);
+    topBar = std::make_unique<TopBar> (processor, status);
     addAndMakeVisible (*topBar);
 
     setResizable (true, false);
@@ -278,6 +278,9 @@ void LabyrinthEditor::timerCallback()
 {
     runPad->setLit (processor.isRunning());
     midiLight->setLit (processor.isMidiClockActive());
+    for (auto& k : knobs)
+        if (k->isOf ("tempo"))
+            k->followTempo (processor.followedTempo());
 }
 
 void LabyrinthEditor::showInside (omega::ui::StatusBar& windowStatus)

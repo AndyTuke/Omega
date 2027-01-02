@@ -23,6 +23,7 @@ public:
 
     std::uint32_t takeStruck() noexcept { return struckView.exchange (0, std::memory_order_relaxed); } // for the window's flashing knobs
 
+    omega::SeparateOutputs* separateSounds() noexcept override { return &engine.separateSounds(); }
 protected:
     void prepareEngine (double engineSampleRate) override { engine.prepare (engineSampleRate); }
     void readPanel() override;

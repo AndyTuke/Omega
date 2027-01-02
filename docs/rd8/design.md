@@ -29,6 +29,7 @@ Every voice is its circuit's arithmetic, in volts, up to the output (`omega-core
 - **A strip's switch** (tom or conga, and so on) fades the voice out and brings it back as the other instrument.
 - **Knobs the original has not got** (bass TUNING, clap OFFSET, the hats' TONE) sound like the original at the orange dot, which is where they start.
 - **SEND** puts a drum through the wave designer and a 12 dB filter, as Behringer's manual has it (`omega-core/Audio/SendSection.h`).
+- **Separate outputs (plugin only, 2027-01-02, owner):** one for each sound. Off unless the bar above the panel says OUTPUTS: SEPARATE. How it works: [design-plugin-family.md](../design-plugin-family.md), "Separate outputs".
 
 ## Panel
 

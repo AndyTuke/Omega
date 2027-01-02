@@ -91,6 +91,7 @@ void LmDrumEngine::prepare (double engineSampleRate)
     sampleRate = engineSampleRate;
     player.prepare (sampleRate);
     knobs.prepare (sampleRate, settings.knobs);
+    apart.prepare (sampleRate);
     setSettings (settings);
     knobs.prepare (sampleRate, knobs.next()); // begins at the sliders' gains, and takes the next settings at once
 
@@ -325,7 +326,8 @@ StereoSample LmDrumEngine::tick() noexcept
         const float v = now[(size_t) c] + tails[(size_t) c].next();
         channelNow[(size_t) c] = v;
         tails[(size_t) c].watch (v);
-        const float left = v * k[(size_t) c], right = v * k[(size_t) (firstPan + c)], away = sends[(size_t) c].next();
+        const auto [left, right] = apart.split (c, { v * k[(size_t) c], v * k[(size_t) (firstPan + c)] });
+        const float away = sends[(size_t) c].next();
         mixed[0] += (1.0f - away) * left;
         mixed[1] += (1.0f - away) * right;
         sent.left += away * left;
@@ -337,6 +339,7 @@ StereoSample LmDrumEngine::tick() noexcept
         jack = smoothed ? jack + jackSmoothing * (v - jack) : v;
         bay.write (outChannel1 + c, 5.0f * jack);
     }
+    apart.finish (k[volume] * mixLevel);
     sent = sendSection.process (sent, k[attack], k[sustain], (double) k[cutoff] * std::exp2 ((double) bay.read (inFilterCv)), k[resonance]); // a volt an octave
     mixed[0] += sent.left;
     mixed[1] += sent.right;

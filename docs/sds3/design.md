@@ -27,6 +27,7 @@ The living design for this product; **kept current as the product is built** (ow
 - **MIC jacks and MIC SENS.** Anything at a MIC jack plays its channel, by its loudest point over the first millisecond: a drum microphone's signal or another instrument's trigger. A 5 V trigger plays at full with the knob at its middle. The MIC OUT jack carries the signal after the sensitivity knob.
 - **MIDI** (the hardware's note map is not published, so **ours**): every note plays something. C, C#, D and D# in any octave are channels 1 to 4, and so on up. Velocity sets loudness. The sustain pedal is the hardware's DECAY KILL footswitch: while down, every drum stops short.
 - **HIT buttons:** ours, one per channel, to play it from the panel. The hardware has none.
+- **Separate outputs (plugin only, 2027-01-02, owner):** one for each of the four channels. Off unless the bar above the panel says OUTPUTS: SEPARATE. How it works: [design-plugin-family.md](../design-plugin-family.md), "Separate outputs".
 
 ## Jacks
 

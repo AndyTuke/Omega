@@ -26,6 +26,7 @@ No recordings: every voice is made from its circuit's values. "Length" is the ti
 - A hit adds to a ring still sounding and tops up an envelope, as in the circuit, so nothing clicks or is cut off (`D:\Dev\lessons\audio.md`, A1 and A14).
 - **BALANCE** goes from the bass drum to the hi-hat, cymbal and maracas; both are full in the middle.
 - **ACCENT** opens the amplifier everything goes through, for a moment, so it lifts what is still ringing too. **FADE IN** and **FADE OUT** work the same amplifier.
+- **Separate outputs (plugin only, 2027-01-02, owner):** one for each sound. Off unless the bar above the panel says OUTPUTS: SEPARATE. How it works: [design-plugin-family.md](../design-plugin-family.md), "Separate outputs".
 
 ## Rhythms
 

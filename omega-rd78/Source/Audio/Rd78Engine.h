@@ -6,6 +6,7 @@
 #include "Sequencer/VariationBar.h"
 
 #include <Audio/DcBlocker.h>
+#include <Audio/SeparateOutputs.h>
 #include <Audio/SmoothedKnobs.h>
 #include <Modulation/PatchBay.h>
 #include <Sequencer/DrumPlayer.h>
@@ -55,6 +56,7 @@ public:
     void setSettings (const Settings&);
     void rejoinHost() noexcept { player.rejoinHost(); }
     void setHostTransport (double ppq, double bpm, bool playing) noexcept { player.setHostTransport (ppq, bpm, playing); }
+    SeparateOutputs& separateSounds() noexcept { return apart; }
     PatchBay& patchBay() noexcept { return bay; }
     DrumSequencer& sequencer() noexcept { return player.patterns(); }
     const DrumSequencer& sequencer() const noexcept { return player.patterns(); }
@@ -91,6 +93,7 @@ private:
     PatchBay bay;
     Settings settings;
     SmoothedKnobs<numKnobs> knobs; // what tick() plays from
+    SeparateOutputs apart;
     double sampleRate = 96000.0;
     std::uint32_t mutedVoices = 0;
 

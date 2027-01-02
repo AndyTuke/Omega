@@ -76,5 +76,5 @@ inline constexpr omega::DrumChannel strips[numVoices] = {
 inline constexpr const char* voiceNames[numVoices] = {
     "Accent", "Bass Drum", "Snare Drum", "Low Tom", "Mid Tom", "Hi Tom", "Rim Shot", "Hand Clap", "Closed Hat", "Open Hat", "Crash", "Ride" };
 inline constexpr omega::DrumMachineInfo machineInfo { .voiceNames = voiceNames, .numVoices = numVoices, .channels = strips, .numChannels = numVoices,
-                                                      .firstVoice = bassDrum, .playsPads = false };
+                                                      .firstVoice = bassDrum, .playsPads = false, .accentFirst = true };
 } // namespace omega::rd9

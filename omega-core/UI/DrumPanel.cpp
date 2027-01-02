@@ -376,7 +376,14 @@ std::vector<DrumPanel::Setting> DrumPanel::settingsNow()
         return soundSettings();
     if (shownPage == Page::song)
         return songSettings();
-    std::vector<Setting> all { dial ("TEMPO", "tempo"), dial ("SWING", "swing", "holds back every second step; 50 % is straight"),
+    const auto tempoNow = [this]
+    {
+        const double followed = processor.followedTempo();
+        return followed > 0.0 ? juce::String (followed, 1) + " DAW" : parameter ("tempo")->getCurrentValueAsText();
+    };
+    auto tempo = dial ("TEMPO", "tempo");
+    tempo.value = tempoNow;
+    std::vector<Setting> all { tempo, dial ("SWING", "swing", "holds back every second step; 50 % is straight"),
         { "STEP", [this] { return juce::String (scales[scaleIndex()].name); }, {},
           [this] (int by) { changeScale (by); }, "how long this pattern's steps are; T is triplets" },
         onOff ("CLICK", "click", "a metronome on each beat"),
@@ -433,7 +440,8 @@ void DrumPanel::refreshScreen()
     const auto pattern = processor.sequencer().pattern (now);
     DrumScreen::Shown s;
     s.left = processor.patternTitle (now);
-    s.right = choiceOf ("hostSync") != 0 ? juce::String ("DAW") : parameter ("tempo")->getCurrentValueAsText();
+    const double followed = processor.followedTempo();
+    s.right = followed > 0.0 ? juce::String (followed, 1) + " DAW" : parameter ("tempo")->getCurrentValueAsText();
     if (shownPage != Page::steps)
     {
         const auto all = settingsNow();

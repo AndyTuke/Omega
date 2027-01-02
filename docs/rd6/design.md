@@ -27,6 +27,7 @@ Checked on 2026-12-31 against the owner's recordings of two TR-606s (`tools/reco
 - **ACCENT** is one level for the whole step: it raises the trigger from 3.8 V to between 4.1 and 14.2 V. By MIDI, velocities up to 100 go from soft to plain, and over it from plain to accented.
 - **Level knobs** load each other as the original's mixer does.
 - **DISTORTION** is Behringer's addition, a pedal after the mix; the same one as the Mini Pops 7's (`omega-core/Audio/PedalDistortion.h`).
+- **Separate outputs (plugin only, 2027-01-02, owner):** one for each sound. Off unless the bar above the panel says OUTPUTS: SEPARATE. How it works: [design-plugin-family.md](../design-plugin-family.md), "Separate outputs".
 
 ## Panel
 

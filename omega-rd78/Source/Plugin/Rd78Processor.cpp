@@ -44,7 +44,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout Rd78Processor::createLayout(
     return layout;
 }
 
-Rd78Processor::Rd78Processor() : RhythmBoxProcessor (product, stateType, createLayout())
+Rd78Processor::Rd78Processor() : RhythmBoxProcessor (product, stateType, createLayout(),
+                                                       juce::StringArray { "Bass Drum", "Snare Drum", "Rim Shot", "Clap", "Hi-Hat", "Cymbal", "Maracas", "Claves", "Cow Bell", "High Bongo", "Low Bongo", "Low Conga", "Tambourine", "Guiro", "Metallic Beat", "Long Guiro" })
 {
     for (size_t i = 0; i < knobParameters.size(); ++i)
         knobParameters[i] = parameterPointer (knobSpecs[i].id);

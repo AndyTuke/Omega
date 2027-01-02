@@ -33,6 +33,7 @@ Every pitched voice is a coil and capacitors that ring when a pulse hits them; t
 - **Quijada and guiro repeat.** The guiro sounds for as long as its gate is held, so its length follows the pattern. PITCH changes how fast the clicks come, not the tuned frequency (Korg calls both of these "pitch control").
 - **Balance** fades between the bass drum at one end and cymbals and hi-hat at the other; every other voice goes to the preamp whatever it is set to.
 - **Preamp:** two transistors, input trimmed, volume after it. It will round loud peaks slightly.
+- **Separate outputs (plugin only, 2027-01-02, owner):** one for each sound. Off unless the bar above the panel says OUTPUTS: SEPARATE. How it works: [design-plugin-family.md](../design-plugin-family.md), "Separate outputs".
 
 ## Rhythms
 

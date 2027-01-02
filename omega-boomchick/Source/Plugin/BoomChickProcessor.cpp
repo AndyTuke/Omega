@@ -60,7 +60,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout BoomChickProcessor::createLa
     return layout;
 }
 
-BoomChickProcessor::BoomChickProcessor() : SynthProcessor (product, stateType, createLayout())
+BoomChickProcessor::BoomChickProcessor() : SynthProcessor (product, stateType, createLayout(), juce::StringArray { "Kick", "Snare", "Drum 1", "Drum 2", "Hats" })
 {
     for (size_t i = 0; i < knobParameters.size(); ++i)
         knobParameters[i] = parameterPointer (knobSpecs[i].id);

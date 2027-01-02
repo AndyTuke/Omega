@@ -54,3 +54,5 @@ Notes in: kick 35 and 36, snare 38 and 40, drum 1 41, 43, 45 and 61, drum 2 47, 
 ### Not made
 
 The original's settings reset (EDIT and CLEAR together): an Init preset does it.
+
+- **Separate outputs (plugin only, 2027-01-02, owner):** kick, snare, the two drums and the hats. Off unless the bar above the panel says OUTPUTS: SEPARATE. How it works: [design-plugin-family.md](../design-plugin-family.md), "Separate outputs".

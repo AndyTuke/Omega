@@ -6,6 +6,7 @@
 
 #include <Audio/MicTrigger.h>
 #include <Audio/Oscillator.h>
+#include <Audio/SeparateOutputs.h>
 #include <Audio/Smoother.h>
 #include <Audio/SmoothedKnobs.h>
 #include <Audio/SwitchFade.h>
@@ -40,6 +41,7 @@ public:
 
     void prepare (double engineSampleRate);
     void setSettings (const Settings&);
+    SeparateOutputs& separateSounds() noexcept { return apart; }
     PatchBay& patchBay() noexcept { return bay; }
 
     void hit (int drum, float velocity01) noexcept;            // at the next tick
@@ -64,6 +66,7 @@ private:
     PatchBay bay;
     Settings settings;
     SmoothedKnobs<numKnobs> smoothedKnobs; // what tick() plays from
+    SeparateOutputs apart;
     double sampleRate = 96000.0;
 
     std::array<DrumVoice, numDrums> voices;

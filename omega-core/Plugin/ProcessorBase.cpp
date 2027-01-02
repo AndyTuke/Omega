@@ -40,6 +40,8 @@ std::unique_ptr<juce::XmlElement> ProcessorBase::stateAsXml()
                     child.setProperty ("value", loaded->second, nullptr);
             }
     }
+    if (numSeparateOutputs() > 0)
+        state.setProperty (separateOutputsProperty, usesSeparateOutputs() ? 1 : 0, nullptr);
     writeExtraState (state);
     return state.createXml();
 }
@@ -64,11 +66,18 @@ bool ProcessorBase::restoreStateFromXml (const juce::XmlElement& xml)
                 loadedValues[child.getProperty ("id").toString()] = child.getProperty ("value");
         apvts.replaceState (tree);
     }
+    separateOutputs = (int) tree.getProperty (separateOutputsProperty, 0) != 0;
     readExtraState (tree);
     // Every parameter may have changed: a CLAP host is told to read them all again (the wrapper asks
     // for a rescan only on a program change), a VST3 host to refresh its values.
     updateHostDisplay (juce::AudioProcessorListener::ChangeDetails().withProgramChanged (true));
     return true;
+}
+
+void ProcessorBase::setSeparateOutputs (bool on)
+{
+    separateOutputs = on;
+    updateHostDisplay (juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged (true));
 }
 
 void ProcessorBase::captureDefaultState()
@@ -100,6 +109,7 @@ bool ProcessorBase::restorePreset (const juce::XmlElement& preset)
     if (! preset.hasTagName (savedStateType.toString()))
         return false;
     juce::XmlElement xml (preset);
+    xml.setAttribute (separateOutputsProperty, usesSeparateOutputs() ? 1 : 0);
     if (const auto now = stateAsXml(); now != nullptr && now->hasAttribute (runningProperty))
         xml.setAttribute (runningProperty, now->getStringAttribute (runningProperty));
     if (const auto* run = apvts.getRawParameterValue (runParameterId))

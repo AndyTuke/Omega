@@ -32,6 +32,7 @@ Half circuits, half recordings, as the original. The drums are their circuits' a
 - **Two kinds of accent.** ACCENT is a row of the pattern that makes the whole step harder, as much as its knob says. A step pressed a second time gets an accent of its own, always the same strength whatever the knob (`stepAccent` in the engine's spec). In a pattern that is the hit's `soft` bit, which this machine reads as accented. A drum played hard while recording gets one too.
 - **Swing** goes from 25 to 75 %. Below 50 % every second step comes early; the beats stay where the DAW has them (`DrumPlayer`).
 - **The ON key by ATTACK** puts a drum through the wave designer and a 12 dB filter (`omega-core/Audio/SendSection.h`).
+- **Separate outputs (plugin only, 2027-01-02, owner):** one for each sound. Off unless the bar above the panel says OUTPUTS: SEPARATE. How it works: [design-plugin-family.md](../design-plugin-family.md), "Separate outputs".
 
 ## Panel
 

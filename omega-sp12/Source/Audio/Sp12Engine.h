@@ -10,6 +10,7 @@
 
 #include <Audio/ClickPulse.h>
 #include <Audio/DcBlocker.h>
+#include <Audio/SeparateOutputs.h>
 #include <Audio/SmoothedKnobs.h>
 #include <Modulation/PatchBay.h>
 #include <Sequencer/ActionQueue.h>
@@ -49,6 +50,7 @@ public:
     void prepare (double engineSampleRate);
     void setSettings (const Settings&) noexcept;
     void setHasInput (bool yes) noexcept { hasInput = yes; }
+    SeparateOutputs& separateSounds() noexcept { return apart; }
     PatchBay& patchBay() noexcept { return bay; }
 
     // together: a play key with TAP/REPEAT, RUN/STOP with RECORD. velocity: how hard, for dynamic buttons.
@@ -158,6 +160,7 @@ private:
     Sp12Sampler input;
     std::atomic<int> sampleSound { user1 };
     DcBlocker centre;
+    SeparateOutputs apart;
     ClickPulse click;
 };
 } // namespace omega::sp12

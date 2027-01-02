@@ -39,6 +39,7 @@ public:
 
     void showNow() { timerCallback(); } // for tests, which have no message loop
 
+    omega::SeparateOutputs* separateSounds() noexcept override { return &engine.separateSounds(); }
 protected:
     void prepareEngine (double engineSampleRate) override;
     void readPanel() override;

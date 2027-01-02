@@ -12,7 +12,7 @@ First version built 2027-01-01, panel and rack slot included; waiting for the ow
 |---|---|---|
 | 2027-01-01 | The recordings | Made by us in code. The original's memory chips, and sample sets taken from one, are never fetched or used |
 | 2027-01-01 | No maker's logo, nothing taken from a photograph | The front is modelled and printed by us, with the "omega" mark in the gap on the left; the name is drawn in a broad-pen hand of our own |
-| 2027-01-01 | No sockets | The rack's one cable output carries the mix. The original's six separate outputs are not there |
+| 2027-01-01 | No sockets | The rack's one cable output carries the mix. The original's six separate outputs are the plugin's, in a DAW (2027-01-02) |
 | 2027-01-01 | The converter | Companding (mu-law), as the drawing has it; the service text calls it plain 8-bit |
 | 2027-01-01 | The closed hi-hat's length | Follows the lengths measured on genuine ones (about 120 ms); the value on the drawing would make it far longer |
 | 2027-01-01 | VOLUME and TUNING | Two knobs for thirteen drums, as on the original: they turn the drum pressed last. Each drum's two settings are parameters of their own, so a DAW can move them all |
@@ -55,3 +55,5 @@ Notes: 35 and 36 bass, 37 rim, 38 and 40 snare, 39 claps, 41 and 43 tom 1, 42 an
 ### Panel (`Source/UI`)
 
 `face-drumtraks` is modelled in Blender and measured on a photograph. `DrumtraksPrint` prints the words, `DrumtraksEditor` places the controls. Two displays of two digits, and 18 lamps for the two menus; all of it goes dark for a moment at the start of each pattern.
+
+- **Separate outputs (plugin only, 2027-01-02, owner):** the six channels of the original's own separate outputs: bass, snare and rim, toms, cymbals, hi-hat, percussion. Off unless the bar above the panel says OUTPUTS: SEPARATE. How it works: [design-plugin-family.md](../design-plugin-family.md), "Separate outputs".

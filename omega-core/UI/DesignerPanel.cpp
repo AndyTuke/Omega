@@ -520,7 +520,8 @@ juce::String DesignerPanel::dataText() const
     if (isWritingSong())
         if (const auto p = partNow(); p.times > 0)
             return dataIsTimes ? juce::String (p.times) : digitsFor (p.pattern);
-    const float value = parameter (dataIds[data])->convertFrom0to1 (parameter (dataIds[data])->getValue());
+    const double followed = processor.followedTempo();
+    const float value = data == tempoData && followed > 0.0 ? (float) followed : parameter (dataIds[data])->convertFrom0to1 (parameter (dataIds[data])->getValue());
     return data == tempoData ? juce::String (value, 1) : data == swingData ? juce::String (value * 100.0f, 1) : juce::String (juce::roundToInt (data == chanceData ? value * 100.0f : value));
 }
 

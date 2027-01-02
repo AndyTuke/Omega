@@ -38,6 +38,7 @@ public:
     int placeOf (int part) const noexcept { return placesView[(size_t) part].load (std::memory_order_relaxed); } // the step the part is on; -1: not playing
     std::uint32_t takeStruck() noexcept { return struckView.exchange (0, std::memory_order_relaxed); } // the parts struck since
 
+    omega::SeparateOutputs* separateSounds() noexcept override { return &engine.separateSounds(); }
 protected:
     void prepareEngine (double engineSampleRate) override { engine.prepare (engineSampleRate); }
     void readPanel() override;

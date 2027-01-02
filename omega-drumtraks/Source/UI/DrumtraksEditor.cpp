@@ -71,7 +71,7 @@ void DrumtraksEditor::addKnobs()
 
     // The word TEMPO chooses whose tempo it is.
     addCustom (std::make_unique<PrintedWord> (status,
-                   [this] { return "TEMPO: it follows " + juce::String (choiceOf (hostSyncId) == 1 ? "the DAW's song; click for its own, set with SLOWER and FASTER" : "its own, " + juce::String (choiceOf (knobSpecs[tempo].id)) + " BPM; click to follow the DAW's song"); },
+                   [this] { return "TEMPO: it follows " + juce::String (choiceOf (hostSyncId) == 1 ? "the DAW's song" + (processor.followedTempo() > 0.0 ? ", " + juce::String (processor.followedTempo(), 1) + " BPM" : juce::String()) + "; click for its own, set with SLOWER and FASTER" : "its own, " + juce::String (choiceOf (knobSpecs[tempo].id)) + " BPM; click to follow the DAW's song"); },
                    [this] { setChoice (hostSyncId, 1 - choiceOf (hostSyncId)); }),
                picture.box (326, 481, 382, 500).toNearestInt());
 }

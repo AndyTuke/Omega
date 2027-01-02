@@ -26,7 +26,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout MiniPopsProcessor::createLay
     return layout;
 }
 
-MiniPopsProcessor::MiniPopsProcessor() : RhythmBoxProcessor (product, stateType, createLayout())
+MiniPopsProcessor::MiniPopsProcessor() : RhythmBoxProcessor (product, stateType, createLayout(),
+                                                               juce::StringArray { "Bass Drum", "Snare", "Cymbal", "Low Bongo", "High Bongo", "Conga", "Claves", "Cowbell", "Hi-Hat", "Rimshot", "Quijada", "Tambourine", "Guiro" })
 {
     for (const auto& spec : knobSpecs)
         knobParameters.push_back (parameterPointer (spec.id));

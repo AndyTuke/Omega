@@ -19,6 +19,8 @@ First version, 30 December 2026: sound, stutter, sequencer, panel, sixteen prese
 
 As on the [Volca Sample](../volcasample/design.md): FUNC is clicked on for one press, or a button right-clicked; a right-click on a step holds it, and the stutter's knobs and PCM SPEED are for that step until it is right-clicked again.
 
+- **Separate outputs (plugin only, 2027-01-02, owner):** one for each of the ten parts. Off unless the bar above the panel says OUTPUTS: SEPARATE. How it works: [design-plugin-family.md](../design-plugin-family.md), "Separate outputs".
+
 ## Decisions
 
 | Date | What | Decided |

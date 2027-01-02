@@ -83,6 +83,9 @@ public:
     // One of no parameter: it tells its owner where it is turned to, from 0 to 1. It needs a description.
     PanelKnob (StatusBar&, Kind, std::function<void (double)> turnedTo);
     void showValue (double from0to1) { slider.setValue (from0to1, juce::dontSendNotification); }
+    // For the tempo: while this is not 0 the knob shows the DAW's tempo and cannot be turned. The editor calls it on its timer.
+    void followTempo (double beatsPerMinute);
+    bool isOf (const juce::String& parameterId) const { return parameter != nullptr && parameter->paramID == parameterId; }
     bool isBeingTurned() const { return slider.isMouseButtonDown(); }
 
     void resized() override { slider.setBounds (getLocalBounds()); }
@@ -145,6 +148,7 @@ private:
     juce::RangedAudioParameter* parameter = nullptr;
     StatusBar& status;
     std::function<juce::String()> note, describe;
+    double followed = 0.0; // beats a minute, 0: none
     KnobSlider slider;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> attachment;
 };

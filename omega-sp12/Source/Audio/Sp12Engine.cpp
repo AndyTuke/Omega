@@ -28,6 +28,7 @@ void Sp12Engine::prepare (double engineSampleRate)
 {
     sampleRate = engineSampleRate;
     smoothedKnobs.prepare (sampleRate, settings.knobs);
+    apart.prepare (sampleRate);
     clock.prepare (sampleRate);
     played = -1;
     bay.clear();
@@ -623,8 +624,9 @@ float Sp12Engine::tick() noexcept
 
     // ---- The eight channels, mixed; the metronome has a volume of its own, and the panel's beep goes with it
     float mixed = 0.0f;
-    for (auto& c : channels)
-        mixed += c.next();
+    for (size_t c = 0; c < channels.size(); ++c)
+        mixed += apart.split ((int) c, channels[c].next());
+    apart.finish (k[volume] * k[volume] * outputGain);
     float other = 1.2f * click.next();
     if (beepLeft > 0)
     {

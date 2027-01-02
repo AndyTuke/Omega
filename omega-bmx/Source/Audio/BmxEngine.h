@@ -8,6 +8,7 @@
 #include <Audio/DcBlocker.h>
 #include <Audio/ResonantLowPass.h>
 #include <Audio/SendSection.h>
+#include <Audio/SeparateOutputs.h>
 #include <Audio/SmoothedKnobs.h>
 #include <Audio/Smoother.h>
 #include <Audio/SteppedSample.h>
@@ -46,6 +47,7 @@ public:
     void setSettings (const Settings&);
     void rejoinHost() noexcept { player.rejoinHost(); }
     void setHostTransport (double ppq, double bpm, bool playing) noexcept { player.setHostTransport (ppq, bpm, playing); }
+    SeparateOutputs& separateSounds() noexcept { return apart; }
     PatchBay& patchBay() noexcept { return bay; } // empty: the panel has no sockets
     DrumSequencer& sequencer() noexcept { return player.patterns(); }
     const DrumSequencer& sequencer() const noexcept { return player.patterns(); }
@@ -91,6 +93,7 @@ private:
     PatchBay bay { {}, {} };
     Settings settings;
     SmoothedKnobs<numKnobs> knobs; // what tick() plays from; the faders here are the left side's gains, the pans the right's
+    SeparateOutputs apart;
     double sampleRate = 96000.0;
 
     std::array<CardState, numCards> cards;

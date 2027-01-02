@@ -4,6 +4,7 @@
 #include "Plugin/KnobSpec.h"
 #include "Plugin/ProcessorBase.h"
 
+#include <Audio/SeparateOutputs.h>
 #include <Audio/StereoSample.h>
 #include <Audio/SwitchFade.h>
 #include <Modulation/PatchBay.h>
@@ -30,7 +31,12 @@ class SynthProcessor : public ProcessorBase
 public:
     SynthProcessor (const ProductInfo&, const juce::Identifier& stateType, juce::AudioProcessorValueTreeState::ParameterLayout layout);
     // For one that also listens: an input by this name. In a DAW it is a side input, off until it is used; the standalone app has it on.
-    SynthProcessor (const ProductInfo&, const juce::Identifier& stateType, juce::AudioProcessorValueTreeState::ParameterLayout layout, const juce::String& inputName);
+    SynthProcessor (const ProductInfo&, const juce::Identifier& stateType, juce::AudioProcessorValueTreeState::ParameterLayout layout, const juce::String& inputName,
+                    const juce::StringArray& soundNames = {});
+    // For one of several sounds: an output for each by this name, off in the DAW until it is used (see SeparateOutputs).
+    SynthProcessor (const ProductInfo&, const juce::Identifier& stateType, juce::AudioProcessorValueTreeState::ParameterLayout layout, const juce::StringArray& soundNames);
+    int numSeparateOutputs() const noexcept override { return outputCount; }
+    double followedTempo() const noexcept override { return tempoView.load (std::memory_order_relaxed); }
     juce::VST3ClientExtensions* getVST3ClientExtensions() override { return getBusCount (true) > 0 ? &sideInput : nullptr; }
 
     void prepareToPlay (double sampleRate, int maxBlockSize) override;
@@ -62,10 +68,15 @@ public:
     // preset loads the panel is left alone until the sound has faded out, then taken all at once.
     void beginBlock (int numSamples);
     // One engine-rate sample with those fades: what a listener hears.
-    StereoSample nextSample() noexcept { return tickEngine() * outputFade.next (! waitingForSilence && ! leaving); }
+    StereoSample nextSample() noexcept
+    {
+        const auto made = tickEngine();
+        return made * (fadeNow = outputFade.next (! waitingForSilence && ! leaving));
+    }
     virtual StereoSample tickEngine() noexcept = 0;          // one engine-rate sample, unfaded
     // True for an instrument whose two sides can differ. Never changes: a mono one is decimated once, not twice.
     virtual bool isStereo() const noexcept { return false; }
+    virtual SeparateOutputs* separateSounds() noexcept { return nullptr; } // the engine's, for one made with soundNames
     // What comes in from outside, both sides together, at the engine's rate: once before each tickEngine, while there is any.
     virtual void takeInput (float) noexcept {}
     virtual void handleMidi (const juce::MidiMessage&) = 0;  // at its sample position
@@ -91,6 +102,9 @@ public:
     bool isSilenced() const noexcept { return outputFade.isOff(); }
 
 protected:
+    // Whether the panel is set to go by the DAW's tempo: the "hostSync" parameter, for most.
+    virtual bool wantsHostTempo() const noexcept { return hostSyncSwitch != nullptr && hostSyncSwitch->load() > 0.5f; }
+
     void releaseHeldNotes() noexcept override
     {
         for (int channel = 1; channel <= 16; ++channel)
@@ -153,6 +167,18 @@ private:
     std::array<std::bitset<128>, 16> sentNotes;
     int sampleNow = 0; // in the host's block
 
+    // ---- The sounds' own outputs: bus n + 1 is sound n's
+    static BusesProperties busesFor (const juce::String& inputName, const juce::StringArray& soundNames);
+    const int outputCount;
+    std::vector<std::unique_ptr<juce::dsp::Oversampling<float>>> soundDecimators; // none for an output that is off
+    std::array<std::array<float*, 2>, SeparateOutputs::most> soundsHigh {};       // the chunk being made, at the engine's rate
+    float fadeNow = 0.0f;
+    bool isGiven (const juce::AudioBuffer<float>&, int bus) const;
+    std::uint32_t soundsWithOutputs (const juce::AudioBuffer<float>&) const;
+    std::uint32_t outputsNow = 0; // a bit for each sound whose output is made in this block
+
+    std::atomic<float>* hostSyncSwitch = nullptr;
+    std::atomic<double> tempoView { 0.0 };
     std::atomic<float>* runSwitch = nullptr;
     std::atomic<bool> startPressed { false }, playsNow { false }, runningView { true };
     enum RunRequest { none = -1, stopped, asSaved };
@@ -168,6 +194,7 @@ private:
 
     // One piece of a host block, at most the prepared block size long, starting at `start`.
     void processChunk (juce::AudioBuffer<float>&, int start, int numSamples, const juce::MidiBuffer&) noexcept;
+    void bringDown (juce::dsp::Oversampling<float>&, juce::AudioBuffer<float>&, int bus, int start, int numSamples) noexcept;
     std::vector<std::atomic<float>*> cables, buttons;
     std::vector<bool> buttonWasOn;
 };

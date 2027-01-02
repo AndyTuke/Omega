@@ -60,6 +60,7 @@ public:
 protected:
     virtual int numVoices() const noexcept = 0; // rows of a pattern to save
 
+    bool wantsHostTempo() const noexcept override { const int source = choiceIn (sync, numSyncSources); return source == syncMidi || source == syncUsb; }
     static void addStepParameters (juce::AudioProcessorValueTreeState::ParameterLayout&);
     void cacheStepParameters(); // in the product's constructor. TAP is the first of its buttons
 

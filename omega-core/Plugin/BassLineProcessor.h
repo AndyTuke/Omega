@@ -45,6 +45,11 @@ protected:
     omega::StereoSample tickEngine() noexcept override { const float v = engine.tick(); return { v, v }; }
     void handleMidi (const juce::MidiMessage&) override;
     void endBlock() override;
+    bool wantsHostTempo() const noexcept override
+    {
+        const auto* source = choiceParameters[clockSource];
+        return source != nullptr && juce::roundToInt (source->load()) == 1; // USB (Song)
+    }
 
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout (Model);

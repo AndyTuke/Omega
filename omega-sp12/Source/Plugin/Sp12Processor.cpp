@@ -23,7 +23,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout Sp12Processor::createLayout(
 }
 
 Sp12Processor::Sp12Processor()
-    : RecorderProcessor (product, stateType, segmentsProperty, createLayout(), "Sample In"),
+    : RecorderProcessor (product, stateType, segmentsProperty, createLayout(), "Sample In", juce::StringArray { "Channel 1", "Channel 2", "Channel 3", "Channel 4", "Channel 5", "Channel 6", "Channel 7", "Channel 8" }),
       bank (numSounds, circuit::machineRate, mostOwnSound, [] (int sound) { return recording (sound); })
 {
     for (std::size_t i = 0; i < knobParameters.size(); ++i)

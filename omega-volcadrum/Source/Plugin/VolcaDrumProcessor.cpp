@@ -111,7 +111,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout VolcaDrumProcessor::createLa
     return layout;
 }
 
-VolcaDrumProcessor::VolcaDrumProcessor() : MotionProcessor (product, stateType, createLayout())
+VolcaDrumProcessor::VolcaDrumProcessor() : MotionProcessor (product, stateType, createLayout(), juce::StringArray { "Part 1", "Part 2", "Part 3", "Part 4", "Part 5", "Part 6" })
 {
     attach (engine.motionSequencer());
     std::vector<MotionKnob> turned;

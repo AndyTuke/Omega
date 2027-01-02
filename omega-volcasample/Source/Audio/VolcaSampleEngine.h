@@ -5,6 +5,7 @@
 #include "Sequencer/VolcaSampleMemory.h"
 
 #include <Audio/RateConverter.h>
+#include <Audio/SeparateOutputs.h>
 #include <Audio/SmoothedKnobs.h>
 #include <Modulation/PatchBay.h>
 #include <Sequencer/MotionSequencer.h>
@@ -41,6 +42,7 @@ public:
     // Audio thread: what plays at one of the 100 places from now on. What the place had before is let go of at once.
     void setSample (int place, std::span<const std::int16_t>) noexcept;
 
+    SeparateOutputs& separateSounds() noexcept { return apart; }
     PatchBay& patchBay() noexcept { return bay; }
     VolcaSampleMemory& memory() noexcept { return sounds; }
     const VolcaSampleMemory& memory() const noexcept { return sounds; }
@@ -90,6 +92,9 @@ private:
     SmoothedKnobs<numKnobs> knobs;
     TankReverb tank;
     RateConverter<2> converter;
+    SeparateOutputs apart, inside; // inside: at the machine's own rate, where the parts are taken out of the mix
+    RateConverter<2 * (size_t) numParts> partConverter;
+    std::array<float, 2 * (size_t) numParts> partsNow {};
     Isolator isolator;
     float glide = 0.01f;
     double sampleRate = 96000.0;

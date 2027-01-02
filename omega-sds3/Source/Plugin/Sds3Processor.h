@@ -26,6 +26,7 @@ public:
     // "drum.<n>.<name>", the channels counting from 1 as on the panel.
     static juce::String drumId (int drum, const char* name) { return "drum." + juce::String (drum + 1) + "." + name; }
 
+    omega::SeparateOutputs* separateSounds() noexcept override { return &engine.separateSounds(); }
 protected:
     void prepareEngine (double engineSampleRate) override { engine.prepare (engineSampleRate); }
     void readPanel() override;

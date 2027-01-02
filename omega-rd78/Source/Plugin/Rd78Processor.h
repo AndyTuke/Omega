@@ -30,6 +30,7 @@ public:
     static juce::String muteId (int key) { return "mute" + juce::String (key + 1); }
     bool isVarying() const noexcept { return varyingView.load (std::memory_order_relaxed); }
 
+    omega::SeparateOutputs* separateSounds() noexcept override { return &engine.separateSounds(); }
 protected:
     void prepareEngine (double engineSampleRate) override { engine.prepare (engineSampleRate); }
     void readPanel() override;

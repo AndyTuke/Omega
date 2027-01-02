@@ -61,7 +61,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout VolcaSampleProcessor::create
 }
 
 VolcaSampleProcessor::VolcaSampleProcessor()
-    : MotionProcessor (product, stateType, createLayout()), bank (numPlaces, machineRate, mostOwnSound, [] (int place) { return recording (place); })
+    : MotionProcessor (product, stateType, createLayout(), juce::StringArray { "Part 1", "Part 2", "Part 3", "Part 4", "Part 5", "Part 6", "Part 7", "Part 8", "Part 9", "Part 10" }), bank (numPlaces, machineRate, mostOwnSound, [] (int place) { return recording (place); })
 {
     for (size_t i = 0; i < knobParameters.size(); ++i)
         knobParameters[i] = parameterPointer (knobSpecs[i].id);

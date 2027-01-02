@@ -35,8 +35,8 @@ protected:
         : SynthProcessor (info, stateType, std::move (layout)), memoryProperty (property) {}
     // For one that also listens: an input by this name.
     RecorderProcessor (const ProductInfo& info, const juce::Identifier& stateType, const juce::Identifier& property,
-                       juce::AudioProcessorValueTreeState::ParameterLayout layout, const juce::String& inputName)
-        : SynthProcessor (info, stateType, std::move (layout), inputName), memoryProperty (property) {}
+                       juce::AudioProcessorValueTreeState::ParameterLayout layout, const juce::String& inputName, const juce::StringArray& soundNames = {})
+        : SynthProcessor (info, stateType, std::move (layout), inputName, soundNames), memoryProperty (property) {}
 
     // At the end of the product's constructor.
     void finish()

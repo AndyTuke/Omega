@@ -35,6 +35,7 @@ void VolcaBeatsEngine::prepare (double engineSampleRate)
 {
     sampleRate = engineSampleRate;
     knobs.prepare (sampleRate, settings.knobs);
+    apart.prepare (sampleRate);
     kickDrum.prepare (sampleRate);
     snareDrum.prepare (sampleRate);
     for (auto& t : toms)
@@ -135,8 +136,9 @@ float VolcaBeatsEngine::tick() noexcept
     for (size_t i = 0; i < voices.size(); ++i)
     {
         const float level = k[(size_t) firstLevel + i];
-        sum += voices[i] * balance[i] * level * level * heard[i].next ((settings.muted >> i & 1u) == 0);
+        sum += apart.split ((int) i, voices[i] * balance[i] * level * level * heard[i].next ((settings.muted >> i & 1u) == 0));
     }
+    apart.finish (2.4f * k[volume] * k[volume]);
     const float out = softClip (2.4f * k[volume] * k[volume] * softClip (sum, 0.8f));
     bay.write (outMix, 5.0f * out);
     return out;

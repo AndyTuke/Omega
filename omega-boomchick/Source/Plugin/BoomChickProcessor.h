@@ -40,6 +40,7 @@ public:
     int playingSongPart() const noexcept { return songPartView.load (std::memory_order_relaxed); }                    // -1: no song
     std::uint32_t takeStruck() noexcept { return struckView.exchange (0, std::memory_order_relaxed); }                // since last asked
 
+    omega::SeparateOutputs* separateSounds() noexcept override { return &engine.separateSounds(); }
 protected:
     void prepareEngine (double engineSampleRate) override;
     void readPanel() override;

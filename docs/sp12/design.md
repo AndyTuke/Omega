@@ -14,7 +14,7 @@ First version built 2027-01-01, panel and rack slot included, and through every 
 | 2027-01-01 | The sample rate | 26,042 Hz, as the drawing's clock divides out (20 MHz by 3 by 256). The original's manual says 27,500, which that circuit cannot give |
 | 2027-01-01 | No maker's logo, nothing taken from a photograph | The front is modelled and printed by us, with the "omega" mark at the top right, where there is room |
 | 2027-01-01 | The display's colours | Dark dots on yellow-green, as in the photographs |
-| 2027-01-01 | No sockets, no separate outputs | The rack's one cable output carries the mix. Which of the eight channels a sound uses still matters, as each has its own filter |
+| 2027-01-01 | No sockets | The rack's one cable output carries the mix; in a DAW the eight channels have outputs of their own since 2027-01-02. Which of the eight channels a sound uses still matters, as each has its own filter |
 | 2027-01-01 | Sound memory | 5 seconds in all, 2.5 for one sound, as the expanded original. One pool: the original's split in two halves is left out |
 | 2027-01-01 | Cassette and disk | The project holds everything. LOAD SOUND# opens a file, CATALOG lists the sounds and their lengths; the rest of that menu says where things are kept |
 | 2027-01-01 | Deleting or replacing | A sound can be copied or sampled over any place, built-in ones too. Deleting it brings the built-in one back |
@@ -65,3 +65,5 @@ On one channel the last sound struck cuts off the one before.
 `face-sp12` is modelled in Blender and measured on a photograph. `Sp12Print` prints the words, `Sp12Editor` places the controls; the rows stand a little closer together than the original's. The display is the shared `CharacterScreen`. A sound file dropped on a play key goes to that sound, and anywhere else to user sound 1.
 
 The Standalone app starts with its input muted, as JUCE does against howling; the bar at the top of its window lets it in.
+
+- **Separate outputs (plugin only, 2027-01-02, owner):** the eight channels, each after its filter, as the original's own separate outputs. Off unless the bar above the panel says OUTPUTS: SEPARATE. How it works: [design-plugin-family.md](../design-plugin-family.md), "Separate outputs".

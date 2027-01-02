@@ -509,6 +509,9 @@ void PanelEditor::timerCallback()
 {
     for (size_t i = 0; i < lamps.size(); ++i)
         lamps[i]->setLit (lampStates[i]());
+    for (auto& k : knobs)
+        if (k->isOf (base.tempoKnobId()))
+            k->followTempo (base.followedTempo());
     if (onTimer)
         onTimer();
 }
@@ -531,7 +534,7 @@ void PanelEditor::finish()
     status.setBounds (statusInset, size::statusTop, referenceWidth - 2 * statusInset, size::statusHeight);
     content->addAndMakeVisible (status);
 
-    topBar = std::make_unique<TopBar> (base.getPresets(), status);
+    topBar = std::make_unique<TopBar> (base, status);
     addAndMakeVisible (*topBar);
 
     setResizable (true, false);

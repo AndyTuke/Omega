@@ -6,6 +6,7 @@ User-facing changes per plugin. `/notes` adds lines to each product's **Next rel
 
 ### Next release · In testing
 
+- **Improved:** point at TEMPO to see the DAW's tempo while the device follows the DAW. (91)
 - **Fixed:** presets are equally loud when the device's own sequence plays; some were louder. (53)
 
 ### v1.0.0.134 · released 1 January 2027
@@ -65,6 +66,7 @@ First release.
 
 ### Next release · In testing
 
+- **Improved:** the tempo knob shows the DAW's tempo while the device follows the DAW; turning it does nothing until it goes by its own tempo again. (91)
 - **Fixed:** presets are equally loud when the device's own sequence plays; some were louder. (53)
 
 ### v1.0.0.136 · released 1 January 2027
@@ -129,6 +131,7 @@ First release.
 
 ### Next release · In testing
 
+- **Improved:** point at TEMPO to see the DAW's tempo while the device follows the DAW. (91)
 - **Fixed:** the preset Point Zero is as loud as the others when its own sequencer plays; it was louder. (53)
 
 ### v1.0.0.132 · released 1 January 2027
@@ -187,7 +190,7 @@ First release.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** point at TEMPO to see the DAW's tempo while the device follows the DAW. (91)
 
 ### v1.0.0.132 · released 1 January 2027
 
@@ -245,7 +248,7 @@ First release.
 
 ### Next release · In testing
 
-Nothing yet.
+- **New:** in a DAW each sound can have an output of its own, for its own effects and mixing. Click OUTPUTS above the panel to change MIX to SEPARATE, and switch on the outputs you want in the DAW; a sound whose output is off stays in the mix. (91)
 
 ### v1.0.0.133 · released 1 January 2027
 
@@ -278,7 +281,8 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **New:** in a DAW each sound can have an output of its own, for its own effects and mixing. Click OUTPUTS above the panel to change MIX to SEPARATE, and switch on the outputs you want in the DAW; a sound whose output is off stays in the mix. (91)
+- **Improved:** the tempo knob shows the DAW's tempo while the device follows the DAW; turning it does nothing until it goes by its own tempo again. (91)
 
 ### v1.0.0.135 · released 1 January 2027
 
@@ -310,7 +314,8 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **New:** in a DAW each sound can have an output of its own, for its own effects and mixing. Click OUTPUTS above the panel to change MIX to SEPARATE, and switch on the outputs you want in the DAW; a sound whose output is off stays in the mix. (91)
+- **Improved:** the screen and the TEMPO knob show the DAW's tempo while the device follows the DAW. (91)
 
 ### v1.0.0.137 · released 1 January 2027
 
@@ -347,7 +352,8 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **New:** in a DAW each sound can have an output of its own, for its own effects and mixing. Click OUTPUTS above the panel to change MIX to SEPARATE, and switch on the outputs you want in the DAW; a sound whose output is off stays in the mix. (91)
+- **Improved:** the screen and the TEMPO knob show the DAW's tempo while the device follows the DAW. (91)
 
 ### v1.0.0.137 · released 1 January 2027
 
@@ -387,7 +393,8 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **New:** in a DAW each sound can have an output of its own, for its own effects and mixing. Click OUTPUTS above the panel to change MIX to SEPARATE, and switch on the outputs you want in the DAW; a sound whose output is off stays in the mix. (91)
+- **Improved:** the tempo knob shows the DAW's tempo while the device follows the DAW; turning it does nothing until it goes by its own tempo again. (91)
 
 ### v1.0.0.136 · released 1 January 2027
 
@@ -420,7 +427,8 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **New:** in a DAW each sound can have an output of its own, for its own effects and mixing. Click OUTPUTS above the panel to change MIX to SEPARATE, and switch on the outputs you want in the DAW; a sound whose output is off stays in the mix. (91)
+- **Improved:** the tempo knob shows the DAW's tempo while the device follows the DAW; turning it does nothing until it goes by its own tempo again. (91)
 
 ### v1.0.0.133 · released 1 January 2027
 
@@ -449,7 +457,8 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **New:** in a DAW each sound can have an output of its own, for its own effects and mixing. Click OUTPUTS above the panel to change MIX to SEPARATE, and switch on the outputs you want in the DAW; a sound whose output is off stays in the mix. (91)
+- **Improved:** the red number shows the DAW's tempo while the device follows the DAW. (91)
 
 ### v1.0.0.14 · released 1 January 2027
 
@@ -486,7 +495,8 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **New:** in a DAW each sound can have an output of its own, for its own effects and mixing. Click OUTPUTS above the panel to change MIX to SEPARATE, and switch on the outputs you want in the DAW; a sound whose output is off stays in the mix. (91)
+- **Improved:** the red number shows the DAW's tempo while the device follows the DAW. (91)
 
 ### v1.0.0.20 · released 1 January 2027
 
@@ -555,7 +565,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the tempo knob shows the DAW's tempo while the device follows the DAW; turning it does nothing until it goes by its own tempo again. (91)
 
 ### v1.0.0.10 · released 1 January 2027
 
@@ -583,7 +593,7 @@ First version.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the tempo knob shows the DAW's tempo while the device follows the DAW; turning it does nothing until it goes by its own tempo again. (91)
 
 ### v1.0.0.9 · released 1 January 2027
 
@@ -635,7 +645,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the red number shows the DAW's tempo while the device follows the DAW. (91)
 
 ### v1.0.0.11 · released 1 January 2027
 
@@ -689,7 +699,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the tempo knob shows the DAW's tempo while the device follows the DAW; turning it does nothing until it goes by its own tempo again. (91)
 
 ### v1.0.0.4 · released 1 January 2027
 
@@ -700,18 +710,21 @@ Nothing yet.
 ### Next release · In testing
 
 - **New:** a drum machine of thirteen recorded sounds, after the Sequential Circuits Drumtraks Model 400 of 1983: each drum with its own volume and tuning, patterns recorded as you play them, with swing and error correct, and 99 patterns and 99 songs. It starts with 16 patterns, a song and 6 sounds of its own. (89)
+- **New:** in a DAW each of the six channels can have an output of its own, for its own effects and mixing. Click OUTPUTS above the panel to change MIX to SEPARATE, and switch on the outputs you want in the DAW; a channel whose output is off stays in the mix. (91)
+- **Improved:** point at the word TEMPO to see the DAW's tempo while the device follows the DAW. (91)
 
 ## Omega SP-12
 
 ### Next release · In testing
 
 - **New:** a 12-bit sampling drum machine, after the E-mu Systems SP-12 of 1985: 24 sounds of its own and room for eight of yours, which you sample through its input or load from a file. Each sound has its own level, tuning or decay and channel, and each of the eight channels its own filter, or none. Record segments as you play them, with swing and auto correct, and build songs from them with repeats, tempo changes and eight mixes. It starts with 16 segments, a song and 6 kits. (90)
+- **New:** in a DAW each of the eight channels can have an output of its own, for its own effects and mixing. Click OUTPUTS above the panel to change MIX to SEPARATE, and switch on the outputs you want in the DAW; a channel whose output is off stays in the mix. (91)
 
 ## Omega TB-303
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the tempo knob shows the DAW's tempo while the device follows the DAW; turning it does nothing until it goes by its own tempo again. (91)
 
 ### v1.0.0.10 · released 1 January 2027
 
@@ -732,7 +745,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the tempo knob shows the DAW's tempo while the device follows the DAW; turning it does nothing until it goes by its own tempo again. (91)
 
 ### v1.0.0.12 · released 1 January 2027
 
@@ -763,7 +776,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the tempo knob shows the DAW's tempo while the device follows the DAW; turning it does nothing until it goes by its own tempo again. (91)
 
 ### v1.0.0.12 · released 1 January 2027
 
@@ -793,6 +806,7 @@ Nothing yet.
 
 ### Next release · In testing
 
+- **Improved:** the tempo knob shows the DAW's tempo while the device follows the DAW; turning it does nothing until it goes by its own tempo again. (91)
 - **Fixed:** presets are equally loud when the device's own sequence plays; some were louder. (53)
 
 ### v1.0.0.8 · released 1 January 2027
@@ -809,7 +823,8 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **New:** in a DAW each sound can have an output of its own, for its own effects and mixing. Click OUTPUTS above the panel to change MIX to SEPARATE, and switch on the outputs you want in the DAW; a sound whose output is off stays in the mix. (91)
+- **Improved:** the tempo knob shows the DAW's tempo while the device follows the DAW; turning it does nothing until it goes by its own tempo again. (91)
 
 ### v1.0.0.8 · released 1 January 2027
 
@@ -824,7 +839,8 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **New:** in a DAW each sound can have an output of its own, for its own effects and mixing. Click OUTPUTS above the panel to change MIX to SEPARATE, and switch on the outputs you want in the DAW; a sound whose output is off stays in the mix. (91)
+- **Improved:** the tempo knob shows the DAW's tempo while the device follows the DAW; turning it does nothing until it goes by its own tempo again. (91)
 
 ### v1.0.0.6 · released 1 January 2027
 
@@ -838,7 +854,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the tempo knob shows the DAW's tempo while the device follows the DAW; turning it does nothing until it goes by its own tempo again. (91)
 
 ### v1.0.0.6 · released 1 January 2027
 
@@ -852,7 +868,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the tempo knob shows the DAW's tempo while the device follows the DAW; turning it does nothing until it goes by its own tempo again. (91)
 
 ### v1.0.0.6 · released 1 January 2027
 
@@ -866,6 +882,7 @@ Nothing yet.
 
 ### Next release · In testing
 
+- **Improved:** the tempo knob shows the DAW's tempo while the device follows the DAW; turning it does nothing until it goes by its own tempo again. (91)
 - **Fixed:** presets are equally loud when the device's own sequence plays; some were louder. (53)
 
 ### v1.0.0.6 · released 1 January 2027
@@ -880,7 +897,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the tempo knob shows the DAW's tempo while the device follows the DAW; turning it does nothing until it goes by its own tempo again. (91)
 
 ### v1.0.0.7 · released 1 January 2027
 
@@ -895,6 +912,7 @@ Nothing yet.
 
 ### Next release · In testing
 
+- **Improved:** the tempo knob shows the DAW's tempo while the device follows the DAW; turning it does nothing until it goes by its own tempo again. (91)
 - **Fixed:** presets are equally loud when the device's own sequence plays; some were louder. (53)
 
 ### v1.0.0.5 · released 1 January 2027
@@ -909,7 +927,8 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **New:** in a DAW each sound can have an output of its own, for its own effects and mixing. Click OUTPUTS above the panel to change MIX to SEPARATE, and switch on the outputs you want in the DAW; a sound whose output is off stays in the mix. (91)
+- **Improved:** the tempo knob shows the DAW's tempo while the device follows the DAW; turning it does nothing until it goes by its own tempo again. (91)
 
 ### v1.0.0.6 · released 1 January 2027
 
@@ -923,6 +942,7 @@ Nothing yet.
 
 ### Next release · In testing
 
+- **Improved:** the tempo knob shows the DAW's tempo while the device follows the DAW; turning it does nothing until it goes by its own tempo again. (91)
 - **Fixed:** presets are equally loud when the device's own sequence plays; some were louder. (53)
 
 ### v1.0.0.7 · released 1 January 2027
@@ -937,7 +957,8 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **New:** in a DAW each sound can have an output of its own, for its own effects and mixing. Click OUTPUTS above the panel to change MIX to SEPARATE, and switch on the outputs you want in the DAW; a sound whose output is off stays in the mix. (91)
+- **Improved:** the tempo knob shows the DAW's tempo while the device follows the DAW; turning it does nothing until it goes by its own tempo again. (91)
 
 ### v1.0.0.8 · released 1 January 2027
 
@@ -952,7 +973,7 @@ Nothing yet.
 
 ### Next release · In testing
 
-Nothing yet.
+- **Improved:** the tempo knob shows the DAW's tempo while the device follows the DAW; turning it does nothing until it goes by its own tempo again. (91)
 
 ### v1.0.0.9 · released 1 January 2027
 

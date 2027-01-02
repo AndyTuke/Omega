@@ -53,6 +53,7 @@ public:
         ahead += 1.0;
     }
 
+    void skip() noexcept { ahead -= step; } // in place of next(), when nobody listens
     Frame next() noexcept
     {
         ahead -= step;

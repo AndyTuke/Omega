@@ -1,4 +1,6 @@
 #include "UI/PanelControls.h"
+
+#include <utility>
 #include "UI/OmegaLookAndFeel.h"
 #include "UI/PanelArt.h"
 #include "UI/Theme.h"
@@ -227,8 +229,27 @@ void PanelKnob::setScale (OmegaLookAndFeel::Scale scale)
     slider.repaint();
 }
 
+void PanelKnob::followTempo (double bpm)
+{
+    const bool changed = ! juce::approximatelyEqual (std::exchange (followed, bpm), bpm);
+    if (changed)
+        slider.setInterceptsMouseClicks (followed <= 0.0, followed <= 0.0);
+    // A tempo in steps a second has no place for beats a minute: its knob stays where it is, and the words say it.
+    if (followed > 0.0 && ! (parameter->getCurrentValueAsText().contains ("/s") || parameter->getName (60).contains ("per second")))
+        slider.setValue (juce::jlimit (slider.getMinimum(), slider.getMaximum(), followed), juce::dontSendNotification);
+    else if (changed)
+        slider.setValue (parameter->convertFrom0to1 (parameter->getValue()), juce::dontSendNotification);
+    if (changed && isMouseOver (true))
+        announce();
+}
+
 void PanelKnob::announce()
 {
+    if (followed > 0.0)
+    {
+        status.show (parameter->getName (60) + ":  " + juce::String (followed, 1) + " BPM  |  the DAW's; it has its own again when it does not follow the DAW");
+        return;
+    }
     const auto more = note ? note() : juce::String();
     status.show ((describe ? describe() : parameter->getName (60) + ":  " + parameter->getCurrentValueAsText()) + (more.isEmpty() ? more : "  |  " + more));
 }

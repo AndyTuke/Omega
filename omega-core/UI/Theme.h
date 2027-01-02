@@ -86,6 +86,7 @@ inline constexpr int statusTop = panelHeight + 2;
 inline constexpr int topBarHeight = 40;
 inline constexpr int windowHeight = topBarHeight + editorHeight; // a device's own window
 inline constexpr int presetBarX = 600, presetBarWidth = 340, presetBarHeight = 26;
+inline constexpr int outputsX = 400, outputsWidth = 170;
 inline constexpr int versionLeft = 1200;
 
 // Panel printing and furniture (docs/design-ui-family.md, "Panel title", "Screws").

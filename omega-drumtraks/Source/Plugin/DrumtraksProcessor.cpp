@@ -21,7 +21,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout DrumtraksProcessor::createLa
     return layout;
 }
 
-DrumtraksProcessor::DrumtraksProcessor() : RecorderProcessor (product, stateType, patternsProperty, createLayout())
+DrumtraksProcessor::DrumtraksProcessor() : RecorderProcessor (product, stateType, patternsProperty, createLayout(), juce::String(),
+                                                                 juce::StringArray { "Bass", "Snare / Rim", "Toms", "Cymbals", "Hi-Hat", "Percussion" })
 {
     for (size_t i = 0; i < knobParameters.size(); ++i)
         knobParameters[i] = parameterPointer (knobSpecs[i].id);

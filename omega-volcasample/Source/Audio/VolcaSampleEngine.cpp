@@ -30,6 +30,9 @@ void VolcaSampleEngine::prepare (double engineSampleRate)
     sampleRate = engineSampleRate;
     knobs.prepare (sampleRate, settings.knobs);
     converter.prepare (machineRate, sampleRate);
+    apart.prepare (sampleRate);
+    inside.prepare (machineRate);
+    partConverter.prepare (machineRate, sampleRate);
     isolator.prepare (sampleRate);
     tank.prepare();
     glide = (float) (1.0 - std::exp (-1.0 / (0.004 * machineRate)));
@@ -152,7 +155,7 @@ std::array<float, 2> VolcaSampleEngine::machineTick() noexcept
         for (const int k : { (int) start, (int) length, (int) pitchAmount, (int) pitchAttack, (int) pitchDecay, (int) ampAttack, (int) ampDecay })
             p.now[(size_t) k] = p.from[(size_t) k];
         const float heard = p.heard.next ((settings.muted >> i & 1u) == 0), sent = p.sent.next (sounds.isOn (sequenceNow, i, reverb));
-        const auto s = p.voice.next (p.now) * heard;
+        const auto s = inside.split (i, p.voice.next (p.now) * heard);
         dry = { dry.left + (1.0f - sent) * s.left, dry.right + (1.0f - sent) * s.right };
         wet = { wet.left + sent * s.left, wet.right + sent * s.right };
         toTank += sent * (s.left + s.right);
@@ -181,12 +184,31 @@ StereoSample VolcaSampleEngine::tick() noexcept
     bay.write (outSync, sequence.syncOutVolts());
 
     // ---- Sound
+    inside.setTaken (apart.getTaken());
     while (converter.needsInput())
+    {
         converter.push (machineTick());
+        inside.finish (1.0f);
+        for (int i = 0; i < numParts; ++i)
+        {
+            const auto s = inside.sound (i);
+            partsNow[(size_t) (2 * i)] = converted (s.left);
+            partsNow[(size_t) (2 * i + 1)] = converted (s.right);
+        }
+        partConverter.push (partsNow);
+    }
     const auto made = converter.next();
-    const auto apart = isolator.next ({ made[0], made[1] }, k[bass], k[treble]);
+    const auto toned = isolator.next ({ made[0], made[1] }, k[bass], k[treble]);
     const float loud = 2.4f * k[volume] * k[volume];
-    const StereoSample out { softClip (loud * apart.left), softClip (loud * apart.right) };
+    if (inside.isActive())
+    {
+        const auto all = partConverter.next();
+        for (int i = 0; i < numParts; ++i)
+            apart.set (i, StereoSample { all[(size_t) (2 * i)], all[(size_t) (2 * i + 1)] } * loud);
+    }
+    else
+        partConverter.skip();
+    const StereoSample out { softClip (loud * toned.left), softClip (loud * toned.right) };
     bay.write (outMix, 5.0f * out.mono());
     return out;
 }

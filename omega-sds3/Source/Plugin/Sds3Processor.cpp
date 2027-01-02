@@ -33,7 +33,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout Sds3Processor::createLayout(
     return layout;
 }
 
-Sds3Processor::Sds3Processor() : SynthProcessor (product, stateType, createLayout())
+Sds3Processor::Sds3Processor() : SynthProcessor (product, stateType, createLayout(), juce::StringArray { "Channel 1", "Channel 2", "Channel 3", "Channel 4" })
 {
     for (const auto& spec : knobSpecs)
         knobParameters.push_back (parameterPointer (spec.id));
