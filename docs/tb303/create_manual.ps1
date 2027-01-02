@@ -287,7 +287,7 @@ Bullet "While the track plays, click WRITE / NEXT (D.S.). When the bar ends, the
 H1 "9. Playing and Tempo"
 P "What sets the time depends on the words SYNC IN in the strip at the top. Click them to change between two settings. The status bar says which one you have."
 Bullet "The song, the default: it plays with your DAW, at its tempo and its place in the song."
-Bullet "The TEMPO knob: it plays at its own tempo, 40 to 300 BPM, default 125. It still starts and stops with the DAW, but from the first step."
+Bullet "The TEMPO knob: it plays at its own tempo, 40 to 300 BPM, default 125. It still starts and stops with the DAW, but from the first step. While it follows your DAW, TEMPO shows the DAW's tempo, and turning it does nothing until it goes by its own tempo again."
 P "RUN / STOP rests the pattern while the song goes on, and brings it back in time."
 P "In the Standalone there is no song, so it uses TEMPO, and RUN / STOP starts and stops it. It always opens stopped."
 P "If MIDI clock arrives while it is set to the song, it follows that instead."

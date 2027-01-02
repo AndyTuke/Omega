@@ -269,7 +269,7 @@ Bullet "PLAY/STOP with SHIFT: plays the pattern backwards. The light is yellow."
 Bullet "HOLD with SHIFT: mutes the sequencer. It goes on counting, but plays no notes."
 
 H2 "Tempo and Swing"
-Bullet "TEMPO: 20 to 300 BPM, default 120. Each step is a sixteenth note. Used when the sequencer is not following your DAW."
+Bullet "TEMPO: 20 to 300 BPM, default 120. Each step is a sixteenth note. Used when the sequencer is not following your DAW. While it follows your DAW, TEMPO shows the DAW's tempo, and turning it does nothing until it goes by its own tempo again."
 Bullet "SWING: switch SHIFT on, and the TEMPO knob becomes SWING. To the right, every second step comes late, by up to half a step; to the left, the others do. -100 to +100%, default 0%."
 
 H2 "Steps On and Off"

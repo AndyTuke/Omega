@@ -415,7 +415,7 @@ Bullet "TAP PORTA and TAP ACC, in PLAY mode while it plays: put a slide or an ac
 H2 "What It Follows"
 P "Click the words SYNC IN at the top, or SHIFT and then UP (TAPE SYNC), to change between two settings. Point at the words, and the status bar says which one you have."
 Bullet "The song: this is the default. It plays when your DAW plays, at its tempo and its place in the song. CONT / STOP rests it while the song goes on, and brings it back in time."
-Bullet "The TEMPO knob: 40 to 300 BPM, default 120. It still starts and stops with the DAW, but from the first note."
+Bullet "The TEMPO knob: 40 to 300 BPM, default 120. It still starts and stops with the DAW, but from the first note. While it follows your DAW, TEMPO shows the DAW's tempo, and turning it does nothing until it goes by its own tempo again."
 P "In the Standalone there is no song, so it uses TEMPO. It opens stopped, and START and CONT / STOP work it."
 P "Two things go before both settings. A cable in the SYNC IN socket is the only clock while it is there: 24 pulses to a beat. MIDI clock, when it arrives, comes next. In both cases the machine still has to be started, and your DAW has to play, except with MIDI clock."
 

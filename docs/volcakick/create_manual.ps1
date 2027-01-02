@@ -281,7 +281,7 @@ H2 "In the Standalone"
 P "Play starts the sequence from its first step, at its own TEMPO, and stops it. It always opens stopped."
 
 H2 "Tempo and Swing"
-Bullet "TEMPO: 10 to 600 BPM, default 120."
+Bullet "TEMPO: 10 to 600 BPM, default 120. While it follows your DAW, TEMPO shows the DAW's tempo, and turning it does nothing until it goes by its own tempo again."
 Bullet "SWING: to the right, every second step comes late; to the left, early. -50 to +75%, default 0%."
 P "If MIDI clock arrives, the sequence follows it instead of the DAW or TEMPO."
 

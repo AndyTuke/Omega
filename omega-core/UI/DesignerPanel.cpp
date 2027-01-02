@@ -108,7 +108,7 @@ void DesignerPanel::addEditAndMode()
 void DesignerPanel::addDisplay()
 {
     key (layout.tap, layout.namesOverKeys ? Look::framedWide : Look::framedBroad, layout.namesOverKeys ? "TAP" : "TAP/\nHOLD", fixed ("TAP: click three times or more in time to set the tempo")).onDown = [this] (bool) { data = tempoData; tapTempo(); refresh(); };
-    const auto hint = [this] { return hasJob() ? job->hint() : juce::String (dataNames[data]) + ":  " + parameter (dataIds[data])->getCurrentValueAsText() + "  |  turn DATA, or scroll here"; };
+    const auto hint = [this] { return hasJob() ? job->hint() : juce::String (dataNames[data]) + ":  " + (data == tempoData && processor.followedTempo() > 0.0 ? juce::String (processor.followedTempo(), 1) + " BPM, the DAW's" : parameter (dataIds[data])->getCurrentValueAsText() + "  |  turn DATA, or scroll here"); };
     auto window = std::make_unique<DigitDisplay> (status, hint, [this] (int by) { changeData (by); });
     digits = window.get();
     addCustom (std::move (window), juce::Rectangle<int> (juce::roundToInt (DigitDisplay::width * layout.displayScale), juce::roundToInt (DigitDisplay::height * layout.displayScale)).withCentre (spot (layout.display)));

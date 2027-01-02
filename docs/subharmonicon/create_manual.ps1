@@ -198,7 +198,7 @@ P "SMOOTH: rounds off the corners of the envelopes, so that notes do not click w
 # -- 10. Tempo -------------------------------------------------------------------------
 H1 "10. Tempo"
 Bullet "In a DAW: the clock follows the song, and all the rhythms are where they would be had they played from the start of the song. CLOCKS / BEAT sets how many pulses there are in a beat: 1, 2, 4 or 8. Default 4."
-Bullet "With HOST SYNC off, or in the Standalone: TEMPO sets the speed, from one pulse in 3 seconds to 50 a second. Default 4 a second."
+Bullet "With HOST SYNC off, or in the Standalone: TEMPO sets the speed, from one pulse in 3 seconds to 50 a second. Default 4 a second. While it follows your DAW, turning TEMPO does nothing. Point at it, and the status bar shows the DAW's tempo."
 Bullet "If MIDI clock arrives, it follows that."
 Bullet "With a cable in CLOCK, only the pulses there count."
 P "HOST SYNC is on to begin with. Click it to turn it off."

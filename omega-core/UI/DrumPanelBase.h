@@ -64,6 +64,7 @@ protected:
     void setLength (int steps);
     void randomise (bool everyDrum);
     void tapTempo();
+    bool tempoIsTheDaws(); // says so if it is
     juce::String repeatHint (const char* id, const char* name, const char* what) const;
     void addToDial (const juce::String& id, float normalised);
 

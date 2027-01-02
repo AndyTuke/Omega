@@ -187,7 +187,7 @@ P "The TRIG and GATE switch: at TRIG, one click starts and the next stops. At GA
 
 # -- 7. The Clock ----------------------------------------------------------------------
 H1 "7. The Clock"
-Bullet "CLOCK FREQ: 30 to 300 beats a minute, four steps to a beat. Default 120. It works only with the sequencer's own clock; see below."
+Bullet "CLOCK FREQ: 30 to 300 beats a minute, four steps to a beat. Default 120. It works only with the sequencer's own clock; see below. While it follows your DAW, CLOCK FREQ shows the DAW's tempo, and turning it does nothing until it goes by its own tempo again."
 Bullet "FM: makes some steps go by faster, up to four times. Without a cable in CLOCK FM, these are the steps on GATE BUS 1. So you can write a rhythm: steps on bus 1 are short, and steps on bus 2 long. 0 to 100%, default 0. It too works only with its own clock."
 Bullet "PULSE WIDTH: how much of each step a note lasts. 5 to 95%, default 50%."
 

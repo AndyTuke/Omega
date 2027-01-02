@@ -364,6 +364,8 @@ void BoomChickEditor::extend()
 void BoomChickEditor::tap()
 {
     editArmed = true; // so that tapping goes on
+    if (synth.followedTempo() > 0.0) // the DAW's: its own must not move unseen
+        return;
     const auto now = juce::Time::getMillisecondCounter();
     if (! taps.empty() && now - taps.back() > 1500)
         taps.clear();

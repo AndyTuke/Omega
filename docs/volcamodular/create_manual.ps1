@@ -320,7 +320,7 @@ H2 "In the Standalone"
 P "Play starts the sequence from its first step, at its own CLOCK, and stops it. It always opens stopped."
 
 H2 "Tempo"
-P "CLOCK: 56 to 240 BPM, default 120. The CLOCK pin makes this faster or slower, but only while the machine keeps its own time."
+P "CLOCK: 56 to 240 BPM, default 120. The CLOCK pin makes this faster or slower, but only while the machine keeps its own time. While it follows your DAW, CLOCK shows the DAW's tempo, and turning it does nothing until it goes by its own tempo again."
 P "If MIDI clock arrives, the sequence follows it instead of the DAW or CLOCK."
 
 # -- 11. The Sockets -------------------------------------------------------------------

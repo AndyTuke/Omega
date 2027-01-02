@@ -258,7 +258,7 @@ P "The scales are saved with your project and in presets."
 
 # -- 9. Tempo and Sync -----------------------------------------------------------------
 H1 "9. Tempo and Sync"
-Bullet "In a DAW: it follows the tempo and the place in the song. Start anywhere and it plays the step that belongs there."
+Bullet "In a DAW: it follows the tempo and the place in the song. Start anywhere and it plays the step that belongs there. While it follows your DAW, SPEED shows the DAW's tempo, and turning it does nothing until it goes by its own tempo again."
 Bullet "At its own tempo in a DAW: click the power button, then A4 so that it goes dark. SPEED now sets the tempo. It still starts and stops with the DAW, but always from the first step."
 Bullet "In the Standalone: click play. It runs at SPEED, or follows MIDI clock if some comes in. It always opens stopped."
 Bullet "With a cable in SYNC IN: it moves on at each pulse, whatever else is chosen. It still has to be playing."

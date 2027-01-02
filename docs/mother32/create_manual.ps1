@@ -222,7 +222,7 @@ P "Playing hard, above about 100 of 127, gives an accent. Otherwise, how hard yo
 # -- 8. Tempo --------------------------------------------------------------------------
 H1 "8. Tempo"
 Bullet "In a DAW: the steps keep time with the song, and are on the step that belongs to that place. STEPS / BEAT sets how many there are in a beat: 1, 2, 4 or 8. Default 4."
-Bullet "With HOST SYNC off, or in the Standalone: TEMPO sets the speed. 40 to 750 beats a minute, with four steps to a beat. Default 120."
+Bullet "With HOST SYNC off, or in the Standalone: TEMPO sets the speed. 40 to 750 beats a minute, with four steps to a beat. Default 120. While it follows your DAW, TEMPO shows the DAW's tempo, and turning it does nothing until it goes by its own tempo again."
 Bullet "If MIDI clock arrives, it follows that."
 P "If you choose another pattern or click RESET while the song plays, it counts from there until the song starts again or jumps."
 P "HOST SYNC is on to begin with. Click it to turn it off."

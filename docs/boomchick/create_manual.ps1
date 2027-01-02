@@ -103,7 +103,7 @@ P "$name runs on Windows (64-bit). It comes as a VST3 plugin, a CLAP plugin and 
 Bullet "VST3: copy $name.vst3 to your VST3 folder, usually C:\Program Files\Common Files\VST3."
 Bullet "CLAP: copy $name.clap to your CLAP folder, usually C:\Program Files\Common Files\CLAP."
 Bullet "Standalone: copy $name.exe anywhere and run it. The first time, open Options, then Audio/MIDI Settings, to choose your sound card and tick your MIDI keyboard."
-P "You can also load it into a slot of Omega Rack; see In Omega Rack."
+P "It has a main stereo output. In a DAW, its sounds can also have outputs of their own; see Separate Outputs. You can also load it into a slot of Omega Rack; see In Omega Rack."
 
 # -- 3. Quick Start --------------------------------------------------------------------
 H1 "3. Quick Start"
@@ -155,6 +155,15 @@ $layer = @(
     @("14, 15, 16", "INT, MIDI and EXT clock", "Playing and Tempo")
 )
 Table @("Key", "With EDIT", "Described in") $layer @(92, 180, 160)
+
+H2 "Separate Outputs"
+P "In a DAW, each of five sounds (Kick, Snare, Drum 1, Drum 2 and Hats) can have a stereo output of its own, so that you can mix it and give it effects by itself. The OUTPUTS button is in the bar above the panel, left of the preset name. Click it to change between two settings:"
+Bullet "OUTPUTS: MIX: everything plays in the main stereo output. This is the default."
+Bullet "OUTPUTS: SEPARATE: every sound whose own output is switched on in the DAW leaves the mix and plays there instead, as loud as it was in the mix and with the same pan."
+P "Switch on or add the plugin's extra outputs in the way your DAW does it. With the VST3, a sound whose output is off in the DAW stays in the mix. With the CLAP, all the outputs are always on, so at SEPARATE every sound leaves the mix."
+P "Any effect on the whole mix, such as a distortion or a filter, is not heard in the separate outputs. Any reverb or send effect stays in the main output."
+P "Your project remembers the setting, and presets do not change it. Projects made before this button was there open at MIX."
+P "The button is not in the Standalone or in Omega Rack. The rack has OWN OUT for each of its channels instead."
 
 # -- 5. The Drums ----------------------------------------------------------------------
 H1 "5. The Drums"
@@ -307,7 +316,7 @@ H2 "In the Standalone"
 P "Play starts it from step 1, at its own TEMPO. It always opens stopped."
 
 H2 "Tempo"
-Bullet "TEMPO: 60 to 185 BPM, default 120."
+Bullet "TEMPO: 60 to 185 BPM, default 120. While it follows your DAW, TEMPO shows the DAW's tempo, and turning it does nothing until it goes by its own tempo again."
 Bullet "TAP: click EDIT, then click key 13 in time. It averages your last five clicks. If you wait more than a second and a half, it starts again. Click EDIT when you are done."
 Bullet "FINE: click EDIT so that it is lit, then drag TEMPO. It moves in much finer steps. Click EDIT again when you are done."
 

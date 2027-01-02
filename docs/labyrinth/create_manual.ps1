@@ -169,7 +169,7 @@ Bullet "EG TRIG MIX: which sequencer starts the sounds. Left is SEQ1, right is S
 
 H2 "Tempo"
 Bullet "In a DAW: the steps keep time with the song. STEPS / BEAT sets how many there are in a beat: 1, 2, 4 or 8. Default 4."
-Bullet "With HOST SYNC off, or in the Standalone: TEMPO sets the speed, 0.25 to 30 steps a second. Default 5."
+Bullet "With HOST SYNC off, or in the Standalone: TEMPO sets the speed, 0.25 to 30 steps a second. Default 5. While it follows your DAW, turning TEMPO does nothing. Point at it, and the status bar shows the DAW's tempo."
 Bullet "If MIDI clock arrives, it follows that."
 P "HOST SYNC is on to begin with. Click it to turn it off."
 

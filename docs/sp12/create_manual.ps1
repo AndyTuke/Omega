@@ -103,7 +103,7 @@ P "$name runs on Windows (64-bit). It comes as a VST3 plugin, a CLAP plugin and 
 Bullet "VST3: copy $name.vst3 to your VST3 folder, usually C:\Program Files\Common Files\VST3."
 Bullet "CLAP: copy $name.clap to your CLAP folder, usually C:\Program Files\Common Files\CLAP."
 Bullet "Standalone: copy $name.exe anywhere and run it. The first time, open Options, then Audio/MIDI Settings, to choose your sound card and tick your MIDI keyboard."
-P "It has one stereo output. You can also load it into a slot of Omega Rack; see In Omega Rack."
+P "It has a main stereo output. In a DAW, its sounds can also have outputs of their own; see Separate Outputs. You can also load it into a slot of Omega Rack; see In Omega Rack."
 
 # -- 3. Quick Start --------------------------------------------------------------------
 H1 "3. Quick Start"
@@ -145,6 +145,15 @@ Bullet "ENTER takes what the display shows and closes it."
 Bullet "The modules: click SET-UP, CASSETTE/DISK, SYNC or SAMPLE to go in, and the same key again to come out. While you are in one, most keys outside it only beep."
 P "A beep means that something cannot be done just now. Its loudness follows METRONOME VOLUME."
 P "A slider does nothing until you move it, and then its setting jumps to where the slider is. So after a change of bank, the sliders do not show how the new sounds are set."
+
+H2 "Separate Outputs"
+P "In a DAW, each of the eight channels can have a stereo output of its own, so that you can mix it and give it effects by itself. The OUTPUTS button is in the bar above the panel, left of the preset name. Click it to change between two settings:"
+Bullet "OUTPUTS: MIX: everything plays in the main stereo output. This is the default."
+Bullet "OUTPUTS: SEPARATE: every sound whose own output is switched on in the DAW leaves the mix and plays there instead, as loud as it was in the mix and with the same pan."
+P "Switch on or add the plugin's extra outputs in the way your DAW does it. With the VST3, a sound whose output is off in the DAW stays in the mix. With the CLAP, all the outputs are always on, so at SEPARATE every sound leaves the mix."
+P "Any effect on the whole mix, such as a distortion or a filter, is not heard in the separate outputs. Any reverb or send effect stays in the main output."
+P "Your project remembers the setting, and presets do not change it. Projects made before this button was there open at MIX."
+P "The button is not in the Standalone or in Omega Rack. The rack has OWN OUT for each of its channels instead."
 
 # -- 5. The Sounds ---------------------------------------------------------------------
 H1 "5. The Sounds"
@@ -464,7 +473,7 @@ P "A project does not keep which bank you were at, or your place in a menu or in
 # -- 15. What Is Different from the Original -------------------------------------------
 H1 "15. What Is Different from the Original"
 Bullet "The 24 drum sounds are our own recordings."
-Bullet "It has one output for all sounds. There are no outputs for the single channels, and no sockets."
+Bullet "It has no sockets. The single channels have outputs of their own only as a plugin in a DAW; see Separate Outputs."
 Bullet "It can follow your DAW's song."
 Bullet "Projects, presets and sound files take the place of the cassette and the disks."
 Bullet "The sound memory is one piece of five seconds, so you need not think about which half a sound is in."

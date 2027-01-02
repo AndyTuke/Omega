@@ -328,7 +328,7 @@ H2 "In the Standalone"
 P "The play key starts the pattern from its first step, at its own TEMPO, and stops it. It always opens stopped."
 
 H2 "Setting the Tempo"
-P "Turn the wheel with TEMPO lit, or click TAP three times or more, in time. This tempo is used only when there is nothing else to follow."
+P "Turn the wheel with TEMPO lit, or click TAP three times or more, in time. This tempo is used only when there is nothing else to follow. While the machine follows your DAW, the red display shows the DAW's tempo, and turning the wheel does not change it."
 P "If MIDI clock arrives, the pattern follows it instead, and the MIDI light comes on."
 
 # -- 11. Notes Coming In ---------------------------------------------------------------

@@ -421,8 +421,19 @@ juce::String DrumPanelBase::repeatHint (const char* id, const char* name, const 
     return juce::String (name) + ":  " + parameter (id)->getCurrentValueAsText() + "  |  " + what;
 }
 
+// The DAW's tempo cannot be changed from here, and the machine's own, out of sight meanwhile, must not move unseen.
+bool DrumPanelBase::tempoIsTheDaws()
+{
+    const double followed = processor.followedTempo();
+    if (followed > 0.0)
+        status.show ("TEMPO:  " + juce::String (followed, 1) + " BPM  |  the DAW's; it has its own again when it does not follow the DAW");
+    return followed > 0.0;
+}
+
 void DrumPanelBase::addToDial (const juce::String& id, float normalised)
 {
+    if (id == "tempo" && tempoIsTheDaws())
+        return;
     auto* p = parameter (id);
     p->beginChangeGesture();
     p->setValueNotifyingHost (juce::jlimit (0.0f, 1.0f, p->getValue() + normalised));
@@ -431,6 +442,8 @@ void DrumPanelBase::addToDial (const juce::String& id, float normalised)
 
 void DrumPanelBase::tapTempo()
 {
+    if (tempoIsTheDaws())
+        return;
     const double now = juce::Time::getMillisecondCounterHiRes();
     if (! taps.empty() && now - taps.back() > 3000.0) // slower than 20 a minute: a new start
         taps.clear();

@@ -302,7 +302,7 @@ Bullet "While the track plays, click WRITE / NEXT (D.S.). When the bar ends, the
 
 # -- 9. Playing and Tempo --------------------------------------------------------------
 H1 "9. Playing and Tempo"
-P "In a DAW, the pattern plays when the DAW plays, at its tempo and its place in the song. START / STOP rests it while the song goes on, and brings it back in time."
+P "In a DAW, the pattern plays when the DAW plays, at its tempo and its place in the song. START / STOP rests it while the song goes on, and brings it back in time. While it follows your DAW, TEMPO shows the DAW's tempo, and turning it does nothing until it goes by its own tempo again."
 P "In the Standalone, START / STOP starts and stops it, at its own TEMPO: 30 to 300 BPM, default 125. It always opens stopped."
 
 H2 "The SYNC Settings"

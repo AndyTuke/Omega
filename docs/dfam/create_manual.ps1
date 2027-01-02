@@ -178,7 +178,7 @@ P "The sequence always has eight steps. For a shorter one, turn VELOCITY down fo
 
 H2 "Tempo"
 Bullet "In a DAW: the steps keep time with the song, and are always on the step that belongs to that place. STEPS / BEAT sets how many there are in a beat: 1, 2, 4 or 8. Default 4."
-Bullet "With HOST SYNC off, or in the Standalone: TEMPO sets the speed. 0.7 to 700 steps a second, default 4. The fastest are so quick that they become a tone."
+Bullet "With HOST SYNC off, or in the Standalone: TEMPO sets the speed. 0.7 to 700 steps a second, default 4. The fastest are so quick that they become a tone. While it follows your DAW, turning TEMPO does nothing. Point at it, and the status bar shows the DAW's tempo."
 Bullet "If MIDI clock arrives, it follows that."
 Bullet "With a cable in ADV/CLOCK, only the pulses there move it on."
 P "HOST SYNC is on to begin with. Click it to turn it off."

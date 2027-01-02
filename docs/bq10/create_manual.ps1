@@ -197,7 +197,7 @@ Bullet "PORTAMENTO A and B: the pitch glides from step to step, up to a second o
 
 # -- 8. The Clock ----------------------------------------------------------------------
 H1 "8. The Clock"
-P "The knob goes from SLOW to FAST, 20 to 500 beats a minute, with four steps to a beat. Default 120. It works only with the sequencer's own clock."
+P "The knob goes from SLOW to FAST, 20 to 500 beats a minute, with four steps to a beat. Default 120. It works only with the sequencer's own clock. While it follows your DAW, the knob shows the DAW's tempo, and turning it does nothing until it goes by its own tempo again."
 
 H2 "What It Follows"
 $table3 = @(

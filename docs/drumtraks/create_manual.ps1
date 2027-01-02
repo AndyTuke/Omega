@@ -103,7 +103,7 @@ P "$name runs on Windows (64-bit). It comes as a VST3 plugin, a CLAP plugin and 
 Bullet "VST3: copy $name.vst3 to your VST3 folder, usually C:\Program Files\Common Files\VST3."
 Bullet "CLAP: copy $name.clap to your CLAP folder, usually C:\Program Files\Common Files\CLAP."
 Bullet "Standalone: copy $name.exe anywhere and run it. The first time, open Options, then Audio/MIDI Settings, to choose your sound card and tick your MIDI keyboard."
-P "It has one stereo output. You can also load it into a slot of Omega Rack; see In Omega Rack."
+P "It has a main stereo output. In a DAW, its sounds can also have outputs of their own; see Separate Outputs. You can also load it into a slot of Omega Rack; see In Omega Rack."
 
 # -- 3. Quick Start --------------------------------------------------------------------
 H1 "3. Quick Start"
@@ -141,6 +141,15 @@ Bullet "Keys: click."
 Bullet "The number keys: most numbers have two figures, so for 6 click 0 and 6. The left arrow key is one less, and the right arrow key one more. You can also click the left or right half of a display."
 Bullet "The two SELECT keys: each click goes to the next function in the list, and its lamp comes on. After the last you are at the first again."
 P "The whole panel goes dark for a moment whenever a pattern begins. That is not a fault: it shows you the time."
+
+H2 "Separate Outputs"
+P "In a DAW, each of the six channels (Bass, Snare / Rim, Toms, Cymbals, Hi-Hat and Percussion) can have a stereo output of its own, so that you can mix it and give it effects by itself. The OUTPUTS button is in the bar above the panel, left of the preset name. Click it to change between two settings:"
+Bullet "OUTPUTS: MIX: everything plays in the main stereo output. This is the default."
+Bullet "OUTPUTS: SEPARATE: every sound whose own output is switched on in the DAW leaves the mix and plays there instead, as loud as it was in the mix and with the same pan."
+P "Switch on or add the plugin's extra outputs in the way your DAW does it. With the VST3, a sound whose output is off in the DAW stays in the mix. With the CLAP, all the outputs are always on, so at SEPARATE every sound leaves the mix."
+P "Any effect on the whole mix, such as a distortion or a filter, is not heard in the separate outputs. Any reverb or send effect stays in the main output."
+P "Your project remembers the setting, and presets do not change it. Projects made before this button was there open at MIX."
+P "The button is not in the Standalone or in Omega Rack. The rack has OWN OUT for each of its channels instead."
 
 # -- 5. The Sounds ---------------------------------------------------------------------
 H1 "5. The Sounds"
@@ -343,7 +352,7 @@ P "Click the word TEMPO on the panel to change between two settings. Point at it
 Bullet "The DAW's song: this is the default. The machine plays when your DAW plays, at its tempo and its place in the song. RUN/STOP rests it while the song goes on, and brings it back in time."
 Bullet "Its own tempo: it still starts and stops with the DAW, but always from the beginning."
 P "In the Standalone there is no song, so it uses its own tempo, and RUN/STOP starts and stops it. It always opens stopped, and always starts from the beginning."
-P "SLOWER and FASTER set its own tempo, from 40 to 250 BPM, default 100. Hold one down to go on. Up to 84 they go by 1 BPM, and above that by larger steps. While you hold one, the display shows the tempo the machine is playing at, after a T. When the machine uses its own tempo, the status bar shows it while you point at the word TEMPO."
+P "SLOWER and FASTER set its own tempo, from 40 to 250 BPM, default 100. Hold one down to go on. Up to 84 they go by 1 BPM, and above that by larger steps. While you hold one, the display shows the tempo the machine is playing at, after a T. When the machine uses its own tempo, the status bar shows it while you point at the word TEMPO. When it follows your DAW, the status bar shows the DAW's tempo there instead."
 P "If MIDI clock arrives, it follows that instead of both."
 
 # -- 12. Presets and Saving ------------------------------------------------------------
