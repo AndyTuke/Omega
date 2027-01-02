@@ -1,6 +1,6 @@
 # Issues
 
-**Tally (updated 2027-01-02): Open 52 · On Hold 5 · Closed 34 · Total 91**
+**Tally (updated 2027-01-02): Open 52 · On Hold 6 · Closed 34 · Total 92**
 
 **Status key:** ✅ Closed | 🔴 Open | 🟡 On Hold (deferred, blocked, or pending external action)
 
@@ -71,6 +71,7 @@ Test pass/fail tracking lives in [tests.md](tests.md), not this backlog. Use thi
 
 | # | Description | Status | Closed Build |
 |---|---|---|---|
+| 92 | **[new sequencers] Clones of the Sequential Circuits Model 600 and Model 800 sequencers.** P3 · logged by Andy 2027-01-02 ("Add to the backlog, but dont start. Sequencial Circuits Model 600 and 800 sequencers") · Two new devices for the family, one clone of each machine. Nothing has been researched and no reference pictures were given. · Needs: on hold, Andy: do not start until he says so; pictures of both fronts before a panel can be laid out. | 🟡 On Hold | — |
 | 65 | **[drum machines, synths] Compare with recordings at both ends of each knob.** P3 · logged by Claude 2026-12-28 · Apart from the RD-9 (#57), the cloned drum machines and synths have been compared with recordings at middle knob settings at most, which hid large faults in the RD-9. Compare them at both ends of each knob where recordings exist (shared lesson A30; tools in tools/recordings). Done so far: the RD-8 (2026-12-31, rd8 1.0.0.11, ad59fb5; details on #56); the RD-6 (2026-12-31, f5ba8db) against recordings of two TR-606s, nothing needed changing. Recordings are measured only, never put in the repository. · Needs: labelled recordings of the other machines; none are known. | 🟡 On Hold | — |
 | 48 | **[omega-rack] Direction: mu products in the Rack, and a possible merge with mu-Tronic.** P3 · logged by Claude 2026-12-25, direction from Andy · Every Omega goes in the Rack (already the rule); mu products may join later, and the Rack and mu-Tronic might become one product (docs/rack/design.md, "Owner decisions"). · Needs: Andy; not to be started without him. | 🟡 On Hold | — |
 | 24 | **[omega-rack/Audio] Mixer headroom.** P3 · logged by Claude 2026-12-23 · Up to +15 dB per channel summed over eight channels, with no limiter, can clip the Standalone's output. Options: document it, add a soft clip, or rely on meters (#23). Updates: 2026-12-28 the Rack's new mixer page (#66) has a master CEILING that gives the soft-clip option, off by default. · Needs: Andy's decision (low priority). | 🟡 On Hold | — |
