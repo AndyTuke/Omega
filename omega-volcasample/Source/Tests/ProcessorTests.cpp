@@ -217,7 +217,7 @@ void samplesChangeWhilePlaying()
         bank.tidy();
     }
     CHECK (bank.load (2, "Last", omega::SampleBank::Values (777, 5)).wasOk());
-    for (int i = 0; i < 200 && lastSize != 777; ++i)
+    for (int i = 0; i < 4000 && (lastSize != 777 || taken <= 50); ++i) // long enough for a busy PC
     {
         juce::Thread::sleep (5);
         bank.tidy();
